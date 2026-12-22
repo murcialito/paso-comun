@@ -73,6 +73,10 @@ REPORT_TEXTS: dict[str, str] = {
         "La serie de imágenes del tramo va en su anexo, que es el dossier completo del tramo. "
         "El anexo se cita por el nombre de su fichero."
     ),
+    "INVENTORY_AERIAL_IN_ANNEX": (
+        "Las imágenes del tramo están en su anexo, en la sección «Serie de imágenes»."
+    ),
+    "INVENTORY_NO_IMAGES": "El anexo de este tramo no incluye serie de imágenes.",
     "SECTION_PROVENANCE": "Procedencia",
     # Índice de un destinatario.
     "INDEX_TITLE": "Índice de informes para {destinatario}",

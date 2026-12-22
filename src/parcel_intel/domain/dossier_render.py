@@ -408,9 +408,14 @@ def _official_width(width: InventoryWidth) -> str:
 
 
 def inventory_section(
-    dossier: Dossier, sheet: InventorySheet, id_prefix: str = "", heading: str = "h2"
+    dossier: Dossier,
+    sheet: InventorySheet,
+    id_prefix: str = "",
+    heading: str = "h2",
+    aerial_text: str | None = None,
 ) -> list[str]:
-    """Ficha de inventario (#289). Pública desde #571; los bloques siguen en `h3`."""
+    """Ficha de inventario (#289). Pública desde #571; los bloques siguen en `h3`. El informe
+    pasa `aerial_text` porque su serie de imágenes está en el anexo, no en el documento."""
     ident = dossier.identification
     code = (
         f"<code>{_e(sheet.inventory_code)}</code>"
@@ -428,11 +433,12 @@ def inventory_section(
     )
     width = sheet.official_width
     official_width = _official_width(width) if width is not None else _e(NO_DATA_TEXT)
-    aerial = (
-        AERIAL_TEXT.format(seccion=SECTION_IMAGES)
-        if dossier.images is not None
-        else NO_IMAGE_SERIES_TEXT
-    )
+    if aerial_text is not None:
+        aerial = aerial_text
+    elif dossier.images is not None:
+        aerial = AERIAL_TEXT.format(seccion=SECTION_IMAGES)
+    else:
+        aerial = NO_IMAGE_SERIES_TEXT
     lines = [
         f'<section id="{id_prefix}inventario">',
         f"<{heading}>{_e(SECTION_INVENTORY)}</{heading}>",

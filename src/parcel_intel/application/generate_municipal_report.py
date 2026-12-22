@@ -45,6 +45,7 @@ from parcel_intel.domain.report_letter import (
 from parcel_intel.domain.report_recipient import RecipientAssignment
 from parcel_intel.domain.report_render import (
     ReportTooLargeError,
+    check_report_size,
     render_report,
     render_report_index,
 )
@@ -186,10 +187,10 @@ class GenerateMunicipalReportUseCase:
         try:
             document, notes = self._document(report, assignment, generated_on)
             body = render_report(document)
-            violations = check_dossier(body)
-            if violations:
-                rules = ", ".join(sorted({v.rule for v in violations}))
-                raise _ReportFailure(f"el informe incumple las comprobaciones de texto: {rules}")
+            _check_text(body, "el informe")
+            for annex in document.annexes:  # ya comprobados al prepararlos; se repite (CA3, CA5)
+                check_report_size(annex.html)
+                _check_text(annex.html, f"el anexo {annex.number}")
             annexes = [(a.file_name, a.html) for a in document.annexes]
             path = self._sink.write_report(rid, code, body, annexes)
         except _ReportFailure as failure:
@@ -269,15 +270,20 @@ class GenerateMunicipalReportUseCase:
             files = {c: f"{c}.html" for c in codes}
             try:
                 body = render_report_index(index, generated_on, names, files)
-                violations = check_dossier(body)
-                if violations:
-                    rules = ", ".join(sorted({v.rule for v in violations}))
-                    raise _ReportFailure(f"el índice incumple las comprobaciones de texto: {rules}")
+                _check_text(body, "el índice")
                 index_paths.append(self._sink.write_index(rid, body))
             except _ReportFailure as failure:
                 index_failures.append((rid, failure.reason))
             except (ReportTooLargeError, ReportSinkError) as error:
                 index_failures.append((rid, str(error)))
+
+
+def _check_text(document: str, what: str) -> None:
+    """`check_dossier` entero; un fallo nombra las reglas, nunca el texto (CA3)."""
+    violations = check_dossier(document)
+    if violations:
+        rules = ", ".join(sorted({v.rule for v in violations}))
+        raise _ReportFailure(f"{what} incumple las comprobaciones de texto: {rules}")
 
 
 def _shown(recipient_id: str) -> str:

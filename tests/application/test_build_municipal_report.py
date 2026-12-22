@@ -1,5 +1,7 @@
 """Caso de uso del informe por destinatario (historia #570). Dobles en memoria."""
 
+import dataclasses
+
 from parcel_intel.application.build_municipal_report import BuildMunicipalReportUseCase
 from parcel_intel.ports.errors import RecipientCatalogFileError
 from tests import municipal_report_support as s
@@ -64,3 +66,33 @@ def test_el_catalogo_se_lee_una_sola_vez_por_lote() -> None:
     )
     use_case.execute([s.INE, "28002"])
     assert recipients.calls == 1
+
+
+def test_las_asignaciones_van_alineadas_con_los_informes() -> None:
+    """#571: la carta necesita los nombres de las copias; `assignments` casa con `reports`."""
+    status, outcome = _run()
+    assert status == "informes"
+    reports = outcome.reports  # type: ignore[attr-defined]
+    assignments = outcome.assignments  # type: ignore[attr-defined]
+    assert len(reports) == len(assignments) == 1
+    assert assignments[0].principal.recipient_id == reports[0].recipient_id
+    assert [c.recipient_id for c in assignments[0].informative_copies] == list(
+        reports[0].copy_recipient_ids
+    )
+
+
+def test_una_revision_provisional_falla_el_municipio_con_el_motivo_del_dossier() -> None:
+    """#571 (CA8): el mismo texto que `generate_dossier`, sin citar la nota."""
+    via = s.via_candidate()
+    note = "Revisión de prueba con detalle secreto"
+    use_case = s.use_case(
+        {s.INE: s.candidates_report(via)},
+        {s.INE: (dataclasses.replace(s.approval(via), review_note=note),)},
+        {via.candidate_id: s.table(via.candidate_id, appears=("via_pecuaria_oficial",))},
+    )
+    outcome = use_case.execute([s.INE]).outcomes[0]
+    assert outcome.status == "fallo" and outcome.reports == ()
+    assert outcome.error == (
+        "la revisión es provisional (de prueba): rehaz la revisión antes de generar"
+    )
+    assert "secreto" not in str(outcome.error)

@@ -410,3 +410,50 @@ def test_incoherencia_de_fotogramas_falla_el_tramo_sin_escribir() -> None:
     result = _run_frames(sink, _Frames(error), approved_mark())
     assert result.failed and result.failed[0].reason == str(error)
     assert sink.calls == []
+
+
+def test_prepare_no_escribe_y_execute_escribe_lo_mismo() -> None:
+    """#571: `prepare` da el dossier y su HTML comprobado sin tocar el sink; `execute` escribe
+    exactamente ese HTML."""
+    sink = _Sink()
+    use_case = GenerateDossierUseCase(
+        _Candidates(generar.report()),
+        _Reviews((_approval(),)),
+        _Manifests(MANIFEST),
+        _ImageBytes(_CONTENTS),
+        sink,
+        _Inventory(_CODE),
+        _connections(),
+        _width(),
+    )
+    (prepared,) = use_case.prepare(INE, [APPROVED.candidate_id, APPROVED.candidate_id], DATE)
+    assert sink.calls == []
+    assert prepared.dossier is not None and prepared.html is not None and prepared.reason is None
+    assert prepared.dossier.generated_on == DATE
+    written: list[str] = []
+
+    class _Capture(_Sink):
+        def write(self, municipality_code: str, candidate_id: str, html: str) -> str:
+            written.append(html)
+            return "ruta"
+
+    capture = _Capture()
+    use_case._sink = capture
+    assert use_case.execute(INE, [APPROVED.candidate_id], DATE).outcomes[0].path == "ruta"
+    assert written == [prepared.html]
+
+
+def test_prepare_con_nota_provisional_da_el_motivo() -> None:
+    use_case = GenerateDossierUseCase(
+        _Candidates(generar.report()),
+        _Reviews((_approval("de prueba"),)),
+        _Manifests(MANIFEST),
+        _ImageBytes(_CONTENTS),
+        _Sink(),
+        _Inventory(_CODE),
+        _connections(),
+        _width(),
+    )
+    (prepared,) = use_case.prepare(INE, [APPROVED.candidate_id], DATE)
+    assert prepared.html is None and prepared.dossier is None
+    assert prepared.reason is not None and "provisional" in prepared.reason

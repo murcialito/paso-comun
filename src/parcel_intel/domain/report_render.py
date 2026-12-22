@@ -67,6 +67,15 @@ class ReportTooLargeError(ValueError):
         )
 
 
+def check_report_size(document: str) -> str:
+    """Devuelve `document` si cabe en `REPORT_MAX_BYTES` (UTF-8, inclusivo); si no, lanza
+    `ReportTooLargeError`. Vale para el cuerpo, cada anexo y el índice (CA5)."""
+    size = len(document.encode("utf-8"))
+    if size > REPORT_MAX_BYTES:
+        raise ReportTooLargeError(size, REPORT_MAX_BYTES)
+    return document
+
+
 def _e(value: str) -> str:
     return html.escape(value, quote=True)
 
@@ -101,11 +110,7 @@ def _document(title: str, css: str, body: list[str]) -> str:
         "</body>",
         "</html>",
     ]
-    document = "\n".join(lines) + "\n"
-    size = len(document.encode("utf-8"))
-    if size > REPORT_MAX_BYTES:
-        raise ReportTooLargeError(size, REPORT_MAX_BYTES)
-    return document
+    return check_report_size("\n".join(lines) + "\n")
 
 
 def _conditions(stretch: ReportStretch) -> str:
@@ -272,7 +277,19 @@ def _stretch(document: ReportDocument, n: int, total: int) -> list[str]:
     )
     lines.append("</section>")
     if dossier.inventory is not None:
-        lines.extend(inventory_section(dossier, dossier.inventory, prefix, "h3"))
+        lines.extend(
+            inventory_section(
+                dossier,
+                dossier.inventory,
+                prefix,
+                "h3",
+                aerial_text=report_text(
+                    "INVENTORY_AERIAL_IN_ANNEX"
+                    if dossier.images is not None
+                    else "INVENTORY_NO_IMAGES"
+                ),
+            )
+        )
     lines.extend(
         [
             f'<section id="{prefix}anexo">',
@@ -383,7 +400,9 @@ def render_report_index(
 __all__ = [
     "REPORT_ALLOWED_ELEMENTS",
     "REPORT_CSS",
+    "REPORT_MAX_BYTES",
     "ReportTooLargeError",
+    "check_report_size",
     "render_report",
     "render_report_index",
 ]
