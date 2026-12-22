@@ -11205,6 +11205,9 @@ test("H865 CA3: elegir una vía carga sus municipios, la resalta, atenúa el res
   assert.equal(desconocida.ctl.estado.via, null);
   assert.equal(desconocida.ultimo().elegida, null);
   assert.deepEqual(leerEnlace(`?modo=caminos&via=${VIA_EJE}`), { municipio: null, tramo: null, modo: "caminos" });
+  // Un `?via=` sin `modo=ruta` se ignora: los enlaces por municipio y trozo de #530 no cambian.
+  assert.deepEqual(leerEnlace(`?via=${VIA_EJE}`), { municipio: null, tramo: null, modo: null });
+  assert.deepEqual(leerEnlace(`?municipio=28013&tramo=2801301&via=${VIA_EJE}`), { municipio: "28013", tramo: "2801301", modo: null });
   assert.deepEqual(leerEnlace("?modo=ruta&via=vp-<x>"), { municipio: null, tramo: null, modo: "ruta" });
   assert.equal(leerEnlace("?modo=ruta&via=vp-2805201-1").via, "vp-2805201-1");
   assert.equal(escribirEnlace({ modo: "caminos", via: VIA_EJE }), "?modo=caminos", "via solo con Ruta");
