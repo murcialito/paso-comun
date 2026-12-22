@@ -45,6 +45,7 @@ from parcel_intel.domain.published_stretches import (
 from parcel_intel.domain.review_transfer import match_elements
 from parcel_intel.domain.review_transfer_elements import indicio_element
 from parcel_intel.domain.strip_axis import SecondaryAxis, StripAxis
+from tests.acceptance.test_historia_860 import _como_antes_de_851
 from tests.acceptance.test_historia_904 import _aranjuez
 from tests.indicio_comparison_support import X0, Y0, line, record, report
 from tests.indicio_publication_support import indicio_publication_options
@@ -152,7 +153,9 @@ def test_ca3_sin_ejes_secundarios_los_mismos_bytes_y_las_mismas_huellas(tmp_path
     layer = site / "discrepancias" / f"{INE}.geojson"
     sidecar = site / "discrepancias" / f"{INE}.geojson.procedencia.json"
     assert hashlib.sha256(layer.read_bytes()).hexdigest() == GOLDEN_LAYER_SHA256
-    assert hashlib.sha256(sidecar.read_bytes()).hexdigest() == GOLDEN_SIDECAR_SHA256
+    # Desde #851 (ADR 0150) la retirada suma la red del IGN: método, bloque y recuentos nuevos.
+    before_851 = _como_antes_de_851(sidecar.read_text("utf-8"))
+    assert hashlib.sha256(before_851.encode("utf-8")).hexdigest() == GOLDEN_SIDECAR_SHA256
     document = _document(site)
     assert all("eje" not in f["properties"]["tramo"] for f in document["features"])
     assert "tramos_ejes_secundarios" not in json.loads(sidecar.read_text("utf-8"))["tramos"]
