@@ -43,7 +43,7 @@ La lista de interruptores del visor crece con cada fuente (nueve capas más el f
 
 ## Enmienda (historia #865, 2026-12-22): modo Ruta
 
-- **Tercera entrada de `MODOS`**: `ruta`, «Ruta», capas `vias_pecuarias`, `camino_actual` y `discrepancias`; ajustes «Indicios a verificar» y fondo; paleta `hiloRoto`. Campo nuevo `cinta: true` (booleano; `validarModos` exige que el modo incluya `vias_pecuarias` y `discrepancias`): el modo muestra la tarjeta de vía y la cinta de tramos. Detalle en el ADR 0158.
+- **Tercera entrada de `MODOS`**: `ruta`, «Ruta», capas `vias_pecuarias`, `camino_actual` y `discrepancias`; ajustes «Indicios a verificar» y fondo; paleta `hiloRoto`. Campo nuevo `cinta: true` (booleano; `validarModos` exige que el modo incluya `vias_pecuarias` y `discrepancias`): el modo muestra la tarjeta de vía y la cinta de tramos. Detalle en el ADR 0159.
 
 ## Alternativas descartadas
 

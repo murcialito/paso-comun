@@ -4,7 +4,7 @@ Visor: tests de módulo de `tests/site/visor.test.mjs` con el prefijo «H865 CAn
 (controlador con la tabla `MODOS` real y dobles de mapa y vista, `cinta.js` puro y
 `vista-cinta.js` con un documento falso), más comprobaciones estáticas de `site/`. Datos: el
 campo `longitud_eje_m` de `vias.json` que añade `publicar-vias` desde el fichero interno de
-tramos-indicio (ADR 0091), sin recalcular. ADR 0158.
+tramos-indicio (ADR 0091), sin recalcular. ADR 0159.
 """
 
 from __future__ import annotations

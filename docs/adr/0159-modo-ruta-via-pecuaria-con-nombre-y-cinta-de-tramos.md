@@ -1,9 +1,9 @@
-# ADR 0158 — Modo Ruta: la vía pecuaria con nombre y la cinta de tramos
+# ADR 0159 — Modo Ruta: la vía pecuaria con nombre y la cinta de tramos
 
 - Estado: propuesta (la acepta el fundador al aprobar la PR de #865, junto con sus textos)
 - Fecha: 2026-12-22
 - Historia: #865. Amplía los ADR 0154 (tabla `MODOS`, campo nuevo `cinta`), 0051 §8 (estado en el enlace: `via=`), 0083 (`vias.json`: `longitud_eje_m`) y 0091/0097 (eje y km de los tramos de indicio). Diseño: [`docs/diseno/modo-ruta.md`](../diseno/modo-ruta.md).
-- Número: 0158, el siguiente libre en `main` (0157) y sin PR abierta que lo use (lección de #313).
+- Número: 0159. El 0158 lo usa #840 (PR #900); este no lo usa ninguna PR abierta (lección de #313).
 
 ## Contexto
 Los indicios publicados ya llevan su tramo sobre el eje de la vía (`properties.tramo`: `via`, `km_inicio`, `km_fin`, `estado` `con_eje|sin_eje`, `muy_corto`; ADR 0097), y `vias.json` une los trozos municipales de cada vía (ADR 0083). Falta una vista que muestre la vía entera como un camino con nombre y diga de un vistazo qué partes conviene comprobar. La longitud del eje existe en el fichero interno de `tramos-indicio`, pero no se publica.

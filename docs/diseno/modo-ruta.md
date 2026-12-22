@@ -1,6 +1,6 @@
 # Modo Ruta: la vía pecuaria como camino con nombre (historia #865)
 
-Decisiones técnicas en el [ADR 0158](../adr/0158-modo-ruta-via-pecuaria-con-nombre-y-cinta-de-tramos.md). Capturas en [`capturas/ruta-865/`](capturas/ruta-865/).
+Decisiones técnicas en el [ADR 0159](../adr/0159-modo-ruta-via-pecuaria-con-nombre-y-cinta-de-tramos.md). Capturas en [`capturas/ruta-865/`](capturas/ruta-865/).
 
 ## Problema
 
