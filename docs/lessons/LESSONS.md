@@ -2953,3 +2953,5 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `domain/review_transfer.py`.
 - Si falta el fichero de cruces de un municipio, `trasladar-revisiones` no falla: el motivo sale como antes y el resumen lo avisa por stderr (`MunicipalTransferResult.notes`).
   - **Aplica a**: `application/transfer_reviews.py`, `cli/main.py`.
+- Las listas fijas de municipios en los tests de integración se desfasan (el CA10 de #880 medía cinco códigos y solo tres existían): mejor leer lo publicado (`site/datos/.../*.geojson`).
+  - **Aplica a**: `tests/acceptance/`, `tests/integration/`.

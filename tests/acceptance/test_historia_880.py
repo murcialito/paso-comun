@@ -603,17 +603,14 @@ def test_ca9_peso_con_46_ventanas_y_17_vuelos() -> None:
 
 # --- CA10 -----------------------------------------------------------------------------
 
-FIVE = ("28013", "28019", "28043", "28045", "28052")
-
-
 @pytest.mark.integration
 def test_ca10_lote_real_publicado_con_recorrido_y_peso() -> None:
     """CA10. [integración] Tras el lote real, que lanza el fundador o la sesión local con su
-    permiso, `publicar-candidatos` y `publicar-discrepancias` publican los 5 municipios con
-    `recorrido`; `recorrido` añade como mucho 150 kB en disco entre candidatos e indicios, y
-    ningún fichero pasa de 3 MB. Se salta mientras el lote real no se haya lanzado."""
+    permiso, `publicar-candidatos` y `publicar-discrepancias` publican con `recorrido` todos los
+    municipios publicados; `recorrido` añade como mucho 150 kB en disco entre candidatos e
+    indicios, y ningún fichero pasa de 3 MB. Se salta mientras el lote real no se haya lanzado."""
     site = ROOT / "site" / "datos" / "discrepancias"
-    published = [site / f"{code}.geojson" for code in FIVE if (site / f"{code}.geojson").exists()]
+    published = sorted(site.glob("*.geojson"))
     if not published or any(
         "recorrido" not in json.loads(path.read_text(encoding="utf-8"))["properties"]
         for path in published
