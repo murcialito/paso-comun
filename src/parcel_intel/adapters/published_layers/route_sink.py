@@ -56,7 +56,6 @@ from parcel_intel.domain.livestock_trail_route import (
 )
 from parcel_intel.domain.normative_citation import NormativeCitation, citation_payload
 from parcel_intel.domain.provenance import Provenance, Redistribution
-from parcel_intel.domain.strip_axis import AXIS_METHOD
 from parcel_intel.domain.published_legal_status import (
     ROUTE_LEGAL_STATUS_METHOD,
     LegalStatusNotPublishableError,
@@ -79,6 +78,7 @@ from parcel_intel.domain.published_type_text import (
     published_type_text,
     render_type_text,
 )
+from parcel_intel.domain.strip_axis import AXIS_METHOD
 
 AXIS_ORIGIN = "tramos-indicio (ADR 0091): longitud del eje calculado de la vía completa"
 FILENAME = "vias.json"

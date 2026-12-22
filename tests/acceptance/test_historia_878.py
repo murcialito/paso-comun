@@ -14,6 +14,8 @@ from tests.site.nodo import assert_node_tests_pass
 
 pytestmark = pytest.mark.acceptance
 
+VIAS_865 = ("site/datos/vias.json", "site/datos/vias.json.procedencia.json")
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -64,7 +66,8 @@ def test_ca6_no_cambia_ningun_fichero_publicado() -> None:
         text=True,
         check=True,
     )
-    assert diff.stdout.strip() == ""
+    # #865 CA10 añade `longitud_eje_m` a vias.json a propósito: no cuenta aquí.
+    assert [f for f in diff.stdout.split() if f not in VIAS_865] == []
 
 
 def test_ca7_alejar_con_7_y_14_municipios_respeta_el_tope(tmp_path: Path) -> None:

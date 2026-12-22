@@ -21,6 +21,8 @@ from tests.site.nodo import assert_node_tests_pass
 
 pytestmark = pytest.mark.acceptance
 
+VIAS_865 = ("site/datos/vias.json", "site/datos/vias.json.procedencia.json")
+
 RAIZ = Path(__file__).resolve().parents[2]
 SITE = RAIZ / "site"
 ESTILO = SITE / "estilo.css"
@@ -170,7 +172,8 @@ def test_ca8_sin_numeros_vetadas_ni_datos_nuevos(tmp_path: Path) -> None:
             text=True,
             check=True,
         ).stdout.strip()
-        assert cambio == "", cambio
+        # #865 CA10 añade `longitud_eje_m` a vias.json a propósito: no cuenta aquí.
+        assert [f for f in cambio.split() if f not in VIAS_865] == [], cambio
 
 
 def test_ca9_teclado_lector_y_hebras_sin_color(tmp_path: Path) -> None:
