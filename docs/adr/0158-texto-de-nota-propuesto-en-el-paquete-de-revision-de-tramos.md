@@ -39,12 +39,18 @@ y la nota vive solo en R2 (ADR 0078 §5, 0089).
    (ADR 0089). El Worker no cambia ni distingue una nota propuesta de una escrita.
 6. Alcance: solo candidatos. Indicios y franjas reutilizarían el módulo en historias propias.
 
-### Umbrales iniciales a revisar con el fundador (lección del ADR 0010)
+### Umbrales y redondeo (confirmados por el fundador el 2026-12-22)
 
 Son cifras de redacción interna: eligen qué frase se propone, no deciden ni descartan nada ni se
 publican. `PAVED_TOLERANCE_M = 10`, `PAVED_MIN_FRACTION = 0,5`, `CROSSING_MAX_M = 60` (inclusive),
 `SHORT_STRETCH_M = 40` (estricto). Las cifras del texto se redondean a metros y porcentajes enteros
 con `round` de Python (mitad al par).
+
+Las reglas comparan la longitud medida, sin redondear, y el texto muestra los metros redondeados al
+entero. Así, un tramo de 39,9 m cae en la regla de menos de 40 m aunque el texto diga «tramo de
+solo 40 m».
+
+El fundador confirmó estos umbrales y este redondeo el 2026-12-22.
 
 ## Consecuencias
 
