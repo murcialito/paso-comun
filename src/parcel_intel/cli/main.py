@@ -2318,11 +2318,14 @@ def criterion_change_line(change: CriterionChange) -> str:
     new_m = math.fsum(row.metres for row in change.appeared)
     dirt = sum(row.count for row in change.unpaved_inside)
     dirt_m = math.fsum(row.metres for row in change.unpaved_inside)
+    road = sum(row.count for row in change.road_covered)
+    road_m = math.fsum(row.metres for row in change.road_covered)
     return (
         f"cambio de criterio {change.previous_criterion} → {criterion_label()}: "
         f"{unchanged} sin cambios, {changed} cambian, {gone} desaparecen ({gone_m:.0f} m), "
         f"{new} aparecen ({new_m:.0f} m); {dirt} con camino sin asfaltar dentro de la "
-        f"franja ({dirt_m:.0f} m, se mantienen)"
+        f"franja ({dirt_m:.0f} m, se mantienen); {road} indicios cubiertos por la red "
+        f"asfaltada del IGN frente a Catastro ({road_m:.0f} m)"
     )
 
 
@@ -3737,10 +3740,12 @@ def build_transfer_reviews_use_case(
     new_candidates: Path | None,
     date: str,
     commit: str | None,
+    discrepancies: Path | None = None,
 ) -> TransferReviews:
     """Composition root de `trasladar-revisiones` (historia #847, ADR 0148). Solo ficheros
     locales: lee lo publicado y lo revisable de antes y de ahora, los candidatos de antes y de
-    ahora y `curated/`, y escribe solo `curated/<colección>/<ine>/traslados/`."""
+    ahora, el informe interno de discrepancias nuevo (motivo `cubierto_por_red_ign`, #845) y
+    `curated/`, y escribe solo `curated/<colección>/<ine>/traslados/`."""
     return TransferReviews(
         old_indicios=build_indicio_source(previous_published, previous_revisables),
         new_indicios=build_indicio_source(new_published, new_revisables),
@@ -3761,6 +3766,9 @@ def build_transfer_reviews_use_case(
         date=date,
         commit=commit,
         previous_candidates=_shown_path(previous_candidates),
+        discrepancies=(
+            GeoJsonDiscrepancyReportReader(discrepancies) if discrepancies is not None else None
+        ),
     )
 
 
@@ -3844,6 +3852,7 @@ def _trasladar_revisiones(args: argparse.Namespace) -> int:
         new_candidates=args.nuevo_candidatos,
         date=args.fecha or date.today().isoformat(),
         commit=commit if commit is not None else _git_commit(args.anterior_indicios),
+        discrepancies=args.discrepancias,
     )
     results = use_case.execute(codes)
     for result in results:
@@ -9422,6 +9431,13 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Commit de site/datos usado como lado anterior (por defecto, el último que tocó "
         "--anterior-indicios)",
+    )
+    trasladar_parser.add_argument(
+        "--discrepancias",
+        type=Path,
+        default=Path("data/derived/discrepancias/interno"),
+        help="Informe interno de discrepancias NUEVO: sus ids anteriores cubiertos por la red "
+        "asfaltada del IGN dan el motivo cubierto_por_red_ign (#845, ADR 0151)",
     )
     trasladar_parser.add_argument(
         "--sin-lista",

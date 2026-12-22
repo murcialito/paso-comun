@@ -6,7 +6,10 @@ Las claves que añadió #94 (`nombre_municipio`, `procedencia_b`, `fecha_dato_b`
 `redistribucion`) son **obligatorias**, para que un fichero escrito antes se
 rechace y se regenere con `discrepancias` en vez de leerse a medias. Igual las de
 #542 (ADR 0102): `predecesor` por feature y `cambio_criterio` en la colección. Y la de
-#703 (ADR 0126): `predecesores_anteriores` por feature.
+#703 (ADR 0126): `predecesores_anteriores` por feature. Las de #845 (ADR 0151),
+`trazados_cobertura` por feature y `cubierto_por_red_ign` e
+`ids_anteriores_cubiertos_por_red_ign` en `cambio_criterio`, son opcionales: solo se escriben
+si no están vacías.
 """
 
 from datetime import date
@@ -67,6 +70,17 @@ class TrailModel(_Model):
     geometria_omitida: Literal["licencia"] | None = None
 
 
+class CoverTrailModel(_Model):
+    """Tramo de la red asfaltada del IGN que cubre parte del sujeto como tercero (#845)."""
+
+    id: str = Field(min_length=1)
+    fuente: Literal["ign_red_transporte"]
+    procedencia: ProvenanceModel
+    fecha_dato: date | None
+    geometria: GeometryModel | None
+    geometria_omitida: Literal["licencia"] | None = None
+
+
 class FeaturePropertiesModel(_Model):
     tipo: KindModel
     fuente_a: SourceKindModel
@@ -81,6 +95,7 @@ class FeaturePropertiesModel(_Model):
     trazados: list[TrailModel] = Field(min_length=1)
     predecesor: str | None = Field(pattern=r"^[0-9a-f]{16}$")
     predecesores_anteriores: list[Annotated[str, Field(pattern=r"^[0-9a-f]{16}$")]]
+    trazados_cobertura: list[CoverTrailModel] = []
 
     @model_validator(mode="after")
     def _earlier_ids_distinct(self) -> "FeaturePropertiesModel":
@@ -138,6 +153,10 @@ class CriterionChangeModel(_Model):
     filas: list[ChangeRowModel]
     aparecen: list[AppearedRowModel]
     camino_sin_asfaltar_en_franja: list[AppearedRowModel]
+    cubierto_por_red_ign: list[AppearedRowModel] = []
+    ids_anteriores_cubiertos_por_red_ign: list[
+        Annotated[str, Field(pattern=r"^[0-9a-f]{16}$")]
+    ] = []
 
 
 class CollectionPropertiesModel(_Model):

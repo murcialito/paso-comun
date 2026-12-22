@@ -71,6 +71,9 @@ class DiscrepancyRecord:
     # Ids públicos base del mismo indicio con los criterios de `ANCESTOR_CRITERIA` (hoy @1), con
     # las mismas reglas, en orden y sin repetir `predecessor_public_id` (ADR 0126 §5).
     earlier_public_ids: tuple[str, ...] = ()
+    # Tramos de la red asfaltada del IGN que cubren parte del sujeto como tercero (historia
+    # #845, ADR 0151), en el orden de `discrepancy.cover_trails`; vacío si no hay.
+    cover_trails: tuple[TrailEvidence, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -126,6 +129,12 @@ class CriterionChange:
     # metros que cubriría: solo se cuentan (decisión del fundador en #542), nunca se tapan.
     unpaved_inside: tuple[CriterionAppearedRow, ...] = ()
     items: tuple[ChangedIndicio, ...] = ()  # solo en memoria (CA9); nunca se escribe
+    # Sujetos y metros que la red asfaltada del IGN cubre como tercero (historia #845,
+    # ADR 0151), por par y por el tipo que tendrían sin ella; también los que desaparecen.
+    road_covered: tuple[CriterionAppearedRow, ...] = ()
+    # Ids públicos base anteriores (predecesor y cadena) de esos sujetos, ordenados y sin
+    # repetir: los usa `trasladar-revisiones` para el motivo `cubierto_por_red_ign`.
+    road_covered_previous_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

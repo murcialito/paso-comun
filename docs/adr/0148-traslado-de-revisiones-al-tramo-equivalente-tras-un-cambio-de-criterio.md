@@ -40,3 +40,7 @@ Desde #870 y #871 (ADR 0153), un tramo con rechazo vigente ya no está en `site/
 - **Trasladar por solape sin exigir el predecesor**: en una vía con varios indicios podría pasar la revisión a otro indicio.
 - **Elegir el mejor solape en los casos 1→n**: decide por el fundador en los casos en que hace falta mirarlo.
 - **Copiar una lista cerrada de campos de la revisión**: obligaría a tocar el traslado cada vez que una decisión gana un campo.
+
+## Enmienda (historia #845, ADR 0151, 2026-12-22)
+
+Motivo nuevo de `sin_traslado` en los indicios: `cubierto_por_red_ign`, para un indicio sin pareja (`sin_pareja` o `solape_insuficiente`) cuyo id anterior está en `ids_anteriores_cubiertos_por_red_ign` del informe interno de discrepancias nuevo. `trasladar-revisiones` lo lee con `--discrepancias`; sin informe del municipio, falla ese municipio con un mensaje fijo.

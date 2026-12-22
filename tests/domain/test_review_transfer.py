@@ -130,6 +130,41 @@ def test_candidatos_por_trazado_y_solape() -> None:
     assert transfers == () and missing[0].reason == "sin_pareja"
 
 
+def test_cubierto_por_red_ign_solo_sin_pareja_y_en_indicios() -> None:
+    """#845 (ADR 0151): el motivo sustituye a `sin_pareja` o `solape_insuficiente` si el indicio
+    viejo está en los ids cubiertos por la red del IGN; nunca a los demás ni en candidatos."""
+    old = [
+        _element("a000000000000001"),
+        _element("a000000000000002", indicio="c000000000000002", kind="otro"),
+    ]
+    new = [_element("b000000000000002", indicio="d000000000000002", previous=("c000000000000002",))]
+    covered = {"c000000000000001", "c000000000000002"}
+    _, missing = match_elements(
+        "indicios", old, new, {"a000000000000001", "a000000000000002"}, road_covered=covered
+    )
+    assert {m.origin_id: m.reason for m in missing} == {
+        "a000000000000001": "cubierto_por_red_ign",
+        "a000000000000002": "tipo_distinto",
+    }
+    short = [_element("b000000000000001", previous=("c000000000000001",), km=(0.9, 2.0))]
+    _, missing = match_elements(
+        "indicios", old[:1], short, {"a000000000000001"}, road_covered=covered
+    )
+    assert [m.reason for m in missing] == ["cubierto_por_red_ign"]  # era solape_insuficiente
+    _, missing = match_elements("indicios", old[:1], short, {"a000000000000001"})
+    assert [m.reason for m in missing] == ["solape_insuficiente"]
+    old_c = tr.candidate("VP-1", 0, 0, 200)
+    other = tr.candidate("VP-2", 0, 0, 200)
+    _, missing = match_elements(
+        "candidatos",
+        [candidate_element(old_c, SHA_O)],
+        [candidate_element(other, SHA_N)],
+        {old_c.candidate_id},
+        road_covered={old_c.candidate_id},
+    )
+    assert missing[0].reason == "sin_pareja"
+
+
 def test_vista_de_un_indicio() -> None:
     (item,) = tr.items([tr.Spec("a000000000000001", "c000000000000001", (1.0, 0.5))])
     element = indicio_element(item)

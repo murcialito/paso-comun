@@ -17,6 +17,7 @@ from pydantic import ValidationError
 
 from parcel_intel.adapters.discrepancy_files.models import (
     AppearedRowModel,
+    CoverTrailModel,
     CriterionChangeModel,
     DiscrepancyFileModel,
     FeatureModel,
@@ -32,7 +33,7 @@ from parcel_intel.domain.discrepancy import (
     SourceRef,
     TrailRef,
 )
-from parcel_intel.domain.discrepancy_criterion import CriterionRef
+from parcel_intel.domain.discrepancy_criterion import THIRD_PARTY_COVER_PAIRS, CriterionRef
 from parcel_intel.domain.discrepancy_detection import criterion_label
 from parcel_intel.domain.discrepancy_report import (
     CriterionAppearedRow,
@@ -83,7 +84,7 @@ def _criterion(text: str) -> CriterionRef:
     return CriterionRef(identifier=identifier, version=int(version))
 
 
-def _evidence(trail: TrailModel) -> TrailEvidence:
+def _evidence(trail: TrailModel | CoverTrailModel) -> TrailEvidence:
     geometry: TrailShape | None
     if trail.geometria is None and trail.geometria_omitida == "licencia":
         geometry = None
@@ -105,6 +106,8 @@ def _record(feature: FeatureModel) -> DiscrepancyRecord:
         raise ValueError("el primer trazado debe ser el lado A, de la fuente A")
     if any(t.lado != "B" or t.fuente != props.fuente_b for t in others):
         raise ValueError("los trazados tras el primero deben ser del lado B, de la fuente B")
+    if props.trazados_cobertura and (props.fuente_a, props.fuente_b) not in THIRD_PARTY_COVER_PAIRS:
+        raise ValueError("trazados_cobertura en un par sin cobertura de un tercero (ADR 0151)")
     counterpart_source = SourceRef(
         kind=props.fuente_b,
         provenance=_provenance(props.procedencia_b),
@@ -126,6 +129,15 @@ def _record(feature: FeatureModel) -> DiscrepancyRecord:
         confidence=props.confianza,
         evidence=tuple(Measurement(m.medida, m.valor, m.unidad) for m in props.evidencia),
         criterion=_criterion(props.criterio),
+        cover_trails=tuple(
+            TrailRef(
+                t.id,
+                SourceRef(
+                    kind=t.fuente, provenance=_provenance(t.procedencia), data_date=t.fecha_dato
+                ),
+            )
+            for t in props.trazados_cobertura
+        ),
     )
     return DiscrepancyRecord(
         record_id=feature.id,
@@ -134,6 +146,7 @@ def _record(feature: FeatureModel) -> DiscrepancyRecord:
         zone_redacted=props.zona_omitida_por_licencia,
         predecessor_public_id=props.predecesor,
         earlier_public_ids=tuple(props.predecesores_anteriores),
+        cover_trails=tuple(_evidence(trail) for trail in props.trazados_cobertura),
     )
 
 
@@ -165,6 +178,8 @@ def _criterion_change(model: CriterionChangeModel | None) -> CriterionChange | N
         ),
         appeared=tuple(_appeared(row) for row in model.aparecen),
         unpaved_inside=tuple(_appeared(row) for row in model.camino_sin_asfaltar_en_franja),
+        road_covered=tuple(_appeared(row) for row in model.cubierto_por_red_ign),
+        road_covered_previous_ids=tuple(model.ids_anteriores_cubiertos_por_red_ign),
     )
 
 

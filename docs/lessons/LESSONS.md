@@ -2816,6 +2816,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - El mapa expone `zoomActual()`; si falta (dobles de prueba) no se limita por zoom. `scripts/comprobar_peso_sitio.py` lee `maxMunicipios` con una expresión regular de `config.js`: no lo calcules ni lo pongas en otra forma.
 - Los tests del visor anteriores a #878 daban por hecho que las capas apagadas se cargan; usan `CONFIG_HEREDADA` (`soloEncendidas: false`, sin zoom mínimo ni tope). Las nuevas pruebas de carga usan `CONFIG`.
   - **Aplica a**: `site/controlador.js`, `site/config.js` (`zona`), `tests/site/visor.test.mjs`.
+## Cobertura de un tercero en el par vía pecuaria → Catastro (#845)
+
+- La sección de franja de una **cabecera** (arista corta del anillo) va a lo largo de la franja, paralela a cualquier carretera que la recorra: `strip_cover` nunca la cubre. Si el par no cubre ninguna muestra (ausencia o desplazamiento), las dos cabeceras (½·anchura cada una) quedan siempre sin cubrir y, en una vía de más de unos 11 m, el indicio no desaparece por la carretera. Dibuja las cabeceras al escribir un caso sintético de cobertura (como mandaba la lección de #542).
+- Una revisión del diseño que fija una versión nueva (`@5`) puede quedar obsoleta al desarrollar: si la versión anterior no se ha publicado y todo entra en la misma regeneración, plegar el cambio en ella evita una versión, un eslabón de predecesores y regenerar fixtures. Dilo en el ADR y en la PR, con lo que se pierde (el bloque `cambio_criterio` deja de aislar el efecto; aquí lo aísla `cubierto_por_red_ign`).
+- Campos nuevos opcionales del informe (`trazados_cobertura`, `cubierto_por_red_ign`): escribirlos solo si no están vacíos deja byte a byte iguales todos los ficheros y fixtures sin cobertura, y la ida y vuelta sigue siendo idéntica (el lector los toma como `[]`).
+- Para medir el efecto en local desde un worktree sin enlazar `data/`: `discrepancias --entrada <checkout>/data/derived --salida <scratch>`, una vez con el código de la rama y otra con un `git worktree` de `origin/main` (`PYTHONPATH=src`), y comparar los dos directorios.
+  - **Aplica a**: `domain/discrepancy.py` (`_with_road`), `domain/discrepancy_detection.py`, `adapters/discrepancy_files/`, `domain/review_transfer.py`.
 
 ## [2026-12-21] Historia #857 — exportar-decisiones importa también las franjas
 
