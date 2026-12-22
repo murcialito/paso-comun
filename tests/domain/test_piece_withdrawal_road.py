@@ -185,3 +185,37 @@ def test_metodo_y_umbrales() -> None:
     assert pw.SIGNAL_METHODS["red_ign"] == "red_ign_trozo@1"
     rule = pw.road_crossing_rule()
     assert rule["metodo_senal"] == "red_ign_trozo@1" and "umbrales_senal" in rule
+
+
+def test_la_isleta_de_un_ramal_no_recorta_al_principal_en_los_mismos_km() -> None:
+    """ADR 0160: los km van por eje; una isleta en el eje 1 no toca los tramos del eje 0."""
+    from parcel_intel.domain.indicio_stretches import KmInterval
+
+    main = _entry(300.0, (0.0, 300.0))
+    branch_line = ((0.0, 50.0), (300.0, 50.0))
+    branch = IndicioStretch(
+        stretch_id(R1, "vp-1~1", 0.0, 300.0),
+        0.0,
+        300.0,
+        300.0,
+        False,
+        "28043",
+        ("28043",),
+        branch_line,
+        axis=1,
+    )
+    entry = replace(
+        main,
+        stretches=(*main.stretches, branch),
+        pieces=(PieceMapping(0, 300.0, branch.stretch_id, (), None, (KmInterval(1, 0.0, 300.0),)),),
+    )
+    zone = MultiLineGeometry((((0.0, 50.0), (300.0, 50.0)),), 25830)
+    withdrawal = _withdrawal((300.0, (), ((0.0, 300.0),)))
+    resolved = pw.resolve_crossings(withdrawal, entry, zone)
+    [crossing] = resolved.crossings
+    assert {i.axis for i in crossing.km} == {1}
+    parts = pw.remaining_stretches(entry, resolved)
+    assert [(p.stretch.axis, p.stretch.km_start, p.stretch.km_end) for p in parts] == [
+        (0, 0.0, 300.0)
+    ]
+    assert parts[0].stretch is main.stretches[0]

@@ -619,6 +619,11 @@ backoffice:
 
 Un tramo rechazado con calificativo no se publica en ninguna capa (tampoco en la informativa del ADR 0145).
 
+
+### Orden de despliegue de #851 (retirada por la red del IGN, ADR 0150)
+
+`retirada_trozos@3` y `cruces_infraestructura@2` rompen la entrada de publicación vieja. Orden: (1) fusionar la PR; (2) pasada conjunta en local, con `red-ign-trozos` después de `planeamiento-trozos` y luego `publicar-discrepancias`; (3) `subir-entrada-publicacion` de cada municipio (la entrada gana `red_ign_trozos/interno/<ine>.json`); (4) `republicar-decisiones`. Sin el paso 3, `republicar-decisiones` sale `entrada_incompleta`.
+
 ## 12. El backoffice no carga durante un partido (posible bloqueo de IPs)
 
 Historia #533, ADR 0109.

@@ -578,6 +578,26 @@ def _como_antes_de_880(path: Path, *, with_sources: bool) -> str:
     return dump_compact(document)
 
 
+def _como_antes_de_851(text: str) -> str:
+    """El `.procedencia.json` sin lo que trae #851 (ADR 0150): `retirada_trozos@3`, el bloque
+    `red_ign` y los cuatro recuentos de la red del IGN."""
+    document = json.loads(text)
+    block = document["retirada"]
+    assert block["metodo"] == "retirada_trozos@3"
+    block["metodo"] = "retirada_trozos@2"
+    block.pop("red_ign")
+    block["metodos_senales"].pop("red_ign")
+    block["umbrales"].pop("red_ign_racha_minima_m")
+    for key in (
+        "cruces_red_ign",
+        "metros_red_ign",
+        "cruces_red_ign_parciales",
+        "cruces_red_ign_sin_km",
+    ):
+        block["recuento"].pop(key)
+    return dump_provenance(document)
+
+
 def test_ca4_lo_publicado_no_cambia_ni_un_byte(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -625,6 +645,8 @@ def test_ca4_lo_publicado_no_cambia_ni_un_byte(
     # escenario no tienen ejes secundarios y es lo único que cambia.
     assert sidecar_text.count('"eje_franja_voronoi@2"') == 1
     sidecar_text = sidecar_text.replace('"eje_franja_voronoi@2"', '"eje_franja_voronoi@1"')
+    # Desde #851 (ADR 0150) la retirada suma la red del IGN: método, bloque y recuentos nuevos.
+    sidecar_text = _como_antes_de_851(sidecar_text)
     assert (
         hashlib.sha256(sidecar_text.encode("utf-8")).hexdigest()
         == BEFORE["discrepancias.procedencia"]
