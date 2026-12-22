@@ -118,7 +118,7 @@ def test_ca1_el_tramo_corto_se_descarta_y_el_largo_no_cambia() -> None:
     report = _report(both, only_short)
     document = report_to_document(report)
     indicios: Any = document["indicios"]
-    assert indicios[0]["tramos_descartados_km"] == [[100.0, 105.0]]
+    assert indicios[0]["tramos_descartados_km"] == [[0, 100.0, 105.0]]  # #904: [eje, inicio, fin]
     assert [t["id"] for t in indicios[0]["tramos"]] == [kept.stretch_id]
     summary: Any = document["resumen"]
     assert summary["tramos_descartados"] == 3
