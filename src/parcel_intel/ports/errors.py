@@ -1408,3 +1408,22 @@ class ReviewTransferFileError(Exception):
         super().__init__(f"Fichero de traslado de revisiones no válido {path}: {detail}")
         self.path = path
         self.detail = detail
+
+
+class RoadCrossingFileUnreadableError(Exception):
+    """El fichero INTERNO de cruces con la red asfaltada existe pero no se puede leer o no
+    cumple el formato de #850 (ADR 0150). El mensaje lleva la ruta y ningún valor."""
+
+    def __init__(self, path: str) -> None:
+        super().__init__(f"Fichero de cruces con la red asfaltada no válido: {path}")
+        self.path = path
+
+
+class PavedRoadLayerInvalidError(Exception):
+    """La capa derivada de red asfaltada existe pero no es válida (historia #850). El motivo
+    es fijo y no lleva valores."""
+
+    def __init__(self, municipality_code: str, reason: str) -> None:
+        super().__init__(f"Capa de red asfaltada no válida ({municipality_code}): {reason}")
+        self.municipality_code = municipality_code
+        self.reason = reason

@@ -2897,3 +2897,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `tests/acceptance/test_historia_459.py`, `docs/comandos.md`.
 - El paso de unidad a tramos del traslado no puede reutilizar la comprobación `old.route != new.route` (la clave de vía incluye el eje): se compara la vía base y se omite esa comprobación solo en ese caso.
   - **Aplica a**: `src/parcel_intel/domain/review_transfer.py`.
+## [2026-12-22] Historia #850 — Isletas y cruces cortos con la red asfaltada del IGN
+
+- `shapely.polygonize(unary_union(líneas))` solo cierra caras si las líneas se tocan en nodos: `unary_union` los crea al partir las líneas en los cruces, así que un anillo hecho de varias líneas (tramos reales y `fictitious`) cierra aunque cada tramo suelto no. Las pruebas sintéticas de glorieta deben poner los vértices del anillo sobre el eje del trozo (n par) para que el intervalo salga exacto a 0,05 m.
+  - **Aplica a**: `adapters/shapely_geometry/enclosed_faces.py` y cualquier prueba con círculos aproximados por polígonos.
+- Un trozo de 20 m que cruza una carretera acaba a 10 m de ella: la prueba «todos los puntos a <= 10 m» es un caso frontera. Los casos sintéticos usan 9,99 m para no depender del redondeo de coma flotante.
+  - **Aplica a**: `domain/road_crossing.py::short_crossing` y sus pruebas.
+

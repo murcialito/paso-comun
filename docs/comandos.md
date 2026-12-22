@@ -545,6 +545,16 @@ uv run python -m parcel_intel.cli.main zona-edificada --municipio 28043 [--munic
 # lleva la lista cerrada y la nota INTERNA de revisión. El resumen añade `infraestructura: N trozos con cruce, M m`. Un fichero @1 se regenera con este comando.
 uv run python -m parcel_intel.cli.main planeamiento-trozos --municipio 28043 [--municipio ...] [--ambito] [--entrada data/derived/discrepancias/interno] [--capa data/derived/planeamiento] [--salida data/derived/planeamiento_trozos/interno]
 
+# Isletas de glorieta y cruces cortos con la red asfaltada del IGN por trozo de indicio (historia #850, ADR 0150, método `red_ign_trozo@1`): para cada trozo de cada indicio
+# publicable del informe INTERNO (--entrada) marca `glorieta` (intervalos a lo largo del trozo dentro de una isleta: cara cerrada de la red asfaltada de `--capa`, con los
+# tramos `fictitious` incluidos, de radio equivalente <= 60 m y compacidad >= 0,6) y `cruce_corto` (trozo de 40 m o menos, todo a 10 m o menos de la red, cuerda a 45° o más del
+# tramo más cercano a su punto medio). Escribe el fichero INTERNO data/derived/red_ign_trozos/interno/<ine>.json (lleva record_id: NUNCA se publica; con el sha256, la procedencia
+# y la atribución de la capa, los umbrales «valores iniciales no validados» y un resumen sin ids: trozos, con glorieta, cruce_corto, sin_datos, isletas y reparto por radio 0-20,
+# 20-40 y 40-60 m; reproducible byte a byte). Sin capa `camino_asfaltado`: todos los trozos `sin_datos` con motivo fijo y el fichero se escribe. Un informe de discrepancias
+# publicable (redactado): `FALLO <ine>: …` (InternalReportRequiredError). Sin informe: «sin informe de discrepancias», no escribe. Sin red ni LLM; solo lee la caché derivada.
+# Orden: `camino-actual-municipios`, `discrepancias` → `planeamiento-trozos` → `red-ign-trozos` → `publicar-discrepancias`.
+uv run python -m parcel_intel.cli.main red-ign-trozos --municipio 28043 [--municipio ...] [--ambito] [--entrada data/derived/discrepancias/interno] [--capa data/derived/camino_asfaltado] [--salida data/derived/red_ign_trozos/interno]
+
 # Tramos de indicio sobre el eje de la vía (historia #458, ADR 0091): cada indicio publicable del informe INTERNO (--entrada) cuyo sujeto es una vía pecuaria
 # se calcula como tramos continuos y ordenados sobre el eje de su vía (`vp-<CD_VP>`): `km_inicio` < `km_fin` (metros, EPSG:25830), id `ti-<16 hex>` y la tabla
 # (`record_id`, k de `indicio_pieces`) → tramo (o sin tramo con motivo). Eje = camino del esqueleto de Voronoi podado del elemento COMPLETO de la IDEM (caché cruda de
