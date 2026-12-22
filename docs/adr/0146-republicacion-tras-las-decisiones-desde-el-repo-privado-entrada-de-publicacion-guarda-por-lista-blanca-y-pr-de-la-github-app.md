@@ -46,3 +46,5 @@ fusión de la PR de decisiones (la exportación acaba antes). El sondeo compara 
 sin trabajo es un job `clave` (≈ 1 min; ≈ 120 min/mes), por encima del §coste anterior de «sin sondeo propio». No
 cambia el reparto de poderes ni añade credenciales. Descartado por ahora el webhook de la GitHub App (credencial
 nueva con poder de ejecución en el privado; ADR propio si el sondeo resulta caro).
+
+## Enmienda 2026-12-21 (historia #844): ver ADR 0150

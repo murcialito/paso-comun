@@ -12,6 +12,10 @@ Desde #706 (ADR 0130), además, en los trozos que se publican se recorta cada cr
 `INFRASTRUCTURE_MIN_RUN_M` o más seguidos de suelo de infraestructuras del planeamiento: no es
 un motivo de trozo, sino un recorte propio cuyos km se suman a lo retirado por #416.
 
+Desde #844 (ADR 0150) se suman también los cruces con la red asfaltada del IGN: la isleta de
+una glorieta y el cruce corto de un trozo (`red_ign_trozo@1`). Sobre un tramo con eje solo se
+aplican si dejan el tramo vacío; un cruce parcial no cambia nada. Sin eje, se parte el trozo.
+
 Desde #904 (ADR 0160) los km van por eje (`KmInterval`): lo retirado en un ramal solo recorta
 los tramos de ese ramal, nunca los del principal en los mismos km.
 
@@ -57,10 +61,18 @@ from parcel_intel.domain.planning_stretch import (
     StretchPlanning,
 )
 from parcel_intel.domain.provenance import Provenance
+from parcel_intel.domain.road_crossing import (
+    ROAD_CROSSING_METHOD,
+    MunicipalRoadCrossingReport,
+    StretchRoadCrossing,
+    road_crossing_thresholds,
+)
 from parcel_intel.domain.strip_axis import axis_key
 
-WITHDRAWAL_METHOD: Final = "retirada_trozos@2"
-"""`@2` (#706, ADR 0130): suma los cruces con suelo de infraestructuras."""
+WITHDRAWAL_METHOD: Final = "retirada_trozos@3"
+"""`@2` (#706, ADR 0130): suma los cruces con suelo de infraestructuras. `@3` (#844, ADR 0150):
+suma los cruces con la red asfaltada del IGN."""
+CrossingOrigin = Literal["planeamiento", "red_ign"]
 
 WithdrawalReason = Literal[
     "parcelacion_catalogada", "zona_edificada", "suelo_urbano", "suelo_urbanizable"
@@ -90,6 +102,9 @@ WITHDRAWAL_SLIVER_M: Final = 25.0
 INFRASTRUCTURE_MIN_RUN_M: Final = 25.0
 """Un cruce con suelo de infraestructuras cuenta si mide esto o más seguidos (#706, CA2, CA3);
 valor inicial no validado."""
+ROAD_ISLAND_MIN_RUN_M: Final = 5.0
+"""Una racha de isleta de la red del IGN cuenta si mide esto o más seguidos; un trozo entero
+(cruce corto) pasa siempre. Valor inicial no validado."""
 WITHDRAWAL_THRESHOLDS_NOTE: Final = "valores iniciales no validados"
 WITHDRAWAL_POLICY: Final = (
     "Un trozo de indicio no se publica si está en zona edificada (construcciones a menos de"
@@ -106,6 +121,11 @@ INFRASTRUCTURE_RULE: Final = (
     " seguidos de suelo de infraestructuras del planeamiento"
 )
 INFRASTRUCTURE_CATEGORY: Final = PlanningContextCategory.NO_URBANIZABLE.value
+ROAD_CROSSING_RULE: Final = (
+    "se retira la parte de un trozo publicado que cae dentro de la isleta de una glorieta de la"
+    " red asfaltada del IGN, o el trozo entero si es un cruce corto con esa red; sobre un tramo"
+    " con eje solo cuando deja el tramo vacío"
+)
 
 
 def infrastructure_rule() -> dict[str, object]:
@@ -115,6 +135,16 @@ def infrastructure_rule() -> dict[str, object]:
         "clases_planeamiento": list(INFRASTRUCTURE_DETAIL_CLASSES),
         "categoria": INFRASTRUCTURE_CATEGORY,
         "comparacion": INFRASTRUCTURE_COMPARISON,
+    }
+
+
+def road_crossing_rule() -> dict[str, object]:
+    """Regla de la red del IGN del bloque `retirada` (#844): texto técnico, sin ids."""
+    return {
+        "regla": ROAD_CROSSING_RULE,
+        "metodo_senal": ROAD_CROSSING_METHOD,
+        "umbrales_senal": road_crossing_thresholds(),
+        "racha_minima_m": ROAD_ISLAND_MIN_RUN_M,
     }
 
 
@@ -146,6 +176,20 @@ PLANNING_LAYER_CHANGED = (
     "la capa de planeamiento ha cambiado desde planeamiento-trozos; vuelve a ejecutar"
     " planeamiento-trozos"
 )
+ROAD_CROSSING_MISSING = "sin fichero de cruces con la red del IGN; ejecuta red-ign-trozos"
+ROAD_CROSSING_INVALID = (
+    "fichero de cruces con la red del IGN no válido; vuelve a ejecutar red-ign-trozos"
+)
+ROAD_CROSSING_OTHER_METHOD = (
+    "fichero de cruces con la red del IGN de otro método; vuelve a ejecutar red-ign-trozos"
+)
+ROAD_CROSSING_MISMATCH = (
+    "el fichero de cruces con la red del IGN no corresponde al informe; vuelve a ejecutar"
+    " red-ign-trozos"
+)
+ROAD_LAYER_CHANGED = (
+    "la capa de red asfaltada ha cambiado desde red-ign-trozos; vuelve a ejecutar red-ign-trozos"
+)
 
 
 class SignalFileMismatchError(ValueError):
@@ -166,6 +210,9 @@ class PieceWithdrawal:
     infrastructure_inside: tuple[tuple[float, float], ...] = ()
     """`StretchPlanning.infrastructure` si el trozo se publica (reason None) y el planeamiento
     está calculado; `()` si lo retira #416 (CA4) o si es sin_datos (#706)."""
+    road_inside: tuple[tuple[float, float], ...] = ()
+    """Rachas `glorieta` y el trozo entero si `cruce_corto`, solo si el trozo se publica
+    (reason None) y la señal está `calculado`; `()` si no (#844)."""
 
 
 @dataclass(frozen=True)
@@ -176,6 +223,7 @@ class InfrastructureCrossing:
     along: tuple[tuple[float, float], ...]  # 1 intervalo, o 2 si cruza el arranque de un anillo
     length_m: float  # suma de `along`, >= INFRASTRUCTURE_MIN_RUN_M
     km: tuple[KmInterval, ...]  # sobre los ejes de la vía (con eje); () sin eje
+    origin: CrossingOrigin = "planeamiento"
 
 
 @dataclass(frozen=True)
@@ -184,6 +232,8 @@ class IndicioWithdrawal:
     pieces: tuple[PieceWithdrawal, ...]  # uno por trozo, por k
     crossings: tuple[InfrastructureCrossing, ...] = ()  # los que se aplican (#706)
     crossings_unmapped: int = 0  # con eje y sin km (CA13 de #706)
+    road_partial: int = 0  # cruces red_ign con eje que no vacían ningún tramo (#844)
+    road_unmapped: int = 0  # cruces red_ign con eje y sin km (#844)
 
     @property
     def affects_publication(self) -> bool:
@@ -202,11 +252,28 @@ class IndicioWithdrawal:
         return bool(self.pieces) and all(p.reason is not None for p in self.pieces)
 
 
-def piece_withdrawal(built: StretchBuiltZone, planning: StretchPlanning) -> PieceWithdrawal:
+def _road_inside(
+    road: StretchRoadCrossing | None, length_m: float
+) -> tuple[tuple[float, float], ...]:
+    if road is None or road.status != "calculado":
+        return ()
+    found = list(road.island)
+    if road.short_crossing:
+        found.append((0.0, length_m))
+    return tuple(sorted(found))
+
+
+def piece_withdrawal(
+    built: StretchBuiltZone, planning: StretchPlanning, road: StretchRoadCrossing | None = None
+) -> PieceWithdrawal:
     """Decisión de un trozo (CA1, CA4). `sin_datos` en una señal no retira por esa señal. El
-    motivo es el primero en `WITHDRAWAL_REASONS`."""
+    motivo es el primero en `WITHDRAWAL_REASONS`. `road` (#844) solo da `road_inside`."""
     if built.record_id != planning.record_id or built.piece_index != planning.piece_index:
         raise ValueError("piece_withdrawal: las dos señales son de trozos distintos")
+    if road is not None and (
+        road.record_id != built.record_id or road.piece_index != built.piece_index
+    ):
+        raise ValueError("piece_withdrawal: las señales son de trozos distintos")
     category = planning.predominant if planning.status == "calculado" else None
     by_planning = WITHDRAWN_CATEGORIES.get(category) if category is not None else None
     found: set[WithdrawalReason] = set()
@@ -224,6 +291,7 @@ def piece_withdrawal(built: StretchBuiltZone, planning: StretchPlanning) -> Piec
         infrastructure_inside=(
             planning.infrastructure if reason is None and planning.status == "calculado" else ()
         ),
+        road_inside=_road_inside(road, built.assessment.length_m) if reason is None else (),
     )
 
 
@@ -298,6 +366,31 @@ def check_planning_stretch_file(
     return planning
 
 
+def check_road_crossing_file(
+    road: MunicipalRoadCrossingReport | None,
+    layer_sha256: str | None,
+    municipality_code: str,
+    criterion_id: str,
+    expected: Sequence[tuple[str, tuple[float, ...]]],
+) -> MunicipalRoadCrossingReport:
+    """El fichero de `red-ign-trozos` es el del informe interno de hoy y de la capa de hoy
+    (#844, CA7)."""
+    if road is None:
+        raise SignalFileMismatchError(ROAD_CROSSING_MISSING)
+    if road.method != ROAD_CROSSING_METHOD:
+        raise SignalFileMismatchError(ROAD_CROSSING_OTHER_METHOD)
+    if road.municipality_code != municipality_code or road.discrepancy_criterion_id != criterion_id:
+        raise SignalFileMismatchError(ROAD_CROSSING_MISMATCH)
+    if road.layer_sha256 != layer_sha256:
+        raise SignalFileMismatchError(ROAD_LAYER_CHANGED)
+    _check_pieces(
+        ((s.record_id, s.piece_index, s.length_m) for s in road.stretches),
+        expected,
+        ROAD_CROSSING_MISMATCH,
+    )
+    return road
+
+
 def check_signal_files(
     built: MunicipalBuiltZoneReport | None,
     planning: MunicipalPlanningStretchReport | None,
@@ -316,16 +409,21 @@ def check_signal_files(
 def decide_withdrawals(
     built: MunicipalBuiltZoneReport,
     planning: MunicipalPlanningStretchReport,
+    road: MunicipalRoadCrossingReport,
     expected: Sequence[tuple[str, tuple[float, ...]]],
 ) -> dict[str, IndicioWithdrawal]:
-    """Decisión de cada trozo de cada indicio publicado. Precondición: `check_signal_files`."""
+    """Decisión de cada trozo de cada indicio publicado. Precondición: `check_signal_files` y
+    `check_road_crossing_file`."""
     built_by = {(s.record_id, s.piece_index): s for s in built.stretches}
     planning_by = {(s.record_id, s.piece_index): s for s in planning.stretches}
+    road_by = {(s.record_id, s.piece_index): s for s in road.stretches}
     return {
         record_id: IndicioWithdrawal(
             record_id,
             tuple(
-                piece_withdrawal(built_by[(record_id, k)], planning_by[(record_id, k)])
+                piece_withdrawal(
+                    built_by[(record_id, k)], planning_by[(record_id, k)], road_by[(record_id, k)]
+                )
                 for k in range(len(lengths))
             ),
         )
@@ -410,7 +508,10 @@ _RUN_GAP_M = 0.01
 
 
 def infrastructure_runs(
-    intervals: Sequence[tuple[float, float]], length_m: float, loop: bool
+    intervals: Sequence[tuple[float, float]],
+    length_m: float,
+    loop: bool,
+    min_run_m: float = INFRASTRUCTURE_MIN_RUN_M,
 ) -> tuple[tuple[tuple[float, float], ...], ...]:
     """Rachas de `INFRASTRUCTURE_MIN_RUN_M` o más. Dos intervalos a 0,01 m o menos son la
     misma racha; con `loop` (zona `Geometry`: el trozo es un anillo, ADR 0084 §4) el que toca 0
@@ -432,11 +533,7 @@ def infrastructure_runs(
         and runs[-1][0][1] >= length_m - _RUN_GAP_M
     ):
         runs = [[runs[0][0], runs[-1][0]], *runs[1:-1]]
-    return tuple(
-        tuple(run)
-        for run in runs
-        if math.fsum(b - a for a, b in run) >= INFRASTRUCTURE_MIN_RUN_M - 1e-9
-    )
+    return tuple(tuple(run) for run in runs if math.fsum(b - a for a, b in run) >= min_run_m - 1e-9)
 
 
 def _sample(line: Line) -> list[tuple[tuple[float, float], tuple[float, float]]]:
@@ -538,13 +635,26 @@ def crossing_km_intervals(
     return tuple(sorted(result))
 
 
-def resolve_crossings(
+def _runs_minus(
+    runs: Sequence[tuple[tuple[float, float], ...]], taken: Sequence[tuple[float, float]]
+) -> list[tuple[tuple[float, float], ...]]:
+    """Cada racha menos los intervalos `taken`, a 0,01; las que quedan vacías se descartan."""
+    found: list[tuple[tuple[float, float], ...]] = []
+    for run in runs:
+        rest = tuple(
+            (_round(a), _round(b))
+            for a, b in _subtract(run, sorted(taken))
+            if _round(b) > _round(a)
+        )
+        if rest:
+            found.append(rest)
+    return found
+
+
+def _planning_crossings(
     withdrawal: IndicioWithdrawal, entry: IndicioStretches, zone: TrailShape
-) -> IndicioWithdrawal:
-    """Cruces de un indicio (#706): `infrastructure_runs` (loop si la zona es `Geometry`) en
-    cada trozo con `infrastructure_inside` y, con eje, sus km (`crossing_km_intervals`). Un
-    cruce con eje y sin km no se aplica: suma a `crossings_unmapped` (CA13). Sin rachas,
-    devuelve el MISMO objeto (CA5)."""
+) -> tuple[list[InfrastructureCrossing], int]:
+    """Cruces con suelo de infraestructuras del planeamiento (#706) y los que no se aplican."""
     loop = isinstance(zone, Geometry)
     found: list[InfrastructureCrossing] = []
     unmapped = 0
@@ -569,9 +679,171 @@ def resolve_crossings(
                     km=km,
                 )
             )
-    if not found and not unmapped:
+    return found, unmapped
+
+
+def _road_candidates(
+    withdrawal: IndicioWithdrawal,
+    entry: IndicioStretches,
+    zone: TrailShape,
+    planning: Sequence[InfrastructureCrossing],
+) -> tuple[list[InfrastructureCrossing], int]:
+    """Rachas de la red del IGN (#844, §2.1) menos los intervalos de los cruces de planeamiento
+    del mismo trozo (CA5), con sus km si hay eje. Las de eje sin km suman al contador."""
+    loop = isinstance(zone, Geometry)
+    found: list[InfrastructureCrossing] = []
+    unmapped = 0
+    pieces: tuple[Line, ...] | None = None
+    for piece in withdrawal.pieces:
+        if not piece.road_inside:
+            continue
+        runs = infrastructure_runs(
+            piece.road_inside, piece.length_m, loop, min(ROAD_ISLAND_MIN_RUN_M, piece.length_m)
+        )
+        taken = [
+            interval
+            for crossing in planning
+            if crossing.piece_index == piece.piece_index
+            for interval in crossing.along
+        ]
+        for run in _runs_minus(runs, taken):
+            km: tuple[KmInterval, ...] = ()
+            if entry.stretches:
+                if pieces is None:
+                    pieces = indicio_pieces(zone)
+                km = crossing_km_intervals(entry, piece.piece_index, pieces[piece.piece_index], run)
+                if not km:
+                    unmapped += 1
+                    continue
+            found.append(
+                InfrastructureCrossing(
+                    piece_index=piece.piece_index,
+                    along=run,
+                    length_m=_round(math.fsum(b - a for a, b in run)),
+                    km=km,
+                    origin="red_ign",
+                )
+            )
+    return found, unmapped
+
+
+def _removed_by_416(entry: IndicioStretches, withdrawal: IndicioWithdrawal) -> list[KmInterval]:
+    """R de #416 más los km de los cruces de planeamiento ya aplicados, fundida por eje."""
+    gone = withdrawal.withdrawn()
+    return _merge_axes(
+        [
+            *(i for p in entry.pieces if p.piece_index in gone for i in p.km_intervals),
+            *(i for c in withdrawal.crossings for i in c.km),
+        ]
+    )
+
+
+def _apply_road_crossings(
+    withdrawal: IndicioWithdrawal,
+    entry: IndicioStretches,
+    candidates: Sequence[InfrastructureCrossing],
+) -> tuple[list[InfrastructureCrossing], int]:
+    """Con eje (#844, §2.3): un cruce de la red del IGN se aplica solo en los tramos que deja
+    vacíos. Para cada tramo S del corte de hoy que tocan los km de los cruces, se mira qué
+    quedaría de S al restar además esos km (`_stretch_parts`, la misma función que `_cut`):
+    si no queda nada, los cruces que tocan S se aplican en S, con sus km recortados a S y sin
+    R; si queda alguna parte, no se aplican ahí. Un cruce que no vacía ningún tramo que toca
+    suma a los parciales. Devuelve los aplicados y los parciales."""
+    removed = _removed_by_416(entry, withdrawal)
+    base = _cut(entry, withdrawal).remaining
+    applied_km: dict[int, list[KmInterval]] = {}
+    touched: set[int] = set()
+    for part in base:
+        stretch = part.stretch
+        axis_removed = _on_axis(removed, stretch.axis)
+        touching = [
+            index
+            for index, crossing in enumerate(candidates)
+            if _touches(stretch.km_start, stretch.km_end, _on_axis(crossing.km, stretch.axis))
+        ]
+        if not touching:
+            continue
+        touched.update(touching)
+        road_km = [i for index in touching for i in candidates[index].km]
+        merged = _merge_axes([*(KmInterval(stretch.axis, a, b) for a, b in axis_removed), *road_km])
+        left, _ = _stretch_parts(
+            stretch.km_start,
+            stretch.km_end,
+            [(stretch.km_start, stretch.km_end)],
+            _on_axis(merged, stretch.axis),
+        )
+        if left:
+            continue
+        for index in touching:
+            for interval in _on_axis(candidates[index].km, stretch.axis):
+                clipped = [(max(interval[0], stretch.km_start), min(interval[1], stretch.km_end))]
+                for first, last in _subtract([c for c in clipped if c[1] > c[0]], axis_removed):
+                    a, b = _round(first), _round(last)
+                    if a < b:
+                        applied_km.setdefault(index, []).append(KmInterval(stretch.axis, a, b))
+    applied: list[InfrastructureCrossing] = []
+    for index, crossing in enumerate(candidates):
+        km = tuple(sorted(set(applied_km.get(index, ()))))
+        if km:
+            applied.append(replace(crossing, km=tuple(_merge_axes(km))))
+    partial = sum(1 for index in touched if not applied_km.get(index))
+    return applied, partial
+
+
+def resolve_crossings(
+    withdrawal: IndicioWithdrawal, entry: IndicioStretches, zone: TrailShape
+) -> IndicioWithdrawal:
+    """Cruces de un indicio. #706: `infrastructure_runs` (loop si la zona es `Geometry`) en
+    cada trozo con `infrastructure_inside` y, con eje, sus km (`crossing_km_intervals`). Un
+    cruce con eje y sin km no se aplica: suma a `crossings_unmapped` (CA13). #844 (ADR 0150): a
+    continuación, las rachas de la red del IGN de cada trozo con `road_inside`, menos los
+    intervalos de planeamiento del mismo trozo. Sin eje, cada racha es un cruce que parte el
+    trozo; con eje, solo se aplica si deja vacío un tramo (`_apply_road_crossings`). Sin
+    cruces ni contadores, devuelve el MISMO objeto (CA5, CA6)."""
+    found, unmapped = _planning_crossings(withdrawal, entry, zone)
+    candidates, road_unmapped = _road_candidates(withdrawal, entry, zone, found)
+    road_applied: list[InfrastructureCrossing] = []
+    road_partial = 0
+    if candidates:
+        if not entry.stretches:
+            road_applied = candidates
+        else:
+            road_applied, road_partial = _apply_road_crossings(
+                replace(withdrawal, crossings=tuple(found)), entry, candidates
+            )
+    if not found and not unmapped and not road_applied and not road_partial and not road_unmapped:
         return withdrawal
-    return replace(withdrawal, crossings=tuple(found), crossings_unmapped=unmapped)
+    return replace(
+        withdrawal,
+        crossings=(*found, *road_applied),
+        crossings_unmapped=unmapped,
+        road_partial=road_partial,
+        road_unmapped=road_unmapped,
+    )
+
+
+def _stretch_parts(
+    start: float,
+    end: float,
+    kept: Sequence[tuple[float, float]],
+    removed: Sequence[tuple[float, float]],
+) -> tuple[list[tuple[float, float]], int]:
+    """Partes de un tramo [start, end] de un eje que quedan: (kept ∩ tramo) − removed, a 0,01,
+    sin las de longitud nula ni las de menos de `WITHDRAWAL_SLIVER_M` que tocan `removed`
+    (CA10, CA12 de #416). Devuelve las partes y cuántos residuos se descartaron. Lo comparten
+    `_cut` y la regla de los cruces con la red del IGN (#844) para que no diverjan."""
+    clipped = [(max(s, start), min(e, end)) for s, e in kept if min(e, end) > max(s, start)]
+    parts: list[tuple[float, float]] = []
+    slivers = 0
+    for first, last in _subtract(clipped, removed):
+        km_start, km_end = _round(first), _round(last)
+        if not km_start < km_end:
+            continue
+        if _round(km_end - km_start) < WITHDRAWAL_SLIVER_M and _touches(km_start, km_end, removed):
+            slivers += 1
+            continue
+        parts.append((km_start, km_end))
+    return parts, slivers
 
 
 def _cut(entry: IndicioStretches, withdrawal: IndicioWithdrawal | None) -> _Cut:
@@ -599,16 +871,11 @@ def _cut(entry: IndicioStretches, withdrawal: IndicioWithdrawal | None) -> _Cut:
         if not _touches(a, b, removed):
             remaining.append(RemainingStretch(stretch, None))
             continue
-        clipped = [(max(s, a), min(e, b)) for s, e in kept if min(e, b) > max(s, a)]
+        spans, dropped = _stretch_parts(a, b, kept, removed)
+        slivers += dropped
         parts: list[RemainingStretch] = []
-        for start, end in _subtract(clipped, removed):
-            km_start, km_end = _round(start), _round(end)
-            if not km_start < km_end:
-                continue
+        for km_start, km_end in spans:
             length = _round(km_end - km_start)
-            if length < WITHDRAWAL_SLIVER_M and _touches(km_start, km_end, removed):
-                slivers += 1
-                continue
             parts.append(
                 RemainingStretch(
                     IndicioStretch(
@@ -740,10 +1007,16 @@ class WithdrawalSources:
     built_zone_retrieved: tuple[date, date] | None  # fecha de descarga mínima y máxima
     planning_provenance: Provenance | None
     planning_sha256: str | None
+    road_method: str = ""
+    road_provenance: Provenance | None = None
+    road_sha256: str | None = None
+    road_attribution: str | None = None
 
 
 def withdrawal_sources(
-    built: MunicipalBuiltZoneReport, planning: MunicipalPlanningStretchReport
+    built: MunicipalBuiltZoneReport,
+    planning: MunicipalPlanningStretchReport,
+    road: MunicipalRoadCrossingReport | None = None,
 ) -> WithdrawalSources:
     provenance = built.construction_provenance
     dates = [p.retrieved_at for p in provenance]
@@ -754,6 +1027,10 @@ def withdrawal_sources(
         built_zone_retrieved=(min(dates), max(dates)) if dates else None,
         planning_provenance=planning.layer_provenance,
         planning_sha256=planning.layer_sha256,
+        road_method=road.method if road is not None else "",
+        road_provenance=road.layer_provenance if road is not None else None,
+        road_sha256=road.layer_sha256 if road is not None else None,
+        road_attribution=road.layer_attribution if road is not None else None,
     )
 
 
@@ -775,7 +1052,12 @@ class WithdrawalNotes:
     infrastructure_metres: int = 0  # metros recortados por infraestructura, fuera de #416
     infrastructure_unmapped: int = 0  # cruces con eje sin proyección (CA13 de #706)
     infrastructure_routes: tuple[str, ...] = ()
-    """Vías con un cruce que recorta algo (#751); interno, ordenadas, sin repetir."""
+    """Vías con un cruce que recorta algo (#751); interno, ordenadas, sin repetir. Solo los
+    cruces de planeamiento: el texto público habla del suelo de infraestructuras (ADR 0132)."""
+    road_crossings: int = 0  # cruces de la red del IGN aplicados que recortan algo (#844)
+    road_metres: int = 0  # metros recortados por la red del IGN, fuera de #416 y planeamiento
+    road_partial: int = 0  # cruces de la red del IGN con eje que no se aplican
+    road_unmapped: int = 0  # cruces de la red del IGN con eje y sin km
 
 
 def withdrawal_thresholds() -> dict[str, float]:
@@ -786,6 +1068,7 @@ def withdrawal_thresholds() -> dict[str, float]:
         "residuo_m": WITHDRAWAL_SLIVER_M,
         "hueco_fusion_m": STRETCH_MERGE_GAP_M,
         "infraestructura_longitud_minima_m": INFRASTRUCTURE_MIN_RUN_M,
+        "red_ign_racha_minima_m": ROAD_ISLAND_MIN_RUN_M,
     }
 
 
@@ -801,6 +1084,8 @@ def withdrawal_notes(
     missing_built = missing_planning = 0
     crossings = unmapped = 0
     crossing_metres: list[float] = []
+    road_count = road_partial = road_unmapped = 0
+    road_metres: list[float] = []
     routes: dict[str, set[WithdrawalReason]] = {}
     infra_routes: set[str] = set()
     for record_id, withdrawal in withdrawals.items():
@@ -814,13 +1099,18 @@ def withdrawal_notes(
                 if entry.route_id is not None:
                     routes.setdefault(entry.route_id, set()).add(piece.reason)
         unmapped += withdrawal.crossings_unmapped
+        road_partial += withdrawal.road_partial
+        road_unmapped += withdrawal.road_unmapped
         if not withdrawal.affects_publication:
             continue
-        count, length = _crossing_counts(withdrawal, entry)
+        count, length = _crossing_counts(withdrawal, entry, "planeamiento")
         if count > 0 and entry.route_id is not None:
             infra_routes.add(entry.route_id)
         crossings += count
         crossing_metres.append(length)
+        road_found, road_length = _crossing_counts(withdrawal, entry, "red_ign")
+        road_count += road_found
+        road_metres.append(road_length)
         cut = _cut(entry, withdrawal)
         stretches_cut += cut.stretches_cut
         stretches_withdrawn += cut.stretches_withdrawn
@@ -849,19 +1139,34 @@ def withdrawal_notes(
         infrastructure_metres=math.floor(math.fsum(crossing_metres) + 0.5),
         infrastructure_unmapped=unmapped,
         infrastructure_routes=tuple(sorted(infra_routes)),
+        road_crossings=road_count,
+        road_metres=math.floor(math.fsum(road_metres) + 0.5),
+        road_partial=road_partial,
+        road_unmapped=road_unmapped,
     )
 
 
-def _crossing_counts(withdrawal: IndicioWithdrawal, entry: IndicioStretches) -> tuple[int, float]:
-    """Cruces que recortan algo que #416 no retira ya y sus metros (CA4 de #706). Con eje: los
-    km de cada cruce menos R de #416; los metros, de la unión exacta (sin fundir). Sin eje:
-    todos los cruces (están en trozos que se publican) y la suma de sus longitudes."""
-    if not withdrawal.crossings:
+def _crossing_counts(
+    withdrawal: IndicioWithdrawal, entry: IndicioStretches, origin: CrossingOrigin
+) -> tuple[int, float]:
+    """Cruces de un origen que recortan algo que no retira ya otra regla y sus metros (CA4 de
+    #706). Con eje: los km de cada cruce menos R de #416 y, para la red del IGN (#844), también
+    los km de planeamiento; los metros, de la unión exacta (sin fundir). Sin eje: todos los
+    cruces (están en trozos que se publican) y la suma de sus longitudes."""
+    crossings = [c for c in withdrawal.crossings if c.origin == origin]
+    if not crossings:
         return 0, 0.0
     if not entry.stretches:
-        return len(withdrawal.crossings), math.fsum(c.length_m for c in withdrawal.crossings)
+        return len(crossings), math.fsum(c.length_m for c in crossings)
     gone = withdrawal.withdrawn()
     removed = _merge_axes(i for p in entry.pieces if p.piece_index in gone for i in p.km_intervals)
+    if origin == "red_ign":
+        removed = _merge_axes(
+            [
+                *removed,
+                *(i for c in withdrawal.crossings if c.origin == "planeamiento" for i in c.km),
+            ]
+        )
 
     def rest_of(intervals: Sequence[KmInterval]) -> list[tuple[float, float]]:
         """Lo que queda de `intervals` tras R, eje por eje (#904)."""
@@ -871,9 +1176,9 @@ def _crossing_counts(withdrawal: IndicioWithdrawal, entry: IndicioStretches) -> 
             for part in _subtract(_on_axis(intervals, axis), _on_axis(removed, axis))
         ]
 
-    count = sum(1 for c in withdrawal.crossings if rest_of(c.km))
+    count = sum(1 for c in crossings if rest_of(c.km))
     union: list[KmInterval] = []
-    for interval in sorted(i for c in withdrawal.crossings for i in c.km):
+    for interval in sorted(i for c in crossings for i in c.km):
         last = union[-1] if union else None
         if last is not None and last.axis == interval.axis and interval.start <= last.end:
             union[-1] = KmInterval(last.axis, last.start, max(last.end, interval.end))
@@ -887,6 +1192,7 @@ SIGNAL_METHODS: Final[Mapping[str, str]] = MappingProxyType(
         "zona_edificada": BUILT_ZONE_METHOD,
         "planeamiento": PLANNING_STRETCH_METHOD,
         "tramos": STRETCH_METHOD,
+        "red_ign": ROAD_CROSSING_METHOD,
     }
 )
 """Métodos vigentes de las señales y de los tramos que usa la retirada."""

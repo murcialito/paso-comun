@@ -185,6 +185,7 @@ class CommandPublicationRehearsal:
             stretches_dir=mirror / "tramos_indicio" / "interno",
             built_zone_dir=mirror / "zona_edificada" / "interno",
             planning_stretches_dir=mirror / "planeamiento_trozos" / "interno",
+            road_crossings_dir=mirror / "red_ign_trozos" / "interno",
             indicio_reviews_dir=self._curated / "indicios",
             roster_path=self._curated / "candidatos" / "revisoras.json",
             field_dir=self._curated / "campo",

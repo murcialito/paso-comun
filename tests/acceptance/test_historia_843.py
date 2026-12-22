@@ -306,7 +306,7 @@ def test_ca7_republicar_con_tramos_3_no_publica_el_municipio(
     shutil.copytree(derived / "publicable", mirror / "discrepancias" / "publicable")
     shutil.copytree(derived / "interno", mirror / "discrepancias" / "interno")
     shutil.copytree(work / "comparacion_indicios", mirror / "comparacion_indicios")
-    for name in ("tramos_indicio", "zona_edificada", "planeamiento_trozos"):
+    for name in ("tramos_indicio", "zona_edificada", "planeamiento_trozos", "red_ign_trozos"):
         shutil.copytree(work / name, mirror / name / "interno")
     stretch_path = mirror / "tramos_indicio" / "interno" / f"{CODE}.json"
     data = json.loads(stretch_path.read_text(encoding="utf-8"))

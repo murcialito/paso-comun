@@ -71,6 +71,7 @@ def required_input_members(municipality_code: str) -> tuple[str, ...]:
         f"tramos_indicio/interno/{code}.json",
         f"zona_edificada/interno/{code}.json",
         f"planeamiento_trozos/interno/{code}.json",
+        f"red_ign_trozos/interno/{code}.json",  # #844, ADR 0150
         f"comparacion_indicios/{code}.json",
         f"comparacion_serie_indicios/{code}.json",  # #880, ADR 0155 §8
         f"vias_pecuarias/{code}.geojson",

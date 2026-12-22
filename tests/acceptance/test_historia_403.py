@@ -174,6 +174,8 @@ def _publish(
                 str(signals / "zona_edificada"),
                 "--planeamiento-trozos",
                 str(signals / "planeamiento_trozos"),
+                "--red-ign-trozos",
+                str(signals / "red_ign_trozos"),
                 *extra,
             ]
         )

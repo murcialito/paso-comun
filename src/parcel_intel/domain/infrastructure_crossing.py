@@ -14,7 +14,7 @@ nada cambia.
 import hashlib
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Final
 
 from parcel_intel.domain.geometry import Line, Point, TrailShape
@@ -28,12 +28,18 @@ from parcel_intel.domain.indicio_stretches import (
 )
 from parcel_intel.domain.piece_withdrawal import (
     WITHDRAWAL_METHOD,
+    CrossingOrigin,
     IndicioWithdrawal,
     InfrastructureCrossing,
 )
 from parcel_intel.domain.strip_axis import axis_key
 
-INFRASTRUCTURE_CROSSINGS_FORMAT: Final = "cruces_infraestructura@1"
+INFRASTRUCTURE_CROSSINGS_FORMAT: Final = "cruces_infraestructura@2"
+"""`@2` (#844, ADR 0150): cada cruce lleva su `origen` y los `ids_anteriores` de su indicio, y el
+fichero cuenta los cruces de la red del IGN que no se aplican (`red_ign_parciales`)."""
+CROSSINGS_OTHER_FORMAT: Final = (
+    "fichero interno de cruces: de otro formato; vuelve a ejecutar publicar-discrepancias"
+)
 _DECIMALS = 2
 
 
@@ -46,6 +52,10 @@ class InfrastructureCrossingRecord:
     km: tuple[tuple[float, float], ...]  # metros sobre ese eje, 2 decimales; () sin eje
     length_m: float
     point: Point  # EPSG:25830, 2 decimales
+    origin: CrossingOrigin = "planeamiento"
+    previous_ids: tuple[str, ...] = ()
+    """Ids públicos con los que el indicio ha salido o saldría sin este cruce (el suyo, los de
+    los criterios anteriores y los de sus tramos originales), también si se retira entero."""
 
 
 @dataclass(frozen=True)
@@ -55,6 +65,7 @@ class MunicipalInfrastructureCrossings:
     publication_fingerprint: str  # 64 hex
     unmapped: int  # cruces con eje y sin km (CA13 de #706): solo cuentan
     crossings: tuple[InfrastructureCrossingRecord, ...]
+    road_partial: int = 0  # cruces de la red del IGN con eje que no se aplican (#844)
 
 
 @dataclass(frozen=True)
@@ -66,6 +77,8 @@ class StoredInfrastructureCrossing:
     km: tuple[tuple[float, float], ...]
     length_m: float
     lonlat: tuple[float, float]
+    origin: CrossingOrigin = "planeamiento"
+    previous_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -75,6 +88,15 @@ class StoredInfrastructureCrossings:
     publication_fingerprint: str
     unmapped: int
     crossings: tuple[StoredInfrastructureCrossing, ...]
+    road_partial: int = 0
+
+
+def planning_crossings_only(stored: StoredInfrastructureCrossings) -> StoredInfrastructureCrossings:
+    """Solo los cruces de planeamiento: la ficha del backoffice no pinta los de la red del IGN
+    hasta la hija C de #844 (ADR 0150)."""
+    return replace(
+        stored, crossings=tuple(c for c in stored.crossings if c.origin == "planeamiento")
+    )
 
 
 def _round(value: float) -> float:
@@ -132,11 +154,13 @@ def crossing_records(
     stretches: Mapping[str, IndicioStretches],
     withdrawals: Mapping[str, IndicioWithdrawal],
     zones: Mapping[str, TrailShape],
+    previous: Mapping[str, tuple[str, ...]] | None = None,
 ) -> tuple[InfrastructureCrossingRecord, ...]:
     """Un registro por cruce APLICADO (`IndicioWithdrawal.crossings`) de cada indicio de `ids`
     (`(record_id, public_id)` en el orden del informe), también si el indicio se retira entero.
     Orden: el de `ids`, luego el trozo y luego el inicio del cruce. Un cruce que pasa por el
-    arranque de un anillo (dos intervalos `along`) es un solo registro."""
+    arranque de un anillo (dos intervalos `along`) es un solo registro. `previous` da, por
+    `record_id`, los ids anteriores públicos del indicio (#844)."""
     found: list[InfrastructureCrossingRecord] = []
     for record_id, public_id in ids:
         withdrawal = withdrawals.get(record_id)
@@ -146,7 +170,7 @@ def crossing_records(
         pieces = indicio_pieces(zones[record_id])
         ordered = sorted(
             withdrawal.crossings,
-            key=lambda c: (c.piece_index, min((a for a, _ in c.along), default=0.0)),
+            key=lambda c: (c.piece_index, min((a for a, _ in c.along), default=0.0), c.origin),
         )
         for crossing in ordered:
             axis, km = _on_dominant_axis(crossing.km)
@@ -158,6 +182,8 @@ def crossing_records(
                     km=tuple((_round(a), _round(b)) for a, b in km),
                     length_m=_round(crossing.length_m),
                     point=_crossing_point(crossing, entry, pieces),
+                    origin=crossing.origin,
+                    previous_ids=(previous or {}).get(record_id, ()),
                 )
             )
     return tuple(found)
@@ -179,6 +205,7 @@ def municipal_crossings(
     withdrawals: Mapping[str, IndicioWithdrawal],
     zones: Mapping[str, TrailShape],
     items: Sequence[ReviewableIndicio],
+    previous: Mapping[str, tuple[str, ...]] | None = None,
 ) -> MunicipalInfrastructureCrossings:
     """Los cruces de un municipio con la huella de la colección publicada `items`."""
     unmapped = sum(
@@ -186,11 +213,15 @@ def municipal_crossings(
         for record_id, _ in ids
         if record_id in withdrawals
     )
-    records = crossing_records(ids, stretches, withdrawals, zones)
+    partial = sum(
+        withdrawals[record_id].road_partial for record_id, _ in ids if record_id in withdrawals
+    )
+    records = crossing_records(ids, stretches, withdrawals, zones, previous)
     return MunicipalInfrastructureCrossings(
         municipality_code=municipality_code,
         withdrawal_method=WITHDRAWAL_METHOD,
         publication_fingerprint=publication_fingerprint(items),
         unmapped=unmapped,
         crossings=records,
+        road_partial=partial,
     )
