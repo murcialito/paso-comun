@@ -25,6 +25,7 @@ from tests.acceptance.test_historia_459 import (  # noqa: F401  (fixtures de mó
     pipeline,
     published,
 )
+from tests.km_support import k0, pairs
 
 pytestmark = pytest.mark.acceptance
 
@@ -83,7 +84,7 @@ def test_ca1_cada_trozo_lleva_sus_intervalos_km(pipeline: dict[str, Path]) -> No
     # Sintético: un trozo con dos segmentos a 25 m exactos se funde; a 25,5 m no.
     gap = st.STRETCH_MERGE_GAP_M
     exact = _compute((100.0, 200.0), (200.0 + gap, 300.0))
-    assert [p.km_intervals for p in exact.pieces] == [((100.0, 200.0),), ((225.0, 300.0),)]
+    assert [p.km_intervals for p in exact.pieces] == [k0((100.0, 200.0)), k0((225.0, 300.0))]
     both = st.compute_stretches(
         "a" * 16,
         "SOLAPE",
@@ -104,8 +105,8 @@ def test_ca1_cada_trozo_lleva_sus_intervalos_km(pipeline: dict[str, Path]) -> No
         ("28043",),
         WORLD,
     )
-    assert both.pieces[0].km_intervals == ((100.0, 300.0),)
-    [(a1, b1), (a2, b2)] = both.pieces[1].km_intervals
+    assert both.pieces[0].km_intervals == k0((100.0, 300.0))
+    [(a1, b1), (a2, b2)] = pairs(both.pieces[1].km_intervals)
     assert a1 == 400.0 and 440.0 <= b1 < 450.0 and 475.0 < a2 <= 500.0 and b2 == 600.0
     assert a2 - b1 > gap
     # Con motivo: [] (fuera del eje y sin eje).
@@ -132,7 +133,7 @@ def test_ca2_la_union_de_los_intervalos_da_los_tramos() -> None:
     edges = _compute((800.0, 900.0), (800.0, 900.0))
     for indicio, expected in ((split, 2), (edges, 1)):
         assert len(indicio.stretches) == expected
-        merged = _merge([iv for p in indicio.pieces for iv in p.km_intervals])
+        merged = _merge([iv for p in indicio.pieces for iv in pairs(p.km_intervals)])
         assert len(merged) == len(indicio.stretches)
         for (start, end), stretch in zip(merged, indicio.stretches, strict=True):
             assert abs(start - stretch.km_start) <= 0.01

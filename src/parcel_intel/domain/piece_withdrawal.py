@@ -12,6 +12,9 @@ Desde #706 (ADR 0130), además, en los trozos que se publican se recorta cada cr
 `INFRASTRUCTURE_MIN_RUN_M` o más seguidos de suelo de infraestructuras del planeamiento: no es
 un motivo de trozo, sino un recorte propio cuyos km se suman a lo retirado por #416.
 
+Desde #904 (ADR 0160) los km van por eje (`KmInterval`): lo retirado en un ramal solo recorta
+los tramos de ese ramal, nunca los del principal en los mismos km.
+
 Puro y determinista: solo stdlib y `domain`. Sin red ni LLM. Ningún motivo lleva un id.
 """
 
@@ -40,6 +43,7 @@ from parcel_intel.domain.indicio_stretches import (
     STRETCH_STEP_M,
     IndicioStretch,
     IndicioStretches,
+    KmInterval,
     line_between,
     stretch_id,
     stretches_unpublished,
@@ -53,6 +57,7 @@ from parcel_intel.domain.planning_stretch import (
     StretchPlanning,
 )
 from parcel_intel.domain.provenance import Provenance
+from parcel_intel.domain.strip_axis import axis_key
 
 WITHDRAWAL_METHOD: Final = "retirada_trozos@2"
 """`@2` (#706, ADR 0130): suma los cruces con suelo de infraestructuras."""
@@ -170,7 +175,7 @@ class InfrastructureCrossing:
     piece_index: int
     along: tuple[tuple[float, float], ...]  # 1 intervalo, o 2 si cruza el arranque de un anillo
     length_m: float  # suma de `along`, >= INFRASTRUCTURE_MIN_RUN_M
-    km: tuple[tuple[float, float], ...]  # sobre el eje (con eje); () sin eje
+    km: tuple[KmInterval, ...]  # sobre los ejes de la vía (con eje); () sin eje
 
 
 @dataclass(frozen=True)
@@ -383,6 +388,21 @@ def _round(value: float) -> float:
     return round(value, _DECIMALS) + 0.0
 
 
+def _on_axis(intervals: Iterable[KmInterval], axis: int) -> list[tuple[float, float]]:
+    """Los (inicio, fin) de los intervalos de un eje (ADR 0160): nunca se mezclan ejes."""
+    return [(i.start, i.end) for i in intervals if i.axis == axis]
+
+
+def _merge_axes(intervals: Iterable[KmInterval]) -> list[KmInterval]:
+    """`_merge` dentro de cada eje, por (eje, inicio)."""
+    items = list(intervals)
+    return [
+        KmInterval(axis, a, b)
+        for axis in sorted({i.axis for i in items})
+        for a, b in _merge(_on_axis(items, axis))
+    ]
+
+
 # --- Cruces con suelo de infraestructuras (#706, ADR 0130). ---------------------------------
 
 _RUN_GAP_M = 0.01
@@ -443,13 +463,15 @@ def _within(km: float, window: Sequence[tuple[float, float]]) -> bool:
 def _project(
     point: tuple[float, float],
     stretches: Sequence[IndicioStretch],
-    window: Sequence[tuple[float, float]],
-) -> float | None:
-    """km de la proyección más cercana del punto sobre las líneas de los tramos, entre las que
-    caen dentro de la ventana; empate de distancia, el menor km. None si ninguna."""
+    window: Sequence[KmInterval],
+) -> tuple[int, float] | None:
+    """(eje, km) de la proyección más cercana del punto sobre las líneas de los tramos, entre
+    las que caen dentro de la ventana del mismo eje; empate de distancia, el menor (eje, km).
+    None si ninguna."""
     x, y = point
-    best: tuple[float, float] | None = None
+    best: tuple[float, int, float] | None = None
     for stretch in stretches:
+        axis_window = _on_axis(window, stretch.axis)
         offset = stretch.km_start
         for a, b in zip(stretch.line, stretch.line[1:], strict=False):
             dx, dy = b[0] - a[0], b[1] - a[1]
@@ -459,12 +481,12 @@ def _project(
                 t = max(0.0, min(1.0, ((x - a[0]) * dx + (y - a[1]) * dy) / (span * span)))
             km = offset + t * span
             offset += span
-            if not _within(km, window):
+            if not _within(km, axis_window):
                 continue
             distance = math.hypot(x - (a[0] + t * dx), y - (a[1] + t * dy))
-            if best is None or (distance, km) < best:
-                best = (distance, km)
-    return best[1] if best is not None else None
+            if best is None or (distance, stretch.axis, km) < best:
+                best = (distance, stretch.axis, km)
+    return (best[1], best[2]) if best is not None else None
 
 
 def crossing_km_intervals(
@@ -472,23 +494,26 @@ def crossing_km_intervals(
     piece_index: int,
     piece: Line,
     along: Sequence[tuple[float, float]],
-) -> tuple[tuple[float, float], ...]:
-    """Km del eje de un cruce (CA13). Ventana W = los `km_intervals` del trozo (#729); sin
+) -> tuple[KmInterval, ...]:
+    """Km de los ejes de un cruce (CA13). Ventana W = los `km_intervals` del trozo (#729); sin
     ventana, (). Cada intervalo de `along` se toma con `line_between` y se trocea cada
     `STRETCH_STEP_M`; cada punto se proyecta sobre las líneas de los tramos del indicio que
     tocan W y se queda la proyección más cercana con km dentro de W (empate: el menor km). Se
     descartan las piezas cuyo salto de km pasa de `STRETCH_MAX_JUMP_M` (como #458). Unión
-    fundida a `STRETCH_MERGE_GAP_M`, recortada a W y a 0,01; vacía → ()."""
+    fundida a `STRETCH_MERGE_GAP_M`, recortada a W y a 0,01; vacía → (). Todo por eje
+    (#904): una pieza con los extremos en ejes distintos no aporta."""
     window = next((p.km_intervals for p in entry.pieces if p.piece_index == piece_index), ())
     if not window or len(piece) < 2:
         return ()
-    candidates = [s for s in entry.stretches if _touches(s.km_start, s.km_end, window)]
+    candidates = [
+        s for s in entry.stretches if _touches(s.km_start, s.km_end, _on_axis(window, s.axis))
+    ]
     if not candidates:
         return ()
-    found: list[tuple[float, float]] = []
-    cache: dict[tuple[float, float], float | None] = {}
+    found: list[KmInterval] = []
+    cache: dict[tuple[float, float], tuple[int, float] | None] = {}
 
-    def project(point: tuple[float, float]) -> float | None:
+    def project(point: tuple[float, float]) -> tuple[int, float] | None:
         if point not in cache:
             cache[point] = _project(point, candidates, window)
         return cache[point]
@@ -497,16 +522,19 @@ def crossing_km_intervals(
         if not end > start:
             continue
         for a, b in _sample(line_between(piece, start, end)):
-            km_a, km_b = project(a), project(b)
-            if km_a is None or km_b is None or abs(km_b - km_a) > STRETCH_MAX_JUMP_M:
+            at_a, at_b = project(a), project(b)
+            if at_a is None or at_b is None or at_a[0] != at_b[0]:
                 continue
-            found.append((min(km_a, km_b), max(km_a, km_b)))
-    result: list[tuple[float, float]] = []
-    for start, end in _merge(found):
-        for w0, w1 in window:
-            km_start, km_end = _round(max(start, w0)), _round(min(end, w1))
+            (axis, km_a), (_, km_b) = at_a, at_b
+            if abs(km_b - km_a) > STRETCH_MAX_JUMP_M:
+                continue
+            found.append(KmInterval(axis, min(km_a, km_b), max(km_a, km_b)))
+    result: list[KmInterval] = []
+    for merged in _merge_axes(found):
+        for w0, w1 in _on_axis(window, merged.axis):
+            km_start, km_end = _round(max(merged.start, w0)), _round(min(merged.end, w1))
             if km_start < km_end:
-                result.append((km_start, km_end))
+                result.append(KmInterval(merged.axis, km_start, km_end))
     return tuple(sorted(result))
 
 
@@ -525,7 +553,7 @@ def resolve_crossings(
         if not piece.infrastructure_inside:
             continue
         for run in infrastructure_runs(piece.infrastructure_inside, piece.length_m, loop):
-            km: tuple[tuple[float, float], ...] = ()
+            km: tuple[KmInterval, ...] = ()
             if entry.stretches:
                 if pieces is None:
                     pieces = indicio_pieces(zone)
@@ -553,17 +581,21 @@ def _cut(entry: IndicioStretches, withdrawal: IndicioWithdrawal | None) -> _Cut:
     if entry.route_id is None:
         raise ValueError("un indicio con tramos lleva su vía")
     gone = withdrawal.withdrawn()
-    removed = _merge(
+    removed_all = _merge_axes(
         [
             *(i for p in entry.pieces if p.piece_index in gone for i in p.km_intervals),
             *(i for crossing in withdrawal.crossings for i in crossing.km),  # #706
         ]
     )
-    kept = _merge(i for p in entry.pieces if p.piece_index not in gone for i in p.km_intervals)
+    kept_all = _merge_axes(
+        i for p in entry.pieces if p.piece_index not in gone for i in p.km_intervals
+    )
     remaining: list[RemainingStretch] = []
     cut = withdrawn = slivers = 0
     for stretch in entry.stretches:
         a, b = stretch.km_start, stretch.km_end
+        removed = _on_axis(removed_all, stretch.axis)  # #904: solo lo de su eje
+        kept = _on_axis(kept_all, stretch.axis)
         if not _touches(a, b, removed):
             remaining.append(RemainingStretch(stretch, None))
             continue
@@ -580,7 +612,12 @@ def _cut(entry: IndicioStretches, withdrawal: IndicioWithdrawal | None) -> _Cut:
             parts.append(
                 RemainingStretch(
                     IndicioStretch(
-                        stretch_id=stretch_id(entry.record_id, entry.route_id, km_start, km_end),
+                        stretch_id=stretch_id(
+                            entry.record_id,
+                            axis_key(entry.route_id, stretch.axis),
+                            km_start,
+                            km_end,
+                        ),
                         km_start=km_start,
                         km_end=km_end,
                         length_m=length,
@@ -589,6 +626,7 @@ def _cut(entry: IndicioStretches, withdrawal: IndicioWithdrawal | None) -> _Cut:
                         route_municipalities=stretch.route_municipalities,
                         line=line_between(stretch.line, km_start - a, km_end - a),
                         share_in_municipality=stretch.share_in_municipality,
+                        axis=stretch.axis,
                     ),
                     stretch,
                 )
@@ -823,16 +861,25 @@ def _crossing_counts(withdrawal: IndicioWithdrawal, entry: IndicioStretches) -> 
     if not entry.stretches:
         return len(withdrawal.crossings), math.fsum(c.length_m for c in withdrawal.crossings)
     gone = withdrawal.withdrawn()
-    removed = _merge(i for p in entry.pieces if p.piece_index in gone for i in p.km_intervals)
-    count = sum(1 for c in withdrawal.crossings if _subtract(c.km, removed))
-    union: list[list[float]] = []
-    for start, end in sorted(i for c in withdrawal.crossings for i in c.km):
-        if union and start <= union[-1][1]:
-            union[-1][1] = max(union[-1][1], end)
+    removed = _merge_axes(i for p in entry.pieces if p.piece_index in gone for i in p.km_intervals)
+
+    def rest_of(intervals: Sequence[KmInterval]) -> list[tuple[float, float]]:
+        """Lo que queda de `intervals` tras R, eje por eje (#904)."""
+        return [
+            part
+            for axis in sorted({i.axis for i in intervals})
+            for part in _subtract(_on_axis(intervals, axis), _on_axis(removed, axis))
+        ]
+
+    count = sum(1 for c in withdrawal.crossings if rest_of(c.km))
+    union: list[KmInterval] = []
+    for interval in sorted(i for c in withdrawal.crossings for i in c.km):
+        last = union[-1] if union else None
+        if last is not None and last.axis == interval.axis and interval.start <= last.end:
+            union[-1] = KmInterval(last.axis, last.start, max(last.end, interval.end))
         else:
-            union.append([start, end])
-    rest = _subtract(((a, b) for a, b in union), removed)
-    return count, math.fsum(b - a for a, b in rest)
+            union.append(interval)
+    return count, math.fsum(b - a for a, b in rest_of(union))
 
 
 SIGNAL_METHODS: Final[Mapping[str, str]] = MappingProxyType(

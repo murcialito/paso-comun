@@ -1,0 +1,572 @@
+{
+ "aviso": "Uso interno. Indicios a verificar, no dictámenes. Deriva del informe interno de discrepancias; no se publica.",
+ "ejes": [
+  {
+   "detalle": null,
+   "eje": "si",
+   "huecos_m": [],
+   "longitud_eje_m": 1402.43,
+   "longitud_idem_m": 1000.0,
+   "partes": 1,
+   "partes_descartadas": 0,
+   "via": "vp-2804391"
+  },
+  {
+   "detalle": null,
+   "eje": "si",
+   "huecos_m": [],
+   "longitud_eje_m": 2005.46,
+   "longitud_idem_m": 1000.0,
+   "partes": 1,
+   "partes_descartadas": 0,
+   "via": "vp-2804392"
+  },
+  {
+   "detalle": null,
+   "eje": "si",
+   "huecos_m": [
+    202.0
+   ],
+   "longitud_eje_m": 1812.91,
+   "longitud_idem_m": 1000.0,
+   "partes": 2,
+   "partes_descartadas": 0,
+   "via": "vp-2804393"
+  },
+  {
+   "detalle": null,
+   "eje": "si",
+   "huecos_m": [],
+   "longitud_eje_m": 1505.46,
+   "longitud_idem_m": 1000.0,
+   "partes": 1,
+   "partes_descartadas": 0,
+   "via": "vp-2804394"
+  },
+  {
+   "detalle": null,
+   "eje": "si",
+   "huecos_m": [],
+   "longitud_eje_m": 1005.46,
+   "longitud_idem_m": 1000.0,
+   "partes": 1,
+   "partes_descartadas": 0,
+   "via": "vp-2804395"
+  }
+ ],
+ "indicios": [
+  {
+   "detalle": null,
+   "fuente_contraparte": "ign_red_transporte",
+   "indicio": "0000000000000001",
+   "motivo": null,
+   "tipo": "AUSENTE_EN_FUENTE",
+   "tramos": [
+    {
+     "geometria": [
+      [
+       460005.0,
+       4435995.0
+      ],
+      [
+       460010.0,
+       4436000.0
+      ],
+      [
+       460791.0,
+       4436000.0
+      ],
+      [
+       460798.29,
+       4436001.71
+      ],
+      [
+       460800.0,
+       4436009.0
+      ],
+      [
+       460800.0,
+       4436590.0
+      ],
+      [
+       460795.0,
+       4436595.0
+      ]
+     ],
+     "id": "ti-b9efb85d851b7f26",
+     "km_fin": 1396.77,
+     "km_inicio": 5.66,
+     "longitud_m": 1391.11,
+     "municipio": "28043",
+     "municipios_via": [
+      "28043"
+     ],
+     "muy_corto": false,
+     "parte_en_municipio": 1.0
+    }
+   ],
+   "tramos_descartados_km": [],
+   "trozos": [
+    {
+     "intervalos_km": [
+      [
+       5.66,
+       1396.77
+      ]
+     ],
+     "longitud_m": 1400.0,
+     "motivo": null,
+     "otros_tramos": [],
+     "tramo": "ti-b9efb85d851b7f26",
+     "trozo": 0
+    }
+   ],
+   "via": "vp-2804391"
+  },
+  {
+   "detalle": null,
+   "fuente_contraparte": "ign_red_transporte",
+   "indicio": "0000000000000002",
+   "motivo": null,
+   "tipo": "AUSENTE_EN_FUENTE",
+   "tramos": [
+    {
+     "geometria": [
+      [
+       460004.95,
+       4434994.95
+      ],
+      [
+       460010.0,
+       4435000.0
+      ],
+      [
+       461990.0,
+       4435000.0
+      ],
+      [
+       461995.05,
+       4434994.95
+      ]
+     ],
+     "id": "ti-efaafb6b5cf741cf",
+     "km_fin": 1999.87,
+     "km_inicio": 5.59,
+     "longitud_m": 1994.28,
+     "municipio": "28043",
+     "municipios_via": [
+      "28043"
+     ],
+     "muy_corto": false,
+     "parte_en_municipio": 1.0
+    }
+   ],
+   "tramos_descartados_km": [],
+   "trozos": [
+    {
+     "intervalos_km": [
+      [
+       5.59,
+       1999.87
+      ]
+     ],
+     "longitud_m": 4096.01,
+     "motivo": null,
+     "otros_tramos": [],
+     "tramo": "ti-efaafb6b5cf741cf",
+     "trozo": 0
+    }
+   ],
+   "via": "vp-2804392"
+  },
+  {
+   "detalle": null,
+   "fuente_contraparte": "ign_red_transporte",
+   "indicio": "0000000000000003",
+   "motivo": null,
+   "tipo": "SOLAPE",
+   "tramos": [
+    {
+     "geometria": [
+      [
+       460200.0,
+       4435000.0
+      ],
+      [
+       460800.0,
+       4435000.0
+      ]
+     ],
+     "id": "ti-5cc2164fb0e9049e",
+     "km_fin": 802.73,
+     "km_inicio": 202.73,
+     "longitud_m": 600.0,
+     "municipio": "28043",
+     "municipios_via": [
+      "28043"
+     ],
+     "muy_corto": false,
+     "parte_en_municipio": 1.0
+    }
+   ],
+   "tramos_descartados_km": [],
+   "trozos": [
+    {
+     "intervalos_km": [
+      [
+       202.73,
+       802.73
+      ]
+     ],
+     "longitud_m": 600.0,
+     "motivo": null,
+     "otros_tramos": [],
+     "tramo": "ti-5cc2164fb0e9049e",
+     "trozo": 0
+    },
+    {
+     "intervalos_km": [
+      [
+       202.73,
+       802.73
+      ]
+     ],
+     "longitud_m": 600.0,
+     "motivo": null,
+     "otros_tramos": [],
+     "tramo": "ti-5cc2164fb0e9049e",
+     "trozo": 1
+    }
+   ],
+   "via": "vp-2804392"
+  },
+  {
+   "detalle": null,
+   "fuente_contraparte": "ign_red_transporte",
+   "indicio": "0000000000000004",
+   "motivo": null,
+   "tipo": "DESPLAZAMIENTO",
+   "tramos": [
+    {
+     "geometria": [
+      [
+       460100.0,
+       4435000.0
+      ],
+      [
+       460400.0,
+       4435000.0
+      ]
+     ],
+     "id": "ti-a187afc3ab1ecd2c",
+     "km_fin": 402.73,
+     "km_inicio": 102.73,
+     "longitud_m": 300.0,
+     "municipio": "28043",
+     "municipios_via": [
+      "28043"
+     ],
+     "muy_corto": false,
+     "parte_en_municipio": 1.0
+    },
+    {
+     "geometria": [
+      [
+       461000.0,
+       4435000.0
+      ],
+      [
+       461300.0,
+       4435000.0
+      ]
+     ],
+     "id": "ti-22b328838f624743",
+     "km_fin": 1302.73,
+     "km_inicio": 1002.73,
+     "longitud_m": 300.0,
+     "municipio": "28043",
+     "municipios_via": [
+      "28043"
+     ],
+     "muy_corto": false,
+     "parte_en_municipio": 1.0
+    }
+   ],
+   "tramos_descartados_km": [],
+   "trozos": [
+    {
+     "intervalos_km": [
+      [
+       102.73,
+       402.73
+      ]
+     ],
+     "longitud_m": 300.0,
+     "motivo": null,
+     "otros_tramos": [],
+     "tramo": "ti-a187afc3ab1ecd2c",
+     "trozo": 0
+    },
+    {
+     "intervalos_km": [],
+     "longitud_m": 300.0,
+     "motivo": "fuera_del_eje",
+     "otros_tramos": [],
+     "tramo": null,
+     "trozo": 1
+    },
+    {
+     "intervalos_km": [
+      [
+       1002.73,
+       1302.73
+      ]
+     ],
+     "longitud_m": 300.0,
+     "motivo": null,
+     "otros_tramos": [],
+     "tramo": "ti-22b328838f624743",
+     "trozo": 2
+    },
+    {
+     "intervalos_km": [
+      [
+       202.73,
+       402.73
+      ],
+      [
+       1102.73,
+       1252.73
+      ]
+     ],
+     "longitud_m": 1246.0,
+     "motivo": null,
+     "otros_tramos": [
+      "ti-22b328838f624743"
+     ],
+     "tramo": "ti-a187afc3ab1ecd2c",
+     "trozo": 3
+    }
+   ],
+   "via": "vp-2804392"
+  },
+  {
+   "detalle": null,
+   "fuente_contraparte": "ign_red_transporte",
+   "indicio": "0000000000000005",
+   "motivo": null,
+   "tipo": "AUSENTE_EN_FUENTE",
+   "tramos": [
+    {
+     "geometria": [
+      [
+       460100.0,
+       4434000.0
+      ],
+      [
+       460790.0,
+       4434000.0
+      ],
+      [
+       460799.0,
+       4433991.0
+      ],
+      [
+       461001.0,
+       4433991.0
+      ],
+      [
+       461010.0,
+       4434000.0
+      ],
+      [
+       461700.0,
+       4434000.0
+      ]
+     ],
+     "id": "ti-246a8423c9061602",
+     "km_fin": 1710.18,
+     "km_inicio": 102.73,
+     "longitud_m": 1607.45,
+     "municipio": "28043",
+     "municipios_via": [
+      "28043"
+     ],
+     "muy_corto": false,
+     "parte_en_municipio": 1.0
+    }
+   ],
+   "tramos_descartados_km": [],
+   "trozos": [
+    {
+     "intervalos_km": [
+      [
+       102.73,
+       1710.18
+      ]
+     ],
+     "longitud_m": 1600.0,
+     "motivo": null,
+     "otros_tramos": [],
+     "tramo": "ti-246a8423c9061602",
+     "trozo": 0
+    }
+   ],
+   "via": "vp-2804393"
+  },
+  {
+   "detalle": null,
+   "fuente_contraparte": "ign_red_transporte",
+   "indicio": "0000000000000006",
+   "motivo": "sin_tramos_significativos",
+   "tipo": "AUSENTE_EN_FUENTE",
+   "tramos": [],
+   "tramos_descartados_km": [
+    [
+     702.73,
+     708.73
+    ]
+   ],
+   "trozos": [
+    {
+     "intervalos_km": [],
+     "longitud_m": 6.0,
+     "motivo": "tramo_no_significativo",
+     "otros_tramos": [],
+     "tramo": null,
+     "trozo": 0
+    }
+   ],
+   "via": "vp-2804394"
+  },
+  {
+   "detalle": null,
+   "fuente_contraparte": "ign_red_transporte",
+   "indicio": "0000000000000007",
+   "motivo": null,
+   "tipo": "SOLAPE",
+   "tramos": [
+    {
+     "geometria": [
+      [
+       460100.0,
+       4433000.0
+      ],
+      [
+       460400.0,
+       4433000.0
+      ]
+     ],
+     "id": "ti-e395bb6eea16ef74",
+     "km_fin": 402.73,
+     "km_inicio": 102.73,
+     "longitud_m": 300.0,
+     "municipio": "28043",
+     "municipios_via": [
+      "28043"
+     ],
+     "muy_corto": false,
+     "parte_en_municipio": 1.0
+    }
+   ],
+   "tramos_descartados_km": [
+    [
+     902.73,
+     907.73
+    ]
+   ],
+   "trozos": [
+    {
+     "intervalos_km": [
+      [
+       102.73,
+       402.73
+      ]
+     ],
+     "longitud_m": 300.0,
+     "motivo": null,
+     "otros_tramos": [],
+     "tramo": "ti-e395bb6eea16ef74",
+     "trozo": 0
+    },
+    {
+     "intervalos_km": [],
+     "longitud_m": 5.0,
+     "motivo": "tramo_no_significativo",
+     "otros_tramos": [],
+     "tramo": null,
+     "trozo": 1
+    }
+   ],
+   "via": "vp-2804394"
+  },
+  {
+   "detalle": null,
+   "fuente_contraparte": "ign_red_transporte",
+   "indicio": "0000000000000008",
+   "motivo": "sin_tramos_en_municipio",
+   "tipo": "AUSENTE_EN_FUENTE",
+   "tramos": [],
+   "tramos_descartados_km": [],
+   "trozos": [
+    {
+     "intervalos_km": [],
+     "longitud_m": 800.0,
+     "motivo": "tramo_fuera_del_municipio",
+     "otros_tramos": [],
+     "tramo": null,
+     "trozo": 0
+    }
+   ],
+   "via": "vp-2804395"
+  }
+ ],
+ "informe_discrepancias": {
+  "criterio": "discrepancia_trazados",
+  "indicios_evaluados": 8
+ },
+ "metodo": "tramos_indicio@4",
+ "metodo_eje": "eje_franja_voronoi@1",
+ "municipio": "28043",
+ "procedencia_vias": [
+  {
+   "fecha_descarga": "2026-12-01",
+   "fuente": "idem (sintético)",
+   "licencia": "CC BY 4.0 Comunidad de Madrid",
+   "url": "https://example.invalid/idem"
+  }
+ ],
+ "resumen": {
+  "con_eje": 6,
+  "indicios": 8,
+  "muy_cortos": 0,
+  "sin_eje": {
+   "sin_tramos_en_municipio": 1,
+   "sin_tramos_significativos": 1
+  },
+  "tramos": 7,
+  "tramos_descartados": 2,
+  "trozos": 13,
+  "trozos_sin_tramo": {
+   "fuera_del_eje": 1,
+   "tramo_fuera_del_municipio": 1,
+   "tramo_no_significativo": 2
+  }
+ },
+ "umbrales": {
+  "distancia_eje_minima_m": 10.0,
+  "espolon_minimo_m": 10.0,
+  "factor_distancia_eje": 1.0,
+  "factor_espolon": 2.0,
+  "hueco_fusion_m": 25.0,
+  "hueco_max_partes_m": 250.0,
+  "longitud_descarte_m": 10.0,
+  "longitud_minima_m": 50.0,
+  "nota": "valores iniciales no validados",
+  "paso_densificado_m": 2.0,
+  "paso_trozo_m": 1.0,
+  "salto_max_m": 5.0,
+  "simplificacion_m": 0.5
+ },
+ "uso": "solo_uso_interno"
+}

@@ -7,6 +7,7 @@ import pytest
 from parcel_intel.domain import indicio_stretches as st
 from parcel_intel.domain.geometry import Line
 from parcel_intel.domain.strip_axis import StripAxis
+from tests.km_support import k0
 
 WORLD = (((-1e9, -1e9), (1e9, -1e9), (1e9, 1e9), (-1e9, 1e9)),)  # lo contiene todo
 
@@ -146,7 +147,7 @@ def test_descarte_bajo_el_minimo_estricto_y_tras_fundir() -> None:
     fundir, así que dos piezas cortas a ≤ 25 m forman un tramo que se conserva."""
     short = compute(((X + 100, Y), (X + 109, Y)), ((X + 500, Y), (X + 600, Y)))
     assert [(s.km_start, s.km_end) for s in short.stretches] == [(500.0, 600.0)]
-    assert short.discarded_km == ((100.0, 109.0),)
+    assert short.discarded_km == k0((100.0, 109.0))
     assert [p.reason for p in short.pieces] == ["tramo_no_significativo", None]
     exact = compute(((X + 100, Y), (X + 110, Y)))
     assert [s.length_m for s in exact.stretches] == [10.0] and exact.discarded_km == ()

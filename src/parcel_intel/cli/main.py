@@ -725,6 +725,7 @@ from parcel_intel.domain.road_segment import ROAD_SURFACES, RoadSurface
 from parcel_intel.domain.rule import Rule, WithinDistanceCondition
 from parcel_intel.domain.sigpac_enclosure import MunicipalSigpacEnclosures, SigpacLayerBatch
 from parcel_intel.domain.street_directory import MunicipalStreetRoadLayer
+from parcel_intel.domain.strip_axis import StripAxis
 from parcel_intel.domain.strip_occupation import MunicipalOccupationReport
 from parcel_intel.domain.strip_package import queue_signals
 from parcel_intel.domain.strip_parcel_sources import StripSignalName
@@ -2974,7 +2975,7 @@ STRETCH_LENGTH_BINS: tuple[tuple[str, float, float], ...] = (
 
 def _format_indicio_stretch_report(
     code: str, report: MunicipalIndicioStretchReport, output_dir: Path
-) -> tuple[str, str]:
+) -> tuple[str, str, str]:
     without = Counter(str(i.no_axis_reason) for i in report.indicios if i.no_axis_reason)
     unmapped = Counter(str(p.reason) for i in report.indicios for p in i.pieces if p.reason)
     stretches = [s for i in report.indicios for s in i.stretches]
@@ -3002,7 +3003,17 @@ def _format_indicio_stretch_report(
         f"{label}={sum(1 for s in stretches if low <= s.length_m < high)}"
         for label, low, high in STRETCH_LENGTH_BINS
     )
-    return line, f"{code}: longitudes de tramo: {bins}"
+    with_secondary = [a for a in report.axes if isinstance(a, StripAxis) and a.secondary]
+    kinds = Counter(x.kind for a in with_secondary for x in a.secondary)
+    routes = {a.route_id for a in with_secondary}
+    secondary = (
+        f"{code}: ejes secundarios (#904): vias={len(with_secondary)}, "
+        f"ejes={sum(kinds.values())} (ramal={kinds['ramal']}, parte={kinds['parte']}), "
+        f"tramos={sum(1 for s in stretches if s.axis != 0)}, "
+        f"indicios={sum(1 for i in report.indicios if i.route_id in routes)} "
+        f"(con tramos={sum(1 for i in report.indicios if i.route_id in routes and i.stretches)})"
+    )
+    return line, f"{code}: longitudes de tramo: {bins}", secondary
 
 
 def _tramos_indicio(args: argparse.Namespace) -> int:

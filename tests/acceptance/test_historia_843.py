@@ -45,6 +45,7 @@ from tests.acceptance.test_historia_459 import (  # noqa: F401  (fixtures de mó
 from tests.acceptance.test_historia_847 import _Pass
 from tests.fixtures import traslados as tr
 from tests.fixtures.traslados import Spec
+from tests.km_support import k0
 
 pytestmark = pytest.mark.acceptance
 
@@ -108,7 +109,7 @@ def test_ca1_el_tramo_corto_se_descarta_y_el_largo_no_cambia() -> None:
     [kept] = both.stretches
     assert (kept.km_start, kept.km_end, kept.too_short) == (500.0, 530.0, True)
     assert both.no_axis_reason is None
-    assert both.discarded_km == ((100.0, 105.0),)
+    assert both.discarded_km == k0((100.0, 105.0))
     assert both.pieces[0].reason == "tramo_no_significativo"
     assert both.pieces[0].stretch_id is None and both.pieces[0].km_intervals == ()
     assert both.pieces[1].stretch_id == kept.stretch_id and both.pieces[1].reason is None
@@ -123,7 +124,7 @@ def test_ca1_el_tramo_corto_se_descarta_y_el_largo_no_cambia() -> None:
     assert summary["tramos_descartados"] == 3
     assert summary["sin_eje"] == {"sin_tramos_significativos": 1}
     assert summary["trozos_sin_tramo"] == {"tramo_no_significativo": 3}
-    line, _ = main._format_indicio_stretch_report(INE, report, Path("salida"))
+    line, _, _ = main._format_indicio_stretch_report(INE, report, Path("salida"))
     assert "no significativos (indicios=1, tramos=3, trozos=3)" in line
 
 
@@ -136,7 +137,7 @@ def test_ca2_todos_cortos_es_sin_tramos_significativos_y_fuera_prevalece() -> No
     assert result.stretches == ()
     assert result.no_axis_reason == "sin_tramos_significativos"
     assert {p.reason for p in result.pieces} == {"tramo_no_significativo"}
-    assert result.discarded_km == ((100.0, 105.0), (500.0, 507.0))
+    assert result.discarded_km == k0((100.0, 105.0), (500.0, 507.0))
     assert st.stretches_unpublished(result)
     # Un grupo fuera del municipio y otro dentro pero corto: prevalece «fuera».
     mixed = _compute((100.0, 105.0), (500.0, 507.0), rings=_square(400.0, 600.0))
@@ -146,7 +147,7 @@ def test_ca2_todos_cortos_es_sin_tramos_significativos_y_fuera_prevalece() -> No
         "tramo_no_significativo",
     ]
     # Un grupo fuera y corto cuenta como fuera (el orden 2 → 3 del diseño).
-    assert mixed.discarded_km == ((500.0, 507.0),)
+    assert mixed.discarded_km == k0((500.0, 507.0))
 
 
 # --- CA3 -------------------------------------------------------------------------------------
