@@ -110,10 +110,20 @@ const hebras = (tema) => ({
   ...hiloRoto(tema),
   caminoActual: { color: tema === "claro" ? "#8f33ff" : "#ad33ff" },
 });
+// «hiloFino» (modo Historia, historia #864): los colores de `hiloRoto` (camino azul, indicios en
+// ámbar, sin rojo) sobre una imagen que hay que poder leer. Lo fino lo da `TRAZO`.
 export const PALETAS = congelar({
   base: { claro: {}, oscuro: {} },
   hiloRoto: { claro: hiloRoto("claro"), oscuro: hiloRoto("oscuro") },
   hebras: { claro: hebras("claro"), oscuro: hebras("oscuro") },
+  hiloFino: { claro: hiloRoto("claro"), oscuro: hiloRoto("oscuro") },
+});
+
+// Historia #864 (ADR 0161, enmienda del ADR 0154): trazo de una paleta. Un factor de grosor común a
+// todas las claves (de la línea y del halo), así que la diferencia de grosor entre capas se conserva,
+// y otro del relleno de los polígonos. El patrón no cambia nunca. Las paletas sin entrada, igual.
+export const TRAZO = congelar({
+  hiloFino: { grosor: 0.6, relleno: 0.4 },
 });
 
 const CAMPOS_PALETA = Object.freeze(["color", "opacity"]);
@@ -122,8 +132,14 @@ function basePaleta(clave, tema, paleta) {
   if (!Object.hasOwn(PALETAS, paleta)) throw new Error(`Paleta desconocida: ${paleta}`);
   const b = BASE[tema][clave];
   const s = PALETAS[paleta][tema][clave];
-  if (s === undefined) return b;
+  const t = Object.hasOwn(TRAZO, paleta) ? TRAZO[paleta] : null;
+  if (s === undefined && t === null) return b;
   const r = { ...b, halo: { ...b.halo } };
+  if (t !== null) {
+    r.weight = redondear(b.weight * t.grosor);
+    r.halo.extra = redondear(b.halo.extra * t.grosor);
+  }
+  if (s === undefined) return r;
   for (const campo of CAMPOS_PALETA) if (s[campo] !== undefined) r[campo] = s[campo];
   for (const campo of CAMPOS_PALETA) if (s.halo?.[campo] !== undefined) r.halo[campo] = s.halo[campo];
   return r;
@@ -206,7 +222,9 @@ export const ESTILOS = congelar(
 export function estiloTrazado(clave, estado, tema, poligono, atenuado = false, paleta = "base") {
   const { halo, linea } = estilo(clave, estado, tema, atenuado, paleta);
   halo.fill = false;
-  const relleno = Object.hasOwn(RELLENO, clave) ? RELLENO[clave] : null;
+  // #864: una paleta con `TRAZO` aclara también el relleno de los polígonos.
+  const factor = Object.hasOwn(TRAZO, paleta) ? TRAZO[paleta].relleno : 1;
+  const relleno = Object.hasOwn(RELLENO, clave) ? redondear(RELLENO[clave] * factor) : null;
   if (poligono && relleno !== null) {
     linea.fill = true;
     linea.fillColor = linea.color;
