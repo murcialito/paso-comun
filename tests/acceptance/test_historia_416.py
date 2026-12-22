@@ -74,6 +74,7 @@ from tests.convergence_support import (
     stretch,
 )
 from tests.indicio_publication_support import no_withdrawal_signal_reports
+from tests.km_support import k0, pairs
 from tests.site.paginas import problemas_validacion
 
 pytestmark = pytest.mark.acceptance
@@ -261,7 +262,7 @@ def test_ca1_trozo_urbano_o_edificado_no_sale(
     features = _features(cut["site"])
     assert _of(features, ids[_record(pipeline, UN_TROZO)]) == []
     entry = _entry(pipeline, SOLAPE)
-    (r0, r1) = entry.pieces[1].km_intervals[0]
+    (r0, r1) = pairs(entry.pieces[1].km_intervals)[0]
     solape = _of(features, ids[entry.record_id])
     assert solape
     for feature in solape:
@@ -534,7 +535,7 @@ def _synthetic_entry() -> IndicioStretches:
         line_,
     )
     pieces = tuple(
-        PieceMapping(k, b - a, original.stretch_id, (), None, ((a, b),))
+        PieceMapping(k, b - a, original.stretch_id, (), None, k0((a, b)))
         for k, (a, b) in enumerate(((0.0, 400.0), (400.0, 600.0), (600.0, 1000.0)))
     )
     return IndicioStretches(
@@ -617,9 +618,24 @@ def test_ca12_residuo_menor_de_25_m(cut: dict[str, Any]) -> None:
     narrow = replace(
         entry,
         pieces=(
-            replace(entry.pieces[0], km_intervals=((0.0, 980.0),)),
-            replace(entry.pieces[1], km_intervals=((980.0, 1000.0),)),
-            replace(entry.pieces[2], km_intervals=((0.0, 990.0),)),
+            replace(
+                entry.pieces[0],
+                km_intervals=k0(
+                    (0.0, 980.0),
+                ),
+            ),
+            replace(
+                entry.pieces[1],
+                km_intervals=k0(
+                    (980.0, 1000.0),
+                ),
+            ),
+            replace(
+                entry.pieces[2],
+                km_intervals=k0(
+                    (0.0, 990.0),
+                ),
+            ),
         ),
     )
     # Lo que queda tras quitar [0, 980]: [980, 1000] de 20 m, que toca lo retirado.
@@ -630,9 +646,24 @@ def test_ca12_residuo_menor_de_25_m(cut: dict[str, Any]) -> None:
     exact = replace(
         narrow,
         pieces=(
-            replace(narrow.pieces[0], km_intervals=((0.0, 975.0),)),
-            replace(narrow.pieces[1], km_intervals=((975.0, 1000.0),)),
-            replace(narrow.pieces[2], km_intervals=((0.0, 970.0),)),
+            replace(
+                narrow.pieces[0],
+                km_intervals=k0(
+                    (0.0, 975.0),
+                ),
+            ),
+            replace(
+                narrow.pieces[1],
+                km_intervals=k0(
+                    (975.0, 1000.0),
+                ),
+            ),
+            replace(
+                narrow.pieces[2],
+                km_intervals=k0(
+                    (0.0, 970.0),
+                ),
+            ),
         ),
     )
     kept = remaining_stretches(exact, _withdrawal(0, 2))

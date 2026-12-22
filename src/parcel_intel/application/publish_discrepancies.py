@@ -123,6 +123,7 @@ from parcel_intel.domain.indicio_stretches import (
     IndicioStretches,
     StretchFileMismatchError,
     check_stretch_file,
+    principal_axis_only,
     stretches_unpublished,
 )
 from parcel_intel.domain.indicio_union import contrast_groups, merge_contrast_sources
@@ -265,6 +266,7 @@ class _Built:
     crossings: _CrossingInputs | None = None
     union_warning: str | None = None
     unmarked: DiscrepancyLayerPublication | None = None  # la unida y sin marcar (#870)
+    secondary_omitted: int = 0  # tramos de ejes secundarios sin publicar (#904, ADR 0160 §10)
 
 
 class _MunicipalityFailed(Exception):
@@ -326,11 +328,14 @@ class PublishDiscrepanciesUseCase:
         stored_withdrawn: list[MunicipalWithdrawnPieces] = []
         revisable_texts: list[tuple[str, str]] = []
         union_warning: str | None = None
+        secondary_omitted: list[tuple[str, int]] = []
         for code in municipality_codes:
             try:
                 built = self._build(code)
                 build = built.build
                 union_warning = union_warning or built.union_warning
+                if built.secondary_omitted:
+                    secondary_omitted.append((code, built.secondary_omitted))
                 if (
                     self._revisables is not None
                     and build.publication is not None
@@ -430,6 +435,7 @@ class PublishDiscrepanciesUseCase:
                 if p.union_notes is not None
             ),
             union_warning=union_warning,
+            secondary_stretches_omitted=tuple(secondary_omitted),
             withdrawn_context_counts=tuple(
                 (p.municipality_code, p.withdrawn_context_notes)
                 for p in publications
@@ -527,7 +533,7 @@ class PublishDiscrepanciesUseCase:
             check_internal_report(report, internal)
         except NotPublishableReportError as error:
             raise _MunicipalityFailed(error.reason) from error  # sin «no publicable:»
-        stretches = self._indicio_stretches(code, report, internal, ids)
+        stretches, secondary_omitted = self._indicio_stretches(code, report, internal, ids)
         # Sin tramos en su municipio (#793) o sin tramos significativos (#843): no se publica, y
         # tampoco cuenta como retirado por #416.
         in_municipality = tuple(
@@ -596,7 +602,9 @@ class PublishDiscrepanciesUseCase:
                 zones={rid: internal_by_id[rid].discrepancy.zone for rid, _ in in_municipality},
             )
         merged, warning = self._merge(build)
-        return _Built(self._mark(code, merged), inputs, warning, merged.publication)
+        return _Built(
+            self._mark(code, merged), inputs, warning, merged.publication, secondary_omitted
+        )
 
     def _merge(self, build: DiscrepancyLayerBuild) -> tuple[DiscrepancyLayerBuild, str | None]:
         """Une los tramos que solo difieren en la fuente de contraste (#759, ADR 0133), antes de
@@ -692,9 +700,11 @@ class PublishDiscrepanciesUseCase:
         report: MunicipalDiscrepancyReport,
         internal: MunicipalDiscrepancyReport,
         ids: tuple[tuple[str, str], ...],
-    ) -> dict[str, IndicioStretches]:
+    ) -> tuple[dict[str, IndicioStretches], int]:
         """Tramos de cada indicio publicado, por `record_id`, del fichero de `tramos-indicio`
-        casado con el informe interno (#459). Precondición: `check_internal_report` ya pasó."""
+        casado con el informe interno (#459), y cuántos tramos de ejes secundarios se han
+        quitado. Precondición: `check_internal_report` ya pasó. Guarda de #904 (ADR 0160 §10):
+        solo el eje principal llega a la publicación hasta que la #905 publique los demás."""
         try:
             file = self._stretches.get_stretches(code)
         except IndicioStretchFileUnreadableError as error:
@@ -717,7 +727,11 @@ class PublishDiscrepanciesUseCase:
             check_stretch_file(file, code, report.criterion_id, expected)
         except StretchFileMismatchError as error:
             raise _MunicipalityFailed(f"{_STRETCHES}: {error.reason}") from error
-        return {indicio.record_id: indicio for indicio in file.indicios}
+        guarded = [principal_axis_only(indicio) for indicio in file.indicios]
+        return (
+            {entry.record_id: entry for entry, _ in guarded},
+            sum(dropped for _, dropped in guarded),
+        )
 
     def _decide_withdrawals(
         self,

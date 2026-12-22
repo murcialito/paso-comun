@@ -47,6 +47,7 @@ from tests.acceptance.test_historia_706 import (
     _sources,
     _w,
 )
+from tests.km_support import k0
 from tests.site.nodo import run_node_tests
 
 # ruff: noqa: E501  (las docstrings copian el criterio literal)
@@ -163,7 +164,7 @@ def test_ca2_infraestructura_al_final_y_sin_texto_si_no_recorta_nada(
         _piece(0),
         _piece(1, reason="suelo_urbano"),
         _piece(2),
-        crossings=(InfrastructureCrossing(1, ((10.0, 60.0),), 50.0, ((400.0, 450.0),)),),
+        crossings=(InfrastructureCrossing(1, ((10.0, 60.0),), 50.0, k0((400.0, 450.0))),),
     )
     notes = withdrawal_notes({entry.record_id: retired}, {entry.record_id: entry}, _sources())
     assert notes.infrastructure_routes == ()
@@ -176,7 +177,7 @@ def test_ca2_infraestructura_al_final_y_sin_texto_si_no_recorta_nada(
 def test_ca3_indicio_sin_via_no_genera_seccion() -> None:
     """CA3. Dado un cruce en un indicio sin vía pecuaria, cuando se publica, entonces no genera sección (igual que `by_route` hoy)."""
     entry = replace(_synthetic_entry(), route_id=None, stretches=(), pieces=())  # sin eje
-    crossing = InfrastructureCrossing(0, ((100.0, 150.0),), 50.0, ((100.0, 150.0),))
+    crossing = InfrastructureCrossing(0, ((100.0, 150.0),), 50.0, k0((100.0, 150.0)))
     withdrawal = _w(_piece(0), _piece(1), _piece(2), crossings=(crossing,))
     notes = withdrawal_notes({entry.record_id: withdrawal}, {entry.record_id: entry}, _sources())
     assert notes.infrastructure_crossings == 1  # se cuenta, pero no tiene vía
@@ -203,7 +204,7 @@ def test_ca4_la_senal_viaja_en_su_campo_y_no_cambia_lo_demas(
         "suelo_urbanizable",
     )
     entry = _synthetic_entry()
-    crossing = InfrastructureCrossing(0, ((100.0, 150.0),), 50.0, ((100.0, 150.0),))
+    crossing = InfrastructureCrossing(0, ((100.0, 150.0),), 50.0, k0((100.0, 150.0)))
     notes = withdrawal_notes(
         {entry.record_id: _w(_piece(0), _piece(1), _piece(2), crossings=(crossing,))},
         {entry.record_id: entry},

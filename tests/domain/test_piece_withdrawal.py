@@ -27,6 +27,7 @@ from parcel_intel.domain.planning_stretch import (
     stretch_planning_unavailable,
 )
 from parcel_intel.domain.provenance import Provenance, Redistribution
+from tests.km_support import k0
 
 C = PlanningContextCategory
 R1, R2 = "1" * 16, "2" * 16
@@ -172,7 +173,8 @@ def _entry(*pieces: tuple[tuple[float, float], ...]) -> IndicioStretches:
         None,
         (stretch,),
         tuple(
-            PieceMapping(k, 1.0, stretch.stretch_id, (), None, iv) for k, iv in enumerate(pieces)
+            PieceMapping(k, 1.0, stretch.stretch_id, (), None, k0(*iv))
+            for k, iv in enumerate(pieces)
         ),
     )
 
@@ -252,7 +254,7 @@ def test_km_de_un_cruce_y_recorte() -> None:
     assert pw.resolve_crossings(same, entry, zone) is same  # menos de 25 m: el mismo objeto
     resolved = pw.resolve_crossings(_crossing_w(((400.0, 450.0),)), entry, zone)
     [crossing] = resolved.crossings
-    assert crossing.km == ((400.0, 450.0),) and crossing.length_m == 50.0
+    assert crossing.km == k0((400.0, 450.0)) and crossing.length_m == 50.0
     parts = pw.remaining_stretches(entry, resolved)
     assert [(p.stretch.km_start, p.stretch.km_end) for p in parts] == [
         (0.0, 400.0),

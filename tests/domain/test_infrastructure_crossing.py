@@ -16,6 +16,7 @@ from parcel_intel.domain.piece_withdrawal import (
     InfrastructureCrossing,
     PieceWithdrawal,
 )
+from tests.km_support import k0
 
 RECORD = "a" * 16
 PUBLIC = "0123456789abcdef"
@@ -53,7 +54,7 @@ def _entry() -> IndicioStretches:
         ("28052",),
         ((500.0, 0.0), (600.0, 0.0)),
     )
-    pieces = (PieceMapping(0, 300.0, first.stretch_id, (), None, ((0.0, 100.0), (200.0, 300.0))),)
+    pieces = (PieceMapping(0, 300.0, first.stretch_id, (), None, k0((0.0, 100.0), (200.0, 300.0))),)
     return IndicioStretches(
         RECORD, "SOLAPE", "ign_red_transporte", "vp-1", None, None, (first, second), pieces
     )
@@ -67,7 +68,7 @@ def _withdrawal(*crossings: InfrastructureCrossing) -> IndicioWithdrawal:
 
 def test_el_punto_va_al_medio_del_intervalo_mas_largo_sobre_el_tramo_que_lo_contiene() -> None:
     crossing = InfrastructureCrossing(
-        0, ((10.0, 40.0), (220.0, 260.0)), 70.0, ((10.0, 40.0), (220.0, 260.0))
+        0, ((10.0, 40.0), (220.0, 260.0)), 70.0, k0((10.0, 40.0), (220.0, 260.0))
     )
     zone = MultiLineGeometry((((0.0, 0.0), (300.0, 0.0)),), 25830)
     [record] = crossing_records(

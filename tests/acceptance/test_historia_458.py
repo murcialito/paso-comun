@@ -164,12 +164,15 @@ def test_ca1_trozos_proyectados_sobre_el_eje_en_tramos_continuos(
     # Cada tramo lo comparten los dos bordes de su lado.
     usados = [t["tramo"] for t in mesa["trozos"]]
     assert sorted(usados) == sorted([tramos[0]["id"]] * 2 + [tramos[1]["id"]] * 2)
-    # Todos los indicios con eje: tramos ordenados, sin solapes y en metros.
+    # Todos los indicios con eje: tramos ordenados, sin solapes y en metros. Desde #904
+    # (ADR 0160) el orden es (eje, km) y los solapes se miran dentro de cada eje.
     for indicio in result["indicios"]:
-        kms = [(t["km_inicio"], t["km_fin"]) for t in indicio["tramos"]]
+        kms = [(t["eje"], t["km_inicio"], t["km_fin"]) for t in indicio["tramos"]]
         assert kms == sorted(kms)
-        assert all(a < b for a, b in kms)
-        assert all(kms[i][1] < kms[i + 1][0] for i in range(len(kms) - 1))
+        assert all(a < b for _, a, b in kms)
+        assert all(
+            kms[i][2] < kms[i + 1][1] for i in range(len(kms) - 1) if kms[i][0] == kms[i + 1][0]
+        )
 
 
 # --- CA2 ---------------------------------------------------------------------------------
@@ -248,6 +251,7 @@ def test_ca3_campos_de_cada_tramo_e_id_estable(
                 "municipio",
                 "municipios_via",
                 "geometria",
+                "eje",  # #904 (ADR 0160): 0 en el eje principal
             }
             assert tramo["municipio"] == INE
             assert tramo["municipios_via"] == list(routes[indicio["via"]])
@@ -256,7 +260,10 @@ def test_ca3_campos_de_cada_tramo_e_id_estable(
             # los km sin redondear (el fichero los da a 0,01: ± 0,005).
             candidates = {
                 st.stretch_id(
-                    indicio["indicio"], indicio["via"], tramo["km_inicio"] + a, tramo["km_fin"] + b
+                    indicio["indicio"],
+                    sa.axis_key(indicio["via"], tramo["eje"]),  # #904: `vp-…~n` en un ramal
+                    tramo["km_inicio"] + a,
+                    tramo["km_fin"] + b,
                 )
                 for a in (-0.005, 0.0, 0.005)
                 for b in (-0.005, 0.0, 0.005)
@@ -314,20 +321,16 @@ def test_ca5_sin_eje_conserva_sus_trozos_con_motivo(
     ordenar), cuando se calcula, entonces conserva su forma actual (sus trozos tal cual) con
     un motivo explícito de cerrado (`sin_eje_via_no_pecuaria`, `sin_eje_sin_geometria`,
     `sin_eje_no_ordenable`…); nunca se omite ni se fuerza un eje."""
-    # Real: 2804301 (Colmenar) se ramifica. La 2801309 (tres partes que no se encadenan) y la
-    # 2817001 son astillas reales del límite: desde #792 ya no son sujeto y no salen
-    # (`partes_no_encadenables` se prueba con una vía sintética más abajo).
+    # Real: 2804301 (Colmenar) se ramifica. Desde #904 (ADR 0160) ya no queda sin eje: tiene un
+    # ramal y su indicio sale por tramos (lo prueba `test_historia_904.py`). La 2801309 (tres
+    # partes que no se encadenan) y la 2817001 son astillas reales del límite: desde #792 ya no
+    # son sujeto y no salen.
     ramificada = _by_route(result, "vp-2804301")
-    assert (ramificada["motivo"], ramificada["detalle"]) == ("sin_eje_no_ordenable", "ramificado")
+    assert ramificada["motivo"] is None and ramificada["tramos"]
     assert not [i for i in result["indicios"] if i["via"] in ("vp-2801309", "vp-2817001")]
     # Desde #853 el abrevadero real (280430B) es `anejo` al leer la capa y ya no es sujeto: sin
     # indicio. `sin_eje_anejo` sigue vivo para informes que lo contengan (test unitario).
     assert not [i for i in result["indicios"] if i["via"] == "vp-280430B"]
-    for indicio in (ramificada,):
-        assert indicio["tramos"] == []
-        assert indicio["trozos"] and all(
-            p["motivo"] == "indicio_sin_eje" and p["tramo"] is None for p in indicio["trozos"]
-        )
     # Sintético: sujeto que no es vía pecuaria y vía con solo una astilla.
     ring = syn.strip_along(((syn.X, syn.Y), (syn.X + 500.0, syn.Y)), 10.0)
     sliver = syn.strip_along(((syn.X, syn.Y + 900), (syn.X + 500.0, syn.Y + 900)), 0.2)
@@ -350,7 +353,8 @@ def test_ca5_sin_eje_conserva_sus_trozos_con_motivo(
                 syn.trail("2804398", [sliver]),
                 syn.trail("2804399", [ring]),
                 # Vía sintética no astilla con tres partes que no se encadenan (hueco > 250 m):
-                # sustituye a la 2801309 real (astilla del límite desde #792).
+                # sustituye a la 2801309 real (astilla del límite desde #792). Desde #904 tiene
+                # eje (principal y dos partes) y el indicio, lejos de él, queda sin tramos.
                 syn.trail(
                     "2804397",
                     [
@@ -375,7 +379,7 @@ def test_ca5_sin_eje_conserva_sus_trozos_con_motivo(
         ("a", "sin_eje_via_no_pecuaria", None),
         ("b", "sin_eje_sin_geometria", "sin_geometria"),
         ("c", None, None),
-        ("d", "sin_eje_no_ordenable", "partes_no_encadenables"),
+        ("d", "sin_tramos_sobre_eje", None),
     ]
     assert [len(i.pieces) for i in report.indicios] == [1, 1, 1, 1]
     assert report.indicios[0].route_id is None
@@ -404,7 +408,8 @@ def test_ca6_resumen_por_municipio_en_la_salida(
     motivo), cuántos tramos salen, cuántos son `muy_corto` y la distribución de longitudes."""
     code, out, _ = _run(_args(scenario, tmp_path / "salida"), capsys)
     assert code == 0
-    line, hist = out.strip().splitlines()
+    line, hist, secondary = out.strip().splitlines()
+    assert secondary.startswith(f"{INE}: ejes secundarios (#904): vias=1, ")
     match = LINE_RE.match(line)
     assert match, line
     assert HIST_RE.match(hist), hist
@@ -539,7 +544,7 @@ def test_ca8_sin_informe_fichero_roto_y_sin_municipio(
 
 # Oráculo del Bloque 0 (ADR 0091, «Medición»): por CD_VP, el detalle si no hay eje o la
 # razón longitud_eje_m / NM_LONG (NM_LONG es el perímetro del polígono: ≈ 0,5 es lo normal).
-BLOQUE0_SIN_EJE = {
+BLOQUE0_SIN_EJE_V1 = {
     "2801305": "ramificado",
     "2801309": "partes_no_encadenables",
     "2804301": "ramificado",
@@ -548,6 +553,18 @@ BLOQUE0_SIN_EJE = {
     "281470B": "partes_no_encadenables",
     "2817301": "ramificado",
     "2818003,2": "ramificado",
+}
+# Desde #904 (ADR 0160) ninguno de los 8 queda sin eje: (razón del eje principal, ramales,
+# partes).
+BLOQUE0_EJES_SECUNDARIOS = {
+    "2801305": (0.332, 4, 1),
+    "2801309": (0.179, 0, 2),
+    "2804301": (0.492, 1, 0),
+    "2805204": (0.271, 1, 1),
+    "2805205": (0.469, 0, 1),
+    "281470B": (0.375, 0, 1),
+    "2817301": (0.438, 7, 0),
+    "2818003,2": (0.483, 1, 0),
 }
 BLOQUE0_RAZON = {
     "2801301": 0.498,
@@ -645,11 +662,22 @@ def test_ca9_oraculo_del_eje_de_las_7_fixtures_reales(
     found = bloque0(str(tmp_path_factory.mktemp("bloque0")))
     assert len(found) == 67
     failures = {c: a.detail for c, (_, a) in found.items() if isinstance(a, sa.AxisFailure)}
-    assert failures == BLOQUE0_SIN_EJE
+    assert failures == {}  # #904: los 8 de `BLOQUE0_SIN_EJE_V1` tienen ejes secundarios
+    secondary = {
+        code: axis
+        for code, (_, axis) in found.items()
+        if isinstance(axis, sa.StripAxis) and axis.secondary
+    }
+    assert secondary.keys() == BLOQUE0_SIN_EJE_V1.keys() == BLOQUE0_EJES_SECUNDARIOS.keys()
+    for code, axis in secondary.items():
+        ratio, ramales, partes = BLOQUE0_EJES_SECUNDARIOS[code]
+        kinds = [s.kind for s in axis.secondary]
+        assert (kinds.count("ramal"), kinds.count("parte")) == (ramales, partes), code
+        assert axis.length_m / found[code][0].length_m == pytest.approx(ratio, abs=0.002), code
     ratios = {
         code: round(axis.length_m / source.length_m, 3)
         for code, (source, axis) in found.items()
-        if isinstance(axis, sa.StripAxis)
+        if isinstance(axis, sa.StripAxis) and not axis.secondary
     }
     assert ratios.keys() == BLOQUE0_RAZON.keys()
     for code, ratio in ratios.items():
@@ -658,7 +686,7 @@ def test_ca9_oraculo_del_eje_de_las_7_fixtures_reales(
         c for c, (s, _) in found.items() if LIVESTOCK_TRAIL_TYPE_ROLE.get(s.trail_type) == "via"
     ]
     # 52 con #477: `Colada-Abrevadero` (28132) pasa a ser `via`.
-    assert len(vias) == 52 and sum(1 for c in vias if c in failures) == 8
+    assert len(vias) == 52 and sum(1 for c in vias if c in secondary) == 8
     # Vereda de la Mesa: dos partes encadenadas con un hueco de 139,5 m.
     source, mesa = found["2804303"]
     assert isinstance(mesa, sa.StripAxis)
@@ -735,9 +763,10 @@ def test_ca10_franjas_sinteticas(tmp_path: Path) -> None:
     assert unique.length_m == pytest.approx(600.0, abs=1.0)
     assert [p.stretch_id for p in overlap.pieces] == [unique.stretch_id] * 2
 
-    # Y: ramificada.
+    # Y: ramificada. Desde #904 (ADR 0160) tiene un ramal (el tronco) y el indicio es un tramo.
     y_case = _single([_y_ring()], syn.lines(((x + 10.0, y), (x + 500.0, y))))
-    assert (y_case.no_axis_reason, y_case.no_axis_detail) == ("sin_eje_no_ordenable", "ramificado")
+    assert (y_case.no_axis_reason, y_case.no_axis_detail) == (None, None)
+    assert [s.axis for s in y_case.stretches] == [1]
 
     # Dos partes: hueco de 200 m (se encadenan) y de 300 m (no).
     first = syn.strip_along(((x, y), (x + 800.0, y)), 10.0)
@@ -747,10 +776,9 @@ def test_ca10_franjas_sinteticas(tmp_path: Path) -> None:
     chained = _single([first, near], zone)
     assert chained.no_axis_reason is None and len(chained.stretches) == 1
     unchained = _single([first, far], zone)
-    assert (unchained.no_axis_reason, unchained.no_axis_detail) == (
-        "sin_eje_no_ordenable",
-        "partes_no_encadenables",
-    )
+    # Desde #904 (ADR 0160): un eje por grupo; el indicio va sobre el principal.
+    assert (unchained.no_axis_reason, unchained.no_axis_detail) == (None, None)
+    assert [s.axis for s in unchained.stretches] == [0]
     assert sa.AXIS_PART_MAX_GAP_M == 250.0
 
     # Un trozo lejos del eje (a 200 m) queda sin tramo con `fuera_del_eje`.

@@ -621,6 +621,10 @@ def test_ca4_lo_publicado_no_cambia_ni_un_byte(
     layer_text = _como_antes_de_880(layer, with_sources=False)
     assert hashlib.sha256(layer_text.encode("utf-8")).hexdigest() == BEFORE["discrepancias.geojson"]
     sidecar_text = _como_antes_de_880(sidecar, with_sources=True)
+    # Desde #904 (ADR 0160) el método del eje es `eje_franja_voronoi@2`; las vías de este
+    # escenario no tienen ejes secundarios y es lo único que cambia.
+    assert sidecar_text.count('"eje_franja_voronoi@2"') == 1
+    sidecar_text = sidecar_text.replace('"eje_franja_voronoi@2"', '"eje_franja_voronoi@1"')
     assert (
         hashlib.sha256(sidecar_text.encode("utf-8")).hexdigest()
         == BEFORE["discrepancias.procedencia"]

@@ -45,19 +45,27 @@ def test_union_con_dos_espinas_cortas_y_dos_aristas_que_siguen_se_limpia() -> No
     assert sa.part_path(edges, 10.0) == ((X, Y), (X + 100, Y), (X + 200, Y))
 
 
-def test_rama_larga_da_ramificado() -> None:
+def test_rama_larga_da_un_ramal_desde_su_empalme() -> None:
+    # Desde #904 (ADR 0160) una rama larga ya no es `ramificado`: es un ramal.
     edges = path_edges((X, Y), (X + 100, Y), (X + 200, Y))
     edges += path_edges((X + 100, Y), (X + 100, Y + 80))
-    assert sa.part_path(edges, 10.0) == "ramificado"
+    assert sa.part_path(edges, 10.0) == "ramificado"  # no es un camino único
+    trees = sa.part_trees(edges, 10.0)
+    assert not isinstance(trees, str)
+    [tree] = trees
+    assert tree.main == ((X, Y), (X + 100, Y), (X + 200, Y))
+    assert tree.branches == ((((X + 100, Y), (X + 100, Y + 80)), 0),)
 
 
-def test_dos_componentes_utiles_dan_ramificado_y_las_cortas_se_descartan() -> None:
+def test_dos_componentes_utiles_dan_dos_arboles_y_las_cortas_se_descartan() -> None:
     main = path_edges((X, Y), (X + 100, Y))
     short = path_edges((X, Y + 50), (X + 5, Y + 50))
     assert sa.part_path(main + short, 10.0) == ((X, Y), (X + 100, Y))
     other = path_edges((X, Y + 50), (X + 100, Y + 50))
-    assert sa.part_path(main + other, 10.0) == "ramificado"
-    assert sa.part_path(short, 10.0) is None
+    trees = sa.part_trees(main + other, 10.0)
+    assert not isinstance(trees, str)
+    assert [t.main for t in trees] == [((X, Y), (X + 100, Y)), ((X, Y + 50), (X + 100, Y + 50))]
+    assert sa.part_path(short, 10.0) is None and sa.part_trees(short, 10.0) == ()
 
 
 def test_un_ciclo_da_bucle() -> None:
@@ -74,17 +82,20 @@ def test_chain_parts_encadena_por_extremos_y_mide_el_hueco() -> None:
     a: Line = ((X, Y), (X + 100, Y))
     b: Line = ((X + 300, Y), (X + 200, Y))  # al revés
     c: Line = ((X + 400, Y), (X + 500, Y))
-    chained = sa.chain_parts([c, a, b])
-    assert not isinstance(chained, str)
-    line, gaps = chained
+    [(line, gaps, members)] = sa.chain_parts([c, a, b])
     assert line == ((X, Y), (X + 100, Y), (X + 200, Y), (X + 300, Y), (X + 400, Y), (X + 500, Y))
-    assert gaps == (100.0, 100.0)
+    assert gaps == (100.0, 100.0) and members == (0, 1, 2)
 
 
-def test_chain_parts_con_hueco_mayor_que_el_maximo() -> None:
+def test_chain_parts_con_hueco_mayor_que_el_maximo_da_dos_grupos() -> None:
+    # Desde #904 (ADR 0160 §2) ya no es `partes_no_encadenables`: un grupo por lado del hueco.
     a: Line = ((X, Y), (X + 100, Y))
     b: Line = ((X + 100 + sa.AXIS_PART_MAX_GAP_M + 1, Y), (X + 600, Y))
-    assert sa.chain_parts([a, b]) == "partes_no_encadenables"
+    c: Line = ((X + 700, Y), (X + 800, Y))
+    groups = sa.chain_parts([a, b, c])
+    assert [g[2] for g in groups] == [(0,), (1, 2)]
+    assert groups[0][:2] == (a, ())
+    assert groups[1][1] == (100.0,)
 
 
 def test_orient_pone_el_km_0_al_oeste_o_al_sur() -> None:
@@ -132,3 +143,44 @@ def test_strip_axis_invierte_los_huecos_al_orientar() -> None:
     assert isinstance(axis, sa.StripAxis)
     assert axis.line[0] == (X + 100, Y)
     assert axis.gaps_m == (200.0, 100.0)
+
+
+# --- Ejes secundarios (historia #904, ADR 0160) -------------------------------------------
+
+
+def test_decompose_tree_principal_ramales_y_padres() -> None:
+    edges = path_edges((X, Y), (X + 500, Y), (X + 1000, Y))
+    edges += path_edges((X + 500, Y), (X + 500, Y + 200), (X + 500, Y + 400))
+    edges += path_edges((X + 500, Y + 200), (X + 650, Y + 200))
+    main, branches, discarded = sa.decompose_tree(edges, 10.0)
+    assert main == ((X, Y), (X + 500, Y), (X + 1000, Y))
+    assert branches == (
+        (((X + 500, Y), (X + 500, Y + 200), (X + 500, Y + 400)), 0),
+        (((X + 500, Y + 200), (X + 650, Y + 200)), 1),
+    )
+    assert discarded == 0
+    # Con un umbral mayor que el ramal de ramal, se descarta y se cuenta.
+    _, short, dropped = sa.decompose_tree(edges, 200.0)
+    assert [parent for _, parent in short] == [0] and dropped == 1
+
+
+def test_decompose_tree_dos_subarboles_del_mismo_nodo_y_empate_del_principal() -> None:
+    # Cruz: cuatro brazos de 100 m; todos los pares de hojas miden 200 m. El principal es el par
+    # de hojas menor por coordenadas (oeste y sur); los otros dos brazos, ramales del mismo nodo.
+    c = (X + 100, Y)
+    edges = [(c, (X, Y)), (c, (X + 200, Y)), (c, (X + 100, Y + 100)), (c, (X + 100, Y - 100))]
+    main, branches, _ = sa.decompose_tree(edges, 10.0)
+    assert main == ((X, Y), c, (X + 100, Y - 100))
+    assert [b for b, _ in branches] == [(c, (X + 100, Y + 100)), (c, (X + 200, Y))]
+    axis = sa.strip_axis("vp-2804399", 1.0, [(rect_ring(X, Y - 10, X + 200, Y + 10), edges)])
+    assert isinstance(axis, sa.StripAxis)
+    # Mismo km de empalme: el empate va por el primer punto tras el empalme.
+    assert [(s.number, s.junction_km_m, s.line[1]) for s in axis.secondary] == [
+        (1, 100.0, (X + 100, Y + 100)),
+        (2, 100.0, (X + 200, Y)),
+    ]
+
+
+def test_axis_key() -> None:
+    assert sa.axis_key("vp-2804399", 0) == "vp-2804399"
+    assert sa.axis_key("vp-2804399", 3) == "vp-2804399~3"
