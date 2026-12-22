@@ -274,3 +274,24 @@ def test_sin_la_cita_del_catalogo_falla(tmp_path: Path) -> None:
     with pytest.raises(PublishedLayerError, match="sin la cita ley-3-1995-art-04"):
         JsonLivestockTrailRouteSink(tmp_path).publish(replace(_routes(), type_text_source=None))
     assert list(tmp_path.iterdir()) == []
+
+
+def test_longitud_del_eje_por_via_o_null(tmp_path: Path) -> None:
+    """Historia #865: `longitud_eje_m` sale del mapa del composition root (2 decimales); una vía
+    sin entrada o con `None`, `null`. Nunca es `longitud_idem_m`."""
+    sin_eje = json.loads(routes_to_texts(_routes())[0])["vias"][0]
+    assert sin_eje["longitud_eje_m"] is None
+    con_eje = json.loads(routes_to_texts(_routes(), {"vp-2805203-2": 617.256})[0])["vias"][0]
+    assert con_eje["longitud_eje_m"] == 617.26
+    assert con_eje["longitud_idem_m"] == 1234.5
+    nula = json.loads(routes_to_texts(_routes(), {"vp-2805203-2": None})[0])["vias"][0]
+    assert nula["longitud_eje_m"] is None
+    JsonLivestockTrailRouteSink(tmp_path, {"vp-2805203-2": 617.256}).publish(_routes())
+    document = json.loads((tmp_path / "vias.json").read_text(encoding="utf-8"))
+    assert document["vias"][0]["longitud_eje_m"] == 617.26
+
+
+@pytest.mark.parametrize("valor", [0.0, -3.0, float("nan"), float("inf"), True])
+def test_longitud_del_eje_no_valida_falla(valor: float) -> None:
+    with pytest.raises(PublishedLayerError, match="longitud del eje"):
+        routes_to_texts(_routes(), {"vp-2805203-2": valor})

@@ -65,6 +65,7 @@ ROUTE_KEYS = {
     "anchura_legal",  # historia #469 (ADR 0093): clave aditiva; su contenido lo prueba #469
     "estado_juridico",  # historia #523 (ADR 0103): clave aditiva; su contenido lo prueba #523
     "divulgacion_tipo",  # historia #522 (ADR 0100): clave aditiva; su contenido lo prueba #522
+    "longitud_eje_m",  # historia #865: clave aditiva; su contenido lo prueba #865
 }
 PIECE_KEYS = {"municipio", "id", "area_m2", "parte_del_tramo", "astilla", "procedencia"}
 PIECE_PROVENANCE_KEYS = {"fuente", "url", "fecha_descarga", "licencia"}
@@ -162,6 +163,7 @@ class Ambito:
         self.code, self.stdout, self.stderr = _run(
             ["publicar-vias", "--cache", str(self.raw), "--publicado", str(self.pub)]
             + ["--salida", str(self.pub)]
+            + ["--tramos-indicio", str(self.raw / "sin_tramos_indicio")]  # #865: hermético
         )
         self.document = _load(self.pub / "vias.json")
         self.sidecar = _load(self.pub / "vias.json.procedencia.json")
@@ -191,6 +193,7 @@ def _copy(ambito: Ambito, tmp_path: Path) -> tuple[Path, Path]:
 def _publish(raw: Path, pub: Path) -> tuple[int, str, str]:
     return _run(
         ["publicar-vias", "--cache", str(raw), "--publicado", str(pub), "--salida", str(pub)]
+        + ["--tramos-indicio", str(raw / "sin_tramos_indicio")]  # #865: hermético
     )
 
 

@@ -20,11 +20,17 @@ procedencia, el bloque `divulgacion_tipo` (método, marca de los textos y la cit
 completa). Última barrera: listas blancas cerradas, texto igual al aprobado de su clase, clase
 coherente con el tipo de la vía, fuente igual a la cita del catálogo y ningún texto con
 titularidad, referencias, localizadores ni palabras vetadas.
+
+Desde #865 (modo Ruta del visor) cada vía lleva `longitud_eje_m`: la longitud del eje calculado
+por `tramos-indicio` (ADR 0091), en metros con 2 decimales, o `null` si la vía no tiene eje. La
+da el composition root (lector de los ficheros internos de `tramos-indicio`), sin recalcular. No
+es `longitud_idem_m`, que es el perímetro del polígono de la IDEM.
 """
 
 import os
 import re
 import tempfile
+from collections.abc import Mapping
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
@@ -50,6 +56,7 @@ from parcel_intel.domain.livestock_trail_route import (
 )
 from parcel_intel.domain.normative_citation import NormativeCitation, citation_payload
 from parcel_intel.domain.provenance import Provenance, Redistribution
+from parcel_intel.domain.strip_axis import AXIS_METHOD
 from parcel_intel.domain.published_legal_status import (
     ROUTE_LEGAL_STATUS_METHOD,
     LegalStatusNotPublishableError,
@@ -73,6 +80,7 @@ from parcel_intel.domain.published_type_text import (
     render_type_text,
 )
 
+AXIS_ORIGIN = "tramos-indicio (ADR 0091): longitud del eje calculado de la vía completa"
 FILENAME = "vias.json"
 LAYER_ID = "vias"
 SOURCE = "idem"
@@ -88,6 +96,7 @@ ROUTE_KEYS = frozenset(
         "nombre",
         "tipo",
         "longitud_idem_m",
+        "longitud_eje_m",
         "parte_en_ambito",
         "municipios",
         "trozos",
@@ -221,13 +230,25 @@ def _type_text(route: LivestockTrailRoute) -> dict[str, object]:
     }
 
 
-def _route(route: LivestockTrailRoute) -> dict[str, object]:
+def _axis_length(route_id: str, axis_lengths: Mapping[str, float | None]) -> float | None:
+    value = axis_lengths.get(route_id)
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int | float) or not 0 < value < 1e6:
+        raise PublishedLayerError(f"vía {route_id}: longitud del eje no válida")
+    return round(float(value), 2)
+
+
+def _route(
+    route: LivestockTrailRoute, axis_lengths: Mapping[str, float | None]
+) -> dict[str, object]:
     return {
         "id": route.route_id,
         "codigo_via": route.trail_code,
         "nombre": route.name,
         "tipo": route.trail_type,
         "longitud_idem_m": round(route.idem_length_m, 2),
+        "longitud_eje_m": _axis_length(route.route_id, axis_lengths),
         "parte_en_ambito": round(route.share_in_scope, 4),
         "municipios": list(route.municipalities),
         "trozos": [_piece(piece) for piece in route.pieces],
@@ -476,18 +497,24 @@ def _sidecar(routes: RouteSet) -> dict[str, object]:
         "anchura_legal": _legal_width_sidecar(routes),
         "estado_juridico": _legal_status_sidecar(routes),
         "divulgacion_tipo": _type_text_sidecar(routes),
+        # #865: de dónde sale `longitud_eje_m` (el eje de ADR 0091, sin recalcular).
+        "longitud_eje": {"metodo": AXIS_METHOD, "origen": AXIS_ORIGIN},
     }
 
 
-def routes_to_texts(routes: RouteSet) -> tuple[str, str]:
-    """(`vias.json`, `vias.json.procedencia.json`) serializados, sin escribir nada."""
+def routes_to_texts(
+    routes: RouteSet, axis_lengths: Mapping[str, float | None] | None = None
+) -> tuple[str, str]:
+    """(`vias.json`, `vias.json.procedencia.json`) serializados, sin escribir nada.
+    `axis_lengths`: {id de vía: longitud del eje en m o `None`} (#865); una vía ausente, `null`."""
+    lengths: Mapping[str, float | None] = axis_lengths or {}
     document: dict[str, object] = {
         "metodo": routes.method,
         "criterio_astilla": _criterion(routes),
         "aviso": LIVESTOCK_TRAIL_CHARACTER,
         "atribucion": ATTRIBUTION,
         "municipios_ambito": list(routes.municipality_codes),
-        "vias": [_route(route) for route in routes.routes],
+        "vias": [_route(route, lengths) for route in routes.routes],
     }
     _check_keys(document, routes)
     sidecar = _sidecar(routes)
@@ -502,11 +529,12 @@ def routes_to_texts(routes: RouteSet) -> tuple[str, str]:
 class JsonLivestockTrailRouteSink:
     """Implementa `LivestockTrailRouteSink` sobre `root` (normalmente `site/datos`)."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, axis_lengths: Mapping[str, float | None] | None = None) -> None:
         self._root = root
+        self._axis_lengths = axis_lengths
 
     def publish(self, routes: RouteSet) -> PublishedRouteFile:
-        text, sidecar = routes_to_texts(routes)
+        text, sidecar = routes_to_texts(routes, self._axis_lengths)
         self._root.mkdir(parents=True, exist_ok=True)
         temporaries: list[tuple[str, Path]] = []
         try:

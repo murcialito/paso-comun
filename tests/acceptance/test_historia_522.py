@@ -113,6 +113,7 @@ def _publish(
 ) -> tuple[int, str, str]:
     return _run(
         ["publicar-vias", "--cache", str(raw), "--publicado", str(pub), "--salida", str(pub)]
+        + ["--tramos-indicio", str(raw / "sin_tramos_indicio")]  # #865: hermético
         + ["--curated-vias", str(curated_vias), "--curated-normativa", str(normative)]
     )
 
@@ -159,6 +160,7 @@ def _strip(document: dict[str, Any]) -> dict[str, Any]:
     for via in clone["vias"]:
         via.pop("divulgacion_tipo")
         via.pop("estado_juridico", None)  # historia #523: clave aditiva, la prueba #523
+        via.pop("longitud_eje_m", None)  # historia #865: clave aditiva, la prueba #865
     return clone
 
 
@@ -474,6 +476,7 @@ def test_ca9_compatibilidad(ambito: Ambito, tmp_path: Path) -> None:
     assert all("divulgacion_tipo" in via for via in committed["vias"])
     sidecar.pop("divulgacion_tipo")
     sidecar.pop("estado_juridico", None)  # historia #523: bloque aditivo, lo prueba #523
+    sidecar.pop("longitud_eje", None)  # historia #865: bloque aditivo, lo prueba #865
     stripped = dump_compact(_strip(committed)).encode("utf-8")
     assert hashlib.sha256(stripped).hexdigest() == BEFORE_DOCUMENT_SHA256
     side = dump_provenance(sidecar).encode("utf-8")
