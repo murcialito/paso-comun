@@ -278,7 +278,12 @@ STRETCH_KEYS_WITH_AXIS = (
     "rotulo",
     "aviso",
 )
+STRETCH_AXIS_BLOCK_KEY = "eje"
+"""Bloque `tramo.eje`, solo en los tramos de un eje secundario (ADR 0160 §6, #905)."""
+STRETCH_AXIS_KEYS = ("n", "tipo", "sale_de", "km_empalme_m")
 STRETCH_KEYS_WITHOUT_AXIS = ("estado", "via", "motivo", "detalle")
+SECONDARY_STRETCHES_SIDECAR_KEY = "tramos_ejes_secundarios"
+"""Solo en el bloque `tramos` de un municipio con algún tramo de eje secundario."""
 STRETCHES_SIDECAR_KEYS = (
     "formato",
     "metodo",
@@ -302,7 +307,7 @@ THRESHOLDS_NOTE = "valores iniciales no validados"
 def stretch_document(placement: PublishedStretch | PublishedNoStretch) -> dict[str, object]:
     """Bloque `tramo` de una feature: km en kilómetros con 3 decimales."""
     if isinstance(placement, PublishedStretch):
-        return {
+        document: dict[str, object] = {
             "estado": "con_eje",
             "via": placement.route_id,
             "km_inicio": round(placement.km_start_m / 1000, 3),
@@ -312,6 +317,14 @@ def stretch_document(placement: PublishedStretch | PublishedNoStretch) -> dict[s
             "rotulo": placement.label,
             "aviso": placement.warning,
         }
+        if placement.axis is not None:  # solo en un eje secundario: el principal no cambia
+            document[STRETCH_AXIS_BLOCK_KEY] = {
+                "n": placement.axis.number,
+                "tipo": placement.axis.kind,
+                "sale_de": placement.axis.parent,
+                "km_empalme_m": placement.axis.junction_km_m,
+            }
+        return document
     return {
         "estado": "sin_eje",
         "via": placement.route_id,
@@ -325,13 +338,21 @@ def _check_stretch_document(document: dict[str, object]) -> None:
     keys = {"con_eje": STRETCH_KEYS_WITH_AXIS, "sin_eje": STRETCH_KEYS_WITHOUT_AXIS}.get(
         str(document.get("estado"))
     )
-    if keys is None or set(document) != set(keys):
+    if keys is None:
+        raise ValueError(_INVALID_KEYS)
+    found = set(document)
+    axis = document.get(STRETCH_AXIS_BLOCK_KEY)
+    if document.get("estado") == "con_eje" and axis is not None:
+        if not isinstance(axis, dict) or set(axis) != set(STRETCH_AXIS_KEYS):
+            raise ValueError(_INVALID_KEYS)
+        found.discard(STRETCH_AXIS_BLOCK_KEY)
+    if found != set(keys):
         raise ValueError(_INVALID_KEYS)
 
 
 def stretches_sidecar(notes: StretchNotes) -> dict[str, object]:
     """Bloque `tramos` del `.procedencia.json`: métodos, regla y recuentos; ningún id."""
-    return {
+    document: dict[str, object] = {
         "formato": PUBLISHED_FORMAT,
         "metodo": STRETCH_METHOD,
         "metodo_eje": AXIS_METHOD,
@@ -347,6 +368,9 @@ def stretches_sidecar(notes: StretchNotes) -> dict[str, object]:
         "muy_cortos": notes.too_short,
         "ids_anteriores": notes.previous_ids,
     }
+    if notes.secondary_stretches:  # solo si los hay: sin ejes secundarios, la salida de siempre
+        document[SECONDARY_STRETCHES_SIDECAR_KEY] = notes.secondary_stretches
+    return document
 
 
 def check_no_internal_stretch_ids(label: str, text: str) -> None:
@@ -1288,9 +1312,9 @@ class GeoJsonPublishedDiscrepancySink:
         text = dump_compact(document)
         sidecar_doc = sidecar_document(publication, provenance)
         stretches_block = sidecar_doc["tramos"]
-        if not isinstance(stretches_block, dict) or set(stretches_block) != set(
-            STRETCHES_SIDECAR_KEYS
-        ):
+        if not isinstance(stretches_block, dict) or set(stretches_block) - {
+            SECONDARY_STRETCHES_SIDECAR_KEY
+        } != set(STRETCHES_SIDECAR_KEYS):
             raise PublishedLayerError(f"{label}: tramos de indicio: {_INVALID_KEYS}")
         street_block = sidecar_doc.get("callejero")
         if street_block is not None and (

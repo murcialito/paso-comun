@@ -86,6 +86,18 @@ export const HISTORIA_TEXTOS_VALIDACION = Object.freeze({
   sha256: "a3fda631dc69da2644266bfbd347563b3356b9817032650c874e0d6d82726c85",
 });
 
+// Historia #912: marca de validación del aviso «el vuelo de la cortina no ha cargado»
+// (`CONFIG.textos.vueloNoDisponible`, fuera de `CONFIG.textos.historia` para no romper la huella
+// sellada de #864). Fecha, comentario y sha256 del texto en UTF-8. Mientras sea `null`, el
+// controlador no lee el texto y la cortina falla en silencio como antes. Aprobado tal cual por el
+// fundador el 2026-12-22 (comentario de la issue #912). Cambiar el texto sin renovar la huella hace
+// fallar el test de CA6 de #912.
+export const HISTORIA_AVISO_VUELO_VALIDACION = Object.freeze({
+  fecha: "2026-12-22",
+  comentario: "comentario del fundador en la issue #912 (issuecomment-7957266322)",
+  sha256: "bc7d0ec6be378fb6e79e0bbd5df10f602c969ff756d7d880b14af21026b3406c",
+});
+
 export const CONFIG = Object.freeze({
   // Índice de municipios publicado por `publicar-capas` (#84). Rutas relativas al sitio.
   indice: "datos/indice.json",
@@ -911,6 +923,9 @@ export const CONFIG = Object.freeze({
     cargando: "cargando…",
     mapaBaseNoDisponible:
       "Mapa base no disponible ahora mismo: las capas se dibujan sobre fondo neutro.",
+    // Historia #912: fallo de la capa de la cortina (el fondo sigue sano); tras `HISTORIA_AVISO_VUELO_VALIDACION`.
+    vueloNoDisponible:
+      "No se ha podido cargar el vuelo de la izquierda ahora mismo. La ortofoto actual sigue a la derecha.",
     errorIndice: "No se pudo cargar la lista de municipios. Prueba a recargar la página.",
     // Historia #185: rediseño (buscador, cobertura, ficha en panel).
     sinMunicipio: "elige un municipio",

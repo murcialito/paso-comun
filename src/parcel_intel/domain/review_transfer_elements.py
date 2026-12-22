@@ -7,6 +7,7 @@ aquel sin ciclo. Solo stdlib y `domain`.
 from parcel_intel.domain.cut_candidate import CutCandidate
 from parcel_intel.domain.indicio_package import ReviewableIndicio, indicio_fingerprint
 from parcel_intel.domain.review_transfer import TransferElement
+from parcel_intel.domain.strip_axis import axis_key
 
 
 def _previous_ids(item: ReviewableIndicio) -> tuple[str, ...]:
@@ -19,6 +20,9 @@ def _previous_ids(item: ReviewableIndicio) -> tuple[str, ...]:
 def indicio_element(item: ReviewableIndicio) -> TransferElement:
     stretch = item.stretch
     route = stretch.get("via")
+    axis_number = stretch.get("eje_n")
+    if isinstance(route, str) and isinstance(axis_number, int | float):
+        route = axis_key(route, int(axis_number))  # la clave de vía incluye el eje (ADR 0160 §7)
     interval: tuple[float, float] | None = None
     length: float | None = None
     if stretch.get("estado") == "con_eje":

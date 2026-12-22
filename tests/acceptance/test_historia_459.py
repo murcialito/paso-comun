@@ -72,6 +72,7 @@ from parcel_intel.domain.published_discrepancy import (
 )
 from parcel_intel.domain.published_stretches import (
     PUBLISHED_FORMAT,
+    SECONDARY_STRETCH_KM_WARNING,
     STRETCH_KM_WARNING,
     STRETCH_LABEL_TEMPLATE,
     STRETCH_TEXT_VALIDATION,
@@ -286,25 +287,33 @@ def test_ca1_una_feature_por_tramo_con_km_via_tipo_y_rotulo_ordenadas(published:
     expected = sum(len(i["tramos"]) for i in stretch_file["indicios"])
     with_axis = _with_axis(document)
     # 14 antes de #792 (astilla real 2817001). Desde #904 (ADR 0160) la vía ramificada del
-    # escenario tiene eje principal y un ramal, con un tramo en cada uno; la guarda de §10 solo
-    # publica el del principal hasta la #905.
+    # escenario tiene eje principal y un ramal, con un tramo en cada uno; desde #905 se publican
+    # los dos (antes, la guarda de §10 solo publicaba el del principal).
     secondary = sum(1 for i in stretch_file["indicios"] for t in i["tramos"] if t["eje"] != 0)
     assert secondary == 1
-    assert len(with_axis) == expected - secondary == 14
+    assert len(with_axis) == expected == 15
     for feature in with_axis:
         props = feature["properties"]
         tramo = props["tramo"]
-        assert set(tramo) == set(STRETCH_KEYS_WITH_AXIS)
+        axis = tramo.get("eje")
+        assert set(tramo) == set(STRETCH_KEYS_WITH_AXIS) | ({"eje"} if axis else set())
         assert re.fullmatch(r"vp-[0-9A-Z]{7}", tramo["via"])
         assert tramo["km_inicio"] < tramo["km_fin"]
         assert props["tipo"] in {"AUSENTE_EN_FUENTE", "DESPLAZAMIENTO", "SOLAPE"}
         start, end = round(tramo["km_inicio"] * 1000), round(tramo["km_fin"] * 1000)
-        assert tramo["rotulo"] == stretch_label(start, end, props["tipo"], NAME)
-        assert tramo["aviso"] == STRETCH_KM_WARNING
+        if axis is None:
+            assert tramo["rotulo"] == stretch_label(start, end, props["tipo"], NAME)
+            assert tramo["aviso"] == STRETCH_KM_WARNING
+        else:  # #905: el ramal lleva su etiqueta y su aviso propios (ADR 0160 §6)
+            assert set(axis) == {"n", "tipo", "sale_de", "km_empalme_m"}
+            assert axis["tipo"] == "ramal" and axis["n"] == 1 and axis["sale_de"] == 0
+            assert tramo["rotulo"].startswith(f"ramal 1 · km {km_text(start, end)[0]}–")
+            assert tramo["aviso"] == SECONDARY_STRETCH_KM_WARNING
         assert tramo["longitud_m"] == end - start
     keys = [
         (
             f["properties"]["tramo"]["via"],
+            (f["properties"]["tramo"].get("eje") or {"n": 0})["n"],
             f["properties"]["tramo"]["km_inicio"],
             f["properties"]["tramo"]["km_fin"],
             f["id"],
@@ -331,21 +340,18 @@ def test_ca1_una_feature_por_tramo_con_km_via_tipo_y_rotulo_ordenadas(published:
     )
     short = [f for f in with_axis if f["properties"]["tramo"]["muy_corto"]]
     # #792: el único tramo muy corto del escenario era de la astilla real 2817001 (0,02 m), que
-    # ya no es sujeto; el rótulo de un tramo muy corto se comprueba con la función. El del ramal
-    # (#904, unos 24 m) no se publica por la guarda del ADR 0160 §10.
-    assert short == []
+    # ya no es sujeto; el rótulo de un tramo muy corto se comprueba con la función. Desde #905
+    # el único muy corto es el del ramal (#904, unos 24 m).
+    assert [f["properties"]["tramo"].get("eje", {}).get("tipo") for f in short] == ["ramal"]
     assert stretch_label(811, 843, "AUSENTE_EN_FUENTE", NAME) == (
         "km 0,81–0,84 · Trazado en una fuente y no en otra · Colmenar de Oreja"
     )
     # El resumen de la CLI.
     assert (
-        f"{INE}: 12 indicios en 14 tramos (0 muy cortos); 1 sin tramos (sin_eje_via_no_pecuaria=1)"
+        f"{INE}: 12 indicios en 15 tramos (1 muy cortos); 1 sin tramos (sin_eje_via_no_pecuaria=1)"
     ) in published["out"]
-    # La guarda de #904 (ADR 0160 §10) cuenta lo que no publica.
-    assert (
-        f"{INE}: 1 tramos de ejes secundarios sin publicar (pendiente de #905, ADR 0160)"
-        in published["out"]
-    )
+    # Desde #905 ya no hay guarda: no se cuentan tramos sin publicar.
+    assert "sin publicar" not in published["out"]
 
 
 # --- CA2 ------------------------------------------------------------------------------
@@ -422,10 +428,12 @@ def test_ca3_ids_anteriores_indicio_id_de_tramo_y_bloque_tramos(published: Any) 
         assert props["ids_anteriores"] == [props["indicio"], *predecessors[props["indicio"]]]
         assert re.fullmatch(r"[0-9a-f]{16}", feature["id"])
         start, end = round(tramo["km_inicio"] * 1000), round(tramo["km_fin"] * 1000)
-        assert feature["id"] == public_stretch_id(props["indicio"], tramo["via"], start, end)
+        key = tramo["via"] if "eje" not in tramo else f"{tramo['via']}~{tramo['eje']['n']}"
+        assert feature["id"] == public_stretch_id(props["indicio"], key, start, end)
         assert feature["id"] not in public_ids
     block = published["sidecar"]["tramos"]
-    assert set(block) == set(STRETCHES_SIDECAR_KEYS)
+    assert set(block) == {*STRETCHES_SIDECAR_KEYS, "tramos_ejes_secundarios"}
+    assert block["tramos_ejes_secundarios"] == 1  # #905: solo se escribe si hay alguno
     assert block["formato"] == PUBLISHED_FORMAT == "indicios_por_tramo@1"
     assert block["metodo"] == "tramos_indicio@4"
     assert block["metodo_eje"] == "eje_franja_voronoi@2"  # #904 (ADR 0160)
@@ -433,10 +441,10 @@ def test_ca3_ids_anteriores_indicio_id_de_tramo_y_bloque_tramos(published: Any) 
     assert block["umbrales"]["nota"] == "valores iniciales no validados"
     assert (block["indicios_con_tramos"], block["tramos"], block["muy_cortos"]) == (
         12,
-        14,
-        0,
+        15,
+        1,
     )  # #792: sin la astilla real con eje 2817001 (era uno muy corto); #904: +1 indicio y +1
-    # tramo (el principal de la vía ramificada; el del ramal no se publica, ADR 0160 §10)
+    # tramo (el principal de la vía ramificada); #905: +1 tramo, el del ramal, que es muy corto
     assert block["indicios_sin_tramos"] == {
         # `sin_eje_no_ordenable`: 2 antes de #792 (la 2801309 es astilla real) y 1 hasta #904
         # (la vía ramificada ya tiene eje).
@@ -544,9 +552,9 @@ def test_ca6_ficha_tabla_y_estado_juridico_heredados_del_indicio(published: Any)
     for feature in published["document"]["features"]:
         by_indicio.setdefault(feature["properties"]["indicio"], []).append(feature)
     multi = [features for features in by_indicio.values() if len(features) > 1]
-    # La Vereda de la Camera y la Vereda de la Mesa (la vía ramificada de #904 publica un solo
-    # tramo: el de su ramal no sale, ADR 0160 §10).
-    assert len(multi) == 2
+    # La Vereda de la Camera, la Vereda de la Mesa y la vía ramificada de #904, que desde #905
+    # publica su tramo del principal y el de su ramal (ADR 0160 §6).
+    assert len(multi) == 3
     for features in by_indicio.values():
         inherited = {
             json.dumps({k: f["properties"].get(k) for k in INHERITED_KEYS}, sort_keys=True)
@@ -793,14 +801,16 @@ def test_ca8_lista_blanca_por_nivel_y_patrones(published: Any) -> None:
         assert set(feature["properties"]) <= FEATURE_KEYS
         tramo = feature["properties"]["tramo"]
         keys = STRETCH_KEYS_WITH_AXIS if tramo["estado"] == "con_eje" else STRETCH_KEYS_WITHOUT_AXIS
-        assert set(tramo) == set(keys)
+        assert set(tramo) - {"eje"} == set(keys)  # `eje` solo en un eje secundario (#905)
         assert feature["geometry"]["type"] in {
             "LineString",
             "MultiLineString",
             "Polygon",
             "MultiPolygon",
         }
-    assert set(published["sidecar"]["tramos"]) == set(STRETCHES_SIDECAR_KEYS)
+    assert set(published["sidecar"]["tramos"]) - {"tramos_ejes_secundarios"} == set(
+        STRETCHES_SIDECAR_KEYS
+    )
     internal: MunicipalDiscrepancyReport = published["internal"]
     record_ids = [r.record_id for r in internal.records]
     for name, content in _snapshot(published["site"]).items():
