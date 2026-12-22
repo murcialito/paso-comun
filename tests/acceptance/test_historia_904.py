@@ -20,7 +20,7 @@ import os
 import time
 from collections import Counter
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 import pytest
 import shapely
@@ -437,7 +437,7 @@ def test_ca6_partes_no_encadenables_un_eje_por_grupo_y_los_demas_motivos_igual()
     sliver = ((X, Y), (X + 200, Y), (X + 200, Y + 0.2), (X, Y + 0.2), (X, Y))
     assert sa.strip_axis(ROUTE, 1.0, [(sliver, [])]) == sa.AxisFailure(ROUTE, "sin_geometria")
     # Los detalles antiguos siguen siendo legibles (lo publicado antes los lleva).
-    assert {"ramificado", "partes_no_encadenables"} <= set(sa.AxisDetail.__args__)
+    assert {"ramificado", "partes_no_encadenables"} <= set(get_args(sa.AxisDetail))
 
 
 # --- CA7 -----------------------------------------------------------------------------------

@@ -164,12 +164,15 @@ def test_ca1_trozos_proyectados_sobre_el_eje_en_tramos_continuos(
     # Cada tramo lo comparten los dos bordes de su lado.
     usados = [t["tramo"] for t in mesa["trozos"]]
     assert sorted(usados) == sorted([tramos[0]["id"]] * 2 + [tramos[1]["id"]] * 2)
-    # Todos los indicios con eje: tramos ordenados, sin solapes y en metros.
+    # Todos los indicios con eje: tramos ordenados, sin solapes y en metros. Desde #904
+    # (ADR 0160) el orden es (eje, km) y los solapes se miran dentro de cada eje.
     for indicio in result["indicios"]:
-        kms = [(t["km_inicio"], t["km_fin"]) for t in indicio["tramos"]]
+        kms = [(t["eje"], t["km_inicio"], t["km_fin"]) for t in indicio["tramos"]]
         assert kms == sorted(kms)
-        assert all(a < b for a, b in kms)
-        assert all(kms[i][1] < kms[i + 1][0] for i in range(len(kms) - 1))
+        assert all(a < b for _, a, b in kms)
+        assert all(
+            kms[i][2] < kms[i + 1][1] for i in range(len(kms) - 1) if kms[i][0] == kms[i + 1][0]
+        )
 
 
 # --- CA2 ---------------------------------------------------------------------------------
@@ -248,6 +251,7 @@ def test_ca3_campos_de_cada_tramo_e_id_estable(
                 "municipio",
                 "municipios_via",
                 "geometria",
+                "eje",  # #904 (ADR 0160): 0 en el eje principal
             }
             assert tramo["municipio"] == INE
             assert tramo["municipios_via"] == list(routes[indicio["via"]])
@@ -256,7 +260,10 @@ def test_ca3_campos_de_cada_tramo_e_id_estable(
             # los km sin redondear (el fichero los da a 0,01: ± 0,005).
             candidates = {
                 st.stretch_id(
-                    indicio["indicio"], indicio["via"], tramo["km_inicio"] + a, tramo["km_fin"] + b
+                    indicio["indicio"],
+                    sa.axis_key(indicio["via"], tramo["eje"]),  # #904: `vp-…~n` en un ramal
+                    tramo["km_inicio"] + a,
+                    tramo["km_fin"] + b,
                 )
                 for a in (-0.005, 0.0, 0.005)
                 for b in (-0.005, 0.0, 0.005)

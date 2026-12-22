@@ -50,7 +50,9 @@ def test_rama_larga_da_un_ramal_desde_su_empalme() -> None:
     edges = path_edges((X, Y), (X + 100, Y), (X + 200, Y))
     edges += path_edges((X + 100, Y), (X + 100, Y + 80))
     assert sa.part_path(edges, 10.0) == "ramificado"  # no es un camino único
-    [tree] = sa.part_trees(edges, 10.0)  # type: ignore[misc]
+    trees = sa.part_trees(edges, 10.0)
+    assert not isinstance(trees, str)
+    [tree] = trees
     assert tree.main == ((X, Y), (X + 100, Y), (X + 200, Y))
     assert tree.branches == ((((X + 100, Y), (X + 100, Y + 80)), 0),)
 
