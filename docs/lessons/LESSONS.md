@@ -2964,3 +2964,5 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `tests/acceptance/test_historia_571.py` (CA5), `domain/report_render.py` (`check_report_size`).
 - Un sink atómico que aparta el directorio anterior tiene que poder devolverlo a su sitio. En los tests, haz que el renombrado simulado falle solo la primera vez: si falla siempre, también falla al deshacer y el test culpa al sink.
   - **Aplica a**: `adapters/files/report_sink.py`, `tests/adapters/files/test_report_sink.py`.
+- Las listas fijas de municipios en los tests de integración se desfasan (el CA10 de #880 medía cinco códigos y solo tres existían): mejor leer lo publicado (`site/datos/.../*.geojson`).
+  - **Aplica a**: `tests/acceptance/`, `tests/integration/`.

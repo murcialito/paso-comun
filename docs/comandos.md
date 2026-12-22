@@ -443,7 +443,7 @@ uv run python -m parcel_intel.cli.main publicar-solicitud-inventario [--revision
 # (aprobados el 2026-12-21, #861; `site/config.js` lleva los mismos). Sin v3, o uno de otro municipio, otra política, otros huecos o incoherente con el v2, falla el municipio entero, sin escribir, con motivo
 # fijo que nombra `imagenes-serie-indicios`. La entrada de `republicar-decisiones` gana el miembro OBLIGATORIO `comparacion_serie_indicios/<ine>.json`; el `.procedencia.json` gana el bloque `recorrido`.
 # PASO LOCAL DE REGENERACIÓN (lo lanza la sesión principal con el fundador; NO forma parte de la PR #880), en este orden: (1) lote real, ≈ 1.900 peticiones nuevas al IGN (≈ 35 min):
-# `imagenes-serie --ambito` e `imagenes-serie-indicios --ambito` (un fallo de red falla el municipio: nunca cuenta como serie vacía); (2) `publicar-candidatos` y `publicar-discrepancias` de los 5 municipios
+# `imagenes-serie --ambito` e `imagenes-serie-indicios --ambito` (un fallo de red falla el municipio: nunca cuenta como serie vacía); (2) `publicar-candidatos` y `publicar-discrepancias` de los municipios publicados
 # (con los mismos `--municipio`/`--ambito` de siempre; escribe `site/datos`); (3) `trasladar-revisiones` de #847, cuando exista, para llevar las revisiones al nuevo criterio; (4) `publicar-discrepancias`
 # otra vez si el traslado cambió revisiones; (5) `subir-entrada-publicacion` de cada municipio (la entrada ya incluye `comparacion_serie/` y `comparacion_serie_indicios/`); (6) medir con
 # `du -b site/datos/discrepancias/*.geojson site/datos/candidatos/*.geojson` antes y después: `recorrido` debe añadir como mucho 150 kB entre candidatos e indicios y ningún fichero pasar de 3 MB, y
