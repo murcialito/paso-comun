@@ -1,6 +1,9 @@
 """Tramos continuos y ordenados de cada indicio sobre el eje de su vía (historia #458,
 ADR 0091).
 
+Una vía con ramales o con partes separadas tiene ejes secundarios (#904, ADR 0160): sus
+tramos se calculan sobre el eje más cercano de cada pieza (`AxisSetProjector`).
+
 Lee el informe INTERNO de discrepancias (las zonas completas; nunca se publica) y, solo si
 algún indicio publicable tiene por sujeto una vía pecuaria, las capas de vías pecuarias del
 ámbito (el elemento COMPLETO de la IDEM de cada pieza da el eje). Escribe un informe interno
@@ -14,7 +17,7 @@ import unicodedata
 from parcel_intel.domain.discrepancy_report import DiscrepancyRecord
 from parcel_intel.domain.indicio_pieces import indicio_pieces
 from parcel_intel.domain.indicio_stretches import (
-    AxisProjector,
+    AxisSetProjector,
     IndicioStretches,
     MunicipalIndicioStretchReport,
     MunicipalityRings,
@@ -54,7 +57,7 @@ class _ElementAxis:
     def __init__(self, axis: StripAxis | AxisFailure, mean_width: float) -> None:
         self.axis = axis
         self.mean_width = mean_width
-        self.projector = AxisProjector(axis) if isinstance(axis, StripAxis) else None
+        self.projector = AxisSetProjector(axis) if isinstance(axis, StripAxis) else None
 
 
 class ComputeIndicioStretchesUseCase:

@@ -27,7 +27,8 @@ from parcel_intel.domain.withdrawn_pieces import (
 from parcel_intel.ports.errors import WithdrawnPiecesWriteError
 
 WARNING = "Fichero interno de trozos retirados por #416: no se publica."
-ROUTE_ID_RE = re.compile(r"^vp-[A-Za-z0-9_.-]+$")
+ROUTE_ID_RE = re.compile(r"^vp-[A-Za-z0-9_.-]+(?:~[1-9][0-9]*)?$")
+"""Clave de eje (`axis_key`, ADR 0160 §4): la vía o, en un eje secundario, `<vía>~<n>`."""
 MUNICIPALITY_RE = re.compile(r"^[0-9]{5}$")
 FINGERPRINT_RE = re.compile(r"^[0-9a-f]{64}$")
 

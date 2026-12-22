@@ -84,6 +84,7 @@ from tests.acceptance.test_historia_459 import (  # noqa: F401  (fixtures de mó
 from tests.cut_signal_support import ReportSource, base_record, line, rect, report_of
 from tests.fixtures.planeamiento_trozos import escenario as esc
 from tests.fixtures.planeamiento_trozos.escenario import IDEM
+from tests.km_support import k0, pairs
 from tests.site.paginas import problemas_validacion
 
 pytestmark = pytest.mark.acceptance
@@ -136,7 +137,7 @@ def _best_piece(pipeline: dict[str, Path], prefix: str) -> tuple[int, float]:  #
     lengths = _piece_lengths(pipeline, prefix)
     k = max(
         range(len(entry.pieces)),
-        key=lambda i: sum(b - a for a, b in entry.pieces[i].km_intervals),
+        key=lambda i: sum(b - a for a, b in pairs(entry.pieces[i].km_intervals)),
     )
     return k, lengths[k]
 
@@ -250,7 +251,7 @@ def test_ca2_publicado_sin_el_intervalo_del_cruce(
         if feature["id"] in changed:
             assert old_ids & set(feature["properties"]["ids_anteriores"])
     # El hueco entre las dos partes nuevas está dentro de la ventana del trozo cruzado.
-    window = entry.pieces[crossed["piece"]].km_intervals
+    window = pairs(entry.pieces[crossed["piece"]].km_intervals)
     parts = sorted(_km_m(f) for f in after if f["id"] in changed)
     gaps = [(a[1], b[0]) for a, b in zip(parts, parts[1:], strict=False) if b[0] - a[1] > 1]
     assert gaps and any(w0 - 1 <= g0 and g1 <= w1 + 1 for g0, g1 in gaps for w0, w1 in window)
@@ -293,14 +294,19 @@ def test_ca4_lo_que_retira_416_no_cuenta_otra_vez() -> None:
     entry = replace(
         entry,
         pieces=(
-            replace(entry.pieces[0], km_intervals=((0.0, 500.0),)),
+            replace(
+                entry.pieces[0],
+                km_intervals=k0(
+                    (0.0, 500.0),
+                ),
+            ),
             entry.pieces[1],
             entry.pieces[2],
         ),
     )
     crossings = (
-        InfrastructureCrossing(0, ((100.0, 150.0),), 50.0, ((100.0, 150.0),)),
-        InfrastructureCrossing(0, ((450.0, 500.0),), 50.0, ((450.0, 500.0),)),
+        InfrastructureCrossing(0, ((100.0, 150.0),), 50.0, k0((100.0, 150.0))),
+        InfrastructureCrossing(0, ((450.0, 500.0),), 50.0, k0((450.0, 500.0))),
     )
     withdrawal = _w(_piece(0), _piece(1, reason="suelo_urbano"), _piece(2), crossings=crossings)
     notes = withdrawal_notes({entry.record_id: withdrawal}, {entry.record_id: entry}, _sources())
@@ -589,7 +595,12 @@ def test_ca13_cruce_sin_km_no_se_retira_y_se_cuenta() -> None:
         entry,
         pieces=(
             replace(entry.pieces[0], km_intervals=(), reason="fuera_del_eje", stretch_id=None),
-            replace(entry.pieces[1], km_intervals=((2000.0, 2100.0),)),  # no proyecta
+            replace(
+                entry.pieces[1],
+                km_intervals=k0(
+                    (2000.0, 2100.0),
+                ),
+            ),  # no proyecta
             entry.pieces[2],
         ),
     )

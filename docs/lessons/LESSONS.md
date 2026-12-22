@@ -2866,6 +2866,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Textos públicos nuevos sin aprobar: van en `config.js` con una marca de validación `null` y `app.js` no inyecta la función mientras lo sea; el test exige que la huella cuadre en cuanto la marca exista. Las capturas sirven una copia de `config.js` con una marca sintética (lección de #825), y las imágenes de terceros de las capturas se sustituyen por dibujos sintéticos con Playwright (`page.route`), con su rótulo «IMAGEN SINTÉTICA».
   - **Aplica a**: historias del diseñador con textos pendientes.
 
+## [2026-12-22] Historia #904 — Ejes secundarios de una vía (ramales y partes)
+
+- Un oráculo «igual que `main`» que depende del Voronoi (GEOS) puede variar entre macOS y Linux. Para fijar que una historia no cambia nada en las vías de siempre, el oráculo se genera con un esqueleto doble fijo (el eje de cada franja: `FixedSkeleton` de `tests/fixtures/tramos_indicio/sin_ejes_secundarios.py`) y se graba **desde un worktree de `origin/main`** (`git worktree add --detach … origin/main`, copiar solo el módulo de la fixture y ejecutar `golden_text()`), no desde la rama ya cambiada. La comparación con el Voronoi real (escenario de Colmenar y Bloque 0) se hace aparte, en local, y se anota en el ADR.
+  - **Aplica a**: regresiones de `strip_axis`, `indicio_stretches` y cualquier cambio de método «plegado».
+- Cambiar el tipo de un campo compartido (`km_intervals: tuple[KmInterval, ...]` en vez de pares) es la forma de que mypy encuentre todos los consumidores que tienen que llevar el eje; los tests anteriores se adaptan con `tests/km_support.py` (`k0`, `pairs`), sin cambiar lo que comprueban.
+  - **Aplica a**: `piece_withdrawal`, `withdrawn_pieces`, `infrastructure_crossing` y cualquier lector de intervalos de km.
+- En una «Y», el camino más largo entre hojas puede ser el de brazo a brazo: el tronco queda como ramal. Un test que da por hecho qué rama es la principal se dibuja con las longitudes que lo deciden.
+  - **Aplica a**: tests de ejes con ramales.
 ## [2026-12-22] Historia #865 — Modo Ruta (vía pecuaria y cinta de tramos)
 
 - Al meter una línea dentro de un `if (…) {…} else {…}` existente en `controlador.js`, comprueba que no queda entre el `}` y el `else`: un `if` suelto añadido tras el bloque «roba» el `else` y el fallo sale lejos (en `featuresDeZona is not a function or its return value is not iterable`).
@@ -2881,3 +2889,20 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: una página pública que espera revisión jurídica se protege con una puerta por huella (ADR 0047) y un interruptor en `site/config.js` atado por test a la existencia del fichero (patrón de `inventario`, #238): sin revisión no hay página, no hay enlace y no hay 404. La huella cubre texto, aviso y rótulo del enlace, de modo que cambiar cualquiera caduca la revisión; el comando retira la página ya generada si la revisión falta o caduca. El fichero de revisión no guarda el nombre de quien revisa (historia #249).
   - **Aplica a**: implementación (páginas estáticas gated por revisión humana).
+## [2026-12-22] Historia #864 — Modo Historia (cortina entre un vuelo antiguo y la ortofoto)
+
+- Que un WMS responda a un `GetMap` en `EPSG:3857` no basta: la IDEM da imagen en 3857 sin declararlo en su `GetCapabilities`. Mira las dos cosas (y el peso de la tesela) antes de meter un servidor en una capa de teselas; anótalo en `REGISTRY.md`.
+  - **Aplica a**: capas WMS del visor.
+- Una cortina sobre Leaflet se hace con **una sola** capa de teselas y `clip-path: polygon(...)` en su contenedor, en coordenadas de capa (`containerPointToLayerPoint`), recalculado en `move zoom zoomend viewreset resize`; con `clip` o con coordenadas del contenedor se desplaza al arrastrar. `bounds` y `minZoom` en la capa bastan para no pedir nada fuera del municipio ni de lejos.
+  - **Aplica a**: `site/mapa.js`.
+- Las teselas de rótulos `IGNBaseOrto` del borde de la vista de España (zoom 5–6) dan 400 y salen en `errores.txt` como `ERR_BLOCKED_BY_ORB`, y su `tileerror` mostraba «Mapa base no disponible». Los rótulos no son la base: su fallo no avisa y se piden desde el zoom 7 (`ROTULOS_ZOOM_MINIMO` de `mapa.js`).
+  - **Aplica a**: `site/mapa.js`, `site/config.js`, capturas del diseñador.
+- El controlador no sabe que «no hay tabla de vuelos» hasta que han terminado **todas** las fuentes que la pueden traer (indicios por zona y candidatos del municipio): decidir con la primera que falta deja el vuelo del enlace por el más antiguo y reescribe el enlace sin él.
+  - **Aplica a**: `site/controlador.js`.
+## [2026-12-22] Historia #850 — Isletas y cruces cortos con la red asfaltada del IGN
+
+- `shapely.polygonize(unary_union(líneas))` solo cierra caras si las líneas se tocan en nodos: `unary_union` los crea al partir las líneas en los cruces, así que un anillo hecho de varias líneas (tramos reales y `fictitious`) cierra aunque cada tramo suelto no. Las pruebas sintéticas de glorieta deben poner los vértices del anillo sobre el eje del trozo (n par) para que el intervalo salga exacto a 0,05 m.
+  - **Aplica a**: `adapters/shapely_geometry/enclosed_faces.py` y cualquier prueba con círculos aproximados por polígonos.
+- Un trozo de 20 m que cruza una carretera acaba a 10 m de ella: la prueba «todos los puntos a <= 10 m» es un caso frontera. Los casos sintéticos usan 9,99 m para no depender del redondeo de coma flotante.
+  - **Aplica a**: `domain/road_crossing.py::short_crossing` y sus pruebas.
+

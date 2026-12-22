@@ -283,7 +283,12 @@ def test_ca1_una_feature_por_tramo_con_km_via_tipo_y_rotulo_ordenadas(published:
     stretch_file = published["stretch_file"]
     expected = sum(len(i["tramos"]) for i in stretch_file["indicios"])
     with_axis = _with_axis(document)
-    assert len(with_axis) == expected == 13  # 14 antes de #792 (astilla real 2817001)
+    # 14 antes de #792 (astilla real 2817001). Desde #904 (ADR 0160) la vía ramificada del
+    # escenario tiene eje principal y un ramal, con un tramo en cada uno; la guarda de §10 solo
+    # publica el del principal hasta la #905.
+    secondary = sum(1 for i in stretch_file["indicios"] for t in i["tramos"] if t["eje"] != 0)
+    assert secondary == 1
+    assert len(with_axis) == expected - secondary == 14
     for feature in with_axis:
         props = feature["properties"]
         tramo = props["tramo"]
@@ -324,16 +329,21 @@ def test_ca1_una_feature_por_tramo_con_km_via_tipo_y_rotulo_ordenadas(published:
     )
     short = [f for f in with_axis if f["properties"]["tramo"]["muy_corto"]]
     # #792: el único tramo muy corto del escenario era de la astilla real 2817001 (0,02 m), que
-    # ya no es sujeto; el rótulo de un tramo muy corto se comprueba con la función.
+    # ya no es sujeto; el rótulo de un tramo muy corto se comprueba con la función. El del ramal
+    # (#904, unos 24 m) no se publica por la guarda del ADR 0160 §10.
     assert short == []
     assert stretch_label(811, 843, "AUSENTE_EN_FUENTE", NAME) == (
         "km 0,81–0,84 · Trazado en una fuente y no en otra · Colmenar de Oreja"
     )
     # El resumen de la CLI.
     assert (
-        f"{INE}: 11 indicios en 13 tramos (0 muy cortos); 2 sin tramos "
-        "(sin_eje_no_ordenable=1, sin_eje_via_no_pecuaria=1)"
+        f"{INE}: 12 indicios en 14 tramos (0 muy cortos); 1 sin tramos (sin_eje_via_no_pecuaria=1)"
     ) in published["out"]
+    # La guarda de #904 (ADR 0160 §10) cuenta lo que no publica.
+    assert (
+        f"{INE}: 1 tramos de ejes secundarios sin publicar (pendiente de #905, ADR 0160)"
+        in published["out"]
+    )
 
 
 # --- CA2 ------------------------------------------------------------------------------
@@ -416,21 +426,24 @@ def test_ca3_ids_anteriores_indicio_id_de_tramo_y_bloque_tramos(published: Any) 
     assert set(block) == set(STRETCHES_SIDECAR_KEYS)
     assert block["formato"] == PUBLISHED_FORMAT == "indicios_por_tramo@1"
     assert block["metodo"] == "tramos_indicio@4"
-    assert block["metodo_eje"] == "eje_franja_voronoi@1"
+    assert block["metodo_eje"] == "eje_franja_voronoi@2"  # #904 (ADR 0160)
     assert block["id_publico"] == "tramo_publico@1"
     assert block["umbrales"]["nota"] == "valores iniciales no validados"
     assert (block["indicios_con_tramos"], block["tramos"], block["muy_cortos"]) == (
-        11,
-        13,
+        12,
+        14,
         0,
-    )  # #792: sin la astilla real con eje 2817001 (era uno muy corto)
+    )  # #792: sin la astilla real con eje 2817001 (era uno muy corto); #904: +1 indicio y +1
+    # tramo (el principal de la vía ramificada; el del ramal no se publica, ADR 0160 §10)
     assert block["indicios_sin_tramos"] == {
-        "sin_eje_no_ordenable": 1,  # 2 antes de #792: la 2801309 es astilla real
+        # `sin_eje_no_ordenable`: 2 antes de #792 (la 2801309 es astilla real) y 1 hasta #904
+        # (la vía ramificada ya tiene eje).
         "sin_eje_via_no_pecuaria": 1,  # el registro SINTÉTICO del escenario (#792)
     }
     # 11 ids de indicio con eje (12 antes de #792) y, desde #542, el predecesor de cada indicio
     # publicado (con y sin eje); desde #703, el @2 y el @1; desde #846, el @3, el @2 y el @1.
-    assert block["ids_anteriores"] == 11 + sum(len(p) for p in predecessors.values()) == 47
+    # Desde #904, 12 con eje.
+    assert block["ids_anteriores"] == 12 + sum(len(p) for p in predecessors.values()) == 48
     block_text = json.dumps(block, ensure_ascii=False)
     assert HEX16.search(block_text) is None and STRETCH_ID_RE.search(block_text) is None
     internal: MunicipalDiscrepancyReport = published["internal"]
@@ -470,7 +483,7 @@ def test_ca5_indicios_sin_eje_del_escenario_salen_como_hoy(published: Any) -> No
     public_to_record = {public: record_id for record_id, public in published["ids"].items()}
     without = _without_axis(published["document"])
     predecessors = _predecessors(published)
-    assert len(without) == 2  # eran 6 antes de #853 (4 anejos)
+    assert len(without) == 1  # eran 6 antes de #853 (4 anejos) y 2 hasta #904 (ramificado)
     for feature in without:
         props = feature["properties"]
         assert feature["id"] == props["indicio"]
@@ -490,8 +503,8 @@ def test_ca5_indicios_sin_eje_del_escenario_salen_como_hoy(published: Any) -> No
             assert feature["geometry"]["type"] in {"Polygon", "MultiPolygon"}  # la zona (franja)
     detalles = sorted(str(f["properties"]["tramo"]["detalle"]) for f in without)
     # #792: sin `partes_no_encadenables` (la 2801309 real es astilla; ese detalle se prueba en
-    # memoria en #458 CA5); el sintético no tiene detalle.
-    assert detalles == ["None"] + ["ramificado"]
+    # memoria en #458 CA5); el sintético no tiene detalle. Sin `ramificado` desde #904.
+    assert detalles == ["None"]
 
 
 @pytest.mark.parametrize("reason", NO_AXIS_REASONS)
@@ -529,7 +542,9 @@ def test_ca6_ficha_tabla_y_estado_juridico_heredados_del_indicio(published: Any)
     for feature in published["document"]["features"]:
         by_indicio.setdefault(feature["properties"]["indicio"], []).append(feature)
     multi = [features for features in by_indicio.values() if len(features) > 1]
-    assert len(multi) == 2  # la Vereda de la Camera y la Vereda de la Mesa
+    # La Vereda de la Camera y la Vereda de la Mesa (la vía ramificada de #904 publica un solo
+    # tramo: el de su ramal no sale, ADR 0160 §10).
+    assert len(multi) == 2
     for features in by_indicio.values():
         inherited = {
             json.dumps({k: f["properties"].get(k) for k in INHERITED_KEYS}, sort_keys=True)
@@ -582,7 +597,12 @@ def _mutations() -> dict[str, tuple[Callable[[dict[str, Any]], None], str]]:
         return change
 
     def km_not_increasing(data: dict[str, Any]) -> None:
-        tramos = _first_with(data, 2)["tramos"]
+        # #904 (ADR 0160): dos tramos del mismo eje; en ejes distintos los km pueden repetirse.
+        tramos = next(
+            i["tramos"]
+            for i in data["indicios"]
+            if len(i["tramos"]) >= 2 and i["tramos"][0]["eje"] == i["tramos"][1]["eje"]
+        )
         tramos[1]["km_inicio"] = tramos[0]["km_inicio"]
 
     def km_reversed(data: dict[str, Any]) -> None:

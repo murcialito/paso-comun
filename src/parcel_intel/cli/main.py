@@ -236,6 +236,7 @@ from parcel_intel.adapters.raw_cache import (
     RawCacheCorruptError,
     RawCacheMissError,
 )
+from parcel_intel.adapters.road_crossing_files.json_writer import JsonRoadCrossingWriter
 from parcel_intel.adapters.road_layer_files import (
     GeoJsonLivestockTrailLayerWriter,
     GeoJsonPublicUtilityForestLayerWriter,
@@ -250,6 +251,7 @@ from parcel_intel.adapters.road_layer_files.named_place_writer import (
 from parcel_intel.adapters.road_layer_files.named_place_writer import (
     layer_to_geojson_text as named_place_layer_to_geojson_text,
 )
+from parcel_intel.adapters.road_layer_files.paved_road_reader import GeoJsonPavedRoadReader
 from parcel_intel.adapters.road_layer_files.planning_reader import GeoJsonPlanningLayerReader
 from parcel_intel.adapters.road_layer_files.planning_writer import (
     GeoJsonPlanningLayerWriter,
@@ -292,6 +294,7 @@ from parcel_intel.adapters.shapely_geometry import (
     ShapelyPolygonPartClipper,
 )
 from parcel_intel.adapters.shapely_geometry.difference import ShapelyPolygonDifference
+from parcel_intel.adapters.shapely_geometry.enclosed_faces import ShapelyEnclosedFaces
 from parcel_intel.adapters.shapely_geometry.line_area_length import ShapelyLineAreaLength
 from parcel_intel.adapters.shapely_geometry.line_proximity_cover import (
     ShapelyLineProximityCover,
@@ -361,6 +364,7 @@ from parcel_intel.application.assemble_backoffice_deployment import (
 )
 from parcel_intel.application.assess_built_zones import AssessBuiltZonesUseCase
 from parcel_intel.application.assess_planning_stretches import AssessPlanningStretchesUseCase
+from parcel_intel.application.assess_road_crossings import AssessRoadCrossingsUseCase
 from parcel_intel.application.associate_legal_statuses import (
     AssociateLegalStatusesUseCase,
     MunicipalLegalStatusFailure,
@@ -734,10 +738,12 @@ from parcel_intel.domain.renovation_sheet import accuracy_profile, other_crs
 from parcel_intel.domain.renovation_sheet_points import PointFitReport
 from parcel_intel.domain.review_agreement import NO_PAIRS, MunicipalAgreement
 from parcel_intel.domain.review_import import StalePolicy
+from parcel_intel.domain.road_crossing import MunicipalRoadCrossingReport
 from parcel_intel.domain.road_segment import ROAD_SURFACES, RoadSurface
 from parcel_intel.domain.rule import Rule, WithinDistanceCondition
 from parcel_intel.domain.sigpac_enclosure import MunicipalSigpacEnclosures, SigpacLayerBatch
 from parcel_intel.domain.street_directory import MunicipalStreetRoadLayer
+from parcel_intel.domain.strip_axis import StripAxis
 from parcel_intel.domain.strip_occupation import MunicipalOccupationReport
 from parcel_intel.domain.strip_package import queue_signals
 from parcel_intel.domain.strip_parcel_sources import StripSignalName
@@ -779,6 +785,7 @@ from parcel_intel.ports.errors import (
     NamedPlaceDownloadError,
     NamedPlaceLicenseMissingError,
     NamedPlaceTextsNotApprovedError,
+    PavedRoadLayerInvalidError,
     PlanningLayerInvalidError,
     PrivateDataStoreError,
     PrivateDataUnavailable,
@@ -2923,6 +2930,68 @@ def _planeamiento_trozos(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+DEFAULT_DISCREPANCY_INTERNAL_DIR = Path("data/derived/discrepancias/interno")
+DEFAULT_PAVED_ROAD_LAYER_DIR = Path("data/derived/camino_asfaltado")
+DEFAULT_ROAD_CROSSING_DIR = Path("data/derived/red_ign_trozos/interno")
+
+
+def build_road_crossing_use_case(
+    entrada: Path, capa: Path, salida: Path
+) -> AssessRoadCrossingsUseCase:
+    """Composition root de `red-ign-trozos` (historia #850, ADR 0150): lee el informe INTERNO
+    de discrepancias de `entrada` y la capa derivada de red asfaltada de `capa` y escribe el
+    informe INTERNO en `salida`. Sin red ni LLM: nada se descarga."""
+    return AssessRoadCrossingsUseCase(
+        reports=GeoJsonDiscrepancyReportReader(entrada),
+        layers=GeoJsonPavedRoadReader(capa),
+        faces=ShapelyEnclosedFaces(),
+        intervals=ShapelyLineZoneIntervals(),
+        sink=JsonRoadCrossingWriter(salida),
+    )
+
+
+def _format_road_crossing_report(
+    code: str, report: MunicipalRoadCrossingReport, output_dir: Path
+) -> str:
+    stretches = report.stretches
+    radius = " ".join(f"{label}={n}" for label, n in report.islands_by_radius)
+    return (
+        f"{code}: {len(stretches)} trozos ({sum(1 for s in stretches if s.status == 'sin_datos')}"
+        f" sin_datos); {sum(1 for s in stretches if s.island)} con glorieta, "
+        f"{sum(1 for s in stretches if s.short_crossing)} cruce_corto; isletas por radio: "
+        f"{radius} -> {output_dir / f'{code}.json'}"
+    )
+
+
+_ROAD_CROSSING_KNOWN_ERRORS = (PavedRoadLayerInvalidError, InternalReportRequiredError)
+
+
+def _red_ign_trozos(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    use_case = build_road_crossing_use_case(args.entrada, args.capa, args.salida)
+    failed = False
+    for code in codes:
+        try:
+            report = use_case.execute(code)
+        except _ROAD_CROSSING_KNOWN_ERRORS as error:
+            print(f"FALLO {code}: {error}", file=sys.stderr)
+            failed = True
+            continue
+        except Exception as error:  # un municipio roto no frena el lote
+            print(f"FALLO {code}: {type(error).__name__}", file=sys.stderr)
+            failed = True
+            continue
+        if report is None:
+            print(f"{code}: sin informe de discrepancias; no se escribe fichero")
+            continue
+        print(_format_road_crossing_report(code, report, args.salida))
+    return 1 if failed else 0
+
+
 class _ScopeLivestockLayers:
     """`MunicipalLivestockTrailLayerPort` de `tramos-indicio` (historia #458): las capas de
     los 7 municipios desde la caché cruda de #36, SIEMPRE sin red, construidas una vez por
@@ -2988,7 +3057,7 @@ STRETCH_LENGTH_BINS: tuple[tuple[str, float, float], ...] = (
 
 def _format_indicio_stretch_report(
     code: str, report: MunicipalIndicioStretchReport, output_dir: Path
-) -> tuple[str, str]:
+) -> tuple[str, str, str]:
     without = Counter(str(i.no_axis_reason) for i in report.indicios if i.no_axis_reason)
     unmapped = Counter(str(p.reason) for i in report.indicios for p in i.pieces if p.reason)
     stretches = [s for i in report.indicios for s in i.stretches]
@@ -3016,7 +3085,17 @@ def _format_indicio_stretch_report(
         f"{label}={sum(1 for s in stretches if low <= s.length_m < high)}"
         for label, low, high in STRETCH_LENGTH_BINS
     )
-    return line, f"{code}: longitudes de tramo: {bins}"
+    with_secondary = [a for a in report.axes if isinstance(a, StripAxis) and a.secondary]
+    kinds = Counter(x.kind for a in with_secondary for x in a.secondary)
+    routes = {a.route_id for a in with_secondary}
+    secondary = (
+        f"{code}: ejes secundarios (#904): vias={len(with_secondary)}, "
+        f"ejes={sum(kinds.values())} (ramal={kinds['ramal']}, parte={kinds['parte']}), "
+        f"tramos={sum(1 for s in stretches if s.axis != 0)}, "
+        f"indicios={sum(1 for i in report.indicios if i.route_id in routes)} "
+        f"(con tramos={sum(1 for i in report.indicios if i.route_id in routes and i.stretches)})"
+    )
+    return line, f"{code}: longitudes de tramo: {bins}", secondary
 
 
 def _tramos_indicio(args: argparse.Namespace) -> int:
@@ -5740,6 +5819,7 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
     kinds = dict(result.kinds)
     images = {code: (with_, without) for code, with_, without in result.image_counts}
     stretch_counts = {entry[0]: entry[1:] for entry in result.stretch_counts}
+    secondary_omitted = dict(result.secondary_stretches_omitted)
     street_counts = {
         code: (with_, without) for code, with_, without in result.street_citation_counts
     }
@@ -5775,6 +5855,12 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
                 + (f" ({motivos})" if motivos else "")
                 + f"; {outside} fuera del municipio"
                 + f"; {not_significant} sin tramos significativos"
+            )
+        secondary = secondary_omitted.get(published.municipality_code)
+        if secondary:
+            print(
+                f"{published.municipality_code}: {secondary} tramos de ejes secundarios sin "
+                "publicar (pendiente de #905, ADR 0160)"
             )
         street = street_counts.get(published.municipality_code)
         if street is not None:
@@ -9100,6 +9186,41 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de salida de los informes internos <codigo_ine>.json",
     )
     planeamiento_trozos_parser.set_defaults(func=_planeamiento_trozos)
+
+    red_ign_trozos_parser = subparsers.add_parser(
+        "red-ign-trozos",
+        help="Isletas de glorieta y cruces cortos con la red asfaltada del IGN por trozo de "
+        "indicio, en un fichero interno (no se publica); sin red",
+    )
+    red_ign_trozos_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    red_ign_trozos_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    red_ign_trozos_parser.add_argument(
+        "--entrada",
+        type=Path,
+        default=DEFAULT_DISCREPANCY_INTERNAL_DIR,
+        help="Directorio de los informes INTERNOS de discrepancias <codigo_ine>.geojson",
+    )
+    red_ign_trozos_parser.add_argument(
+        "--capa",
+        type=Path,
+        default=DEFAULT_PAVED_ROAD_LAYER_DIR,
+        help="Directorio de la capa derivada de red asfaltada <codigo_ine>.geojson (#183)",
+    )
+    red_ign_trozos_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=DEFAULT_ROAD_CROSSING_DIR,
+        help="Directorio de salida de los informes internos <codigo_ine>.json",
+    )
+    red_ign_trozos_parser.set_defaults(func=_red_ign_trozos)
 
     tramos_parser = subparsers.add_parser(
         "tramos-indicio",

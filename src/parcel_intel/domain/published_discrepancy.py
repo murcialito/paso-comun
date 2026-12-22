@@ -278,6 +278,8 @@ class DiscrepancyPublicationResult:
     crossings_failure: str | None = None
     # Por municipio con fichero interno de trozos retirados (#772): trozos con motivo de #416.
     withdrawn_piece_counts: tuple[tuple[str, int], ...] = ()
+    # Tramos de ejes secundarios que no se publican hasta la #905 (#904, ADR 0160 §10).
+    secondary_stretches_omitted: tuple[tuple[str, int], ...] = ()
     # Texto fijo si la publicación se escribió y el fichero de trozos retirados no (#772, CA1).
     withdrawn_pieces_failure: str | None = None
     # Por municipio con grupos de unión por fuente de contraste: sus recuentos (#759).

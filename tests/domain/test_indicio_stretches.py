@@ -6,7 +6,8 @@ import pytest
 
 from parcel_intel.domain import indicio_stretches as st
 from parcel_intel.domain.geometry import Line
-from parcel_intel.domain.strip_axis import StripAxis
+from parcel_intel.domain.strip_axis import SecondaryAxis, StripAxis
+from tests.km_support import k0
 
 WORLD = (((-1e9, -1e9), (1e9, -1e9), (1e9, 1e9), (-1e9, 1e9)),)  # lo contiene todo
 
@@ -146,7 +147,7 @@ def test_descarte_bajo_el_minimo_estricto_y_tras_fundir() -> None:
     fundir, así que dos piezas cortas a ≤ 25 m forman un tramo que se conserva."""
     short = compute(((X + 100, Y), (X + 109, Y)), ((X + 500, Y), (X + 600, Y)))
     assert [(s.km_start, s.km_end) for s in short.stretches] == [(500.0, 600.0)]
-    assert short.discarded_km == ((100.0, 109.0),)
+    assert short.discarded_km == k0((100.0, 109.0))
     assert [p.reason for p in short.pieces] == ["tramo_no_significativo", None]
     exact = compute(((X + 100, Y), (X + 110, Y)))
     assert [s.length_m for s in exact.stretches] == [10.0] and exact.discarded_km == ()
@@ -156,3 +157,107 @@ def test_descarte_bajo_el_minimo_estricto_y_tras_fundir() -> None:
     assert only.no_axis_reason == "sin_tramos_significativos"
     assert st.stretches_unpublished(only)
     assert not st.stretches_unpublished(short)
+
+
+# --- Ejes secundarios (historia #904, ADR 0160) -------------------------------------------
+
+
+def _t_axis() -> StripAxis:
+    return StripAxis(
+        "vp-2804399",
+        ((X, Y), (X + 1000.0, Y)),
+        1000.0,
+        1,
+        0,
+        (),
+        2000.0,
+        (SecondaryAxis(1, "ramal", 0, 500.0, ((X + 500.0, Y), (X + 500.0, Y + 300.0)), 300.0),),
+    )
+
+
+def test_axis_set_projector_zona_de_empalme_y_empate() -> None:
+    projector = st.AxisSetProjector(_t_axis())
+    assert projector.numbers == (0, 1)
+    a = projector.project((X + 500.0, Y + 4.0), 10.0)
+    b = projector.project((X + 500.0, Y + 6.0), 10.0)
+    assert projector.choose(a, b, 10.0) == 0  # a 4 y 6 m del km 0 del ramal: zona de empalme
+    a = projector.project((X + 500.0, Y + 20.0), 10.0)
+    b = projector.project((X + 500.0, Y + 21.0), 10.0)
+    assert projector.choose(a, b, 10.0) == 1
+    assert projector.sub_line(1, 20.0, 21.0) == ((X + 500.0, Y + 20.0), (X + 500.0, Y + 21.0))
+    # Una parte no tiene zona de empalme; con la misma distancia, gana el número menor.
+    part = StripAxis(
+        "vp-2804399",
+        ((X, Y), (X + 100.0, Y)),
+        100.0,
+        2,
+        0,
+        (),
+        1.0,
+        (SecondaryAxis(1, "parte", None, None, ((X, Y + 4.0), (X + 100.0, Y + 4.0)), 100.0),),
+    )
+    projector = st.AxisSetProjector(part)
+    a = projector.project((X + 50.0, Y + 2.0), 10.0)
+    b = projector.project((X + 51.0, Y + 2.0), 10.0)
+    assert projector.choose(a, b, 10.0) == 0
+    a = projector.project((X + 1.0, Y + 3.0), 10.0)
+    b = projector.project((X + 2.0, Y + 3.0), 10.0)
+    assert projector.choose(a, b, 10.0) == 1
+
+
+def test_eje_dominante() -> None:
+    assert st.dominant_axis(()) == 0
+    intervals = (
+        st.KmInterval(0, 0.0, 10.0),
+        st.KmInterval(1, 0.0, 30.0),
+        st.KmInterval(2, 0.0, 30.0),
+    )
+    assert st.dominant_axis(intervals) == 1
+
+
+def _guard_entry(*axes: int) -> st.IndicioStretches:
+    stretches = tuple(
+        st.IndicioStretch(
+            f"ti-{n:016x}",
+            0.0,
+            100.0,
+            100.0,
+            False,
+            "28043",
+            ("28043",),
+            ((0.0, 0.0), (100.0, 0.0)),
+            axis=a,
+        )
+        for n, a in enumerate(axes)
+    )
+    pieces = tuple(
+        st.PieceMapping(n, 100.0, s.stretch_id, (), None, (st.KmInterval(s.axis, 0.0, 100.0),))
+        for n, s in enumerate(stretches)
+    )
+    return st.IndicioStretches(
+        "a" * 16,
+        "SOLAPE",
+        "ign_red_transporte",
+        "vp-1",
+        None,
+        None,
+        stretches,
+        pieces,
+        (st.KmInterval(1, 200.0, 205.0),) if 1 in axes else (),
+    )
+
+
+def test_guarda_de_publicacion_solo_eje_principal() -> None:
+    """#904, ADR 0160 §10: hasta la #905 solo el eje principal llega a `publicar-discrepancias`."""
+    only_principal = _guard_entry(0)
+    assert st.principal_axis_only(only_principal) == (only_principal, 0)
+    assert st.principal_axis_only(only_principal)[0] is only_principal
+    mixed, dropped = st.principal_axis_only(_guard_entry(0, 1, 2))
+    assert dropped == 2 and [s.axis for s in mixed.stretches] == [0]
+    assert [p.reason for p in mixed.pieces] == [None, "fuera_del_eje", "fuera_del_eje"]
+    assert [p.km_intervals for p in mixed.pieces][1:] == [(), ()]
+    assert mixed.discarded_km == () and mixed.no_axis_reason is None
+    secondary_only, dropped = st.principal_axis_only(_guard_entry(1))
+    assert dropped == 1 and secondary_only.stretches == ()
+    assert secondary_only.no_axis_reason == "sin_tramos_sobre_eje"
+    assert {p.stretch_id for p in secondary_only.pieces} == {None}

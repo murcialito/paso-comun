@@ -262,6 +262,12 @@ class ElementoFalso {
   removeAttribute(nombre) {
     if (this.atributos) delete this.atributos[nombre];
   }
+  // Historia #864: la tarjeta del modo Historia muestra y oculta con `toggleAttribute`.
+  toggleAttribute(nombre, poner) {
+    if (poner) this.setAttribute(nombre, "");
+    else this.removeAttribute(nombre);
+    return Boolean(poner);
+  }
   addEventListener(tipo, f) {
     this.oyentes = { ...(this.oyentes ?? {}), [tipo]: f };
   }
@@ -9736,7 +9742,7 @@ test("unidad: H856 la tabla MODOS es válida y nombra capas, fondos y paletas re
   assert.equal(MODO_POR_DEFECTO, "caminos");
   // #866: Evidencia es la segunda entrada real (antes solo Caminos).
   // #865: Ruta es la tercera.
-  assert.deepEqual(MODOS.map((m) => m.id), ["caminos", "evidencia", "ruta"], "solo los modos que existen (decisión del fundador)");
+  assert.deepEqual(MODOS.map((m) => m.id), ["caminos", "evidencia", "ruta", "historia"], "solo los modos que existen (decisión del fundador)");
   assert.equal(validarModos([...MODOS, MODO_PRUEBA], CONFIG.capas, CONFIG.fondos, PALETAS), true);
   const malos = [
     [{ ...MODO_PRUEBA, id: "Prueba" }, /mal formado/],
@@ -9773,7 +9779,7 @@ test("unidad: H856 modoDe, visiblesDelModo, contarMas, estadoAjustes y leyendaDe
 
 test("H856 CA1: la barra de modos tiene un botón por modo con aria-pressed y el de por defecto pulsado", async () => {
   const { vista } = await conModos();
-  assert.deepEqual(vista.modos, [{ id: "caminos", nombre: "Caminos" }, { id: "evidencia", nombre: "Evidencia" }, { id: "ruta", nombre: "Ruta" }]); // #865
+  assert.deepEqual(vista.modos, [{ id: "caminos", nombre: "Caminos" }, { id: "evidencia", nombre: "Evidencia" }, { id: "ruta", nombre: "Ruta" }, { id: "historia", nombre: "Historia" }]); // #865, #864
   assert.equal(vista.modoActivo, "caminos");
   // En la vista real: botones nativos con su texto visible como nombre y aria-pressed.
   const doc = documentoFalso();
@@ -9981,7 +9987,7 @@ test("H856 CA10: el cambio de modo se anuncia en una región aria-live", async (
 test("H856 CA13: la tabla manda: un botón por entrada, cada modo sus capas, fondo y paleta; modo= desconocido o por defecto abre el de por defecto sin modo", async () => {
   const lista = [...MODOS, MODO_PRUEBA];
   const { ctl, vista, mapa, enlaces } = await conModos({ lista });
-  assert.deepEqual(vista.modos.map((m) => m.id), ["caminos", "evidencia", "ruta", "prueba"]); // #865
+  assert.deepEqual(vista.modos.map((m) => m.id), ["caminos", "evidencia", "ruta", "historia", "prueba"]); // #865, #864
   ctl.elegirModo("prueba");
   const v = visiblesDe(ctl);
   assert.deepEqual(Object.keys(v).filter((id) => v[id]).sort(), ["discrepancias_informativas", "vias_pecuarias"]);
@@ -10302,7 +10308,7 @@ test("H866 CA9: botón pulsado, anuncio «Modo Evidencia» y muestras con su tex
   doc.elementos.leyenda = new ElementoFalso("ul");
   const v = crearVista(doc, CONFIG.textos);
   v.ponerModos(vista.modos, "evidencia");
-  assert.deepEqual(doc.elementos.modos.children.map((b) => [b.textContent, b.getAttribute("aria-pressed")]), [["Caminos", "false"], ["Evidencia", "true"], ["Ruta", "false"]]); // #865
+  assert.deepEqual(doc.elementos.modos.children.map((b) => [b.textContent, b.getAttribute("aria-pressed")]), [["Caminos", "false"], ["Evidencia", "true"], ["Ruta", "false"], ["Historia", "false"]]); // #865, #864
   v.ponerLeyenda(leyendaDe(CONFIG.capas, Object.fromEntries(EVIDENCIA.capas.map((id) => [id, { visible: true, cargada: true }]))), LC);
   for (const item of doc.elementos.leyenda.children) {
     if (item.className === "pc-leyenda__item") assert.ok(item.textContent.trim() !== "", "cada muestra lleva el nombre de su fuente");
@@ -11177,10 +11183,10 @@ test("unidad: H865 posicion, cajaDeTramo con mínimo tocable y marcas de km", ()
 });
 
 test("H865 CA1: la barra lleva Ruta tras Caminos y Evidencia; ?modo=ruta la abre; Caminos sigue por defecto", async () => {
-  assert.deepEqual(MODOS.map((m) => [m.id, m.nombre]), [["caminos", "Caminos"], ["evidencia", "Evidencia"], ["ruta", "Ruta"]]);
+  assert.deepEqual(MODOS.map((m) => [m.id, m.nombre]), [["caminos", "Caminos"], ["evidencia", "Evidencia"], ["ruta", "Ruta"], ["historia", "Historia"]]); // #864: Historia, la cuarta
   assert.equal(MODO_POR_DEFECTO, "caminos");
   const { vista, ctl } = await conModos({ elegir: false });
-  assert.deepEqual(vista.modos.map((m) => m.nombre), ["Caminos", "Evidencia", "Ruta"]);
+  assert.deepEqual(vista.modos.map((m) => m.nombre), ["Caminos", "Evidencia", "Ruta", "Historia"]); // #864
   assert.equal(ctl.estado.modo, "caminos");
   assert.equal(leerEnlace("?modo=ruta").modo, "ruta");
   const { ctl: abierto } = await conModos({ enlace: { modo: "ruta" }, elegir: false });
@@ -11191,7 +11197,7 @@ test("H865 CA1: la barra lleva Ruta tras Caminos y Evidencia; ?modo=ruta la abre
   const doc = documentoFalso();
   doc.elementos.modos = new ElementoFalso("div");
   crearVista(doc, CONFIG.textos).ponerModos(MODOS.map((m) => ({ id: m.id, nombre: m.nombre })), "ruta");
-  assert.deepEqual(doc.elementos.modos.children.map((b) => [b.textContent, b.getAttribute("aria-pressed")]), [["Caminos", "false"], ["Evidencia", "false"], ["Ruta", "true"]]);
+  assert.deepEqual(doc.elementos.modos.children.map((b) => [b.textContent, b.getAttribute("aria-pressed")]), [["Caminos", "false"], ["Evidencia", "false"], ["Ruta", "true"], ["Historia", "false"]]); // #864
 });
 
 test("H865 CA2: sin vía, la tarjeta ofrece las vías con eje por nombre, con municipio y tipo, y ninguna cinta", async () => {
@@ -11456,4 +11462,364 @@ test("H865 CA3: el buscador de vías filtra por nombre sin tildes y elige con te
   assert.deepEqual(acciones.elegidas, ["vp-1"]);
   vr.poner(null);
   assert.equal(doc.raiz.getAttribute("hidden"), "");
+});
+
+// --- Historia #864: modo Historia (cortina entre un vuelo antiguo y la ortofoto actual) -----------
+const cortinaMod = await importar("cortina.js");
+const { crearVistaHistoria } = await importar("vista-cortina.js");
+const SERVIDOR_CORTINA = "https://www.ign.es/wms/pnoa-historico";
+const { capaDePlantilla, atribucionLiteral, vuelosDeCortina, vueloInicial, posicionAClip, modeloCortina, lineaDeCortina, valorDeCortina } = cortinaMod;
+const TEXTOS_864 = Object.freeze({ ...CONFIG.textos.historia, cargando: CONFIG.textos.cargando });
+const HISTORIA_864 = MODOS.find((m) => m.id === "historia");
+const TABLA_864 = COL_862.properties.recorrido; // IGN (1956-1957, 1997-2003, 2009, 2017, 2023) e IDEM (1975, 1991)
+const PLANTILLA_864 = TABLA_864.vuelos[0].plantilla_url;
+const MUNI_864 = INDICE.municipios[0];
+
+// Controlador con modos, el reproductor doble de #862 y una tarjeta Historia doble.
+async function conHistoria({ enlace = {}, col = COL_862, zoom = 15, conHistoriaInyectada = true } = {}) {
+  const { cargar, llamadas } = cargadorCandidatos(copia(col));
+  const mapa = crearMapaDoble();
+  const ctx = { zoom };
+  mapa.ponerPaleta = (p) => (mapa.r.paletas = [...(mapa.r.paletas ?? []), p]);
+  mapa.ponerEtiquetas = (e) => (mapa.r.etiquetas = e);
+  mapa.encuadreActual = () => null;
+  mapa.zoomActual = () => ctx.zoom;
+  mapa.r.cortinas = [];
+  mapa.r.quitadasCortina = 0;
+  mapa.ponerCortina = (o) => mapa.r.cortinas.push(o);
+  mapa.quitarCortina = () => (mapa.r.quitadasCortina += 1);
+  const vista = crearVistaDoble();
+  Object.assign(vista, { anuncios: [], anunciar: (t) => vista.anuncios.push(t) });
+  const abiertos = [];
+  const recorridos = {
+    ficha: fichaRecorrido,
+    abrir: (recorrido, opciones) => {
+      const h = { recorrido, opciones, cerrar: () => opciones.alCerrar() };
+      abiertos.push(h);
+      return h;
+    },
+  };
+  const tarjeta = { modelos: [] };
+  const historia = conHistoriaInyectada
+    ? { modelo: modeloCortina, zoomMinimo: CONFIG.historia.zoomMinimo, textos: TEXTOS_864, vista: { poner: (m) => tarjeta.modelos.push(m) } }
+    : null;
+  const enlaces = [];
+  const config = { ...CONFIG, zona: Object.freeze({ ...CONFIG.zona, zoomMinimo: null }) };
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config, modos: modosDe(MODOS), recorridos, historia, alCambiarEnlace: (e) => enlaces.push(e) });
+  await ctl.iniciar(enlace);
+  await esperar();
+  return { ctl, mapa, vista, ctx, tarjeta, enlaces, abiertos, llamadas, ultimo: () => tarjeta.modelos.at(-1) };
+}
+
+test("unidad: H864 capaDePlantilla acepta solo la plantilla exacta del sink y una capa del patrón cerrado", () => {
+  assert.equal(capaDePlantilla(PLANTILLA_864), "AMS_1956-1957");
+  assert.equal(capaDePlantilla(PLANTILLA_864.replace("AMS_1956-1957", "PNOA2009")), "PNOA2009");
+  assert.equal(capaDePlantilla(PLANTILLA_864.replace("AMS_1956-1957", "SIGPAC")), "SIGPAC");
+  const malas = [
+    PLANTILLA_864.replace("AMS_1956-1957", "OI.OrthoimageCoverage"), // capa fuera del patrón
+    PLANTILLA_864.replace("AMS_1956-1957", "PNOA2009,AMS_1956-1957"), // dos capas
+    PLANTILLA_864 + "&cql_filter=1", // un parámetro libre
+    PLANTILLA_864.replace("&styles=", ""), // falta uno
+    PLANTILLA_864.replace("format=image%2Fjpeg", "format=image%2Fpng"),
+    PLANTILLA_864.replace("crs=EPSG%3A25830", "crs=EPSG%3A3857"),
+    PLANTILLA_864 + "&layers=PNOA2009", // repetido
+    PLANTILLA_864.replace("https://www.ign.es/", "https://www.ign.es.ejemplo.invalid/"),
+    PLANTILLA_864.replace("https://", "http://"),
+    TABLA_864.vuelos[1].plantilla_url, // la IDEM no entra en la cortina
+    PLANTILLA_864 + "#x",
+    null,
+  ];
+  for (const p of malas) assert.equal(capaDePlantilla(p), null, String(p));
+  assert.equal(atribucionLiteral("Obra derivada de PNOA 2009 CC-BY 4.0 scne.es"), "PNOA 2009 CC-BY 4.0 scne.es");
+  for (const a of ["PNOA 2009 CC-BY 4.0 scne.es", "obra derivada de PNOA", "Obra derivada de ", "Obra derivada de  PNOA", 3]) assert.equal(atribucionLiteral(a), null, String(a));
+});
+
+test("H864 CA10: vuelosDeCortina saca de la tabla solo los vuelos del IGN y es estricta", () => {
+  const vuelos = vuelosDeCortina(TABLA_864);
+  assert.deepEqual(vuelos.map((v) => [v.periodo, v.capa]), [["1956-1957", "AMS_1956-1957"], ["1997-2003", "SIGPAC"], ["2009", "PNOA2009"], ["2017", "PNOA2017"], ["2023", "PNOA2023"]]);
+  assert.equal(vuelos[0].atribucion, "Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es", "literal del SCNE, sin «Obra derivada de»");
+  assert.ok(vuelos.every((v) => !("plantilla_url" in v) && typeof v.alt === "string"));
+  const con = (cambio) => {
+    const t = copia(TABLA_864);
+    cambio(t);
+    return vuelosDeCortina(t);
+  };
+  assert.deepEqual(con((t) => (t.vuelos[0].plantilla_url += "&x=1")), [], "un vuelo del IGN mal formado anula la tabla");
+  assert.deepEqual(con((t) => (t.vuelos[0].atribucion = "Orto-AMS")), []);
+  assert.deepEqual(con((t) => (t.vuelos[0].estado = "sin_cambios")), [], "ninguna anotación por vuelo");
+  assert.deepEqual(con((t) => (t.nota = "x")), []);
+  assert.deepEqual(con((t) => (t.vuelos[4].periodo = "1956-1957")), [], "periodos repetidos");
+  assert.deepEqual(con((t) => (t.vuelos[0].periodo = "1956 a 1957")), []);
+  assert.deepEqual(con((t) => (t.vuelos[1].plantilla_url = "https://otro.invalid/wms?x")).length, 5, "otro servidor se salta");
+  assert.deepEqual(vuelosDeCortina(null), []);
+  assert.deepEqual(vuelosDeCortina({ vuelos: "no" }), []);
+  assert.equal(vueloInicial(vuelos).periodo, "1956-1957", "por defecto, el más antiguo");
+  assert.equal(vueloInicial(vuelos, "2009").periodo, "2009");
+  assert.equal(vueloInicial(vuelos, "1975").periodo, "1956-1957", "uno que no está, el más antiguo");
+  assert.equal(vueloInicial([], "2009"), null);
+  // config.js no gana ninguna URL: el servidor sale de la plantilla validada.
+  assert.ok(vuelos.every((v) => v.servidor === SERVIDOR_CORTINA));
+  assert.ok(!("SERVIDOR_CORTINA" in cortinaMod));
+  assert.ok(!JSON.stringify(CONFIG.historia).includes("http"));
+});
+
+test("H864 CA2: con tabla, la base es la ortofoto, la cortina pone el vuelo más antiguo y la línea dice qué es cada lado", async () => {
+  const h = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" } });
+  assert.equal(h.mapa.r.fondos.at(-1), "ortofoto");
+  const m = h.ultimo();
+  assert.equal(m.estado, "lista");
+  assert.equal(m.vuelo.periodo, "1956-1957");
+  assert.equal(m.linea, "Izquierda: 1956-1957. Derecha: ortofoto actual.");
+  assert.deepEqual(h.mapa.r.cortinas.at(-1), { servidor: SERVIDOR_CORTINA, capaWms: "AMS_1956-1957", limites: MUNI_864.bbox, zoomMinimo: CONFIG.historia.zoomMinimo });
+  assert.equal(h.mapa.r.paletas.at(-1), "hiloFino");
+});
+
+test("H864 CA4: cambiar el vuelo cambia la capa y la atribución; salir del modo la quita", async () => {
+  const h = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" } });
+  const ATR_1956 = "Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es";
+  const ORTO_ATR = CONFIG.fondos.find((f) => f.id === "ortofoto").atribuciones;
+  assert.ok(h.mapa.r.atribuciones.at(-1).includes(ATR_1956));
+  for (const a of ORTO_ATR) assert.ok(h.mapa.r.atribuciones.at(-1).includes(a), "y la de la ortofoto actual");
+  const n = h.mapa.r.cortinas.length;
+  h.ctl.elegirVuelo("2009");
+  assert.equal(h.mapa.r.cortinas.length, n + 1, "una sola capa nueva");
+  assert.equal(h.mapa.r.cortinas.at(-1).capaWms, "PNOA2009");
+  assert.ok(h.mapa.r.atribuciones.at(-1).includes("PNOA 2009 CC-BY 4.0 scne.es"));
+  assert.ok(!h.mapa.r.atribuciones.at(-1).includes(ATR_1956), "la del vuelo anterior se va");
+  h.ctl.elegirVuelo("2009");
+  assert.equal(h.mapa.r.cortinas.length, n + 1, "el mismo vuelo no se vuelve a pedir");
+  assert.deepEqual(h.enlaces.at(-1), { municipio: MUNI_864.ine, tramo: null, modo: "historia", vuelo: "2009" });
+  const quitadas = h.mapa.r.quitadasCortina;
+  h.ctl.elegirModo("caminos");
+  assert.equal(h.mapa.r.quitadasCortina, quitadas + 1);
+  assert.equal(h.tarjeta.modelos.at(-1), null, "la tarjeta se va");
+  assert.ok(!h.mapa.r.atribuciones.at(-1).includes("PNOA 2009 CC-BY 4.0 scne.es"));
+  assert.ok(!("vuelo" in h.enlaces.at(-1)), "vuelo= solo con modo=historia");
+});
+
+test("H864 CA5: sin municipio, sin tabla o sin zoom no hay cortina y la tarjeta dice qué falta", async () => {
+  const espana = await conHistoria({ enlace: { modo: "historia" } });
+  assert.equal(espana.ultimo().estado, "sinDatos");
+  assert.equal(espana.ultimo().mensaje, "Acércate a un municipio con datos para comparar vuelos.");
+  assert.equal(espana.mapa.r.cortinas.length, 0);
+  const sinTabla = copia(COL_862);
+  delete sinTabla.properties.recorrido;
+  const vacio = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" }, col: sinTabla });
+  assert.equal(vacio.ultimo().estado, "sinDatos");
+  assert.equal(vacio.mapa.r.cortinas.length, 0);
+  const lejos = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" }, zoom: CONFIG.historia.zoomMinimo - 1 });
+  assert.equal(lejos.ultimo().estado, "lejos");
+  assert.equal(lejos.ultimo().mensaje, "Acércate más para ver la cortina.");
+  assert.equal(lejos.ultimo().linea, null, "sin cortina, la línea no diría la verdad");
+  assert.equal(lejos.mapa.r.cortinas.length, 0, "ninguna tesela histórica");
+  // Al acercar aparece; al alejar se quita.
+  lejos.ctx.zoom = CONFIG.historia.zoomMinimo;
+  lejos.ctl.alTerminarMovimiento();
+  assert.equal(lejos.ultimo().estado, "lista");
+  assert.equal(lejos.mapa.r.cortinas.length, 1);
+  lejos.ctx.zoom = 8;
+  lejos.ctl.alTerminarMovimiento();
+  assert.equal(lejos.mapa.r.quitadasCortina, 1);
+  // Mientras se carga el fichero del municipio, «cargando».
+  assert.equal(modeloCortina({ municipio: true, tabla: undefined, zoom: 15, zoomMinimo: 13, textos: TEXTOS_864 }).estado, "cargando");
+});
+
+test("H864 CA6: con un tramo abierto el botón abre el reproductor de #862; sin tramo está desactivado y dice por qué", async () => {
+  const h = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" } });
+  assert.deepEqual(h.ultimo().boton, { activo: false, pista: "Elige un tramo en el mapa para ver cómo ha cambiado." });
+  const t = await conHistoria({ enlace: { municipio: MUNI_864.ine, tramo: TRAMO_862.id, modo: "historia" } });
+  assert.deepEqual(t.ultimo().boton, { activo: true, pista: null });
+  assert.equal(t.ctl.abrirRecorrido(), true);
+  assert.equal(t.abiertos.length, 1, "el mismo reproductor de #862");
+  assert.equal(t.abiertos[0].recorrido.tipoCierre, "tramo");
+  assert.equal(t.enlaces.at(-1).historia, true);
+  t.ctl.cerrarFicha();
+  assert.equal(t.ultimo().boton.activo, false);
+});
+
+test("H864 CA7: modo Historia con trazo fino, indicios en un ajuste apagado y sin ajuste de fondo", async () => {
+  const h = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" } });
+  const visibles = Object.fromEntries(h.mapa.r.mostradas);
+  assert.equal(h.ctl.estado.capas.discrepancias.visible, false);
+  assert.equal(h.ctl.estado.capas.candidatos.visible, false);
+  assert.equal(h.ctl.estado.capas.vias_pecuarias.visible, true);
+  assert.equal(h.ctl.estado.capas.camino_actual.visible, true);
+  assert.ok(visibles !== null);
+  assert.deepEqual(HISTORIA_864.ajustes.map((a) => [a.id, a.texto]), [["vias", "Vías pecuarias"], ["camino", "Camino actual"], ["indicios", "Indicios a verificar"]]);
+  assert.ok(HISTORIA_864.ajustes.every((a) => a.tipo !== "fondo"));
+  h.ctl.cambiarAjuste("indicios");
+  assert.equal(h.ctl.estado.capas.discrepancias.visible, true);
+  // El fondo no se cambia en este modo.
+  h.ctl.cambiarFondo("mapa");
+  assert.equal(h.ctl.estado.fondo, "ortofoto");
+  // Trazo fino: el mismo patrón y los mismos colores que «hilo roto», más fino y sin rojo.
+  const { estilo, estiloTrazado, TRAZO } = estilosMod;
+  for (const tema of ["claro", "oscuro"]) {
+    for (const clave of ["viasPecuarias", "caminoActual", "indicioMedia", "candidato"]) {
+      const roto = estilo(clave, "normal", tema, false, "hiloRoto").linea;
+      const fino = estilo(clave, "normal", tema, false, "hiloFino").linea;
+      assert.equal(fino.color, roto.color);
+      assert.equal(fino.dashArray, roto.dashArray);
+      assert.ok(fino.weight < roto.weight, `${clave} más fina`);
+    }
+  }
+  assert.equal(TRAZO.hiloFino.grosor, 0.6);
+  assert.ok(estiloTrazado("viasPecuarias", "normal", "claro", true, false, "hiloFino").linea.fillOpacity < estiloTrazado("viasPecuarias", "normal", "claro", true, false, "hiloRoto").linea.fillOpacity);
+  // Las demás paletas no cambian de grosor.
+  assert.deepEqual(estilo("caminoActual", "normal", "claro", false, "hiloRoto"), estilo("caminoActual", "normal", "claro"));
+});
+
+test("H864 CA8: ?modo=historia&vuelo= restaura el vuelo; uno que no está se ignora y el enlace se reescribe sin él", async () => {
+  assert.deepEqual(leerEnlace("?municipio=28043&modo=historia&vuelo=2009"), { municipio: "28043", tramo: null, modo: "historia", vuelo: "2009" });
+  assert.deepEqual(leerEnlace("?municipio=28043&modo=historia&vuelo=1956-1957"), { municipio: "28043", tramo: null, modo: "historia", vuelo: "1956-1957" });
+  assert.deepEqual(leerEnlace("?municipio=28043&modo=ruta&vuelo=2009"), { municipio: "28043", tramo: null, modo: "ruta" }, "solo con modo=historia");
+  assert.deepEqual(leerEnlace("?municipio=28043&modo=historia&vuelo=PNOA2009"), { municipio: "28043", tramo: null, modo: "historia" });
+  assert.deepEqual(leerEnlace("?municipio=28043&vuelo=2009"), { municipio: "28043", tramo: null, modo: null });
+  assert.equal(escribirEnlace({ municipio: "28043", tramo: "0123456789abcdef", modo: "historia", vuelo: "2009", historia: true }), "?municipio=28043&tramo=0123456789abcdef&modo=historia&vuelo=2009&historia=1");
+  assert.equal(escribirEnlace({ municipio: "28043", modo: "caminos", vuelo: "2009" }), "?municipio=28043&modo=caminos");
+  assert.equal(escribirEnlace({ municipio: "28043" }), "?municipio=28043", "los de antes, igual");
+  const h = await conHistoria({ enlace: leerEnlace(`?municipio=${MUNI_864.ine}&modo=historia&vuelo=2017`) });
+  assert.equal(h.ultimo().vuelo.periodo, "2017");
+  assert.equal(h.mapa.r.cortinas.at(-1).capaWms, "PNOA2017");
+  assert.equal(h.enlaces.at(-1).vuelo, "2017");
+  const malo = await conHistoria({ enlace: leerEnlace(`?municipio=${MUNI_864.ine}&modo=historia&vuelo=1975`) });
+  assert.equal(malo.ultimo().vuelo.periodo, "1956-1957", "la IDEM no está en la cortina: el más antiguo");
+  assert.ok(!("vuelo" in malo.enlaces.at(-1)), "y el enlace se reescribe sin él");
+  // Sin la inyección (marca de textos a null) el modo no hace nada y no hay cortina.
+  const sin = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" }, conHistoriaInyectada: false });
+  assert.equal(sin.mapa.r.cortinas.length, 0);
+});
+
+// Vista de la tarjeta con un documento falso.
+function vistaHistoriaFalsa() {
+  const doc = documentoFalso();
+  const crearConEstilo = doc.createElement;
+  doc.createElement = (tag) => Object.assign(crearConEstilo(tag), { style: { setProperty(k, v) { this[k] = v; } } });
+  doc.raiz = doc.createElement("section");
+  doc.body = doc.createElement("body");
+  const acciones = { vuelos: [], fracciones: [], recorridos: 0 };
+  const vh = crearVistaHistoria({
+    documento: doc,
+    raiz: doc.raiz,
+    textos: TEXTOS_864,
+    logica: { valorDeCortina },
+    acciones: { alElegirVuelo: (p) => acciones.vuelos.push(p), alMoverCortina: (f) => acciones.fracciones.push(f), alVerRecorrido: () => (acciones.recorridos += 1) },
+  });
+  const todos = () => hijos(doc.raiz);
+  const porId = (id) => todos().find((n) => n.getAttribute("id") === id);
+  return { doc, vh, acciones, todos, porId };
+}
+
+test("H864 CA3: la cortina es un input range nativo con nombre y valor en palabras; mover el tirador mueve la línea", () => {
+  const { vh, acciones, porId, doc } = vistaHistoriaFalsa();
+  vh.poner(modeloCortina({ municipio: true, tabla: TABLA_864, zoom: 15, zoomMinimo: 13, textos: TEXTOS_864 }));
+  const rango = porId("historia-cortina");
+  assert.equal(rango.tagName ?? rango.tag, "input");
+  assert.equal(rango.getAttribute("type"), "range");
+  assert.equal(rango.getAttribute("aria-label"), "Posición de la cortina");
+  assert.deepEqual([rango.getAttribute("min"), rango.getAttribute("max")], ["0", "100"]);
+  assert.equal(rango.getAttribute("aria-valuetext"), "50 % con 1956-1957");
+  rango.value = "30";
+  rango.disparar("input");
+  assert.deepEqual(acciones.fracciones, [0.3]);
+  assert.equal(rango.getAttribute("aria-valuetext"), "30 % con 1956-1957");
+  assert.equal(doc.body.getAttribute("data-cortina"), "lista");
+  // Posición en el mapa: la fracción de lo que no tapan los paneles, acotada.
+  assert.equal(posicionAClip(0.5, 1440, { izquierda: 400, derecha: 0 }), 920);
+  assert.equal(posicionAClip(0, 1440, { izquierda: 400, derecha: 420 }), 400);
+  assert.equal(posicionAClip(1, 1440, { izquierda: 400, derecha: 420 }), 1020);
+  assert.equal(posicionAClip(7, 390, {}), 390);
+  assert.equal(posicionAClip(Number.NaN, 390, {}), 195);
+});
+
+test("H864 CA3: mapa.js pone una sola capa WMS del vuelo, recortada hasta la línea, y la quita entera", () => {
+  const reg = instalarLFalso();
+  const wms = [];
+  const contenedorCapa = { style: {} };
+  globalThis.L.tileLayer.wms = (url, opciones) => {
+    const capa = { tipo: "wms", url, opciones, eventos: {}, on(e, f) { this.eventos[e] = f; return this; }, addTo(m) { m.addLayer(this); this.eventos.add?.(); return this; }, getContainer: () => contenedorCapa };
+    wms.push(capa);
+    return capa;
+  };
+  globalThis.L.latLngBounds = (a, b) => ({ a, b });
+  const lineas = [];
+  globalThis.L.DomUtil = { create: (tag, clase) => { const e = { tag, clase, style: {}, atributos: {}, setAttribute(n, v) { this.atributos[n] = v; }, remove() { this.quitada = true; } }; lineas.push(e); return e; } };
+  const mapa = crearMapa("contenedor", { fondos: CONFIG.fondos, fondoInicial: "ortofoto", relleno: () => ({ arriba: 0, abajo: 0, izquierda: 400, derecha: 0 }), posicionCortina: posicionAClip });
+  const m = reg.mapas[0];
+  Object.assign(m, { getSize: () => ({ x: 1440, y: 900 }), containerPointToLayerPoint: ([x, y]) => ({ x: x - 10, y: y - 20 }), getContainer: () => ({}) });
+  mapa.ponerCortina({ servidor: SERVIDOR_CORTINA, capaWms: "AMS_1956-1957", limites: [-3.6, 40.0, -3.3, 40.2], zoomMinimo: 13 });
+  assert.equal(wms.length, 1);
+  assert.equal(wms[0].url, SERVIDOR_CORTINA);
+  assert.equal(wms[0].opciones.layers, "AMS_1956-1957");
+  assert.equal(wms[0].opciones.format, "image/jpeg");
+  assert.equal(wms[0].opciones.minZoom, 13, "bajo el zoom mínimo no se pide nada");
+  assert.deepEqual(wms[0].opciones.bounds, { a: [40.0, -3.6], b: [40.2, -3.3] }, "solo el rectángulo del municipio");
+  assert.ok(m.hasLayer(wms[0]));
+  assert.equal(contenedorCapa.style.clipPath, "polygon(-10px -20px, 910px -20px, 910px 880px, -10px 880px)");
+  assert.equal(lineas[0].style.left, "920px");
+  mapa.moverCortina(0);
+  assert.equal(lineas[0].style.left, "400px");
+  m.eventos["move zoom zoomend viewreset resize"]();
+  assert.equal(contenedorCapa.style.clipPath, "polygon(-10px -20px, 390px -20px, 390px 880px, -10px 880px)");
+  mapa.ponerCortina({ servidor: SERVIDOR_CORTINA, capaWms: "PNOA2009", limites: [-3.6, 40.0, -3.3, 40.2], zoomMinimo: 13 });
+  assert.ok(!m.hasLayer(wms[0]) && m.hasLayer(wms[1]), "una sola capa a la vez");
+  assert.equal(lineas[0].quitada, true);
+  mapa.quitarCortina();
+  assert.ok(!m.hasLayer(wms[1]));
+  // Un fallo de los rótulos no es «mapa base no disponible»; el de la imagen, sí.
+  const fallos = [];
+  const reg2 = instalarLFalso();
+  crearMapa("c", { fondos: CONFIG.fondos, fondoInicial: "mapa", alFallarTesela: () => fallos.push(1) });
+  const rotulos = reg2.tiles.find((t) => t.datos === CONFIG.fondos.find((f) => f.id === "ortofoto").rotulos);
+  assert.equal(rotulos.eventos.tileerror, undefined);
+  assert.equal(rotulos.opciones.minZoom, 7, "los rótulos, desde el zoom 7 (400 del IGN a 5–6 en los bordes)");
+});
+
+test("H864 CA9: orden de tabulación selector, cortina, botón; el botón sin tramo sigue enfocable con su pista", () => {
+  const { vh, acciones, doc } = vistaHistoriaFalsa();
+  const sinTramo = modeloCortina({ municipio: true, tabla: TABLA_864, zoom: 15, zoomMinimo: 13, textos: TEXTOS_864 });
+  vh.poner(sinTramo);
+  const enfocables = hijos(doc.raiz).filter((n) => ["select", "input", "button"].includes(n.tagName ?? n.tag));
+  assert.deepEqual(enfocables.map((n) => n.getAttribute("id")), ["historia-vuelo", "historia-cortina", "historia-recorrido"]);
+  const etiqueta = hijos(doc.raiz).find((n) => (n.tagName ?? n.tag) === "label");
+  assert.equal(etiqueta.getAttribute("for"), "historia-vuelo");
+  assert.equal(etiqueta.textContent, "Vuelo de la izquierda");
+  const boton = enfocables[2];
+  assert.equal(boton.textContent, "Ver cómo ha cambiado");
+  assert.equal(boton.getAttribute("aria-disabled"), "true");
+  assert.equal(boton.getAttribute("disabled"), null, "no sale del orden de tabulación");
+  assert.equal(boton.getAttribute("aria-describedby"), "historia-pista");
+  boton.disparar("click");
+  assert.equal(acciones.recorridos, 0);
+  vh.poner({ ...sinTramo, boton: { activo: true, pista: null } });
+  boton.disparar("click");
+  assert.equal(acciones.recorridos, 1);
+  const selector = enfocables[0];
+  assert.deepEqual(hijos(selector).map((o) => o.textContent), ["1956-1957", "1997-2003", "2009", "2017", "2023"]);
+  selector.value = "2017";
+  selector.disparar("change");
+  assert.deepEqual(acciones.vuelos, ["2017"]);
+  vh.poner(null);
+  assert.equal(doc.raiz.getAttribute("hidden"), "");
+});
+
+test("H864 CA9: el cambio a Historia se anuncia «Modo Historia»", async () => {
+  const h = await conHistoria({ enlace: { municipio: MUNI_864.ine } });
+  h.ctl.elegirModo("historia");
+  assert.equal(h.vista.anuncios.at(-1), "Modo Historia");
+});
+
+test("H864 CA13: validarModos exige a un modo con cortina capas, el fondo ortofoto y ningún ajuste de fondo", () => {
+  const P = estilosMod.PALETAS;
+  assert.equal(validarModos(MODOS, CONFIG.capas, CONFIG.fondos, P), true);
+  assert.equal(MODOS.at(-1).id, "historia", "cuarto, tras los existentes");
+  const otros = MODOS.filter((m) => m.id !== "historia");
+  const con = (cambio) => () => validarModos([...otros, { ...HISTORIA_864, ...cambio }], CONFIG.capas, CONFIG.fondos, P);
+  assert.throws(con({ fondo: "mapa" }), /fondo ortofoto/);
+  assert.throws(con({ ajustes: [...HISTORIA_864.ajustes.slice(0, 2), { id: "fondo", tipo: "fondo" }], apagadas: [] }), /ajuste de fondo/);
+  assert.throws(con({ capas: [], ajustes: HISTORIA_864.ajustes, apagadas: [], etiquetas: [] }), /./);
+  assert.throws(con({ cortina: "sí" }), /booleano/);
+  assert.throws(con({ apagadas: ["montes_utilidad_publica"] }), /apaga/);
+  assert.throws(con({ apagadas: "discrepancias" }), /lista/);
+  assert.deepEqual(Object.entries(visiblesDelModo(HISTORIA_864, CONFIG.capas)).filter(([, v]) => v).map(([k]) => k).sort(), ["camino_actual", "vias_pecuarias"]);
 });
