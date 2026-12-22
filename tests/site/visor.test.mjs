@@ -9703,7 +9703,8 @@ test("unidad: H856 la tabla MODOS es válida y nombra capas, fondos y paletas re
   assert.equal(validarModos(MODOS, CONFIG.capas, CONFIG.fondos, PALETAS), true);
   assert.equal(MODO_POR_DEFECTO, "caminos");
   // #866: Evidencia es la segunda entrada real (antes solo Caminos).
-  assert.deepEqual(MODOS.map((m) => m.id), ["caminos", "evidencia"], "solo los modos que existen (decisión del fundador)");
+  // #865: Ruta es la tercera.
+  assert.deepEqual(MODOS.map((m) => m.id), ["caminos", "evidencia", "ruta"], "solo los modos que existen (decisión del fundador)");
   assert.equal(validarModos([...MODOS, MODO_PRUEBA], CONFIG.capas, CONFIG.fondos, PALETAS), true);
   const malos = [
     [{ ...MODO_PRUEBA, id: "Prueba" }, /mal formado/],
@@ -9740,7 +9741,7 @@ test("unidad: H856 modoDe, visiblesDelModo, contarMas, estadoAjustes y leyendaDe
 
 test("H856 CA1: la barra de modos tiene un botón por modo con aria-pressed y el de por defecto pulsado", async () => {
   const { vista } = await conModos();
-  assert.deepEqual(vista.modos, [{ id: "caminos", nombre: "Caminos" }, { id: "evidencia", nombre: "Evidencia" }]);
+  assert.deepEqual(vista.modos, [{ id: "caminos", nombre: "Caminos" }, { id: "evidencia", nombre: "Evidencia" }, { id: "ruta", nombre: "Ruta" }]); // #865
   assert.equal(vista.modoActivo, "caminos");
   // En la vista real: botones nativos con su texto visible como nombre y aria-pressed.
   const doc = documentoFalso();
@@ -9948,7 +9949,7 @@ test("H856 CA10: el cambio de modo se anuncia en una región aria-live", async (
 test("H856 CA13: la tabla manda: un botón por entrada, cada modo sus capas, fondo y paleta; modo= desconocido o por defecto abre el de por defecto sin modo", async () => {
   const lista = [...MODOS, MODO_PRUEBA];
   const { ctl, vista, mapa, enlaces } = await conModos({ lista });
-  assert.deepEqual(vista.modos.map((m) => m.id), ["caminos", "evidencia", "prueba"]);
+  assert.deepEqual(vista.modos.map((m) => m.id), ["caminos", "evidencia", "ruta", "prueba"]); // #865
   ctl.elegirModo("prueba");
   const v = visiblesDe(ctl);
   assert.deepEqual(Object.keys(v).filter((id) => v[id]).sort(), ["discrepancias_informativas", "vias_pecuarias"]);
@@ -10039,10 +10040,11 @@ const CONV_HEBRAS = {
 };
 
 test("H866 CA1: la barra tiene Caminos y Evidencia en ese orden; ?modo=evidencia la abre y es el único valor nuevo", async () => {
-  assert.deepEqual(MODOS.map((m) => [m.id, m.nombre]), [["caminos", "Caminos"], ["evidencia", "Evidencia"]]);
+  // #865: Ruta va detrás; este criterio sigue fijando las dos primeras y su orden.
+  assert.deepEqual(MODOS.slice(0, 2).map((m) => [m.id, m.nombre]), [["caminos", "Caminos"], ["evidencia", "Evidencia"]]);
   assert.equal(MODO_POR_DEFECTO, "caminos");
   const { vista, enlaces } = await conModos();
-  assert.deepEqual(vista.modos.map((m) => m.nombre), ["Caminos", "Evidencia"]);
+  assert.deepEqual(vista.modos.map((m) => m.nombre).slice(0, 2), ["Caminos", "Evidencia"]); // #865: luego Ruta
   assert.equal(vista.modoActivo, "caminos");
   assert.equal(ultima(enlaces).modo, null, "sin modo= el enlace es el de hoy");
   assert.equal(escribirEnlace({ municipio: "28043", tramo: "4bb7d47423d242f7", modo: null }), "?municipio=28043&tramo=4bb7d47423d242f7");
@@ -10268,7 +10270,7 @@ test("H866 CA9: botón pulsado, anuncio «Modo Evidencia» y muestras con su tex
   doc.elementos.leyenda = new ElementoFalso("ul");
   const v = crearVista(doc, CONFIG.textos);
   v.ponerModos(vista.modos, "evidencia");
-  assert.deepEqual(doc.elementos.modos.children.map((b) => [b.textContent, b.getAttribute("aria-pressed")]), [["Caminos", "false"], ["Evidencia", "true"]]);
+  assert.deepEqual(doc.elementos.modos.children.map((b) => [b.textContent, b.getAttribute("aria-pressed")]), [["Caminos", "false"], ["Evidencia", "true"], ["Ruta", "false"]]); // #865
   v.ponerLeyenda(leyendaDe(CONFIG.capas, Object.fromEntries(EVIDENCIA.capas.map((id) => [id, { visible: true, cargada: true }]))), LC);
   for (const item of doc.elementos.leyenda.children) {
     if (item.className === "pc-leyenda__item") assert.ok(item.textContent.trim() !== "", "cada muestra lleva el nombre de su fuente");

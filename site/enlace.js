@@ -11,6 +11,10 @@ const TRAMO = /^(?:[0-9a-f]{16}(?:-[1-9]\d*)?|[0-9A-Z]{7}(?:,\d{1,2})?)$/;
 // Historia #856: id de un modo. Este módulo no conoce `MODOS`: el controlador resuelve un id
 // desconocido al modo por defecto y el enlace se reescribe sin `modo`.
 const MODO = /^[a-z]{1,20}$/;
+// Historia #865: id de una vía pecuaria (`vp-` + CD_VP de 7 caracteres, con «-n» si la vía se parte,
+// como `vp-2805201-1`). Solo con `modo=ruta`: en otro modo no significa nada y no se lee ni se escribe.
+const VIA = /^vp-[0-9A-Z]{7}(?:-\d{1,2})?$/;
+const MODO_RUTA = "ruta";
 
 export function leerEnlace(busqueda) {
   const parametros = new URLSearchParams(typeof busqueda === "string" ? busqueda : "");
@@ -18,22 +22,28 @@ export function leerEnlace(busqueda) {
   const tramo = parametros.get("tramo");
   const modo = parametros.get("modo");
   const municipioValido = municipio !== null && INE.test(municipio) ? municipio : null;
+  const modoValido = modo !== null && MODO.test(modo) ? modo : null;
+  const via = parametros.get("via");
+  // Sin `via` válida (o fuera de Ruta) la clave ni aparece: los enlaces de antes se leen igual.
+  const viaValida = modoValido === MODO_RUTA && via !== null && VIA.test(via) ? via : null;
   return {
     municipio: municipioValido,
     tramo: municipioValido !== null && tramo !== null && TRAMO.test(tramo) ? tramo : null,
-    modo: modo !== null && MODO.test(modo) ? modo : null,
+    modo: modoValido,
+    ...(viaValida !== null ? { via: viaValida } : {}),
   };
 }
 
-// Cadena de búsqueda («?…» o «» para la vista de España). Orden: municipio, tramo, modo; sin
+// Cadena de búsqueda («?…» o «» para la vista de España). Orden: municipio, tramo, modo, via; sin
 // `modo` la salida es byte a byte la de antes de #856.
-export function escribirEnlace({ municipio = null, tramo = null, modo = null } = {}) {
+export function escribirEnlace({ municipio = null, tramo = null, modo = null, via = null } = {}) {
   const parametros = new URLSearchParams();
   if (municipio !== null && INE.test(municipio)) {
     parametros.set("municipio", municipio);
     if (tramo !== null && TRAMO.test(tramo)) parametros.set("tramo", tramo);
   }
   if (modo !== null && MODO.test(modo)) parametros.set("modo", modo);
+  if (modo === MODO_RUTA && via !== null && VIA.test(via)) parametros.set("via", via); // #865
   const texto = parametros.toString();
   return texto === "" ? "" : `?${texto}`;
 }

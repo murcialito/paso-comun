@@ -47,6 +47,17 @@ export const INFORMATIVOS_VALIDACION = Object.freeze({
   sha256: "e1ff13412f40e2a8cdd15fe8158d891c9048a689913c7fcf46641a0d58f34368",
 });
 
+// Historia #865 (modo Ruta): textos que NO están en la propuesta comentada en la issue (los pide el
+// CA8 o el selector) y esperan la aprobación expresa del fundador. Mientras la marca sea `null`,
+// app.js no los entrega: sin «N indicios … no se pueden situar» no se dibuja la cinta de una vía con
+// indicios sin km (se callaría), y el selector sin coincidencias no dice nada.
+export const RUTA_PENDIENTES = Object.freeze({
+  sinSituar: "{n} indicios de esta vía no se pueden situar en la cinta",
+  sinSituarUno: "1 indicio de esta vía no se puede situar en la cinta",
+  sinResultados: "Ninguna vía pecuaria con ese nombre",
+});
+export const RUTA_PENDIENTES_VALIDACION = null;
+
 export const CONFIG = Object.freeze({
   // Índice de municipios publicado por `publicar-capas` (#84). Rutas relativas al sitio.
   indice: "datos/indice.json",
@@ -731,6 +742,19 @@ export const CONFIG = Object.freeze({
       // Comprobada contra `descripcion_criterio` y la metodología publicada (ADR 0154, enmienda #866).
       frase: "La confianza indica cuánta evidencia respalda el indicio. No es un dictamen.",
       niveles: Object.freeze(["alta", "media", "baja"]),
+    }),
+    // Historia #865 (modo Ruta): literales del comentario del refinador en la issue (#865),
+    // recomendados tal cual; los confirma el fundador al aprobar la PR. `avisoKm` es copia literal
+    // de `STRETCH_KM_WARNING` (domain/published_stretches.py, aprobado el 2026-12-01 en #459): el
+    // mismo aviso que ya lleva cada tramo publicado. Un test compara las dos copias.
+    ruta: Object.freeze({
+      titulo: "Elige una vía pecuaria",
+      indicio: "Indicio a verificar",
+      sinIndicio: "Sin indicios en las fuentes consultadas",
+      nota: "Esto no dice si se puede o no pasar: señala qué partes conviene comprobar",
+      sinEje: "Esta vía no tiene eje calculado: no podemos dibujar su cinta",
+      avisoKm:
+        "Los km se miden sobre un eje calculado a partir de la vía pecuaria completa de la cartografía de la Comunidad de Madrid (IDEM), desde su extremo oeste. Son orientativos: no son un deslinde ni corresponden a hitos sobre el terreno.",
     }),
     sinIndicios: "sin indicios publicados",
     sinCandidatos: "sin tramos a verificar publicados",

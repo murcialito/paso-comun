@@ -13,7 +13,7 @@
 //   Mapa.seleccionar(capaId, idRasgo) -> boolean         // resalta un trazado; false si no está
 //   Mapa.deseleccionar()
 //   Mapa.encuadrarRasgo(capaId, idRasgo)
-//   Mapa.resaltarVia(capaId, [idRasgo]) -> boolean  // #405: resalta y encuadra varios; quitarResaltadoVia()
+//   Mapa.resaltarVia(capaId, [idRasgo], { encuadrar }) -> boolean  // #405: resalta y encuadra varios; quitarResaltadoVia()
 //   Mapa.ponerCobertura(geojson, { etiqueta, zoomEtiqueta, alPulsarMunicipio, alPulsarEtiqueta })
 //   Mapa.resaltarMunicipio(ine | null)
 //   Mapa.ponerTema("claro" | "oscuro")
@@ -505,7 +505,8 @@ export function crearMapa(contenedor, opciones) {
     viaResaltada = null;
   }
 
-  function resaltarVia(capaId, ids) {
+  // `encuadrar: false` (#865): resalta sin mover el mapa (un enlace de Ruta con un tramo ya encuadrado).
+  function resaltarVia(capaId, ids, { encuadrar = true } = {}) {
     quitarResaltadoVia();
     const trazados = ids.map((id) => trazadoDe(capaId, id)).filter((t) => t !== null && t.geometria);
     if (trazados.length === 0) return false;
@@ -523,7 +524,7 @@ export function crearMapa(contenedor, opciones) {
     );
     viaResaltada = unidos;
     mapa.addLayer(unidos);
-    mapa.fitBounds(unidos.getBounds(), { ...opcionesEncuadre(), maxZoom: 17 });
+    if (encuadrar) mapa.fitBounds(unidos.getBounds(), { ...opcionesEncuadre(), maxZoom: 17 });
     return true;
   }
 

@@ -261,10 +261,12 @@ export function validarVias(json, config) {
   if (!Array.isArray(json.vias) || typeof json.aviso !== "string" || json.aviso.trim() === "") return null;
   const porTrozo = new Map();
   const nombrePorId = new Map(); // historia #460: `vp-…` -> nombre, para la línea «Vía …» del tramo
+  const porId = new Map(); // historia #865: `vp-…` -> vía (selector y cinta del modo Ruta)
   for (const via of json.vias) {
     if (via === null || typeof via !== "object" || !Array.isArray(via.trozos)) continue;
     if (typeof via.id === "string" && typeof via.nombre === "string" && via.nombre.trim() !== "") {
       nombrePorId.set(via.id, via.nombre.trim());
+      if (Array.isArray(via.municipios)) porId.set(via.id, via);
     }
     for (const trozo of via.trozos) {
       if (trozo === null || typeof trozo !== "object") continue;
@@ -272,7 +274,7 @@ export function validarVias(json, config) {
       porTrozo.set(`${trozo.municipio}|${trozo.id}`, via);
     }
   }
-  return { aviso: json.aviso.trim(), porTrozo, nombrePorId };
+  return { aviso: json.aviso.trim(), porTrozo, nombrePorId, porId };
 }
 
 const conMiles = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -747,6 +749,41 @@ export function fichaConvergencia(propiedades) {
   };
 }
 
+// Historia #865 (modo Ruta): la capa cuyos rasgos van en la cinta (los indicios `con_eje` de una vía)
+// y la de las vías pecuarias, que se eligen pulsándolas en el mapa.
+export const CAPA_INDICIOS_RUTA = "discrepancias";
+
+// Modelo de la tarjeta del modo Ruta (puro). `vias`: entradas de `vias.json` (`porId` de
+// `validarVias`); `municipios`: los del índice; `longitudKm` y `tramosDeCinta`: los de cinta.js.
+// Selector: solo vías con eje calculado y algún municipio con datos, por nombre (con municipio,
+// tipo y km para distinguir las homónimas). `elegida`: null o la vía con su cinta y su estado
+// (`cargando`, `error`). `textos`: los de la tarjeta (`sinSituar` solo con la marca del fundador).
+export function modeloRuta({ vias, municipios, via, features, cargando, error, seleccion, textos }, cinta) {
+  const nombres = new Map(municipios.map((m) => [m.ine, m.nombre]));
+  const dondeDe = (v) => (Array.isArray(v.municipios) ? v.municipios : []).map((ine) => nombres.get(ine)).filter(Boolean);
+  const lista = [...vias.values()]
+    .filter((v) => cinta.longitudKm(v) !== null && dondeDe(v).length > 0 && typeof v.nombre === "string")
+    .map((v) => ({ id: v.id, nombre: v.nombre.trim(), tipo: typeof v.tipo === "string" ? v.tipo : "", municipios: dondeDe(v), km: cinta.longitudKm(v) }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es") || a.id.localeCompare(b.id));
+  let elegida = null;
+  if (via) {
+    const resultado = cinta.tramosDeCinta(via, features);
+    elegida = {
+      id: via.id,
+      nombre: typeof via.nombre === "string" ? via.nombre.trim() : via.id,
+      tipo: typeof via.tipo === "string" ? via.tipo : "",
+      municipios: dondeDe(via),
+      ...resultado,
+      cargando: cargando === true,
+      error: error === true,
+      // Sin la marca de los textos de los indicios sin situar no se dibuja una cinta que los
+      // callaría (diría «sin indicios» en una vía que tiene indicios sin km).
+      ocultarCinta: resultado.sinSituar.length > 0 && !textos?.sinSituar,
+    };
+  }
+  return { lista, elegida, seleccion: seleccion ?? null };
+}
+
 // Historia #866 (modo Evidencia): fuente de una fila de la tabla de convergencia -> capa del mapa
 // que la dibuja. Tabla literal y cerrada: el resto de fuentes (Catastro, histórica, ortofotos) no
 // son capa del visor y no llevan hebra. La clave `fuente` solo se lee aquí; nunca se muestra.
@@ -953,6 +990,9 @@ export function crearControlador({
   // estadoAjustes, leyendaDe }` de modos.js, inyectado por app.js (este módulo no importa). Sin él,
   // el visor se comporta como antes de los modos (los tests de historias anteriores).
   modos = null,
+  // Historia #865 (modo Ruta): `{ tramosDeCinta, longitudKm, vista: { poner(modelo), marcar(id) } }`
+  // de cinta.js y vista-cinta.js, inyectado por app.js. Sin él no hay tarjeta ni cinta.
+  ruta = null,
 }) {
   const estado = {
     municipios: [],
@@ -987,6 +1027,9 @@ export function crearControlador({
     // Historia #856: modo activo (id) y capas ofrecidas (las de `ocultarSiAusente` sin datos salen).
     modo: null,
     disponibles: new Set(config.capas.map((c) => c.id)),
+    // Historia #865: vía elegida en el modo Ruta (id `vp-…`) o null.
+    via: null,
+    rutaIds: new Set(), // ids del mapa de los indicios de la vía elegida (atenuado del resto)
   };
   for (const capa of config.capas) {
     estado.capas[capa.id] = { cargada: false, visible: capa.visibleInicial ?? true };
@@ -1008,8 +1051,11 @@ export function crearControlador({
   const maxMunicipiosZona = config.zona?.maxMunicipios ?? Infinity;
   // Una capa por zona se pide solo si ella, o una derivada de su fichero, está encendida.
   const soloEncendidas = config.zona?.soloEncendidas ?? true;
+  // #865: con una vía elegida en el modo Ruta, los indicios se piden aunque estén apagados: la cinta
+  // los necesita (sin ellos diría «sin indicios» donde no lo sabe).
   const quiereCapaZona = (capa) =>
-    !soloEncendidas || estado.capas[capa.id].visible || derivadasDe(capa).some((d) => estado.capas[d.id].visible);
+    !soloEncendidas || estado.capas[capa.id].visible || derivadasDe(capa).some((d) => estado.capas[d.id].visible) ||
+    (capa.id === CAPA_INDICIOS_RUTA && rutaConVia());
   const claveZona = (capaId, ine) => `${capaId}|${ine}`;
   // Historia #825: una capa derivada (`datosDe`) no tiene fichero propio; se alimenta del de su
   // fuente. `ficheroDe` es la capa cuyo fichero se pide; `derivadasDe`, las que reparten el suyo.
@@ -1068,6 +1114,7 @@ export function crearControlador({
     const modo = modos.modoDe(modos.lista, id, modos.porDefecto);
     if (modo.id === estado.modo && !forzar) return;
     const cambia = estado.modo !== null && modo.id !== estado.modo;
+    if (modo.cinta !== true) soltarVia(); // #865
     estado.modo = modo.id;
     const quiere = modos.visiblesDelModo(modo, config.capas);
     for (const capa of config.capas) {
@@ -1091,6 +1138,7 @@ export function crearControlador({
     vista.ponerModoActivo?.(modo.id, modo.paleta);
     ponerMas();
     refrescarModo();
+    refrescarRuta(); // #865: tarjeta del modo Ruta (o nada en los demás)
     if (cambia) vista.anunciar?.(config.textos.modoActivo.replaceAll("{nombre}", modo.nombre));
     if (!forzar) avisarEnlace();
   }
@@ -1172,6 +1220,7 @@ export function crearControlador({
     } catch {
       estado.vias = false;
     }
+    refrescarRuta(); // #865: el selector de la tarjeta del modo Ruta sale de aquí
   }
 
   function avisarEnlace() {
@@ -1189,6 +1238,11 @@ export function crearControlador({
       return;
     }
     const modo = estado.modo !== null && estado.modo !== modos.porDefecto ? estado.modo : null;
+    // #865: en Ruta con una vía, `via=`; el municipio sale de la vía, así que solo va con un tramo.
+    if (rutaConVia()) {
+      alCambiarEnlace({ municipio: tramo === null ? null : estado.actual, tramo, modo, via: estado.via });
+      return;
+    }
     alCambiarEnlace({ municipio: estado.actual, tramo, modo });
   }
 
@@ -1335,8 +1389,9 @@ export function crearControlador({
   }
 
   // Historia #405: la vía resaltada deja de estarlo al abrir otra ficha o cerrarla.
-  function quitarResaltadoVia() {
+  function quitarResaltadoVia({ forzar = false } = {}) {
     if (!estado.viaResaltada) return;
+    if (!forzar && rutaConVia()) return; // #865: en Ruta la vía elegida sigue resaltada
     estado.viaResaltada = false;
     mapa.quitarResaltadoVia?.();
   }
@@ -1357,11 +1412,143 @@ export function crearControlador({
     return estado.viaResaltada;
   }
 
+  // --- modo Ruta (historia #865) -----------------------------------------------------------
+  // Una vía pecuaria elegida (selector, mapa o enlace): se cargan sus municipios (como mucho 2), el
+  // mapa la resalta y encuadra, atenúa las demás vías y los indicios de otras, y la tarjeta pinta su
+  // cinta. Los datos son los ya publicados (`vias.json` y los indicios del municipio).
+  function enRuta() {
+    return ruta !== null && modoActual()?.cinta === true;
+  }
+  function rutaConVia() {
+    return estado.via !== null && enRuta();
+  }
+  const viaElegida = () => (estado.via !== null && estado.vias ? (estado.vias.porId.get(estado.via) ?? null) : null);
+  function municipiosDeVia() {
+    if (!rutaConVia()) return [];
+    const via = viaElegida();
+    return (via?.municipios ?? []).filter((ine) => estado.municipios.some((m) => m.ine === ine));
+  }
+  // Indicios de la vía cargados, uno por id del fichero (un tramo en la linde está en los dos), con
+  // el id del mapa: primero el del municipio elegido.
+  function featuresDeRuta() {
+    const todas = estado.datos[CAPA_INDICIOS_RUTA]?.features ?? [];
+    const porOrigen = new Map();
+    for (const f of todas) {
+      const origen = estado.origen[CAPA_INDICIOS_RUTA]?.get(String(f?.id));
+      if (!origen) continue;
+      const previo = porOrigen.get(origen.id);
+      if (previo === undefined || (origen.ine === estado.actual && previo.ine !== estado.actual)) porOrigen.set(origen.id, { ine: origen.ine, f });
+    }
+    return [...porOrigen.values()].map((x) => x.f);
+  }
+  function refrescarRuta() {
+    if (ruta === null) return;
+    if (!enRuta() || !estado.vias) {
+      ruta.vista.poner(enRuta() ? { lista: [], elegida: null, seleccion: null } : null);
+      return;
+    }
+    const via = viaElegida();
+    const ines = municipiosDeVia().filter((ine) => CAPA_INDICIOS_RUTA in (estado.municipios.find((m) => m.ine === ine)?.capas ?? {}));
+    const clave = (ine) => claveZona(CAPA_INDICIOS_RUTA, ine);
+    const features = via ? featuresDeRuta() : [];
+    const antes = [...estado.rutaIds].join("|");
+    estado.rutaIds = new Set(features.filter((f) => f?.properties?.tramo?.via === via?.id).map((f) => String(f.id)));
+    if (rutaConVia() && [...estado.rutaIds].join("|") !== antes) mapa.reestilar?.(CAPA_INDICIOS_RUTA, atenuadoZona(CAPA_INDICIOS_RUTA));
+    const sel = estado.seleccion?.capaId === CAPA_INDICIOS_RUTA ? String(estado.seleccion.id) : null;
+    ruta.vista.poner(
+      modeloRuta(
+        {
+          vias: estado.vias.porId,
+          municipios: estado.municipios,
+          via,
+          features,
+          cargando: ines.some((ine) => !estado.zonaCargada.has(clave(ine)) && !estado.zonaFallida.has(clave(ine))),
+          error: ines.some((ine) => estado.zonaFallida.has(clave(ine))),
+          seleccion: sel,
+          textos: ruta.textos,
+        },
+        ruta,
+      ),
+    );
+  }
+  // Resalta la vía elegida (sus trozos no astilla de cualquier municipio) y atenúa lo demás.
+  function pintarViaDeRuta({ encuadrar = true } = {}) {
+    const capaVias = config.fichaVia.capaId;
+    const via = rutaConVia() ? viaElegida() : null;
+    const ids = new Set(
+      (via?.trozos ?? []).filter((t) => t.astilla !== true && estado.origen[capaVias]?.has(`${t.municipio}:${t.id}`)).map((t) => `${t.municipio}:${t.id}`),
+    );
+    quitarResaltadoVia({ forzar: true });
+    if (ids.size > 0 && typeof mapa.resaltarVia === "function") {
+      estado.viaResaltada = mapa.resaltarVia(capaVias, [...ids], { encuadrar }) === true;
+    }
+    mapa.reestilar?.(capaVias, via ? (f) => !ids.has(String(f?.id)) : null);
+    mapa.reestilar?.(CAPA_INDICIOS_RUTA, atenuadoZona(CAPA_INDICIOS_RUTA));
+  }
+  async function elegirVia(id, { anunciar = true } = {}) {
+    if (!enRuta()) return false;
+    await viasPendiente;
+    const via = estado.vias ? estado.vias.porId.get(id) : undefined;
+    const ines = (via?.municipios ?? []).filter((ine) => estado.municipios.some((m) => m.ine === ine));
+    if (!via || ines.length === 0 || !enRuta()) return false; // desconocida: se ignora
+    estado.via = via.id;
+    estado.rutaIds = new Set();
+    refrescarRuta();
+    if (!ines.includes(estado.actual)) {
+      await elegirMunicipio(ines[0]);
+    } else {
+      cerrarFicha();
+      const elegido = estado.municipios.find((m) => m.ine === estado.actual);
+      cargarZona(mapa.encuadreActual?.() ?? elegido.bbox);
+    }
+    if (estado.via !== via.id || !enRuta()) return false; // otra elección más reciente manda
+    refrescarRuta(); // primero la tarjeta: el encuadre cuenta con su alto (móvil)
+    pintarViaDeRuta();
+    avisarEnlace();
+    if (anunciar) vista.anunciar?.(via.nombre);
+    return true;
+  }
+  // Al salir del modo Ruta, todo vuelve a como estaba: sin vía, sin resaltado ni atenuado.
+  function soltarVia() {
+    if (estado.via === null) return;
+    estado.via = null;
+    estado.rutaIds = new Set();
+    quitarResaltadoVia({ forzar: true });
+    mapa.reestilar?.(config.fichaVia.capaId, null);
+    mapa.reestilar?.(CAPA_INDICIOS_RUTA, atenuadoZona(CAPA_INDICIOS_RUTA));
+  }
+  // En Ruta, pulsar una vía pecuaria en el mapa la elige; pulsar la ya elegida abre su ficha.
+  function viaPulsadaEnRuta(capa, id) {
+    if (!enRuta() || capa.id !== config.fichaVia.capaId || !estado.vias) return false;
+    const origen = origenDe(capa.id, id);
+    const via = estado.vias.porTrozo.get(`${origen.ine}|${origen.id}`);
+    if (!via || via.id === estado.via) return false;
+    mapa.deseleccionar?.();
+    elegirVia(via.id);
+    return true;
+  }
+  // Un tramo de la cinta: centra el indicio y abre su ficha de siempre (enciende la capa si hace falta).
+  function abrirIndicioDeRuta(idMapa) {
+    const capa = capaPorId(CAPA_INDICIOS_RUTA);
+    const feature = estado.datos[CAPA_INDICIOS_RUTA]?.features.find((f) => String(f.id) === String(idMapa));
+    if (!capa || !feature) return false;
+    if (!estado.capas[capa.id].visible) {
+      cambiarCapa(capa.id, true);
+      vista.marcarCapa?.(capa.id, true);
+    }
+    mapa.seleccionar(capa.id, String(idMapa));
+    abrirFicha(capa, feature.properties ?? {}, String(idMapa));
+    mapa.encuadrarRasgo?.(capa.id, String(idMapa));
+    return true;
+  }
+
   function abrirFicha(capa, propiedades, id) {
+    if (viaPulsadaEnRuta(capa, id)) return;
     avisos.alCambiarFicha?.();
     quitarResaltadoVia();
     estado.seleccion = { capaId: capa.id, id };
     vista.abrirFicha(modeloFicha(capa, estado.datos[capa.id], propiedades, id));
+    ruta?.vista.marcar?.(capa.id === CAPA_INDICIOS_RUTA ? String(id) : null);
     avisarEnlace();
     prepararGpx(capa, id);
   }
@@ -1495,6 +1682,7 @@ export function crearControlador({
     estado.seleccion = null;
     mapa.deseleccionar();
     vista.cerrarFicha();
+    ruta?.vista.marcar?.(null);
     avisarEnlace();
   }
 
@@ -1610,6 +1798,8 @@ export function crearControlador({
   // elegido. Lee `estado.actual` en cada llamada, así que sirve tal cual tras cambiar de municipio.
   const atenuadoZona = (capaId) => (feature) => {
     const origen = estado.origen[capaId]?.get(String(feature?.id));
+    // #865: en Ruta con una vía, se atenúan los indicios de otras vías (de cualquier municipio).
+    if (capaId === CAPA_INDICIOS_RUTA && rutaConVia()) return origen !== undefined && !estado.rutaIds.has(String(feature?.id));
     return origen !== undefined && origen.ine !== estado.actual;
   };
 
@@ -1688,6 +1878,7 @@ export function crearControlador({
     actualizarRecuentoZona(capa);
     actualizarVistaZona(capa);
     actualizarAtribuciones();
+    if (capa.id === CAPA_INDICIOS_RUTA) refrescarRuta();
   }
 
   async function cargarClaveZona(capa, municipio) {
@@ -1759,10 +1950,13 @@ export function crearControlador({
       .filter((m) => m.ine !== elegido.ine)
       .sort((a, b) => distancia(a) - distancia(b))
       .map((m) => m.ine);
+    // #865: los municipios de la vía elegida en Ruta (como mucho 2) van justo tras el elegido.
+    const deVia = municipiosDeVia().filter((ine) => ine !== elegido.ine);
+    const sinVia = candidatos.filter((ine) => !deVia.includes(ine));
     const quiere = lejos
-      ? [elegido.ine]
-      : [elegido.ine, ...candidatos].slice(0, Math.max(1, maxMunicipiosZona));
-    estado.zonaOmitidos = new Set(candidatos.filter((ine) => !quiere.includes(ine)));
+      ? [elegido.ine, ...deVia].slice(0, Math.max(1, maxMunicipiosZona))
+      : [elegido.ine, ...deVia, ...sinVia].slice(0, Math.max(1, maxMunicipiosZona));
+    estado.zonaOmitidos = new Set(sinVia.filter((ine) => !quiere.includes(ine)));
     estado.zonaLejos = lejos && estado.zonaOmitidos.size > 0;
     estado.zonaConservar = new Set([...quiere, ...vecinos, ...(lejos ? estado.zonaConservar : [])]);
     const previos = estado.zonaVista;
@@ -1813,6 +2007,8 @@ export function crearControlador({
 
   function verEspana() {
     ++estado.peticion; // anula cargas en curso
+    soltarVia(); // #865: la vía elegida en Ruta necesita sus municipios
+    refrescarRuta();
     if (estado.seleccion !== null) {
       avisos.alCambiarFicha?.();
       estado.seleccion = null;
@@ -2035,7 +2231,10 @@ export function crearControlador({
   // `modo` (#856): id leído del enlace; uno desconocido o `null` abre el de por defecto. Se aplica
   // antes de abrir el municipio: así un tramo enlazado de una capa que el modo no enciende la
   // enciende encima, como un cambio de la persona (ADR 0051 §8).
-  async function iniciar({ municipio = null, tramo = null, modo = null } = {}) {
+  // `via` (#865): id de una vía pecuaria del enlace; solo se usa en un modo con cinta (Ruta). Una
+  // desconocida o sin municipios con datos se ignora. Con municipio y tramo, la ficha del tramo
+  // se abre como siempre y la vía se resalta sin volver a encuadrar.
+  async function iniciar({ municipio = null, tramo = null, modo = null, via = null } = {}) {
     if (modos !== null) elegirModo(modo ?? modos.porDefecto, { forzar: true });
     actualizarAtribuciones();
     const kitCargado = cargarKit(); // en paralelo al índice; nunca rechaza
@@ -2058,11 +2257,28 @@ export function crearControlador({
     await cargarCobertura();
     await kitCargado;
     await globalesCargadas;
-    if (municipio !== null && municipios.some((m) => m.ine === municipio)) {
+    const conMunicipio = municipio !== null && municipios.some((m) => m.ine === municipio);
+    if (via !== null && enRuta()) {
+      await viasPendiente;
+      const conocida = estado.vias ? estado.vias.porId.get(via) : undefined;
+      if (conocida && conMunicipio && (conocida.municipios ?? []).includes(municipio)) {
+        estado.via = conocida.id; // así la zona del municipio ya pide los de la vía
+        await elegirMunicipio(municipio, { tramo });
+        if (estado.via === conocida.id) {
+          refrescarRuta();
+          pintarViaDeRuta({ encuadrar: tramo === null });
+          avisarEnlace();
+        }
+        return;
+      }
+      if (conocida && (await elegirVia(conocida.id, { anunciar: false }))) return;
+    }
+    if (conMunicipio) {
       await elegirMunicipio(municipio, { tramo });
     } else {
       verEspana();
     }
+    refrescarRuta();
   }
 
   async function cargarCobertura() {
@@ -2129,6 +2345,8 @@ export function crearControlador({
     descargarGpx,
     descargarGpxVia,
     verViaEntera,
+    elegirVia: (id) => elegirVia(id), // #865
+    abrirIndicioDeRuta, // #865
     elegirTramo,
     acercarSeleccion,
     buscar,

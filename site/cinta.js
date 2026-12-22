@@ -115,7 +115,8 @@ export function marcasKm(largoKm, maximo = 5) {
   const pasos = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100];
   const paso = pasos.find((p) => largoKm / p <= maximo + 1) ?? pasos.at(-1);
   const marcas = [{ km: 0, final: false }];
-  for (let k = paso; k < largoKm - paso * 0.35; k += paso) marcas.push({ km: Math.round(k * 10) / 10, final: false });
+  // La última marca interior deja sitio al rótulo del final («7,0 km»).
+  for (let k = paso; k < largoKm - paso * 0.6; k += paso) marcas.push({ km: Math.round(k * 10) / 10, final: false });
   marcas.push({ km: largoKm, final: true });
   return marcas;
 }
