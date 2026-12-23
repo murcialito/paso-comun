@@ -33,7 +33,7 @@ from parcel_intel.adapters.curated_candidates.files import (
     check_keys,
     object_of,
 )
-from parcel_intel.adapters.curated_candidates.transfers import read_transfers
+from parcel_intel.adapters.curated_candidates.transfers import read_no_transfers, read_transfers
 from parcel_intel.domain.archive_citation import archive_text_problem
 from parcel_intel.domain.field_check import (
     FIELD_COLLECTIONS,
@@ -46,7 +46,7 @@ from parcel_intel.domain.field_check import (
     is_field_id,
 )
 from parcel_intel.domain.human_review import github_user_key, is_github_user
-from parcel_intel.domain.review_transfer import ReviewTransfer
+from parcel_intel.domain.review_transfer import NoTransfer, ReviewTransfer
 from parcel_intel.ports.errors import FieldCheckFileError, ReviewTransferFileError
 
 FIELD_CHECK_FORMAT = "campo@1"
@@ -266,15 +266,21 @@ class CuratedFieldCheckFiles:
                 found.extend(parse_field_checks(_read(entry, shown), municipality_code, entry.stem))
             except InvalidReviewFile as exc:
                 raise FieldCheckFileError(str(entry), f"{shown}: {exc}") from exc
-        return FieldCheckSet(tuple(found), self._transfers(municipality_code))
+        transfers, unmatched = self._transfers(municipality_code)
+        return FieldCheckSet(tuple(found), transfers, unmatched)
 
-    def _transfers(self, municipality_code: str) -> tuple[ReviewTransfer, ...]:
-        """Traslados de las dos colecciones (#847, ADR 0148), indicios primero."""
+    def _transfers(
+        self, municipality_code: str
+    ) -> tuple[tuple[ReviewTransfer, ...], tuple[NoTransfer, ...]]:
+        """Traslados y `sin_traslado` de las dos colecciones (#847, ADR 0148), indicios
+        primero."""
         found: list[ReviewTransfer] = []
+        listed: list[NoTransfer] = []
         for collection in ("indicios", "candidatos"):
             directory = self._transfers_root / collection / municipality_code
             try:
                 found.extend(read_transfers(directory, collection, municipality_code))
+                listed.extend(read_no_transfers(directory, collection, municipality_code))
             except ReviewTransferFileError as exc:
                 raise FieldCheckFileError(exc.path, exc.detail) from exc
-        return tuple(found)
+        return tuple(found), tuple(listed)

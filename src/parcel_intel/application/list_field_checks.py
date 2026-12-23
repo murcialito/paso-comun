@@ -28,6 +28,7 @@ from parcel_intel.domain.indicio_package import (
     reviewable_indicios,
 )
 from parcel_intel.domain.published_stretches import PUBLISHED_FORMAT
+from parcel_intel.domain.review_transfer import count_listed_by_reason
 from parcel_intel.ports.cut_candidate_source import CutCandidateSource
 from parcel_intel.ports.errors import (
     CutCandidateFileError,
@@ -59,8 +60,18 @@ class MunicipalFieldCheckListing:
     error: str | None = None  # solo con "fallo"; motivo fijo, sin valores
 
     @property
+    def listed_by_reason(self) -> tuple[tuple[str, int], ...]:
+        """Huérfanas listadas en un `sin_traslado`, por motivo (#935); no hacen fallar."""
+        if self.state is None:
+            return ()
+        return count_listed_by_reason(
+            ((o.check.collection, o.check.element_id), reason)
+            for o, reason in self.state.listed_orphans()
+        )
+
+    @property
     def failed(self) -> bool:
-        """Fallo, o comprobaciones caducadas o huérfanas."""
+        """Fallo, o comprobaciones caducadas o huérfanas que ningún `sin_traslado` explica."""
         if self.outcome == "fallo":
             return True
         return self.state is not None and not self.state.is_current()

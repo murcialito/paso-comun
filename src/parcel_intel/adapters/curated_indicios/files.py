@@ -33,7 +33,7 @@ from parcel_intel.adapters.curated_candidates.files import (
     optional_text,
     parse_roster,
 )
-from parcel_intel.adapters.curated_candidates.transfers import read_transfers
+from parcel_intel.adapters.curated_candidates.transfers import read_no_transfers, read_transfers
 from parcel_intel.domain.candidate_review import TRANSITION, ReviewerRoster
 from parcel_intel.domain.human_review import github_user_key, is_github_user
 from parcel_intel.domain.indicio_review import (
@@ -155,9 +155,12 @@ class CuratedIndicioReviewFiles:
             transfers = read_transfers(
                 self._root / municipality_code, "indicios", municipality_code
             )
+            unmatched = read_no_transfers(
+                self._root / municipality_code, "indicios", municipality_code
+            )
         except ReviewTransferFileError as exc:
             raise IndicioReviewFileError(exc.path, exc.detail) from exc
-        return IndicioReviewSet(reviews, self._roster(), transfers)
+        return IndicioReviewSet(reviews, self._roster(), transfers, unmatched)
 
     def _roster(self) -> ReviewerRoster:
         path = self._roster_path
