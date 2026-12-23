@@ -70,10 +70,12 @@ def test_ca1_plantillas_cerradas_con_huecos_tipados() -> None:
         rl.build_report_letter(WITH_COPY, "Sintético", 2, "ayer", validation=OK)  # type: ignore[arg-type]
 
 
-def test_ca2_sin_marca_o_con_otra_huella_no_se_genera() -> None:
+def test_ca2_sin_marca_o_con_otra_huella_no_se_genera(monkeypatch: pytest.MonkeyPatch) -> None:
     """Dado el texto de cada plantilla, entonces tiene la marca `REPORT_LETTER_TEXT_VALIDATION`
     con huella; sin marca o con otra huella la carta no se genera (falla con motivo)."""
-    assert hasattr(rl, "REPORT_LETTER_TEXT_VALIDATION")
+    assert rl.REPORT_LETTER_TEXT_VALIDATION is not None
+    assert rl.report_letter_texts_approved()
+    monkeypatch.setattr(rl, "REPORT_LETTER_TEXT_VALIDATION", None)
     with pytest.raises(rl.ReportLetterError) as sin:
         rl.build_report_letter(NO_COPY, "Sintético", 2, DAY)
     assert sin.value.reason == "texto_sin_aprobar"
@@ -110,9 +112,10 @@ def test_ca4_copia_informativa_con_frase_aprobada() -> None:
     assert not any(p.startswith("Se remite copia") for p in sin.paragraphs)
 
 
-def test_ca5_borrador_marcado_y_no_presentable() -> None:
+def test_ca5_borrador_marcado_y_no_presentable(monkeypatch: pytest.MonkeyPatch) -> None:
     """Hasta el visto bueno del fundador, el texto queda como borrador marcado y los comandos
     que lo usan se niegan a producir un informe «presentable»."""
+    monkeypatch.setattr(rl, "REPORT_LETTER_TEXT_VALIDATION", None)
     letter = rl.build_report_letter(WITH_COPY, "Sintético", 2, DAY, allow_draft=True)
     assert letter.draft and not letter.presentable
     assert letter.paragraphs[0] == rl.LETTER_DRAFT_BANNER

@@ -208,8 +208,8 @@ def test_ca4_sin_visto_bueno_se_niega_sin_leer_entradas(
     """CA4. Dado que la carta no tiene visto bueno (#569) (o, según P2, que no lo tienen los
     textos del informe), cuando se ejecuta, entonces se niega a producir ningún informe, sin
     leer entradas, y sale con 1."""
-    assert report_letter.REPORT_LETTER_TEXT_VALIDATION is None
-    assert report_document.REPORT_TEXT_VALIDATION is None
+    assert report_letter.report_letter_texts_approved()
+    assert report_document.report_texts_approved()
     wrong = TextValidation(TODAY, "https://example.invalid/otra", "0" * 64)
     cases = (
         (None, g.text_mark()),
@@ -218,6 +218,9 @@ def test_ca4_sin_visto_bueno_se_niega_sin_leer_entradas(
         (g.letter_mark(), wrong),
     )
     for letter, texts in cases:
+        # `None` pide la marca del módulo: se parchea a `None` para probar la falta de marca.
+        monkeypatch.setattr(report_letter, "REPORT_LETTER_TEXT_VALIDATION", None)
+        monkeypatch.setattr(report_document, "REPORT_TEXT_VALIDATION", None)
         use_case, build, prepare = _use_case(
             tmp_path, _two_municipalities(), letter=letter, texts=texts
         )
@@ -225,7 +228,9 @@ def test_ca4_sin_visto_bueno_se_niega_sin_leer_entradas(
             use_case.execute([INE], [], TODAY)
         assert build.calls == [] and prepare.calls == []
 
-    # Por el comando: sin marcas (las reales) y con entradas que ni existen.
+    # Por el comando: sin marcas (parcheadas a `None`) y con entradas que ni existen.
+    monkeypatch.setattr(report_letter, "REPORT_LETTER_TEXT_VALIDATION", None)
+    monkeypatch.setattr(report_document, "REPORT_TEXT_VALIDATION", None)
     parsed = main._build_parser().parse_args(
         ["informe", "--municipio", INE, "--salida", str(tmp_path / "salida")]
     )

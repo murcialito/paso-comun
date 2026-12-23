@@ -51,7 +51,8 @@ APPROVED = TextValidation(
 DAY = date(2099, 2, 3)
 
 
-def test_sin_marca_no_se_genera() -> None:
+def test_sin_marca_no_se_genera(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(rl, "REPORT_LETTER_TEXT_VALIDATION", None)
     with pytest.raises(ReportLetterError) as error:
         build_report_letter(NO_COPY, "Sintético", 2, DAY)
     assert error.value.reason == "texto_sin_aprobar"
@@ -87,7 +88,8 @@ def test_copia_informativa() -> None:
     assert not any("copia informativa" in p for p in plain.paragraphs)
 
 
-def test_borrador_marcado_y_no_presentable() -> None:
+def test_borrador_marcado_y_no_presentable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(rl, "REPORT_LETTER_TEXT_VALIDATION", None)
     letter = build_report_letter(WITH_COPY, "Sintético", 2, DAY, allow_draft=True)
     assert letter.draft and letter.paragraphs[0] == rl.LETTER_DRAFT_BANNER
     with pytest.raises(ReportLetterError) as error:

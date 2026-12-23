@@ -70,9 +70,14 @@ REPORT_LETTER_TEXTS: dict[str, str] = {
 }
 """Todas las plantillas, por nombre de constante. Entran en la huella de validación."""
 
-REPORT_LETTER_TEXT_VALIDATION: TextValidation | None = None
+REPORT_LETTER_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 12, 23),
+    validation_url="#569 issuecomment-7984442074",
+    text_hash="abec70d01ab2f797e780ff92c0b51d0f8c221ac8acc039b8db07e41769950f13",
+)
 """Marca de aprobación del fundador (fecha, URL de su comentario y huella de
-`compute_report_letter_text_hash()`). `None` hasta su visto bueno: la carta es un borrador."""
+`compute_report_letter_text_hash()`). Aprobada el 2026-12-23 (#569);
+con `None` la carta es un borrador."""
 
 MAX_STRETCH_COUNT = 9999
 MAX_NAME_LENGTH = 200
