@@ -21,6 +21,7 @@ import pytest
 from parcel_intel.domain.comparison_image import FLIGHTS
 from parcel_intel.domain.public_card import BANNED_WORDS
 from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE
+from tests.pr_diff_support import es_pasada_de_datos
 from tests.site.nodo import _node_json, assert_node_tests_pass
 
 pytestmark = pytest.mark.acceptance
@@ -288,7 +289,7 @@ def test_ca11_sin_capas_ni_datos_nuevos_y_peticiones_acotadas(tmp_path: Path) ->
         cwd=RAIZ,
         check=False,
     )
-    if cambios.returncode == 0:
+    if cambios.returncode == 0 and not es_pasada_de_datos():
         # #865 CA10 añade `longitud_eje_m` a vias.json a propósito: no cuenta aquí.
         assert [f for f in cambios.stdout.split() if f not in VIAS_865] == []
     spec = importlib.util.spec_from_file_location(

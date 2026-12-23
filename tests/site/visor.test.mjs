@@ -1300,7 +1300,15 @@ test("H95 CA13: cada atribución del sidecar publicado sale en alguna ficha o en
     });
     return panelDe(doc).textContent;
   };
-  const visible = [INDICIOS.atribucion, ...real.features.map((f) => fichaReal(f.properties))];
+  // El recorrido por los vuelos (#862) pinta la atribución de cada paso en su pie: un vuelo que
+  // solo sale en el recorrido de algún indicio (p. ej. OLISTAT 1997-1999 en la pasada @4) también
+  // queda a la vista. Se toman los pasos tal como los arma `fichaRecorrido`.
+  const { fichaRecorrido: recorridoDe, pasosDeVentana: pasosDe } = await importar("reproductor.js");
+  const delRecorrido = real.features.flatMap((f) => {
+    const rec = recorridoDe(f.properties, real.properties, CONFIG);
+    return rec === null ? [] : rec.ventanas.flatMap((_, k) => pasosDe(rec, k).map((p) => p.atribucion));
+  });
+  const visible = [INDICIOS.atribucion, ...real.features.map((f) => fichaReal(f.properties)), ...delRecorrido];
   assert.ok(sidecar.atribucion.length > 0);
   for (const a of sidecar.atribucion) {
     assert.ok(visible.some((t) => t.includes(a)), a);

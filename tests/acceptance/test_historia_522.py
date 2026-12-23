@@ -78,9 +78,13 @@ COUNTS = {  # CA7: primera ejecución (2026-12-02), anotados en el ADR 0100.
     "lugar_asociado": 15,
     "sin_dato": 0,
 }
-# Huellas de `site/datos/vias.json` y su procedencia en `main` antes de esta historia (CA9).
-BEFORE_DOCUMENT_SHA256 = "724aad46a75b0ae0c66563533c19e8814da710b52877732a444aebdf4cdd7ff6"
-BEFORE_SIDECAR_SHA256 = "5ec4fbd7de0ff2b6756d630d0560309206fc701d0b910ac3a690f124cbed33ed"
+# Huellas de `site/datos/vias.json` y su procedencia sin las claves de #522 (CA9). Al fusionar
+# #522 eran las de `main` antes de la historia (724aad46… y 5ec4fbd7…); la regeneración @4 de
+# la PR #924 cambia los datos de fondo (ejes secundarios, longitudes del eje @2 y fechas de
+# descarga de los límites y de IDEM) y se renuevan con la publicación nueva. Lo que prueba el
+# criterio sigue igual: quitar `divulgacion_tipo` no deja nada más de esta historia.
+BEFORE_DOCUMENT_SHA256 = "8c3abb4a41ed6299e0c0cca3148ff5035313646a6e6116d1ad051c60e3ffb1f9"
+BEFORE_SIDECAR_SHA256 = "7277ab1574d7d121ae6f556e61bb41c285972584a029fe6dbe8780c7ddbb25b0"
 
 
 @pytest.fixture(scope="module")

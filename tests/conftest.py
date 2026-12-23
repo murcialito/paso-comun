@@ -187,3 +187,31 @@ def _serie_sintetica_en_publicar_discrepancias() -> Iterator[None]:
     patch.setattr(main, "build_publish_discrepancies_use_case", con_serie_sintetica)
     yield
     patch.undo()
+
+
+
+_CURATED_DEL_REPO = (Path(__file__).resolve().parent.parent / "curated").resolve()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _sin_traslados_del_repo() -> Iterator[None]:
+    """Los traslados reales de `curated/<colección>/<ine>/traslados/` (#847, ADR 0148) apuntan a
+    ids de la última pasada real: con indicios o candidatos **sintéticos** su destino no está
+    publicado y §7 hace fallar la publicación. Los tests que publican fixtures sintéticas leen el
+    `curated/` del repo por defecto (revisoras, revisiones, rótulos); para ellos los traslados
+    del repo no existen. Los de un `curated/` temporal (los de #847) se leen como siempre. Es de
+    sesión porque hay fixtures de módulo que publican. No relaja la validación: solo cambia qué
+    ficheros ve el lector."""
+    from parcel_intel.adapters.curated_candidates import transfers
+
+    real = transfers._read_files
+
+    def sin_los_del_repo(directory: Path, *args: Any, **kwargs: Any) -> Any:
+        if directory.resolve().is_relative_to(_CURATED_DEL_REPO):
+            return []
+        return real(directory, *args, **kwargs)
+
+    patch = pytest.MonkeyPatch()
+    patch.setattr(transfers, "_read_files", sin_los_del_repo)
+    yield
+    patch.undo()
