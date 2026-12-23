@@ -5,10 +5,11 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import subprocess
 from pathlib import Path
 
 import pytest
+
+from tests.pr_diff_support import diff_de_la_historia
 
 pytestmark = pytest.mark.acceptance
 
@@ -105,13 +106,7 @@ def test_ca4_nada_bloqueado_por_captcha_o_login() -> None:
 def test_ca5_alcance_sin_codigo_ni_sitio() -> None:
     """CA5. Dado el alcance, cuando se revisa la PR, entonces no toca src/parcel_intel/ (salvo
     REGISTRY.md) ni site/."""
-    out = subprocess.run(
-        ["git", "diff", "--name-only", "origin/main...HEAD"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    ).stdout.split()
+    out = diff_de_la_historia(588) or []
     for path in out:
         assert not path.startswith("site/"), path
         if path.startswith("src/parcel_intel/"):

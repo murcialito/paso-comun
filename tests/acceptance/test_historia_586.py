@@ -7,10 +7,11 @@ from __future__ import annotations
 
 import json
 import re
-import subprocess
 from pathlib import Path
 
 import pytest
+
+from tests.pr_diff_support import diff_de_la_historia
 
 pytestmark = pytest.mark.acceptance
 
@@ -152,15 +153,8 @@ def test_ca5_sin_cambios_de_codigo_ni_titularidad_ni_personas() -> None:
         assert REF_CATASTRAL.search(ruta.read_text(encoding="utf-8")) is None
     # Las etiquetas (que pueden ser nombres de persona) no están en la tabla por entidad.
     assert "sin etiquetas" in s
-    try:
-        cambiados = subprocess.run(
-            ["git", "diff", "--name-only", "origin/main...HEAD"],
-            cwd=REPO,
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout.split()
-    except (subprocess.CalledProcessError, FileNotFoundError):
+    cambiados = diff_de_la_historia(586)
+    if cambiados is None:
         pytest.skip("sin origin/main para comparar el diff")
     for cambiado in cambiados:
         if cambiado.startswith("src/parcel_intel/"):
