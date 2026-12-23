@@ -618,14 +618,15 @@ def test_ca10_recuento_por_municipio_y_sin_revisiones_ni_un_byte(
 
 # --- CA11 --------------------------------------------------------------------------------
 
-# Medida de partida (site/datos de main, 2026-12-21): `sin_confirmar` publicados por municipio.
-STARTING_UNCONFIRMED = {"28013": 26, "28043": 13, "28052": 5, "28170": 1}
+# Medido tras la regeneración `@4` del 2026-12-23 (PR #924). La cifra anterior (26, 13, 5 y 1)
+# era de `@3`: esos indicios ya no tienen pareja en `@4` y no se publican.
+STARTING_UNCONFIRMED = {"28013": 11, "28043": 9, "28052": 2, "28170": 1}
 
 
 @pytest.mark.integration
 @pytest.mark.fuera_de_ci
 def test_ca11_tras_la_republicacion_no_queda_ningun_sin_confirmar() -> None:
-    """CA11. [integración] Con los datos reales del piloto, tras fusionar la hija A y hacer sus tres pasos, la republicación (workflow `republicar-decisiones` o la PR de datos del fundador) deja en cero los `sin_confirmar` publicados. El `retirados_por_revision` de cada municipio coincide con su `sin_confirmar` anterior (medida de partida: 26, 13 y 5 en los tres municipios de #868). Después, `exportar-decisiones` y `desplegar-backoffice` del privado siguen en verde."""
+    """CA11. [integración] Con los datos reales del piloto, tras fusionar la hija A y hacer sus tres pasos, la republicación (workflow `republicar-decisiones` o la PR de datos del fundador) deja en cero los `sin_confirmar` publicados. El `retirados_por_revision` de cada municipio coincide con su `sin_confirmar` anterior (medida tras la regeneración `@4` del 2026-12-23: 11, 9, 2 y 1; la de `@3` era 26, 13, 5 y 1). Después, `exportar-decisiones` y `desplegar-backoffice` del privado siguen en verde."""
     datos = ROOT / "site" / "datos" / "discrepancias"
     for layer in sorted(datos.glob("*.geojson")):
         document = json.loads(layer.read_text(encoding="utf-8"))
