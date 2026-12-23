@@ -3856,7 +3856,7 @@ def build_transfer_reviews_use_case(
         old_indicios=build_indicio_source(previous_published, previous_revisables),
         new_indicios=build_indicio_source(new_published, new_revisables),
         old_candidates=(
-            GeoJsonCutCandidateReader(previous_candidates)
+            GeoJsonCutCandidateReader(previous_candidates, accept_other_criterion=True)
             if previous_candidates is not None
             else None
         ),

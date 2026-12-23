@@ -54,3 +54,23 @@ def test_existencia_previa_vale_en_una_senal_pero_no_como_condicion(tmp_path: Pa
     # Una señal de corroboración como única señal: la entidad lo rechaza al leer.
     with pytest.raises(CutCandidateFileError):
         GeoJsonCutCandidateReader(tmp_path).get_report("28043")
+
+
+def test_el_lector_de_anteriores_acepta_otro_criterio_y_el_normal_lo_rechaza(
+    tmp_path: Path,
+) -> None:
+    from dataclasses import replace
+
+    from parcel_intel.adapters.cut_candidate_files import GeoJsonCutCandidateReader
+    from parcel_intel.adapters.cut_candidate_files.geojson_reader import OTHER_CRITERION_MESSAGE
+    from parcel_intel.adapters.cut_candidate_files.geojson_writer import report_to_geojson_text
+
+    report = replace(sample_report(), discrepancy_criterion_id="discrepancia_trazados v3")
+    (tmp_path / "28043.geojson").write_text(report_to_geojson_text(report), encoding="utf-8")
+    anterior = GeoJsonCutCandidateReader(tmp_path, accept_other_criterion=True)
+    read = anterior.get_report("28043")
+    assert read is not None
+    assert read.discrepancy_criterion_id == "discrepancia_trazados v3"
+    with pytest.raises(CutCandidateFileError) as error:
+        GeoJsonCutCandidateReader(tmp_path).get_report("28043")
+    assert error.value.detail == OTHER_CRITERION_MESSAGE

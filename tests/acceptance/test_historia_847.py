@@ -158,11 +158,15 @@ def _write_checks(curated: Path, checks: list[FieldCheck]) -> Path:
     return path
 
 
-def _write_candidates(directory: Path, candidates: list[CutCandidate]) -> None:
+def _write_candidates(
+    directory: Path, candidates: list[CutCandidate], criterion: str | None = None
+) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     report = replace(
         cand.report(), candidates=tuple(sorted(candidates, key=lambda c: c.candidate_id))
     )
+    if criterion is not None:
+        report = replace(report, discrepancy_criterion_id=criterion)
     (directory / f"{INE}.geojson").write_text(report_to_geojson_text(report), encoding="utf-8")
 
 
@@ -219,7 +223,7 @@ class _Pass:
         if checks is not None:
             _write_checks(self.curated, checks)
         if old_candidates is not None:
-            _write_candidates(tmp / "cand_antes", old_candidates)
+            _write_candidates(tmp / "cand_antes", old_candidates, OLD_CRITERION)
         if new_candidates is not None:
             _write_candidates(tmp / "cand_nuevo", new_candidates)
         use_case = build_transfer_reviews_use_case(

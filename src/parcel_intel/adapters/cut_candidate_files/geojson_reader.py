@@ -112,7 +112,7 @@ def _candidate(feature: FeatureModel) -> CutCandidate:
     )
 
 
-def read_report(path: Path) -> MunicipalCutCandidateReport:
+def read_report(path: Path, *, accept_other_criterion: bool = False) -> MunicipalCutCandidateReport:
     where = str(path)
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
@@ -128,7 +128,7 @@ def read_report(path: Path) -> MunicipalCutCandidateReport:
         raise CutCandidateFileError(
             where, f"CRS {model.crs.properties.name!r}; solo se admite EPSG:25830"
         )
-    if model.properties.criterio_discrepancias != criterion_label():
+    if not accept_other_criterion and model.properties.criterio_discrepancias != criterion_label():
         raise CutCandidateFileError(where, OTHER_CRITERION_MESSAGE)
     candidates: list[CutCandidate] = []
     for feature in model.features:
@@ -150,8 +150,12 @@ def read_report(path: Path) -> MunicipalCutCandidateReport:
 class GeoJsonCutCandidateReader:
     """Implementa `CutCandidateSource` sobre `<directory>/<ine>.geojson`."""
 
-    def __init__(self, directory: Path) -> None:
+    def __init__(self, directory: Path, *, accept_other_criterion: bool = False) -> None:
+        """`accept_other_criterion` solo lo activa el composition root para los candidatos
+        ANTERIORES de `trasladar-revisiones` (#847): el traslado existe para pasar revisiones
+        de un criterio de discrepancia al siguiente. Los demás usos exigen el criterio actual."""
         self._directory = directory
+        self._accept_other_criterion = accept_other_criterion
 
     def get_report(self, municipality_code: str) -> MunicipalCutCandidateReport | None:
         if not _MUNICIPALITY_RE.fullmatch(municipality_code):
@@ -159,4 +163,4 @@ class GeoJsonCutCandidateReader:
         path = self._directory / f"{municipality_code}.geojson"
         if not path.is_file():
             return None
-        return read_report(path)
+        return read_report(path, accept_other_criterion=self._accept_other_criterion)
