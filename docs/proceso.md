@@ -82,15 +82,51 @@ Una historia pasa a `estado:lista` solo si:
 
 ## Definición de Hecho (DoD)
 
-La PR de una historia la fusiona el workflow `fusionar.yml` (nunca un agente) cuando:
+La PR de una historia la fusiona el fundador (en modo local, ADR 0118; nunca un agente) cuando:
 
-- CI en verde: `ruff`, `mypy`, `lint-imports`, `pytest` (unitarios) y `pytest -m acceptance`.
+- CI en verde: **`rapida`** (ruff, mypy, lint-imports, tests unitarios en paralelo y las aceptaciones que elige `scripts/elegir_aceptaciones.py`). La suite completa corre tras fusionar y cada noche (`completa`); en una PR de riesgo corre además dentro de `rapida`, antes de fusionar.
 - Hay **un test de aceptación por criterio** en `tests/acceptance/test_historia_<n>.py`, con el texto del criterio en el docstring.
-- La revisión del agente revisor termina en `APROBADO`.
+- Si la historia es `talla:l`, lleva ADR o toca principios, la revisión del agente revisor termina en `APROBADO`.
 - Si hubo lección, está en `docs/lessons/LESSONS.md` dentro de la misma PR. Si hubo decisión, el ADR también.
 - La PR no tiene la etiqueta `veto`.
 
 El despliegue a GitHub Pages ocurre solo al fusionar en `main`.
+
+## CI: `rapida`, `completa` y PR de riesgo (historia #926)
+
+Tres jobs en `.github/workflows/ci.yml`; ninguno usa agentes, credenciales de Cloudflare ni nada del repo privado.
+
+- **`rapida`** (en cada PR y en cada push a `main`): ruff, mypy, lint-imports, `pytest -n auto` de todo lo que no es `tests/acceptance/` y solo las aceptaciones que elige `scripts/elegir_aceptaciones.py` (a: las `test_historia_<n>.py` cambiadas; b: las que importan, de forma transitiva, un módulo cambiado de `src/parcel_intel/` o de los auxiliares de `tests/`; c: las que citan por ruta literal un fichero cambiado de `curated/`, `site/`, `tests/fixtures/`, `docs/` o `sources/`). Si el cambio no encaja en ninguna regla, o toca `pyproject.toml`, `uv.lock`, `.github/workflows/`, `tests/conftest.py`, `tests/*_support.py` o `tests/factories.py`, corren todas las aceptaciones. En local: `uv run python scripts/elegir_aceptaciones.py` (contra `origin/main`).
+- Las aceptaciones elegidas que necesitan PostGIS (`integration`) también corren en `rapida` (migraciones y esas aceptaciones, ~1 min). Cambiar `docs/adr/` o `tests/fixtures/` elige todas las aceptaciones (los tests montan esas rutas por piezas).
+- **PR de riesgo**: la que toca `site/` (datos y visor), `curated/`, un módulo de `src/` que define una marca de validación de textos públicos (`TextValidation(`) o la configuración compartida de arriba. En ellas `rapida` pasa también la suite completa con PostGIS (la misma que `completa`) **antes de fusionar**, y escribe en el resumen «completa por riesgo: <rutas>». Antes de abrir una PR de ese tipo, pásala en local: `uv run pytest -n auto` (#924).
+- **`completa`** (push a `main`, cada noche a las 04:00 UTC y `workflow_dispatch`): todo lo que hacía `checks`, incluidas migraciones y aceptaciones con PostGIS. Si falla abre o actualiza una issue `ci-roto` con los tests rotos, el commit y el enlace al run, sin revertir ni bloquear nada; la cierra cuando una ejecución posterior pasa. Solo usa `github.token` con `issues: write`.
+- **`red-externa`**: sin cambios, no bloquea.
+- Los tests que dependen de orden o de estado global llevan `@pytest.mark.serie` y corren sin paralelo (`-p no:xdist`) después del resto. `pytest-xdist` es solo dependencia de desarrollo.
+
+**Protección de rama** (la aplica el fundador; hoy el ruleset de `main` solo tiene `non_fast_forward` y `deletion`): exigir solo `rapida`. `completa` y `red-externa` no son obligatorios. Primero lista el ruleset para ver su `id`:
+
+```bash
+gh api repos/murcialito/paso-comun/rulesets --jq '.[] | {id, name}'
+gh api repos/murcialito/paso-comun/rulesets/<ID> > ruleset.json   # revisa `rules` y `conditions`
+```
+
+y añade la regla con (sustituye `<ID>` y conserva `non_fast_forward` y `deletion`):
+
+```bash
+gh api -X PUT repos/murcialito/paso-comun/rulesets/<ID> --input - <<'JSON'
+{
+  "rules": [
+    {"type": "non_fast_forward"},
+    {"type": "deletion"},
+    {"type": "required_status_checks",
+     "parameters": {"strict_required_status_checks_policy": false,
+                    "required_status_checks": [{"context": "rapida"}]}}
+  ]
+}
+JSON
+```
+
+(`PUT` reemplaza `rules`: no toca `name`, `target` ni `conditions`. Si el ruleset trae más reglas, cópialas al JSON.)
 
 ## Agentes
 
@@ -105,7 +141,7 @@ Definidos en `.claude/agents/` y lanzados por los workflows de `.github/workflow
 | `desarrollador` | `actualizar-rama.yml` | Su PR queda en conflicto con `main` (lo detecta `fusionar.yml` tras cada merge, y la pasada diaria de `desbloquear.yml`): trae `main` a la rama con merge y vuelve a pasar CI y revisión |
 | `revisor` | `revisar.yml` | PR abierta o actualizada desde una rama `claude/`. Si el commit de cabeza se queda sin revisión (push y `gh pr ready` casi a la vez), `revisiones_pendientes.sh` la vuelve a pedir tras cada CI o Revisar y cada hora, pasando la PR a borrador y a lista con `PROJECT_TOKEN`. El mismo barrido saca de borrador la PR cuya historia lleva más de 10 minutos en `estado:en-revision` (el agente olvidó `gh pr ready`) |
 | — | `fusionar.yml` | Termina CI o Revisar: fusiona si `checks` y `revision` están en verde sobre el último commit y no hay `veto` (ADR 0024) |
-| — | `ci.yml` | Toda PR y todo push a `main` |
+| — | `ci.yml` | `rapida` en toda PR y todo push a `main`; `completa` en push a `main`, cada noche y a mano (ver «CI: `rapida`, `completa` y PR de riesgo») |
 | Claude a demanda | `claude.yml` (del instalador de la app) | Escribes `@claude` en una issue o PR: pregunta o encargo puntual fuera del flujo |
 | — | `desplegar.yml` | Push a `main` (solo si el repo es público) |
 
