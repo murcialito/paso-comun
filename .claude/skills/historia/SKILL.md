@@ -47,6 +47,7 @@ Revisión (solo `talla:l`, con ADR o que toca principios: titularidad, textos p�
 ## 4. Cerrar
 
 - Mira CI de la PR una vez cuando acabe (`gh pr checks <pr>`); no hagas polling.
+- El check obligatorio es `rapida` (la suite completa corre tras fusionar y cada noche; ver `docs/proceso.md`). Si la PR toca `site/datos/` o `curated/`, el desarrollador la pasa antes en local con `uv run pytest -n auto` (#924) y CI la pasa completa antes de fusionar.
 - Cuenta al fundador en 3–5 líneas: PR, qué hace, CI, qué decide él.
 - **No fusiones** salvo que el fundador lo pida en esta sesión: entonces `gh pr merge <pr> --squash --delete-branch`. Una PR que toca `curated/` la fusiona siempre él (aprobación humana).
 - Para la siguiente historia, mejor una sesión nueva o `/clear`: el contexto acumulado se paga en cada turno.

@@ -30,6 +30,7 @@ dev = [
     "types-pyyaml",
     "httpx>=0.27",
     "types-shapely>=2.2.0.20261122",
+    "pytest-xdist>=3.5",
 ]
 
 [build-system]
@@ -47,6 +48,7 @@ markers = [
     "acceptance: tests de aceptación, uno por criterio Dado/Cuando/Entonces de una historia (tests/acceptance/)",
     "red: llaman en vivo a un servicio público externo (IGN, IDEE, PNOA, CNIG, IDEM...); CI los ejecuta en un job aparte que no bloquea el merge, para que la caída de un servicio ajeno no pare la tubería",
     "serie_real: no sustituye el manifiesto v3 de `publicar-candidatos` por el sintético derivado del v2 (tests/series_support.py, #879)",
+    "serie: dependen de orden o de estado global; CI los ejecuta sin paralelo (-p no:xdist) después de la tanda con -n auto (#926)",
     "fuera_de_ci: necesitan un servicio real que rechaza los runners de GitHub Actions (p. ej. el WFS de Catastro); CI no los ejecuta y se pasan en local antes de fusionar",
 ]
 addopts = "-m 'not integration'"

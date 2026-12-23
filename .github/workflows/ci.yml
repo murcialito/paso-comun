@@ -1,10 +1,19 @@
 name: CI
 
+# Tres jobs (historia #926):
+# - `rapida`: en cada PR y en cada push a main. Lint, tipado, capas, tests unitarios en paralelo y
+#   solo las aceptaciones que elige scripts/elegir_aceptaciones.py. Es el único check que la
+#   protección de rama exige. Si la PR es «de riesgo» pasa además la suite completa, antes de fusionar.
+# - `completa`: tras fusionar (push a main), cada noche y a mano. Toda la suite, con PostGIS.
+#   Si falla abre (o actualiza) una issue `ci-roto`; no revierte ni bloquea nada.
+# - `red-externa`: servicios públicos en vivo, no bloqueante.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
   push:
     branches: [main]
+  schedule:
+    - cron: "0 4 * * *"
   workflow_dispatch:
 
 permissions:
@@ -15,8 +24,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  checks:
+  rapida:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     # PostGIS efímero para los criterios de aceptación [integración: PostGIS local]. Sin coste.
     services:
       db:
@@ -34,9 +44,131 @@ jobs:
       - name: Veto del fundador
         if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'veto')
         run: |
-          echo "::error::La PR tiene la etiqueta 'veto': el merge automático queda bloqueado."
+          echo "::error::La PR tiene la etiqueta 'veto': el merge queda bloqueado."
           exit 1
 
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Instalar dependencias
+        run: uv sync --frozen --extra dev
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Tipado estricto
+        run: uv run mypy
+
+      - name: Capas hexagonales
+        run: uv run lint-imports
+
+      # Qué aceptaciones corren y si la PR es de riesgo (site/, curated/, textos públicos con marca,
+      # configuración compartida). En un push a main el diff es el del último commit.
+      - name: Elegir aceptaciones
+        id: elegir
+        shell: bash
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then base=origin/main; else base=HEAD~1; fi
+          python3 scripts/elegir_aceptaciones.py --base "$base" > "$RUNNER_TEMP/seleccion.json"
+          jq -r '.aceptaciones[]' "$RUNNER_TEMP/seleccion.json" > "$RUNNER_TEMP/aceptaciones.txt"
+          riesgo=$(jq -r '.riesgo | join(", ")' "$RUNNER_TEMP/seleccion.json")
+          echo "riesgo=$([ -n "$riesgo" ] && echo si || echo no)" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Selección de aceptaciones"
+            echo "- elegidas: $(wc -l < "$RUNNER_TEMP/aceptaciones.txt")"
+            echo "- todas por: $(jq -r '.motivo_todas' "$RUNNER_TEMP/seleccion.json")"
+            if [ -n "$riesgo" ]; then echo "- completa por riesgo: $riesgo"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Tests unitarios en paralelo
+        if: steps.elegir.outputs.riesgo == 'no'
+        run: uv run pytest -n auto -m "not integration and not serie" --ignore=tests/acceptance -q --tb=short
+
+      - name: Tests en serie
+        if: steps.elegir.outputs.riesgo == 'no'
+        shell: bash
+        run: |
+          code=0
+          uv run pytest -p no:xdist -m "serie and not integration" --ignore=tests/acceptance -q --tb=short || code=$?
+          if [ "$code" -eq 5 ]; then exit 0; fi
+          exit "$code"
+
+      - name: Aceptaciones elegidas
+        if: steps.elegir.outputs.riesgo == 'no'
+        shell: bash
+        run: |
+          if [ ! -s "$RUNNER_TEMP/aceptaciones.txt" ]; then echo "Ninguna aceptación afectada."; exit 0; fi
+          code=0
+          xargs uv run pytest -n auto -m "not integration and not serie" -q --tb=short < "$RUNNER_TEMP/aceptaciones.txt" || code=$?
+          if [ "$code" -eq 5 ]; then exit 0; fi
+          exit "$code"
+
+      # PR de riesgo: la suite completa (con PostGIS) pasa antes de fusionar, igual que `completa`.
+      # -n auto reparte los tests entre los núcleos del runner. Los marcados `serie` dependen de
+      # estado global o de orden y corren después, sin paralelo.
+      - name: Suite completa en paralelo
+        if: steps.elegir.outputs.riesgo == 'si'
+        shell: bash
+        run: |
+          set -o pipefail
+          uv run pytest -n auto -m "not integration and not serie" -rf --tb=short -q \
+            | tee "$RUNNER_TEMP/pytest-paralelo.log"
+
+      - name: Tests en serie
+        if: steps.elegir.outputs.riesgo == 'si'
+        shell: bash
+        run: |
+          set -o pipefail
+          code=0
+          uv run pytest -p no:xdist -m "serie and not integration" -rf --tb=short -q \
+            | tee "$RUNNER_TEMP/pytest-serie.log" || code=$?
+          # 5 = ningún test recogido: no es un fallo.
+          if [ "$code" -eq 5 ]; then exit 0; fi
+          exit "$code"
+
+      - name: Migraciones de PostGIS
+        if: steps.elegir.outputs.riesgo == 'si'
+        run: uv run python -m parcel_intel.adapters.postgis.migrate up
+
+      - name: Tests de aceptación con PostGIS
+        if: steps.elegir.outputs.riesgo == 'si'
+        shell: bash
+        run: |
+          set +e
+          # Solo los de aceptación marcados integration: el resto ya ha corrido en los pasos anteriores.
+          # fuera_de_ci: servicios que rechazan los runners de GitHub (Catastro); se pasan en local.
+          # red: servicios públicos en vivo; van en el job red-externa, que no bloquea el merge.
+          uv run pytest -m "acceptance and integration and not fuera_de_ci and not red" -rf --tb=short -q \
+            | tee "$RUNNER_TEMP/pytest-postgis.log"
+          code=${PIPESTATUS[0]}
+          # 5 = ningún test recogido: no es un fallo.
+          if [ "$code" -eq 5 ]; then exit 0; fi
+          exit "$code"
+
+  completa:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      issues: write
+    # PostGIS efímero para los criterios de aceptación [integración: PostGIS local]. Sin coste.
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: parcel_intel
+          POSTGRES_USER: parcel_intel
+          POSTGRES_PASSWORD: parcel_intel
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U parcel_intel -d parcel_intel"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
       - uses: actions/checkout@v4
 
       - uses: astral-sh/setup-uv@v6
@@ -53,26 +185,82 @@ jobs:
       - name: Capas hexagonales
         run: uv run lint-imports
 
-      # Con el addopts de pyproject (-m 'not integration') este paso ya pasa también los tests de
-      # aceptación que no necesitan base de datos.
-      - name: Tests unitarios y de aceptación sin base
-        run: uv run pytest
+      # -n auto reparte los tests entre los núcleos del runner. Los marcados `serie` dependen de
+      # estado global o de orden y corren después, sin paralelo.
+      - name: Suite completa en paralelo
+        shell: bash
+        run: |
+          set -o pipefail
+          uv run pytest -n auto -m "not integration and not serie" -rf --tb=short -q \
+            | tee "$RUNNER_TEMP/pytest-paralelo.log"
+
+      - name: Tests en serie
+        shell: bash
+        run: |
+          set -o pipefail
+          code=0
+          uv run pytest -p no:xdist -m "serie and not integration" -rf --tb=short -q \
+            | tee "$RUNNER_TEMP/pytest-serie.log" || code=$?
+          # 5 = ningún test recogido: no es un fallo.
+          if [ "$code" -eq 5 ]; then exit 0; fi
+          exit "$code"
 
       - name: Migraciones de PostGIS
         run: uv run python -m parcel_intel.adapters.postgis.migrate up
 
       - name: Tests de aceptación con PostGIS
+        shell: bash
         run: |
           set +e
-          # Solo los de aceptación marcados integration: el resto ya ha corrido en el paso anterior, y
-          # repetirlos doblaba la duración del CI (~10 min de 21).
+          # Solo los de aceptación marcados integration: el resto ya ha corrido en los pasos anteriores.
           # fuera_de_ci: servicios que rechazan los runners de GitHub (Catastro); se pasan en local.
           # red: servicios públicos en vivo; van en el job red-externa, que no bloquea el merge.
-          uv run pytest -m "acceptance and integration and not fuera_de_ci and not red"
-          code=$?
+          uv run pytest -m "acceptance and integration and not fuera_de_ci and not red" -rf --tb=short -q \
+            | tee "$RUNNER_TEMP/pytest-postgis.log"
+          code=${PIPESTATUS[0]}
           # 5 = ningún test recogido: no es un fallo.
           if [ "$code" -eq 5 ]; then exit 0; fi
           exit "$code"
+
+      # Solo github.token. No revierte ni bloquea nada: deja una issue visible que se cierra sola.
+      - name: Abrir o actualizar la issue ci-roto
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          cat "$RUNNER_TEMP"/pytest-*.log 2>/dev/null | grep -E '^(FAILED|ERROR)' | head -n 80 > "$RUNNER_TEMP/rotos.txt" || true
+          {
+            echo "La suite completa ha fallado (${GITHUB_EVENT_NAME}) en el commit ${GITHUB_SHA}."
+            echo
+            echo "Run: ${RUN_URL}"
+            echo
+            echo "Tests que fallan (hasta 80):"
+            echo '```'
+            cat "$RUNNER_TEMP/rotos.txt"
+            echo '```'
+            echo
+            echo "Se cierra sola cuando una ejecución posterior de \`completa\` pasa."
+          } > "$RUNNER_TEMP/cuerpo.md"
+          gh label create ci-roto --color B60205 --description "La suite completa falla en main" >/dev/null 2>&1 || true
+          numero=$(gh issue list --label ci-roto --state open --json number --jq '.[0].number // empty')
+          if [ -n "$numero" ]; then
+            gh issue comment "$numero" --body-file "$RUNNER_TEMP/cuerpo.md"
+          else
+            gh issue create --title "CI roto: la suite completa falla en main" --label ci-roto --body-file "$RUNNER_TEMP/cuerpo.md"
+          fi
+
+      - name: Cerrar la issue ci-roto si pasa
+        if: success()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          for numero in $(gh issue list --label ci-roto --state open --json number --jq '.[].number'); do
+            gh issue close "$numero" --comment "La suite completa vuelve a pasar: ${RUN_URL}"
+          done
 
   red-externa:
     # Tests que llaman en vivo a servicios públicos (IGN, IDEE, PNOA, CNIG, IDEM). Si el servicio cae o
