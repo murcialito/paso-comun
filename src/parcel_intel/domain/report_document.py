@@ -119,9 +119,14 @@ REPORT_TEXTS: dict[str, str] = {
 }
 """Todos los textos fijos del informe, por clave. Entran en la huella de validación."""
 
-REPORT_TEXT_VALIDATION: TextValidation | None = None
+REPORT_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 12, 23),
+    validation_url="#571 issuecomment-7984307777",
+    text_hash="25f710739f492ab6cdac06d32e6e302335e267c587704a697b506d88edfad558",
+)
 """Marca de aprobación del fundador (fecha, URL de su comentario y huella de
-`compute_report_text_hash()`). `None` hasta su visto bueno: no se produce ningún informe."""
+`compute_report_text_hash()`). Aprobada el 2026-12-23 (#571);
+con `None` no se produce ningún informe."""
 
 REPORT_MAX_BYTES = DOSSIER_MAX_BYTES
 """Tope de cada HTML (cuerpo, anexo e índice), inclusivo, como el dossier (ADR 0061 §5)."""

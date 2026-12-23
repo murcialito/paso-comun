@@ -45,12 +45,14 @@ def test_ningun_texto_lleva_palabras_vetadas() -> None:
     assert [w for w in BANNED_WORDS if w.casefold() in joined] == []
 
 
-def test_huella_y_marca() -> None:
+def test_huella_y_marca(monkeypatch: pytest.MonkeyPatch) -> None:
     expected = hashlib.sha256(rd.report_text_fingerprint().encode("utf-8")).hexdigest()
     assert rd.compute_report_text_hash() == expected
     assert rd.report_text_fingerprint().splitlines()[0].startswith("ANNEX_LINE|")
-    assert rd.REPORT_TEXT_VALIDATION is None and not rd.report_texts_approved()
+    assert rd.REPORT_TEXT_VALIDATION is not None and rd.report_texts_approved()
     assert rd.report_texts_approved(g.text_mark())
+    monkeypatch.setattr(rd, "REPORT_TEXT_VALIDATION", None)
+    assert not rd.report_texts_approved()
     wrong = TextValidation(date(2026, 12, 22), "https://example.invalid", "0" * 64)
     assert not rd.report_texts_approved(wrong)
 
