@@ -731,6 +731,7 @@ uv run python -m parcel_intel.cli.main revision-indicios --municipio 28043 [--mu
 # Desde #905 (ADR 0160 §7) la clave de vía de un indicio incluye el eje (`vp-…` o `vp-…~n`): un tramo de ramal y uno del principal en los mismos km no heredan uno del otro (`via_distinta`). Una revisión del indicio viejo sin eje
 # (una unidad) se empareja con los tramos nuevos de la misma vía con solape 1 y se aplica la regla 1→1: con un único tramo se traslada; con varios, `ambiguo_varios_destinos` (se lista para el fundador).
 uv run python -m parcel_intel.cli.main trasladar-revisiones --municipio 28043 [--municipio ...] [--ambito] --nuevo-indicios <tmp> --nuevo-revisables <tmp>/revisables [--anterior-indicios site/datos] [--anterior-revisables data/derived/discrepancias/revisables] [--anterior-candidatos <copia>] [--nuevo-candidatos data/derived/candidatos/interno] [--curated curated] [--fecha AAAA-MM-DD] [--commit-anterior <hash>] [--discrepancias data/derived/discrepancias/interno] [--cruces data/derived/cruces_infraestructura/interno] [--sin-lista]
+# `--anterior-candidatos` admite ficheros de otro criterio de discrepancia (el anterior, p. ej. @3); `--nuevo-candidatos` exige el actual.
 
 # Comprobaciones de campo de indicios y candidatos (historia #655, ADR 0123): dato APARTE de la revisión (`comprobado_en_campo` | `no_comprobable`; sin registro = «sin comprobar»); no cambia
 # `confianza`, el estado de revisión, su huella ni `revisiones/<alias>.json`. Lee curated/campo/<ine>/<alias>.json (formato `campo@1`, entrada humana bajo la guardia de curated/**: la escribe
