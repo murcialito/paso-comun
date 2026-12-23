@@ -349,8 +349,8 @@ class CandidateReviewState:
         return tuple(c.candidate.candidate_id for c in self.candidates if c.status == "en_disputa")
 
     def is_current(self) -> bool:
-        """Sin aprobaciones caducadas ni revisiones huérfanas (`en_disputa` no caduca)."""
-        return not self.stale_ids() and not self.orphans
+        """Sin aprobaciones caducadas ni huérfanas sin explicar (`en_disputa` no caduca)."""
+        return not self.stale_ids() and not self.blocking_orphans()
 
     def approved(self) -> tuple[CutCandidate, ...]:
         """Los candidatos con una aprobación vigente (lo que podrá publicar #170)."""

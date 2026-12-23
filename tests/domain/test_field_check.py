@@ -309,3 +309,29 @@ def test_comprobacion_vigente_viaja_con_el_tramo_trasladado() -> None:
     # La caducada en el origen no viaja y sigue huérfana.
     assert ID_B not in elements
     assert [o.check.element_id for o in state.orphans] == ["a000000000000002"]
+
+
+def test_huerfana_listada_en_sin_traslado_no_bloquea_pero_la_no_listada_si() -> None:
+    """Enmienda del ADR 0148 §4 (2026-12-23), ampliada a campo (#935)."""
+    from parcel_intel.domain.review_transfer import NoTransfer
+
+    gone, other = "8888888888888888", "9999999999999999"
+    checks = (
+        _check(gone, indicio="7777777777777777", sha="a" * 64),
+        _check(other, indicio="7777777777777777", sha="a" * 64),
+    )
+    listed = NoTransfer("indicios", gone, "tramo_no_significativo")
+    items = reviewables()
+    both = reconcile_field_checks(INE, items, None, FieldCheckSet(checks, (), (listed,)))
+    assert [(o.check.element_id, why) for o, why in both.listed_orphans()] == [
+        (gone, "tramo_no_significativo")
+    ]
+    assert [o.check.element_id for o in both.blocking_orphans()] == [other]
+    assert not both.is_current()
+    only = reconcile_field_checks(INE, items, None, FieldCheckSet(checks[:1], (), (listed,)))
+    assert only.is_current() and len(only.orphans) == 1
+    # Un `sin_traslado` de otra colección con el mismo id no explica la huérfana.
+    wrong = NoTransfer("candidatos", gone, "sin_pareja")
+    assert not reconcile_field_checks(
+        INE, items, None, FieldCheckSet(checks[:1], (), (wrong,))
+    ).is_current()

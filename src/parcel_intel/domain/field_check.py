@@ -36,7 +36,7 @@ from parcel_intel.domain.human_review import github_user_key, is_github_user
 from parcel_intel.domain.indicio_package import ReviewableIndicio, indicio_fingerprint
 from parcel_intel.domain.indicio_review import is_tramo_id, orphan_reason
 from parcel_intel.domain.public_card import TextValidation
-from parcel_intel.domain.review_transfer import ReviewTransfer, carry
+from parcel_intel.domain.review_transfer import NoTransfer, ReviewTransfer, carry
 
 FieldCollection = Literal["indicios", "candidatos"]
 FieldResult = Literal["comprobado_en_campo", "no_comprobable"]
@@ -147,6 +147,8 @@ class FieldCheckSet:
     # Traslados de las dos colecciones, en orden de fichero (#847, ADR 0148); al final, con
     # defecto (lección de #463).
     transfers: tuple[ReviewTransfer, ...] = ()
+    # `sin_traslado` de esas dos colecciones (#935): orígenes que el traslado listó con motivo.
+    no_transfers: tuple[NoTransfer, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -179,13 +181,25 @@ class FieldCheckState:
     municipality_code: str
     elements: tuple[CheckedElement, ...]  # indicios en el orden publicado; luego candidatos
     orphans: tuple[FieldOrphan, ...]
+    no_transfers: tuple[NoTransfer, ...] = ()  # sin_traslado de los traslados del municipio
 
     def stale_count(self) -> int:
         return sum(len(e.stale()) for e in self.elements)
 
+    def listed_orphans(self) -> tuple[tuple[FieldOrphan, str], ...]:
+        """Huérfanas cuyo (colección, id) figura en un `sin_traslado` (ADR 0148 §4, enmienda de
+        2026-12-23, ampliada en #935), con su motivo cerrado."""
+        reasons = {(n.collection, n.origin_id): n.reason for n in self.no_transfers}
+        return tuple((o, reasons[o.check.key]) for o in self.orphans if o.check.key in reasons)
+
+    def blocking_orphans(self) -> tuple[FieldOrphan, ...]:
+        """Huérfanas que ningún `sin_traslado` explica."""
+        listed = {(n.collection, n.origin_id) for n in self.no_transfers}
+        return tuple(o for o in self.orphans if o.check.key not in listed)
+
     def is_current(self) -> bool:
-        """Sin comprobaciones caducadas ni huérfanas."""
-        return self.stale_count() == 0 and not self.orphans
+        """Sin comprobaciones caducadas ni huérfanas sin explicar."""
+        return self.stale_count() == 0 and not self.blocking_orphans()
 
 
 def _by_alias(checks: Sequence[FieldCheck]) -> tuple[FieldCheck, ...]:
@@ -339,7 +353,7 @@ def reconcile_field_checks(
                     "sin_fichero_de_candidatos" if candidates is None else "candidato_retirado",
                 )
             )
-    return FieldCheckState(municipality_code, tuple(elements), tuple(orphans))
+    return FieldCheckState(municipality_code, tuple(elements), tuple(orphans), checks.no_transfers)
 
 
 def public_field_mark(

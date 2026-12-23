@@ -388,3 +388,25 @@ def test_indicio_de_destino_distinto_del_publicado_falla_sin_valores() -> None:
     with pytest.raises(InvalidIndicioReviewError) as error:
         _with(_old(), transfers=(_moved(ID_A, "f000000000000001"),))
     assert "f000000000000001" not in str(error.value)
+
+
+def test_huerfana_listada_en_sin_traslado_no_bloquea_pero_la_no_listada_si() -> None:
+    """Enmienda del ADR 0148 §4 (2026-12-23), ampliada a indicios (#935)."""
+    from parcel_intel.domain.review_transfer import NoTransfer
+
+    gone, other = "8888888888888888", "9999999999999999"
+    reviews = (
+        _review(gone, "7777777777777777", "ana", sha="a" * 64),
+        _review(other, "7777777777777777", "ana", sha="a" * 64),
+    )
+    listed = NoTransfer("indicios", gone, "sin_pareja")
+    state = reconcile_indicios(
+        INE, reviewables(), IndicioReviewSet(reviews, ReviewerRoster(), (), (listed,))
+    )
+    assert [(o.review.tramo_id, why) for o, why in state.listed_orphans()] == [(gone, "sin_pareja")]
+    assert [o.review.tramo_id for o in state.blocking_orphans()] == [other]
+    assert not state.is_current()
+    only_listed = reconcile_indicios(
+        INE, reviewables(), IndicioReviewSet(reviews[:1], ReviewerRoster(), (), (listed,))
+    )
+    assert only_listed.is_current() and len(only_listed.orphans) == 1

@@ -29,12 +29,14 @@ def test_procedencia_1_sin_candidatos_y_2_con_ellos() -> None:
     assert old["metodo"] == "union_contraste@1"
     assert old["regla"] == texts.UNION_RULE_TEXT
     assert tuple(old["recuento"]) == UNION_COUNT_KEYS  # type: ignore[arg-type]
-    new = union_sidecar(UnionNotes(3, 3, 1, merged_near=1, near_not_merged=2))
+    # Con alguna unión casi igual pasa a @3 (#930, ADR 0163 §7); @2 queda para los municipios
+    # con candidatos casi iguales y ninguno unido.
+    new = union_sidecar(UnionNotes(3, 3, 1, merged_near=0, near_not_merged=2))
     assert new["metodo"] == "union_contraste@2"
     assert new["regla"] == texts.UNION_RULE_TEXT_V2
     assert new["recuento"] == {
         "tramos_unidos": 3,
-        "tramos_unidos_casi_iguales": 1,
+        "tramos_unidos_casi_iguales": 0,
         "tramos_absorbidos": 3,
         "pares_no_unidos": 1,
         "pares_casi_iguales_no_unidos": 2,

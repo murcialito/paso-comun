@@ -26,6 +26,7 @@ from parcel_intel.domain.candidate_review import (
 from parcel_intel.domain.network_priority import NetworkPriority, review_queue_key
 from parcel_intel.domain.review_agreement import MunicipalAgreement
 from parcel_intel.domain.review_agreement import agreement as review_agreement
+from parcel_intel.domain.review_transfer import count_listed_by_reason
 from parcel_intel.ports.barrier_signal_source import BarrierSignalSource
 from parcel_intel.ports.candidate_inventory_source import CandidateInventorySource
 from parcel_intel.ports.candidate_review_source import CandidateReviewSource
@@ -113,9 +114,18 @@ class MunicipalReviewListing:
         return tuple(sorted(self.state.candidates, key=key))
 
     @property
+    def listed_by_reason(self) -> tuple[tuple[str, int], ...]:
+        """Huérfanas listadas en un `sin_traslado`, por motivo (#935); no hacen fallar."""
+        if self.state is None:
+            return ()
+        return count_listed_by_reason(
+            (r.candidate_id, reason) for r, reason in self.state.listed_orphans()
+        )
+
+    @property
     def failed(self) -> bool:
-        """Fallo, o listado con aprobaciones caducadas, revisiones huérfanas, códigos
-        sobre tramos no aprobados o códigos huérfanos."""
+        """Fallo, o listado con aprobaciones caducadas, huérfanas que ningún `sin_traslado`
+        explica, códigos sobre tramos no aprobados o códigos huérfanos."""
         if self.outcome == "fallo":
             return True
         if self.inventory is not None and not self.inventory.is_consistent():

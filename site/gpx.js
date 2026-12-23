@@ -35,6 +35,7 @@ export const PROPIEDADES_PERMITIDAS = Object.freeze({
     "campo", // #735, ADR 0129: se admite y no se exporta
     "informativo", // #825, ADR 0145: se admite y no se exporta
     "union", // #759, ADR 0133: se admite y no se exporta
+    "resto_union", // #930, ADR 0163: se admite y no se exporta
     "recorrido", // #880, ADR 0155: se admite y no se exporta
   ]),
   candidatos: Object.freeze([

@@ -8942,6 +8942,38 @@ test("H759 CA15: el GPX admite la clave union y no la exporta", () => {
   assert.equal(con.xml, sin.xml);
   for (const marca of ["MARCA759", ABSORBIDO, INDICIO_ABSORBIDO, "union_contraste"]) assert.ok(!con.xml.includes(marca), marca);
 });
+
+// Historia #930 (ADR 0163): el resto de una unión por casi igualdad es una feature más.
+const RESTO = "9300000000000001";
+const RESTO_UNION = { metodo: "resto_union@1", origen: { tramo: ABSORBIDO, indicio: INDICIO_ABSORBIDO, huella_sha256: "e".repeat(64) } };
+
+test("H930 CA9: el visor abre el resto de una unión y no pinta su bloque resto_union", async () => {
+  const fichero = ficheroUnido();
+  const resto = propsIndicio({ indicio: INDICIO_ABSORBIDO, ids_anteriores: [], tramo: tramoCon("vp-2804303", 0.0, 0.004), resto_union: RESTO_UNION });
+  const con = conIds(coleccion(...fichero.features.map((f) => f.properties), resto), UNIDO, SUELTO, RESTO);
+  const { vista } = await abrirEnlace(con, RESTO);
+  assert.equal(vista.ficha.id, RESTO);
+  const texto = JSON.stringify(vista.ficha.ficha);
+  assert.ok(!texto.includes("resto_union@1") && !texto.includes("e".repeat(64)));
+  // Un enlace al tramo absorbido sigue abriendo la feature unida, no el resto.
+  const viejo = await abrirEnlace(con, ABSORBIDO);
+  assert.equal(viejo.vista.ficha.id, UNIDO);
+});
+
+test("H930 CA9: el GPX admite la clave resto_union y no la exporta", () => {
+  assert.ok(gpxMod.PROPIEDADES_PERMITIDAS.discrepancias.includes("resto_union"));
+  assert.ok(!gpxMod.PROPIEDADES_PERMITIDAS.candidatos.includes("resto_union"));
+  const base = {
+    type: "Feature",
+    id: RESTO,
+    properties: { etiqueta: "Cobertura parcial entre fuentes", texto: "Texto.", aviso: "Esto no es un dictamen.", confianza: "alta", criterio: "c", descripcion_criterio: "d", evidencia: [{ fuente: "idem", url: "https://x.test/?bbox=1" }], tipo: "t" },
+    geometry: LINEA_412,
+  };
+  const sin = generar412(base, { capaId: "discrepancias" });
+  const con = generar412({ ...base, properties: { ...base.properties, resto_union: RESTO_UNION } }, { capaId: "discrepancias" });
+  assert.equal(con.xml, sin.xml);
+  for (const marca of [ABSORBIDO, INDICIO_ABSORBIDO, "resto_union"]) assert.ok(!con.xml.includes(marca), marca);
+});
 }
 
 // --- Historia #411: modo recorrer — la franja oficial no se resalta en zonas urbanizadas -----
