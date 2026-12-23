@@ -9,7 +9,6 @@ y tabla fuente → capa).
 from __future__ import annotations
 
 import re
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -17,6 +16,7 @@ import pytest
 from parcel_intel.domain.public_card import BANNED_WORDS
 from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE
 from tests.acceptance.test_historia_856 import _movil
+from tests.pr_diff_support import diff_de_la_historia
 from tests.site.nodo import assert_node_tests_pass
 
 pytestmark = pytest.mark.acceptance
@@ -162,23 +162,10 @@ def test_ca8_sin_numeros_vetadas_ni_datos_nuevos(tmp_path: Path) -> None:
     for nombre in ("modos.js", "estilos-capas.js"):
         assert "fetch" not in (SITE / nombre).read_text(encoding="utf-8"), nombre
     # `site/datos/` no cambia respecto a main.
-    base = subprocess.run(
-        ["git", "merge-base", "HEAD", "origin/main"],
-        cwd=RAIZ,
-        capture_output=True,
-        text=True,
-        check=False,
-    ).stdout.strip()
-    if base:
-        cambio = subprocess.run(
-            ["git", "diff", "--name-only", base, "--", "site/datos"],
-            cwd=RAIZ,
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout.strip()
+    cambio = diff_de_la_historia(866, "site/datos")
+    if cambio is not None:
         # #865 CA10 añade `longitud_eje_m` a vias.json a propósito: no cuenta aquí.
-        assert [f for f in cambio.split() if f not in VIAS_865] == [], cambio
+        assert [f for f in cambio if f not in VIAS_865] == [], cambio
 
 
 def test_ca9_teclado_lector_y_hebras_sin_color(tmp_path: Path) -> None:

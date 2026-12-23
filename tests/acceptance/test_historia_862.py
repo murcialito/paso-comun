@@ -12,7 +12,6 @@ import hashlib
 import importlib.util
 import json
 import re
-import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -21,7 +20,7 @@ import pytest
 from parcel_intel.domain.comparison_image import FLIGHTS
 from parcel_intel.domain.public_card import BANNED_WORDS
 from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE
-from tests.pr_diff_support import es_pasada_de_datos
+from tests.pr_diff_support import diff_de_la_historia, es_pasada_de_datos
 from tests.site.nodo import _node_json, assert_node_tests_pass
 
 pytestmark = pytest.mark.acceptance
@@ -274,24 +273,10 @@ def test_ca11_sin_capas_ni_datos_nuevos_y_peticiones_acotadas(tmp_path: Path) ->
     lista blanca, como mucho 2 a la vez, y cerrar cancela las pendientes. Un test cuenta las
     peticiones al reproducir y al arrastrar el deslizador."""
     assert_node_tests_pass("H862 CA11:", tmp_path)
-    cambios = subprocess.run(
-        [
-            "git",
-            "diff",
-            "--name-only",
-            "origin/main...HEAD",
-            "--",
-            "site/datos",
-            "scripts/comprobar_peso_sitio.py",
-        ],
-        capture_output=True,
-        text=True,
-        cwd=RAIZ,
-        check=False,
-    )
-    if cambios.returncode == 0 and not es_pasada_de_datos():
+    cambios = diff_de_la_historia(862, "site/datos", "scripts/comprobar_peso_sitio.py")
+    if cambios is not None and not es_pasada_de_datos():
         # #865 CA10 añade `longitud_eje_m` a vias.json a propósito: no cuenta aquí.
-        assert [f for f in cambios.stdout.split() if f not in VIAS_865] == []
+        assert [f for f in cambios if f not in VIAS_865] == []
     spec = importlib.util.spec_from_file_location(
         "peso_862", RAIZ / "scripts" / "comprobar_peso_sitio.py"
     )
