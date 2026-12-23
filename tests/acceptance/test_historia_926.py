@@ -179,8 +179,21 @@ def test_ca5_el_script_une_las_reglas_a_b_c_y_ante_la_duda_devuelve_todas() -> N
 
 def _mensajes_y_cambios(n: int) -> list[tuple[str, str, list[str]]]:
     """Los últimos `n` commits de `HEAD` en orden cronológico: (sha, asunto, ficheros)."""
+    superficial = subprocess.run(
+        ["git", "rev-parse", "--is-shallow-repository"],
+        capture_output=True,
+        text=True,
+        cwd=RAIZ,
+        check=True,
+    ).stdout.strip()
+    if superficial == "true":
+        pytest.skip("clon superficial: sin historial para calibrar")
+    existe = subprocess.run(
+        ["git", "rev-parse", "--verify", "-q", "origin/main"], cwd=RAIZ, capture_output=True
+    )
+    rama = "origin/main" if existe.returncode == 0 else "HEAD"
     log = subprocess.run(
-        ["git", "log", f"-{n + 3}", "--first-parent", "--format=%H%x09%s", "HEAD"],
+        ["git", "log", f"-{n + 3}", "--first-parent", "--format=%H%x09%s", rama],
         capture_output=True,
         text=True,
         cwd=RAIZ,
@@ -200,14 +213,30 @@ def _mensajes_y_cambios(n: int) -> list[tuple[str, str, list[str]]]:
     return commits
 
 
-def _lector_en(sha: str) -> Callable[[str], str]:
+def _lector_en(sha: str, rutas: list[str]) -> Callable[[str], str]:
+    """Lee de golpe (un solo `git cat-file --batch`) el texto de los `.py` del commit."""
+    py = [r for r in rutas if r.endswith(".py")]
+    entrada = "".join(f"{sha}:{r}\n" for r in py).encode()
+    crudo = subprocess.run(
+        ["git", "cat-file", "--batch"], input=entrada, capture_output=True, cwd=RAIZ, check=True
+    ).stdout
+    textos: dict[str, str] = {}
+    posicion = 0
+    for ruta in py:
+        fin = crudo.index(b"\n", posicion)
+        cabecera = crudo[posicion:fin].split()
+        if cabecera[-1] == b"missing":
+            posicion = fin + 1
+            continue
+        tamano = int(cabecera[2])
+        textos[ruta] = crudo[fin + 1 : fin + 1 + tamano].decode("utf-8", errors="replace")
+        posicion = fin + 1 + tamano + 1
+    # Solo se leen `.py`; lo demás (datos) se trata como ausente: las reglas leen solo código.
+
     def leer(ruta: str) -> str:
-        salida = subprocess.run(
-            ["git", "show", f"{sha}:{ruta}"], capture_output=True, text=True, cwd=RAIZ, check=False
-        )
-        if salida.returncode != 0:
+        if ruta not in textos:
             raise FileNotFoundError(ruta)
-        return salida.stdout
+        return textos[ruta]
 
     return leer
 
@@ -227,16 +256,14 @@ def test_ca6_calibracion_sobre_las_ultimas_30_prs_fusionadas() -> None:
     aciertos = total = 0
     agujeros: list[str] = []
     for i, (sha, asunto, ficheros) in enumerate(commits[:-3]):
-        proyecto = ea.Proyecto(
-            subprocess.run(
-                ["git", "ls-tree", "-r", "--name-only", sha],
-                capture_output=True,
-                text=True,
-                cwd=RAIZ,
-                check=True,
-            ).stdout.split(),
-            _lector_en(sha),
-        )
+        rutas = subprocess.run(
+            ["git", "ls-tree", "-r", "--name-only", sha],
+            capture_output=True,
+            text=True,
+            cwd=RAIZ,
+            check=True,
+        ).stdout.split()
+        proyecto = ea.Proyecto(rutas, _lector_en(sha, rutas))
         elegidas = set(ea.elegir(ficheros, proyecto).aceptaciones)
         fallaron = {
             f
