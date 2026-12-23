@@ -37,6 +37,16 @@ Una semianchura local `min(h, t/2)` movía del 40 al 60 % de las muestras y camb
 
 Donde la franja tiene menos de 2 m de ancho, el pseudo-eje va por la mitad de la sección. Fuera de las puntas, el eje sigue a `h` del borde aunque la vía se estreche (ancho entre `h + 1` y `2h`). Las secciones de más de 150 m siguen sin franja.
 
+### Enmienda (historia #931, 2026-12-23): el candidato puede separarse del eje de los tramos del indicio
+
+Medida local sobre el piloto con `discrepancia_trazados@4` (muestras cada 2 m del candidato contra la unión de los tramos de su indicio): los 73 candidatos quedan dentro de la franja de su vía (100 % de la longitud a 1 m), pero 6/73 tienen algún punto a más de 15 m de los tramos de su indicio y 17/73 a más de 5 m; por longitud, el 1,6 % del candidato está a más de 15 m y el 6,1 % a más de 5 m. Los tramos son trozos del eje Voronoi del elemento completo de la IDEM (ADR 0091); el candidato sale del pseudo-eje de la franja recortada por municipio (ADR 0025). Tres causas, ninguna es un fallo:
+
+1. **Cuerpo con desplazamiento constante.** `h = área / perímetro` no es la semianchura local: con el perímetro inflado por bordes irregulares, o en una franja que se ensancha, el pseudo-eje queda a `|semiancho local − h|` del eje (≈ 10 m en el piloto).
+2. **Cabeceras recortadas por el límite municipal y puntas agudas.** El pseudo-eje de una pieza corta cruza la franja de borde a borde (pieza transversal) o va pegado al borde (holgura de 1 m); queda a lo sumo a la semianchura de la franja (≈ 35-37 m en vías de 71-75 m). El eje Voronoi termina antes de la cabecera.
+3. **Picos hacia el borde** en cruces y ensanches: una muestra a 1-5 m del borde en medio de un tramo bien colocado, hasta ≈ 32 m.
+
+Es esperable. El candidato siempre está dentro de la vía, y la distancia máxima observada es la semianchura de la franja. Ningún consumidor relaciona un candidato con los tramos por geometría: el vínculo es `registros_base` (la comparación por distancia de `candidate_evaluation` es con casos conocidos, no con tramos). Por eso no cambia ninguna versión (`discrepancia_trazados@4`) ni ningún id, ni hace falta texto público nuevo. Los casos se fijan con geometrías sintéticas en `tests/domain/test_strip_pseudo_axis.py`. Un pseudo-eje más cercano al eje medio sería otra historia con ADR (cambia casi todos los ids).
+
 ## Enmienda (historia #845, ADR 0151, 2026-12-22)
 
 El `@4` incluye también la cobertura de un tercero del ADR 0151: en el par vía pecuaria → Catastro `VT`, una carretera asfaltada del IGN que recorre la franja por dentro la cubre. Se pliega aquí en lugar de subir a `@5` porque ni `@4` ni `prioridad_red@2` se llegaron a publicar.
