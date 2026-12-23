@@ -15,6 +15,7 @@ Los mensajes nunca incluyen `trail_id` ni `review_note`; los `candidate_id` sí,
 son públicos en `revision.json`.
 """
 
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -113,6 +114,9 @@ class CandidatePublicationResult:
     measurement_texts: tuple[str, ...] = ()  # el resumen publicado (igual en todos)
     with_interval: tuple[tuple[str, int], ...] = ()  # (ine, tramos publicados con intervalo)
     review_counts: tuple[CandidateReviewCounts, ...] = ()  # por municipio (#244)
+    # (ine, ((motivo, n), ...)): candidatos aprobados que ya no existen y el traslado dejó en
+    # `sin_traslado` (ADR 0148 §4); solo motivos y números, nunca ids.
+    listed_orphans: tuple[tuple[str, tuple[tuple[str, int], ...]], ...] = ()
 
 
 class _MunicipalityFailed(Exception):
@@ -183,6 +187,7 @@ class PublishCandidatesUseCase:
         self._comparisons = comparisons
         self._series = series
         self._sink = sink
+        self._listed: dict[str, tuple[tuple[str, int], ...]] = {}
 
     def execute(self, municipality_codes: Sequence[str]) -> CandidatePublicationResult:
         try:
@@ -191,6 +196,7 @@ class PublishCandidatesUseCase:
             return CandidatePublicationResult(
                 published=(), failures=(), measurement_error=str(error), counts=()
             )
+        self._listed = {}
         builds: list[CandidateLayerBuild] = []
         failures: list[CandidatePublicationFailure] = []
         for code in municipality_codes:
@@ -202,6 +208,9 @@ class PublishCandidatesUseCase:
             (b.publication.municipality_code, b.approved, b.proposed, b.rejected) for b in builds
         )
         review_counts = tuple(_review_counts(b) for b in builds)
+        listed = tuple(
+            (code, self._listed[code]) for code in municipality_codes if self._listed.get(code)
+        )
         if failures:
             return CandidatePublicationResult(
                 published=(),
@@ -209,6 +218,7 @@ class PublishCandidatesUseCase:
                 measurement_error=None,
                 counts=counts,
                 review_counts=review_counts,
+                listed_orphans=listed,
             )
         publications: list[CandidateLayerPublication] = [b.publication for b in builds]
         published = self._sink.publish(publications) if publications else ()
@@ -219,6 +229,7 @@ class PublishCandidatesUseCase:
             measurement_error=None,
             counts=counts,
             review_counts=review_counts,
+            listed_orphans=listed,
             measurement_texts=texts,
             with_interval=tuple(
                 (
@@ -258,6 +269,13 @@ class PublishCandidatesUseCase:
             review_set = self._reviews.reviews(code)
             self._check_transfers(code, report, review_set)
             state = reconcile(report, review_set)
+            by_reason = Counter(
+                reason
+                for _, reason in dict.fromkeys(
+                    (r.candidate_id, reason) for r, reason in state.listed_orphans()
+                )
+            )
+            self._listed[code] = tuple(sorted(by_reason.items()))
             # Lo de #170 y #172 primero, sin leer capas ni curated/historico (CA12 de #315).
             check_approved_publishable(state, manifest, series)
             tables, failures = self._tables(code, state)

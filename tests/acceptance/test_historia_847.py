@@ -29,7 +29,9 @@ from parcel_intel.cli.main import build_transfer_reviews_use_case
 from parcel_intel.domain import indicio_public_review_texts as review_texts
 from parcel_intel.domain.candidate_review import (
     CandidateReview,
+    StaleCandidateApprovalError,
     candidate_fingerprint,
+    check_candidate_approvals_current,
     reconcile,
 )
 from parcel_intel.domain.cut_candidate import CutCandidate
@@ -803,3 +805,41 @@ def test_ca5_candidato_con_el_mismo_id_y_la_misma_huella_no_se_traslada(tmp_path
     """CA5 (enmienda 2026-12-23). Mismo id y misma huella: no hay traslado y la aprobación sigue vigente."""
     run, _, _ = _same_id_pass(tmp_path, same_evidence=True)
     assert run.outcome.outcome == "sin_cambios"
+
+
+def test_ca6_huerfana_listada_en_sin_traslado_no_bloquea_y_la_no_listada_si(
+    tmp_path: Path,
+) -> None:
+    """CA6 (enmienda 2026-12-23). Una revisión huérfana de candidato cuyo id figura en el `sin_traslado` de un traslado de candidatos no bloquea la publicación (con su motivo cerrado); una huérfana que no está en ningún `sin_traslado` sigue bloqueando."""
+    gone = tr.candidate("VP-SINT-4", 0, 0, 200)
+    same = tr.candidate("VP-SINT-5", 0, 500, 120)
+    unlisted = tr.candidate("VP-SINT-6", 0, 900, 120)
+    approvals = [
+        CandidateReview(
+            c.candidate_id, "approved", reviewed_by=ALIAS,
+            reviewed_at=datetime(2026, 12, 3, 10, 0, tzinfo=UTC),
+            candidate_sha256=candidate_fingerprint(c),
+        )
+        for c in (gone, unlisted)
+    ]  # fmt: skip
+    run = _Pass(
+        tmp_path,
+        [Spec(A1, I1, (0.0, 1.0))],
+        [Spec(A1, I1, (0.0, 1.0))],
+        [],
+        old_candidates=[gone, same],
+        new_candidates=[same],
+        candidate_reviews=approvals[:1],
+    )
+    assert run.reasons("candidatos") == {gone.candidate_id: ("sin_pareja", [])}
+    report = replace(cand.report(), candidates=(same,))
+    reviews = CuratedCandidateReviewFiles(run.curated / "candidatos").reviews(INE)
+    state = reconcile(report, reviews)
+    assert [r.candidate_id for r, _ in state.listed_orphans()] == [gone.candidate_id]
+    assert state.listed_orphans()[0][1] == "sin_pareja"
+    check_candidate_approvals_current(state)  # no lanza
+    # La misma situación con una huérfana que ningún traslado lista.
+    extra = replace(reviews, reviews=reviews.reviews + (approvals[1],))
+    with pytest.raises(StaleCandidateApprovalError) as raised:
+        check_candidate_approvals_current(reconcile(report, extra))
+    assert raised.value.orphan_ids == (unlisted.candidate_id,)

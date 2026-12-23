@@ -6135,6 +6135,11 @@ def _publicar_candidatos(args: argparse.Namespace) -> int:
             f"{review.disputed} en disputa, {review.rejected} rechazados), "
             f"{intervals.get(published.municipality_code, 0)} con intervalo de desaparición"
         )
+    for code, by_reason in result.listed_orphans:
+        shown_reasons = ", ".join(f"{reason} {n}" for reason, n in by_reason)
+        print(
+            f"{code}: revisiones huérfanas listadas en sin_traslado, sin publicar ({shown_reasons})"
+        )
     if result.measurement_texts:
         print("medición: " + " ".join(result.measurement_texts[:3]))
     return 0
