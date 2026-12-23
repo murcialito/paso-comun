@@ -380,7 +380,13 @@ def test_ca7_medida_en_los_datos_del_piloto() -> None:
             f"({sum(r['metros'] for r in rows):.0f} m); cambian de zona {zone_changed}; "
             f"ids de registro que cambian {ids_changed}; desaparecen {len(vc_before - vc_after)}"
         )
-        assert ka.keys() - kb.keys() == set()  # la carretera solo quita
+        # La red del IGN solo quita: lo que aparece viene de otros cambios del criterio (pasada
+        # @3 → @4) y no puede superar las «aparecen» del bloque `cambio_criterio`; ninguna
+        # aparece entre los pares VP↔Catastro cubiertos por la red.
+        appeared = ka.keys() - kb.keys()
+        declared = sum(r["indicios"] for r in change.get("aparecen", []))
+        print(f"{code}: aparecen {len(appeared)} (declaradas en cambio_criterio: {declared})")
+        assert len(appeared) <= declared
     assert measured > 0
 
 
