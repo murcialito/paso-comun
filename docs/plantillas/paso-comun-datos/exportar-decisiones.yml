@@ -126,7 +126,8 @@ jobs:
                 continue
               fi
               if [ "$codigo" != 200 ]; then
-                echo "La exportación ${prefijo} de un municipio no ha dado 200."
+                # Solo el código HTTP y el municipio, nunca el cuerpo (lleva decisiones internas).
+                echo "La exportación ${prefijo} del municipio ${ine} ha dado ${codigo}, no 200."
                 exit 1
               fi
               if ! jq -e --arg esquema "$esquema" '.esquema == $esquema' "$fichero" > /dev/null 2>&1; then
