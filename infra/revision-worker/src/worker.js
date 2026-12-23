@@ -17,7 +17,12 @@ const IDENTIDAD_SERVICIO = Object.freeze({
   alias: "servicio-exportar",
   roles: Object.freeze(["exportar"]),
 });
-const RUTAS_SERVICIO = Object.freeze(["/api/exportar", "/api/indicios/exportar", "/api/campo/exportar"]);
+const RUTAS_SERVICIO = Object.freeze([
+  "/api/exportar",
+  "/api/indicios/exportar",
+  "/api/campo/exportar",
+  "/api/franjas/exportar",
+]);
 
 const EQUIPO_RE = /^[a-z0-9-]{1,63}$/;
 

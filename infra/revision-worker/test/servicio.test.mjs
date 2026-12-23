@@ -38,10 +38,18 @@ const INDICES_INDICIOS = {
     indicios: [{ tramo_id: TRAMO, indicio: "ind-publico-1", tramo_sha256: SHA(1), fichero: `${TRAMO}.json` }],
   },
 };
+const INDICES_FRANJAS = {
+  [INE]: {
+    esquema: "indice_paquetes_franjas@1",
+    municipio: INE,
+    franjas: [{ franja_id: "parcela_en_franja/2804301", franja_sha256: SHA(1), fichero: "parcela_en_franja/2804301.json" }],
+  },
+};
 const EXPORTAR = [
   `/api/exportar?municipio=${INE}`,
   `/api/indicios/exportar?municipio=${INE}`,
   `/api/campo/exportar?municipio=${INE}`,
+  `/api/franjas/exportar?municipio=${INE}`,
 ];
 
 let claves;
@@ -67,6 +75,7 @@ async function montar(env = { SERVICIO_EXPORTAR: CLIENT_ID }) {
     revisoras: await revisorasPara([{ correo: "exporta@ejemplo.test", alias: "pc-9", roles: ["exportar"] }]),
     indices: INDICES,
     indicesIndicios: INDICES_INDICIOS,
+    indicesFranjas: INDICES_FRANJAS,
     env,
   });
 }
@@ -88,7 +97,7 @@ async function motivo(jwt) {
   return r.ok ? "ok" : r.motivo;
 }
 
-test("H710 CA1: las tres rutas de exportar dan al servicio los mismos bytes que a una persona con rol exportar", async () => {
+test("H710 CA1: las cuatro rutas de exportar dan al servicio los mismos bytes que a una persona con rol exportar", async () => {
   const e = await montar();
   for (const ruta of EXPORTAR) {
     const a = await e.pedir(ruta, { jwt: jwtServicio });
@@ -109,6 +118,11 @@ const TABLA = [
   ["HEAD", `/api/exportar?municipio=${INE}`],
   ["HEAD", `/api/indicios/exportar?municipio=${INE}`],
   ["HEAD", `/api/campo/exportar?municipio=${INE}`],
+  ["HEAD", `/api/franjas/exportar?municipio=${INE}`],
+  ["POST", `/api/franjas/exportar?municipio=${INE}`],
+  ["POST", "/api/franjas/decisiones"],
+  ["GET", "/api/franjas/mis-decisiones"],
+  ["GET", "/api/franjas/mi-nota"],
   ["POST", `/api/exportar?municipio=${INE}`],
   ["GET", "/"],
   ["GET", "/index.html"],
