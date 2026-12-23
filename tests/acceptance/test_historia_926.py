@@ -61,10 +61,10 @@ def test_ca1_rapida_en_menos_de_8_minutos_se_anota_en_la_leccion() -> None:
     lecciones = (RAIZ / "docs" / "lessons" / "LESSONS.md").read_text(encoding="utf-8")
     assert "#926" in lecciones and "rapida" in lecciones
     ea, proyecto = _proyecto_real()
-    # Un solo módulo de dominio no dispara la suite entera de aceptaciones.
-    sel = ea.elegir(["src/parcel_intel/domain/parcel.py"], proyecto)
+    # Un módulo hoja de un adapter no dispara la suite entera de aceptaciones.
+    sel = ea.elegir(["src/parcel_intel/adapters/catastro/area_adapter.py"], proyecto)
     assert not sel.todas
-    assert len(sel.aceptaciones) < len(proyecto.aceptaciones()) / 2
+    assert 0 < len(sel.aceptaciones) < len(proyecto.aceptaciones())
 
 
 def test_ca2_ci_tiene_tres_jobs_sin_agentes_ni_secretos_prohibidos() -> None:

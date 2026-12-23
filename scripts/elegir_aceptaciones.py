@@ -185,6 +185,8 @@ def _referencias_literales(cambiado: str) -> list[str]:
     partes = cambiado.split("/")
     claves = [cambiado, partes[-1]]
     for i in range(1, len(partes)):
+        if i == 1 and partes[0] == "docs":
+            continue  # «docs/» aparece en demasiados tests: basta la ruta o su carpeta concreta
         claves.append("/".join(partes[:i]) + "/")
         if i >= 2:
             claves.append("/".join(partes[:i]))
