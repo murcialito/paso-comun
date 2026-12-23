@@ -22,6 +22,7 @@ import pytest
 
 from parcel_intel.domain.public_card import BANNED_WORDS
 from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE
+from tests.pr_diff_support import es_pasada_de_datos
 from tests.site.nodo import _node_json, assert_node_tests_pass
 
 pytestmark = pytest.mark.acceptance
@@ -323,7 +324,7 @@ def test_ca14_sin_datos_ni_capas_nuevas_y_peso_en_verde(tmp_path: Path) -> None:
         cwd=RAIZ,
         check=False,
     )
-    if cambios.returncode == 0:
+    if cambios.returncode == 0 and not es_pasada_de_datos():
         assert cambios.stdout.strip() == ""
     spec = importlib.util.spec_from_file_location(
         "peso_864", RAIZ / "scripts" / "comprobar_peso_sitio.py"

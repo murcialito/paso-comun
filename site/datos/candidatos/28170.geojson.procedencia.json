@@ -4,15 +4,20 @@
   "Elaboración propia a partir de datos de la Dirección General del Catastro (licencia INSPIRE v1.0), consultados en la fecha indicada. No es un producto oficial del Catastro ni reproduce su dato original, carece de fehaciencia y puede haber cambiado desde la consulta.",
   "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
   "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
+  "Obra derivada de Orto-OLISTAT 1997-1999 CC-BY 4.0 scne.es",
   "Obra derivada de Orto-SIGPAC 1997-2003 CC-BY 4.0 scne.es",
+  "Obra derivada de PNOA 2006 CC-BY 4.0 scne.es",
   "Obra derivada de PNOA 2009 CC-BY 4.0 scne.es",
+  "Obra derivada de PNOA 2011 CC-BY 4.0 scne.es",
+  "Obra derivada de PNOA 2014 CC-BY 4.0 scne.es",
   "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es",
+  "Obra derivada de PNOA 2020 CC-BY 4.0 scne.es",
   "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
  ],
  "aviso": "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es un indicio automático, con la confianza indicada, que debe contrastarse con la administración competente.",
  "capa": "candidatos",
  "convergencia": {
-  "criterio": "discrepancia_trazados v3",
+  "criterio": "discrepancia_trazados v4",
   "fuentes": [
    {
     "atribucion": [
@@ -116,7 +121,7 @@
   "red_ign": "sin asfaltar y asfaltada (ADR 0050)",
   "umbral_aparece": 0.5
  },
- "fecha_descarga": "2026-12-05",
+ "fecha_descarga": "2026-12-23",
  "fuente": "Paso Común, tramos a verificar revisados a mano",
  "fuentes": [
   {
@@ -158,11 +163,27 @@
    "url": "https://www.ign.es/wms/pnoa-historico"
   },
   {
+   "atribucion": "Obra derivada de Orto-OLISTAT 1997-1999 CC-BY 4.0 scne.es",
+   "fecha_descarga": "2026-12-23",
+   "licencia": "CC BY 4.0",
+   "origen": "pnoa-historico",
+   "periodo": "1997-1999",
+   "url": "https://www.ign.es/wms/pnoa-historico"
+  },
+  {
    "atribucion": "Obra derivada de Orto-SIGPAC 1997-2003 CC-BY 4.0 scne.es",
    "fecha_descarga": "2026-12-05",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "1997-2003",
+   "url": "https://www.ign.es/wms/pnoa-historico"
+  },
+  {
+   "atribucion": "Obra derivada de PNOA 2006 CC-BY 4.0 scne.es",
+   "fecha_descarga": "2026-12-23",
+   "licencia": "CC BY 4.0",
+   "origen": "pnoa-historico",
+   "periodo": "2006",
    "url": "https://www.ign.es/wms/pnoa-historico"
   },
   {
@@ -174,11 +195,35 @@
    "url": "https://www.ign.es/wms/pnoa-historico"
   },
   {
+   "atribucion": "Obra derivada de PNOA 2011 CC-BY 4.0 scne.es",
+   "fecha_descarga": "2026-12-23",
+   "licencia": "CC BY 4.0",
+   "origen": "pnoa-historico",
+   "periodo": "2011",
+   "url": "https://www.ign.es/wms/pnoa-historico"
+  },
+  {
+   "atribucion": "Obra derivada de PNOA 2014 CC-BY 4.0 scne.es",
+   "fecha_descarga": "2026-12-23",
+   "licencia": "CC BY 4.0",
+   "origen": "pnoa-historico",
+   "periodo": "2014",
+   "url": "https://www.ign.es/wms/pnoa-historico"
+  },
+  {
    "atribucion": "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es",
    "fecha_descarga": "2026-12-05",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2017",
+   "url": "https://www.ign.es/wms/pnoa-historico"
+  },
+  {
+   "atribucion": "Obra derivada de PNOA 2020 CC-BY 4.0 scne.es",
+   "fecha_descarga": "2026-12-23",
+   "licencia": "CC BY 4.0",
+   "origen": "pnoa-historico",
+   "periodo": "2020",
    "url": "https://www.ign.es/wms/pnoa-historico"
   },
   {
@@ -209,11 +254,73 @@
  "licencia": "CC BY 4.0",
  "medicion": {
   "conjunto": "validacion-v1",
-  "fecha": "2026-12-08",
+  "fecha": "2026-12-23",
   "metodo": "candidato_corte v2"
  },
  "metodo": "candidato_corte v2",
  "municipio": "28170",
+ "recorrido": {
+  "alojadas_en_el_sitio": false,
+  "atribucion": [
+   "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
+   "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
+   "Obra derivada de Orto-OLISTAT 1997-1999 CC-BY 4.0 scne.es",
+   "Obra derivada de Orto-SIGPAC 1997-2003 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2006 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2009 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2011 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2014 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2020 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
+  ],
+  "excluidos": [
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "2012",
+    "ventanas_probadas": 8
+   },
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "2015",
+    "ventanas_probadas": 8
+   },
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "2018",
+    "ventanas_probadas": 8
+   },
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "2021",
+    "ventanas_probadas": 8
+   },
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "2024",
+    "ventanas_probadas": 8
+   }
+  ],
+  "politica": "imagenes_comparacion v3",
+  "servidores": [
+   "https://idem.comunidad.madrid/srvimagenes2/ogc/wms/visorcartografia2",
+   "https://www.ign.es/wms/pnoa-historico"
+  ],
+  "vuelos": [
+   "1956-1957",
+   "1975",
+   "1991",
+   "1997-1999",
+   "1997-2003",
+   "2006",
+   "2009",
+   "2011",
+   "2014",
+   "2017",
+   "2020",
+   "2023"
+  ]
+ },
  "redistribucion": "publicable",
  "revisado_a_mano": "Revisado a mano: cada tramo publicado lo han aprobado una o dos personas tras mirarlo; la marca de cada tramo dice cuántas.",
  "revision": {

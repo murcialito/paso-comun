@@ -1,0 +1,44 @@
+{
+  "metodo": "traslado_revision@1",
+  "municipio": "28013",
+  "coleccion": "candidatos",
+  "fecha": "2026-12-23",
+  "criterio_origen": "discrepancia_trazados@3",
+  "criterio_destino": "discrepancia_trazados@4",
+  "umbral_solape": 0.5,
+  "procedencia": {
+    "commit_site_datos": "a112bb75ee62174acd5627f0a6a7b6ede64ec817",
+    "candidatos_anteriores": "candidatos-anteriores"
+  },
+  "traslados": [
+    {
+      "origen": "2968c707d4be84f2",
+      "huella_origen": "8d32c7be1673f6debfadd4ed4c9b011c09885e168e066ff2f3ad06c612e19fb3",
+      "destino": "2968c707d4be84f2",
+      "huella_destino": "93aa30c7c63156de3bf63cc57e182e3e9a7cb240e7d4b1f2882debcdba43ec83",
+      "solape": 1.0
+    },
+    {
+      "origen": "6d0c2aa4cb252ccd",
+      "huella_origen": "8c8fdc5ffb25a741439dc769ed01572593aa1e8fd5d2bd21b418cf245edcbe55",
+      "destino": "a7c423efa0dfe47b",
+      "huella_destino": "7d480ea803ec31ffa83e17e71eaa2d92744cdd42f582f1e16c2904948a9d5ada",
+      "solape": 0.993
+    },
+    {
+      "origen": "f0f3008f00be3530",
+      "huella_origen": "8e79893ef05069df09abd4494ebb8e2b79c49d4df1ebf5459a6502a9f0a47864",
+      "destino": "c237c3de7d58d389",
+      "huella_destino": "07ab0844f5b2cd5e29c009d506ad3d026c1f034918261172bf2fc9535cfbb063",
+      "solape": 0.932
+    },
+    {
+      "origen": "fd2993b4818c01aa",
+      "huella_origen": "2f2330da620c922b9b64c76d2b0afdd11abf9dc6891326aa5a7d0eae845d31e6",
+      "destino": "4048e24303a83b88",
+      "huella_destino": "6ef4237b7da0df5a829311de33651438089be0381699c95802c37f2c9f5475dd",
+      "solape": 0.93
+    }
+  ],
+  "sin_traslado": []
+}

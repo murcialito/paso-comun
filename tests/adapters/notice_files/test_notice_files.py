@@ -140,5 +140,5 @@ def test_trails_json_roto_o_argumentos_raros_son_error(tmp_path: Path) -> None:
 
 def test_trails_lee_el_sitio_real_del_repo() -> None:
     ids = SitePublishedTrailIds(Path("site/datos")).ids("discrepancias", "28043")
-    # Con @3 (#703) el tramo de este indicio cambió: su id anterior va en `ids_anteriores`.
-    assert ids is not None and "1b96a80b1b59278f" in ids
+    # Un tramo publicado por la pasada @4 (PR #924); el de antes («1b96a80b1b59278f») ya no sale.
+    assert ids is not None and "f2c6c7dde6d63e9c" in ids

@@ -1,0 +1,35 @@
+{
+  "metodo": "traslado_revision@1",
+  "municipio": "28170",
+  "coleccion": "indicios",
+  "fecha": "2026-12-23",
+  "criterio_origen": "discrepancia_trazados v3",
+  "criterio_destino": "discrepancia_trazados v4",
+  "umbral_solape": 0.5,
+  "procedencia": {
+    "commit_site_datos": "a112bb75ee62174acd5627f0a6a7b6ede64ec817",
+    "candidatos_anteriores": null
+  },
+  "traslados": [
+    {
+      "origen": "ad8195b576e0a5f7",
+      "origen_indicio": "c746a4a76ce9716d",
+      "huella_origen": "413366f774856abc73ba99015ff09eb03f1cea573f4467b6c7484fbe326ca1f4",
+      "destino": "1052e06fda8bd08e",
+      "destino_indicio": "31d3f1bdd112080f",
+      "huella_destino": "c679c86e26e31b0037a7e1d684853f44aa98e4959de7675d1a22cfd80b994a8b",
+      "solape": 0.961
+    }
+  ],
+  "sin_traslado": [
+    {
+      "origen": "028ef468704af6a6",
+      "motivo": "ambiguo_varios_destinos",
+      "relacionados": [
+        "12af7cd443f02033",
+        "400091374e57a63c",
+        "8e7a2f472d711574"
+      ]
+    }
+  ]
+}

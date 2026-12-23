@@ -450,6 +450,7 @@ _CANDIDATO_PROPS = {
     "imagenes_comparacion",
     "desaparicion",  # #253 (ADR 0063): intervalo de desaparición, si lo hay
     "revision",  # #244 (ADR 0068): simple | doble | desempate
+    "recorrido",  # #879 (ADR 0155): ventanas del recorrido por los vuelos, sin estado por vuelo
 }
 _PROHIBIDAS = re.compile(r"catastr|titular|propietari|refcat|referencia_catastral", re.IGNORECASE)
 

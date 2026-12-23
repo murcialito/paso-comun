@@ -26,7 +26,7 @@
   "metodo": "cita_callejero@1",
   "recuento": {
    "tramos_con_cita": 0,
-   "tramos_sin_cita": 2
+   "tramos_sin_cita": 5
   },
   "textos": {
    "huella": "4bffef13bdcdcad590829535d97e7b4041f164999e55d3646864683035c7237f",
@@ -42,7 +42,7 @@
  },
  "capa": "discrepancias",
  "convergencia": {
-  "criterio": "discrepancia_trazados v3",
+  "criterio": "discrepancia_trazados v4",
   "fuentes": [
    {
     "atribucion": [
@@ -94,7 +94,7 @@
     "atribucion": [
      "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es"
     ],
-    "fecha_consulta": "2026-12-02",
+    "fecha_consulta": "2026-12-23",
     "fuente": "ortofoto:1956-1957"
    },
    {
@@ -102,7 +102,7 @@
      "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
      "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos."
     ],
-    "fecha_consulta": "2026-12-02",
+    "fecha_consulta": "2026-12-23",
     "fuente": "ortofoto:1975"
    },
    {
@@ -110,35 +110,35 @@
      "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
      "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos."
     ],
-    "fecha_consulta": "2026-12-02",
+    "fecha_consulta": "2026-12-23",
     "fuente": "ortofoto:1991"
    },
    {
     "atribucion": [
      "Obra derivada de Orto-SIGPAC 1997-2003 CC-BY 4.0 scne.es"
     ],
-    "fecha_consulta": "2026-12-02",
+    "fecha_consulta": "2026-12-23",
     "fuente": "ortofoto:1997-2003"
    },
    {
     "atribucion": [
      "Obra derivada de PNOA 2009 CC-BY 4.0 scne.es"
     ],
-    "fecha_consulta": "2026-12-02",
+    "fecha_consulta": "2026-12-23",
     "fuente": "ortofoto:2006-2011"
    },
    {
     "atribucion": [
      "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es"
     ],
-    "fecha_consulta": "2026-12-02",
+    "fecha_consulta": "2026-12-23",
     "fuente": "ortofoto:2014-2020"
    },
    {
     "atribucion": [
      "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
     ],
-    "fecha_consulta": "2026-12-02",
+    "fecha_consulta": "2026-12-23",
     "fuente": "ortofoto:reciente"
    }
   ],
@@ -146,7 +146,7 @@
   "red_ign": "sin asfaltar y asfaltada (ADR 0050)",
   "umbral_aparece": 0.5
  },
- "criterio": "discrepancia_trazados v3",
+ "criterio": "discrepancia_trazados v4",
  "estado_juridico": {
   "disposiciones": [
    {
@@ -173,7 +173,7 @@
   },
   "uso": "Solo datos de cita de cada disposición (tipo de acto, fecha, identificador y URL); no se reproduce su texto. «No localizado» describe lo buscado en las fuentes consultadas, no afirma una ausencia."
  },
- "fecha_descarga": "2026-12-02",
+ "fecha_descarga": "2026-12-23",
  "fuente": "Parcel Intel, indicios de discrepancia entre trazados",
  "fuentes": [
   {
@@ -199,7 +199,7 @@
   },
   {
    "atribucion": "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
-   "fecha_descarga": "2026-12-02",
+   "fecha_descarga": "2026-12-23",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "1956-1957",
@@ -207,7 +207,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-02",
+   "fecha_descarga": "2026-12-23",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2023",
@@ -220,7 +220,7 @@
    "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
    "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
   ],
-  "aviso": "Imágenes limitadas: este indicio no ha sido revisado por una persona. Cuando se revise, se mostrarán todas las ventanas y épocas disponibles. Las imágenes muestran el terreno; no prueban nada.",
+  "aviso": "Este indicio no ha sido revisado por una persona. Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas un corte del camino.",
   "criterio": "Una ventana por tramo: la de mayor longitud del tramo dentro de ella entre las que lo contienen y tienen las dos épocas; si ninguna las tiene, la de mayor longitud con las que haya. En empate, la primera del manifiesto. Un tramo que no cae en ninguna ventana sale sin imagen.",
   "franjas": [
    "1956-1957",
@@ -262,6 +262,68 @@
   "umbral_m": 10.0,
   "umbral_validado": false
  },
+ "recorrido": {
+  "alojadas_en_el_sitio": false,
+  "atribucion": [
+   "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
+   "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
+   "Obra derivada de Orto-OLISTAT 1997-1999 CC-BY 4.0 scne.es",
+   "Obra derivada de Orto-SIGPAC 1997-2003 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2006 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2009 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2011 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2014 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2020 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
+  ],
+  "excluidos": [
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "2012",
+    "ventanas_probadas": 2
+   },
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "2015",
+    "ventanas_probadas": 2
+   },
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "2018",
+    "ventanas_probadas": 2
+   },
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "2021",
+    "ventanas_probadas": 2
+   },
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "2024",
+    "ventanas_probadas": 2
+   }
+  ],
+  "politica": "imagenes_comparacion v3",
+  "servidores": [
+   "https://idem.comunidad.madrid/srvimagenes2/ogc/wms/visorcartografia2",
+   "https://www.ign.es/wms/pnoa-historico"
+  ],
+  "vuelos": [
+   "1956-1957",
+   "1975",
+   "1991",
+   "1997-1999",
+   "1997-2003",
+   "2006",
+   "2009",
+   "2011",
+   "2014",
+   "2017",
+   "2020",
+   "2023"
+  ]
+ },
  "redistribucion": "publicable",
  "retirada": {
   "capa_planeamiento": {
@@ -297,16 +359,20 @@
    "comparacion": "exacta tras quitar tildes, mayúsculas, paréntesis y espacios repetidos",
    "regla": "se retira la parte de un trozo publicado que cruza la longitud mínima indicada o más seguidos de suelo de infraestructuras del planeamiento"
   },
-  "metodo": "retirada_trozos@2",
+  "metodo": "retirada_trozos@3",
   "metodos_senales": {
    "planeamiento": "planeamiento_trozo@2",
-   "tramos": "tramos_indicio@3",
+   "red_ign": "red_ign_trozo@1",
+   "tramos": "tramos_indicio@4",
    "zona_edificada": "zona_edificada@2"
   },
   "politica": "Un trozo de indicio no se publica si está en zona edificada (construcciones a menos de la distancia indicada a lo largo de la longitud mínima indicada) o si la categoría de planeamiento que ocupa la mayor parte de su longitud es parcelación catalogada, suelo urbano o suelo urbanizable sectorizado o sin precisar. Si a un trozo le falta una de las dos señales, esa señal no lo retira. El indicio completo se conserva para la revisión interna. Tampoco se publica la parte de un trozo que cruza 25 m o más seguidos de suelo clasificado por el planeamiento como suelo no urbanizable protegido de infraestructuras; esa parte se conserva para la revisión interna.",
   "recuento": {
    "cruces_infraestructura": 0,
    "cruces_infraestructura_sin_proyeccion": 0,
+   "cruces_red_ign": 0,
+   "cruces_red_ign_parciales": 0,
+   "cruces_red_ign_sin_km": 0,
    "indicios_recortados": 0,
    "indicios_retirados": 0,
    "metros_infraestructura": 0,
@@ -316,6 +382,7 @@
     "suelo_urbano": 0,
     "zona_edificada": 0
    },
+   "metros_red_ign": 0,
    "residuos_retirados": 0,
    "tramos_recortados": 0,
    "tramos_retirados": 0,
@@ -330,45 +397,63 @@
     "zona_edificada": 0
    }
   },
+  "red_ign": {
+   "fuente": {
+    "atribucion": "Obra derivada de red de transporte IGN CC-BY 4.0 ign.es",
+    "fecha_descarga": "2026-11-27",
+    "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
+    "origen": "ign-roadlink",
+    "sha256": "d3ef762fa47b8a703f4d951dd63a7f28337d398a63d0ffadc7a0d1a05c821f45",
+    "url": "https://api-features.idee.es/collections/roadlink/items?bbox=453172.18168090016%2C4437295.510828527%2C461568.46545723954%2C4443411.475342063&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27paved%27&limit=500"
+   },
+   "metodo_senal": "red_ign_trozo@1",
+   "racha_minima_m": 5.0,
+   "regla": "se retira la parte de un trozo publicado que cae dentro de la isleta de una glorieta de la red asfaltada del IGN, o el trozo entero si es un cruce corto con esa red; sobre un tramo con eje solo cuando deja el tramo vacío",
+   "umbrales_senal": {
+    "angulo_minimo_cruce_grados": 45.0,
+    "compacidad_minima_isleta": 0.6,
+    "distancia_cruce_m": 10.0,
+    "longitud_maxima_cruce_m": 40.0,
+    "nota": "valores iniciales no validados",
+    "paso_muestreo_m": 1.0,
+    "radio_maximo_isleta_m": 60.0
+   }
+  },
   "umbrales": {
    "hueco_fusion_m": 25.0,
    "infraestructura_longitud_minima_m": 25.0,
    "nota": "valores iniciales no validados",
+   "red_ign_racha_minima_m": 5.0,
    "residuo_m": 25.0,
    "zona_edificada_distancia_m": 25.0,
    "zona_edificada_longitud_minima_m": 100.0
   }
  },
  "revision_indicios": {
-  "criterio": "Doble revisión del ADR 0068 sobre la huella huella_indicio@1 del tramo publicado; solo marcan las decisiones vigentes; las caducadas y huérfanas no dan marca.",
-  "metodo": "marca_revision_indicio@1",
+  "criterio": "Doble revisión del ADR 0068 sobre la huella huella_indicio@1 del tramo; solo cuentan las decisiones vigentes; un tramo con un rechazo vigente no se publica.",
+  "metodo": "marca_revision_indicio@2",
   "recuento": {
    "comprobados_en_campo": 0,
-   "revisados": 1,
-   "sin_confirmar": 1,
-   "sin_marca": 0
+   "retirados_por_revision": 1,
+   "revisados": 0,
+   "sin_marca": 4
   },
-  "textos": {
-   "huella": "35ab3ed6bf7cb29e5b33217f3793051353edfef313c3c70b6ea5a03f7f1bc96f",
-   "url": "https://github.com/murcialito/paso-comun/issues/735#issuecomment-7563279069",
-   "validado_por_fundador": "2026-12-09"
-  }
+  "textos": null
  },
  "tramos": {
   "formato": "indicios_por_tramo@1",
   "fuente_eje": "Elemento completo de la capa de vías pecuarias de la IDEM (Comunidad de Madrid), el de las fuentes de la evidencia",
   "fuera_del_municipio": 0,
   "id_publico": "tramo_publico@1",
-  "ids_anteriores": 12,
-  "indicios_con_tramos": 1,
-  "indicios_sin_tramos": {
-   "sin_eje_no_ordenable": 1
-  },
-  "metodo": "tramos_indicio@3",
-  "metodo_eje": "eje_franja_voronoi@1",
+  "ids_anteriores": 18,
+  "indicios_con_tramos": 3,
+  "indicios_sin_tramos": {},
+  "metodo": "tramos_indicio@4",
+  "metodo_eje": "eje_franja_voronoi@2",
   "muy_cortos": 0,
   "regla_ids_anteriores": "ids públicos del indicio con ADR 0044 §3 y, si los hay, los del mismo indicio (misma fuente A, trazado A y fuente B) con los criterios anteriores (ADR 0102, ADR 0126); los trozos nunca tuvieron id público",
-  "tramos": 1,
+  "sin_tramos_significativos": 0,
+  "tramos": 5,
   "umbrales": {
    "distancia_eje_minima_m": 10.0,
    "espolon_minimo_m": 10.0,
@@ -376,6 +461,7 @@
    "factor_espolon": 2.0,
    "hueco_fusion_m": 25.0,
    "hueco_max_partes_m": 250.0,
+   "longitud_descarte_m": 10.0,
    "longitud_minima_m": 50.0,
    "nota": "valores iniciales no validados",
    "paso_densificado_m": 2.0,

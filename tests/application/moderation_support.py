@@ -32,9 +32,9 @@ OTHER_CODE = "2345-6789-ABCD"
 EMAIL = "persona.sintetica@example.org"
 POINT = (123456.789, 4437000.321)
 POINT_TEXT = ("123456.789", "4437000.321")
-# Indicio real de site/datos/discrepancias/28043.geojson; con @3 (#703) cambió su tramo y su
-# id anterior quedó en `ids_anteriores`.
-TRAIL = "1b96a80b1b59278f"
+# Tramo real de site/datos/discrepancias/28043.geojson. Era «1b96a80b1b59278f» hasta la pasada @4
+# (PR #924), que dejó de publicar ese indicio (sin pareja en el traslado de revisiones, #847).
+TRAIL = "f2c6c7dde6d63e9c"
 MUNICIPALITY = "28043"
 LAYER = "discrepancias"
 PUBLIC_URL = "https://fotos.example.org"

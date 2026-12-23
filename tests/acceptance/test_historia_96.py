@@ -55,10 +55,15 @@ DOCUMENT_KEYS = {
     # Qué comprobar en las vías con trozos retirados (#730, `contexto_retirado@1`): textos fijos por
     # vía, sin km, metros, ids de indicio ni titularidad (lo comprueba #730 CA1).
     "contexto_retirado",
+    # Tabla de vuelos del recorrido (#880, ADR 0155 §1): periodo, plantilla de la lista blanca,
+    # resolución, atribución y texto alternativo; sin estado por vuelo ni titularidad.
+    "recorrido",
 }
 FEATURE_TOP_KEYS = {"type", "id", "geometry", "properties"}
+# «nif» solo como palabra de la clave (`nif`, `nif_titular`): «sin_tramos_significativos» (#843)
+# lo lleva dentro de «significativos» y no es titularidad.
 OWNERSHIP_KEY_RE = re.compile(
-    r"(?i)propietari|titular|nif|owner|dueñ|sociedad|persona|razon_social|refcat|catastral"
+    r"(?i)propietari|titular|(?<![a-z])nif(?![a-z])|owner|dueñ|sociedad|persona|razon_social|refcat|catastral"
 )
 
 
