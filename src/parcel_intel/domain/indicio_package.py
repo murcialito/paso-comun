@@ -26,13 +26,13 @@ import json
 import math
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Final, Literal
 
 from parcel_intel.domain.evidence_package import TAX_ID_RE
 from parcel_intel.domain.indicio_images import INDICIO_IMAGE_ALT_TEXT
 from parcel_intel.domain.indicio_stretches import STRETCH_ID_RE
-from parcel_intel.domain.indicio_union_types import UNION_PROPERTY, UnionOrigin
+from parcel_intel.domain.indicio_union_types import REST_PROPERTY, UNION_PROPERTY, UnionOrigin
 from parcel_intel.domain.kit_campo import (
     ALLOWED_PROPERTIES,
     KitGeometry,
@@ -65,10 +65,11 @@ REVIEW_OUTPUT_KEYS: Final = frozenset({"revision", "campo", "informativo"})
 """Propiedades con el resultado de la revisión o del campo (#735, ADR 0129) y la capa
 informativa que sale de la revisión (#825, ADR 0145): fuera del paquete del backoffice, para
 que la revisión siga siendo ciega."""
-PACKAGE_EXCLUDED_KEYS: Final = REVIEW_OUTPUT_KEYS | {UNION_PROPERTY, "recorrido"}
-"""Propiedades que no van a `propiedades` del paquete: las de #735 y el bloque `union` de un
-tramo unido (#759, ADR 0133 §5), que va al índice como `origenes`, y el `recorrido` (#880, ADR
-0155): la serie de vuelos es del reproductor del visor, no de la revisión."""
+PACKAGE_EXCLUDED_KEYS: Final = REVIEW_OUTPUT_KEYS | {UNION_PROPERTY, REST_PROPERTY, "recorrido"}
+"""Propiedades que no van a `propiedades` del paquete: las de #735, el bloque `union` de un
+tramo unido (#759, ADR 0133 §5) y el `resto_union` de un resto (#930, ADR 0163 §4), que van al
+índice como `origenes`, y el `recorrido` (#880, ADR 0155): la serie de vuelos es del
+reproductor del visor, no de la revisión."""
 
 TRAMO_ID_RE: Final = re.compile(r"^[0-9a-f]{16}(-[1-9][0-9]*)?$")
 """Forma de un `tramo_id` (y de un id público de indicio): 16 hex y, si lo lleva, `-N`."""
@@ -281,6 +282,18 @@ def _bool(value: object, position: int) -> bool:
     return value
 
 
+def _origin(value: object, position: int, what: str) -> UnionOrigin:
+    item = _object(value, position, f"{what} no válido")
+    tramo, indicio, sha = item.get("tramo"), item.get("indicio"), item.get("huella_sha256")
+    if not isinstance(tramo, str) or TRAMO_ID_RE.fullmatch(tramo) is None:
+        raise _fail(position, f"{what} sin la forma de un id de tramo")
+    if not isinstance(indicio, str) or TRAMO_ID_RE.fullmatch(indicio) is None:
+        raise _fail(position, f"{what} sin la forma de un id de indicio")
+    if not isinstance(sha, str) or _SHA256_RE.fullmatch(sha) is None:
+        raise _fail(position, f"{what} sin una huella de 64 hex")
+    return UnionOrigin(tramo, indicio, sha)
+
+
 def _origins(
     properties: Mapping[str, object], tramo_id: str, position: int
 ) -> tuple[UnionOrigin, ...]:
@@ -288,19 +301,13 @@ def _origins(
     primero es la propia feature y sin repetidos. Motivos fijos, sin valores."""
     if properties.get(UNION_PROPERTY) is None:
         return ()
+    if properties.get(REST_PROPERTY) is not None:
+        raise _fail(position, "unión y resto de unión a la vez")
     block = _object(properties[UNION_PROPERTY], position, "unión no válida")
     raw = _array(block.get("origenes"), position, "unión sin orígenes")
-    origins: list[UnionOrigin] = []
-    for index, value in enumerate(raw):
-        item = _object(value, position, f"unión: origen {index} no válido")
-        tramo, indicio, sha = item.get("tramo"), item.get("indicio"), item.get("huella_sha256")
-        if not isinstance(tramo, str) or TRAMO_ID_RE.fullmatch(tramo) is None:
-            raise _fail(position, f"unión: origen {index} sin la forma de un id de tramo")
-        if not isinstance(indicio, str) or TRAMO_ID_RE.fullmatch(indicio) is None:
-            raise _fail(position, f"unión: origen {index} sin la forma de un id de indicio")
-        if not isinstance(sha, str) or _SHA256_RE.fullmatch(sha) is None:
-            raise _fail(position, f"unión: origen {index} sin una huella de 64 hex")
-        origins.append(UnionOrigin(tramo, indicio, sha))
+    origins = [
+        _origin(value, position, f"unión: origen {index}") for index, value in enumerate(raw)
+    ]
     if len(origins) < 2:
         raise _fail(position, "unión con menos de dos orígenes")
     if origins[0].tramo_id != tramo_id:
@@ -308,6 +315,22 @@ def _origins(
     if len({o.tramo_id for o in origins}) != len(origins):
         raise _fail(position, "unión con orígenes repetidos")
     return tuple(origins)
+
+
+def _rest_origin(
+    properties: Mapping[str, object], tramo_id: str, indicio: str, position: int
+) -> UnionOrigin | None:
+    """`resto_union.origen` de un resto de unión (#930, ADR 0163 §4): mismas validaciones que
+    un origen de `union`; el origen no es la propia feature y es del mismo indicio."""
+    if properties.get(REST_PROPERTY) is None:
+        return None
+    block = _object(properties[REST_PROPERTY], position, "resto de unión no válido")
+    origin = _origin(block.get("origen"), position, "resto de unión: origen")
+    if origin.tramo_id == tramo_id:
+        raise _fail(position, "resto de unión cuyo origen es el propio tramo")
+    if origin.indicio_id != indicio:
+        raise _fail(position, "resto de unión con el origen de otro indicio")
+    return origin
 
 
 def parse_reviewable_indicio(
@@ -389,7 +412,7 @@ def parse_reviewable_indicio(
                     _string(image.get("periodo"), position, "imagen sin periodo"),
                 )
             )
-    return ReviewableIndicio(
+    reviewable = ReviewableIndicio(
         municipality_code=municipality_code,
         tramo_id=tramo_id,
         indicio=indicio,
@@ -410,6 +433,13 @@ def parse_reviewable_indicio(
         feature=feature,
         origins=_origins(properties, tramo_id, position),
     )
+    rest_origin = _rest_origin(properties, tramo_id, indicio, position)
+    if rest_origin is None:
+        return reviewable
+    # Un resto de unión (#930, ADR 0163 §4): sus orígenes son él mismo y el origen absorbido del
+    # que sale, para que reconciliación, importación, marca e índice lo traten como una unión.
+    own = UnionOrigin(tramo_id, indicio, indicio_fingerprint(reviewable))
+    return replace(reviewable, origins=(own, rest_origin))
 
 
 def reviewable_indicios(file: PublishedIndicioFile) -> tuple[ReviewableIndicio, ...]:

@@ -431,6 +431,11 @@ uv run python -m parcel_intel.cli.main publicar-solicitud-inventario [--revision
 # `union.metodo` es `union_casi_igual@1`. Un grupo de candidatos (componente conexa) solo se une si todos sus pares cumplen y no repite contraparte; si no, se cuenta. Con algún candidato en
 # el municipio, `union_fuentes_contraste` pasa a `union_contraste@2` con recuento {tramos_unidos, tramos_unidos_casi_iguales, tramos_absorbidos, pares_no_unidos,
 # pares_casi_iguales_no_unidos} y el resumen a `<ine>: tramos unidos: N (casi iguales C, absorbidos M, no unidos K, casi iguales no unidos J)`. Sin candidatos, todo sigue como arriba.
+# Resto de una unión casi igual (historia #930, ADR 0163): con tramos sobre eje, el trozo de km de un origen absorbido que sobresale de la feature unida y queda a más de 10 m de lo
+# publicado sale como tramo propio si mide >= 50 m (ficha, confianza, convergencia y estado jurídico de su origen; imágenes, recorrido, callejero y planeamiento sobre su línea; id
+# `tramo_resto@1`; bloque `resto_union` = {metodo, origen: {tramo, indicio, huella_sha256}}); si mide menos, se cuenta. Sin eje, un grupo cuyo origen absorbido deja >= 50 m fuera no se une.
+# Con alguna unión casi igual en el municipio, `union_fuentes_contraste` pasa a `union_contraste@3` (recuento de @2 más restos_publicados y restos_no_publicados); con candidatos y
+# ninguna unión sigue @2. El visor, el GPX, el kit y el paquete del backoffice admiten `resto_union` sin exportarlo (el índice lleva `origenes`).
 # Colección revisable interna (historia #870, ADR 0153): con `--revisables DIR` (por defecto data/derived/discrepancias/revisables; interna, fuera de git, nunca bajo `site/`: bajo `site/` sale con 1 sin escribir nada) deja
 # `<DIR>/<ine>.geojson` con el texto exacto que se publicaría ANTES de las marcas de revisión y de campo (las mismas features, sin `revision`, `campo` ni `informativo`, con el aviso de imágenes de siempre y las mismas barreras). Sin revisiones ni
 # comprobaciones es igual byte a byte a `site/datos/discrepancias/<ine>.geojson`. Un municipio que no publica borra su fichero revisable. Se escribe después de publicar y de los cruces; si falla, `ERROR colección interna de indicios revisables: no se

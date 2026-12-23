@@ -7,10 +7,14 @@
 // su huella de origen), registra las decisiones por la API, vuelve a armarlo con el índice unido
 // (la entrada del tramo unido con su huella actual y `origenes`) y escribe en la salida estándar la
 // `exportacion_indicios@1` que da el Worker. En transición (una decisión basta). Sin red.
+//
+// Con `"restos": [{"id", "sha", "origenes": [{"id", "sha"}]}]` (historia #930, ADR 0163), el índice
+// unido lleva además la entrada de cada resto de unión con sus `origenes` (él mismo y el origen
+// absorbido del que sale, que también es origen del tramo unido).
 
 import { escenario, generarClaves, jwtValido, revisorasPara } from "./dobles.mjs";
 
-const { ine, unido, origenes, decisiones } = JSON.parse(process.argv[2]);
+const { ine, unido, origenes, decisiones, restos = [] } = JSON.parse(process.argv[2]);
 const ORIGEN = "https://paso-comun-revision.ejemplo.workers.dev";
 const NOTA = "Se ve.";
 const alias = [...new Set(decisiones.map((d) => d[3]))];
@@ -32,6 +36,10 @@ const despues = {
   ...antes,
   indicios: [
     { ...entrada(unido.id, unido.sha), origenes: origenes.map((o) => ({ tramo_id: o.id, tramo_sha256: o.sha })) },
+    ...restos.map((r) => ({
+      ...entrada(r.id, r.sha),
+      origenes: r.origenes.map((o) => ({ tramo_id: o.id, tramo_sha256: o.sha })),
+    })),
   ],
 };
 const e = await escenario({ claves, revisoras: await revisorasPara(personas), indicesIndicios: { [ine]: antes } });

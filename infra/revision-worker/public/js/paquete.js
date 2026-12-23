@@ -3,7 +3,8 @@
 //
 // La única fuente es `paquete@2` y su índice `indice_paquetes@1` (ADR 0080). Aquí no se mide ni
 // se reproyecta nada: las cifras métricas ya vienen medidas en EPSG:25830 y la geometría en
-// EPSG:4326. Toda validación devuelve `{ ok: false }` sin motivo: los mensajes de error de la
+// EPSG:4326. La única excepción es `zonaSuperaTramo` (#930, ADR 0163): una medida aproximada en
+// metros locales para decidir si se pinta un texto fijo interno, que nunca enseña la medida. Toda validación devuelve `{ ok: false }` sin motivo: los mensajes de error de la
 // página son fijos y nunca repiten un valor leído (CA9).
 
 import { CORTES_CONFIANZA, ROTULOS_SENAL, TEXTOS } from "./config.js";
@@ -492,9 +493,91 @@ function senalesModelo(p) {
   }));
 }
 
-function discrepanciasModelo(b) {
-  const m = { sinDatos: sinDatos(b), registros: [] };
+// --- Zona de discrepancia más allá del tramo (#930, ADR 0163) -------------------------------
+
+const RADIO_TIERRA_M = 6371008.8;
+const PASO_ZONA_M = 5;
+
+// Partes (listas de [lon, lat]) de una geometría GeoJSON de línea o de polígono.
+function partesDe(geometria) {
+  const c = geometria?.coordinates;
+  if (!esLista(c)) return [];
+  const esPunto = (x) => esLista(x) && x.length >= 2 && esNumero(x[0]) && esNumero(x[1]);
+  const partes = [];
+  const recorrer = (x) => {
+    if (!esLista(x) || x.length === 0) return;
+    if (esPunto(x[0])) {
+      partes.push(x.filter(esPunto));
+      return;
+    }
+    for (const y of x) recorrer(y);
+  };
+  recorrer(c);
+  return partes.filter((p) => p.length > 0);
+}
+
+// Supera si algún punto de la zona (vértices densificados a <= 5 m) cae a `umbralM` o más antes
+// del inicio o después del fin del tramo, a lo largo de la prolongación de su primer o último
+// segmento, y su punto más cercano del tramo es ese extremo. Metros locales: lon·cos(lat0)·R y
+// lat·R (basta para un umbral de 10 m en un texto interno). Pura; nunca devuelve la medida.
+export function zonaSuperaTramo(lineaTramo, zona, umbralM = 10) {
+  const tramo = partesDe(lineaTramo).flat();
+  if (tramo.length < 2) return false;
+  const lat0 = (tramo[0][1] * Math.PI) / 180;
+  const k = (Math.PI / 180) * RADIO_TIERRA_M;
+  const xy = ([lon, lat]) => [lon * Math.cos(lat0) * k, lat * k];
+  const t = tramo.map(xy);
+  const segmentos = t.slice(1).map((b, i) => [t[i], b]);
+  const cercano = (q) => {
+    let mejor = { d: Infinity, punto: null };
+    for (const [a, b] of segmentos) {
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const l2 = dx * dx + dy * dy;
+      const u = l2 > 0 ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l2)) : 0;
+      const p = [a[0] + u * dx, a[1] + u * dy];
+      const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (d < mejor.d) mejor = { d, punto: p };
+    }
+    return mejor;
+  };
+  const extremos = [
+    { punto: t[0], hacia: t[1] },
+    { punto: t[t.length - 1], hacia: t[t.length - 2] },
+  ];
+  const supera = (q) => {
+    const { d } = cercano(q);
+    for (const e of extremos) {
+      const dx = e.punto[0] - e.hacia[0];
+      const dy = e.punto[1] - e.hacia[1];
+      const l = Math.hypot(dx, dy);
+      if (l === 0) continue;
+      const fuera = ((q[0] - e.punto[0]) * dx + (q[1] - e.punto[1]) * dy) / l;
+      const alExtremo = Math.hypot(q[0] - e.punto[0], q[1] - e.punto[1]);
+      if (fuera >= umbralM && alExtremo <= d + 1e-6) return true;
+    }
+    return false;
+  };
+  for (const parte of partesDe(zona)) {
+    const z = parte.map(xy);
+    for (let i = 0; i < z.length; i += 1) {
+      if (supera(z[i])) return true;
+      if (i + 1 < z.length) {
+        const [a, b] = [z[i], z[i + 1]];
+        const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / PASO_ZONA_M);
+        for (let j = 1; j < n; j += 1) {
+          if (supera([a[0] + ((b[0] - a[0]) * j) / n, a[1] + ((b[1] - a[1]) * j) / n])) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function discrepanciasModelo(b, lineaTramo = null) {
+  const m = { sinDatos: sinDatos(b), registros: [], zonaSigue: false };
   if (m.sinDatos !== null) return m;
+  m.zonaSigue = b.registros.some((r) => geometriaValida(r.zona) && zonaSuperaTramo(lineaTramo, r.zona));
   m.registros = b.registros.map((r) => {
     const c = esObjeto(r.contraparte) ? r.contraparte : {};
     const fuente = esTexto(c.fuente) ? c.fuente : "—";
@@ -856,7 +939,7 @@ export function modeloFicha(paquete, entrada) {
     parcelas: parcelasModelo(p.parcelas_camino),
     senales: senalesModelo(p),
     evidencia: p.evidencia.map(medidaTexto),
-    discrepancias: discrepanciasModelo(p.discrepancias),
+    discrepancias: discrepanciasModelo(p.discrepancias, p.tramo.geometria),
     medicion: medicionModelo(p.medicion),
     convergencia: convergenciaModelo(p.convergencia),
     parcelasFranja: parcelasFranjaModelo(p.parcelas_franja),

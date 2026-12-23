@@ -19,6 +19,7 @@ import {
   validarIndice,
   validarPaquete,
   validarParametros,
+  zonaSuperaTramo,
 } from "../public/js/paquete.js";
 import { crearVistaFicha } from "../public/js/vista-ficha.js";
 import {
@@ -729,4 +730,50 @@ test("H468 CA5: un paquete paquete@1 se rechaza con el mensaje fijo de esquema",
   const r = await pintar({ respuestas: { [RUTA_PAQUETE(DOS_PARTES)]: p } });
   assert.ok(esError(r));
   assert.ok(!textoDe(r.raiz).includes("paquete@1"));
+});
+
+// --- Historia #930 (ADR 0163): la zona de discrepancia sigue más allá del tramo -----------------
+
+// La zona de un registro: el tramo del candidato alargado `metros` antes de su inicio, a lo largo
+// de la prolongación de su primer segmento (metros locales, como `zonaSuperaTramo`).
+function zonaAlargada(tramo, metros) {
+  const [p0, p1] = tramo.coordinates;
+  const k = (Math.PI / 180) * 6371008.8;
+  const c = Math.cos((p0[1] * Math.PI) / 180);
+  const dx = (p0[0] - p1[0]) * c * k;
+  const dy = (p0[1] - p1[1]) * k;
+  const l = Math.hypot(dx, dy);
+  const antes = [p0[0] + ((dx / l) * metros) / (c * k), p0[1] + ((dy / l) * metros) / k];
+  return { type: "LineString", coordinates: [antes, ...tramo.coordinates] };
+}
+
+function paqueteConZona(metros) {
+  const p = copia(paqueteDe("completa", CATASTRO));
+  for (const r of p.discrepancias.registros) r.zona = zonaAlargada(p.tramo.geometria, metros);
+  return p;
+}
+
+test("H930 CA6: la ficha avisa con un texto fijo si la zona supera el tramo en 10 m o más", async () => {
+  const supera = paqueteConZona(14);
+  assert.equal(zonaSuperaTramo(supera.tramo.geometria, supera.discrepancias.registros[0].zona), true);
+  const { raiz } = await pintar({ id: CATASTRO, respuestas: { [RUTA_PAQUETE(CATASTRO)]: supera } });
+  const s = textoDe(seccion(raiz, "discrepancias"));
+  assert.equal(s.split(TEXTOS.zonaSigueMasAlla).length - 1, 1, "una vez por ficha");
+  assert.ok(!/\d/.test(TEXTOS.zonaSigueMasAlla), "sin valores");
+  assert.equal(modeloFicha(supera, null).discrepancias.zonaSigue, true);
+});
+
+test("H930 CA6: sin aviso si la zona no llega a 10 m más allá del tramo", async () => {
+  const noSupera = paqueteConZona(6);
+  assert.equal(zonaSuperaTramo(noSupera.tramo.geometria, noSupera.discrepancias.registros[0].zona), false);
+  const { raiz } = await pintar({ id: CATASTRO, respuestas: { [RUTA_PAQUETE(CATASTRO)]: noSupera } });
+  assert.ok(!textoDe(seccion(raiz, "discrepancias")).includes(TEXTOS.zonaSigueMasAlla));
+  assert.equal(modeloFicha(noSupera, null).discrepancias.zonaSigue, false);
+  // La zona del paquete tal cual (igual que el tramo) tampoco avisa.
+  const p = paqueteDe("completa", CATASTRO);
+  assert.equal(modeloFicha(p, null).discrepancias.zonaSigue, false);
+  // Una zona al lado del tramo, no más allá de sus extremos, no avisa.
+  const [a, b] = p.tramo.geometria.coordinates;
+  const lado = { type: "LineString", coordinates: [[a[0], a[1] + 0.0003], [b[0], b[1] + 0.0003]] };
+  assert.equal(zonaSuperaTramo(p.tramo.geometria, lado), false);
 });

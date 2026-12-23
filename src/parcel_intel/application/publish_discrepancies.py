@@ -73,6 +73,7 @@ from parcel_intel.application.decide_piece_withdrawals import (
     WithdrawalError,
 )
 from parcel_intel.domain.built_zone import line_length
+from parcel_intel.domain.comparison_image import StretchComparison
 from parcel_intel.domain.convergence import (
     ConvergenceNotComputableError,
     ConvergenceTable,
@@ -125,7 +126,13 @@ from parcel_intel.domain.indicio_stretches import (
     check_stretch_file,
     stretches_unpublished,
 )
-from parcel_intel.domain.indicio_union import contrast_groups, merge_contrast_sources
+from parcel_intel.domain.indicio_union import (
+    ContrastGroup,
+    contrast_groups,
+    merge_contrast_sources,
+    planned_rests,
+)
+from parcel_intel.domain.indicio_union_rest import RestContext, RestKey
 from parcel_intel.domain.infrastructure_crossing import (
     MunicipalInfrastructureCrossings,
     municipal_crossings,
@@ -174,7 +181,10 @@ from parcel_intel.domain.published_series import (
 )
 from parcel_intel.domain.published_stretches import StretchNotPublishableError
 from parcel_intel.domain.review_transfer import transfer_problem
-from parcel_intel.domain.street_directory_citation import StreetCitationNotPublishableError
+from parcel_intel.domain.street_directory_citation import (
+    StreetCitationNotPublishableError,
+    publish_street_citation,
+)
 from parcel_intel.domain.withdrawn_pieces import (
     MunicipalWithdrawnPieces,
     municipal_withdrawn_pieces,
@@ -259,6 +269,25 @@ class _CrossingInputs:
     withdrawals: Mapping[str, IndicioWithdrawal]
     zones: Mapping[str, TrailShape]
     previous: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class _ImageInput:
+    """Lo que calculó las imágenes y el recorrido de un indicio: con ello se calculan los de un
+    resto de unión sobre su propia línea (#930, ADR 0163 §2)."""
+
+    axis: MultiLineGeometry
+    comparison: StretchComparison
+    recorrido: PublishedRecorrido
+
+
+@dataclass(frozen=True)
+class _RestInputs:
+    """Lo que necesita el contexto de los restos de unión de un municipio (#930)."""
+
+    ids: tuple[tuple[str, str], ...]  # (record_id, id público del indicio)
+    images: Mapping[str, _ImageInput]
+    livestock: tuple[tuple[str, str, tuple[str, ...]], ...]
 
 
 @dataclass(frozen=True)
@@ -551,7 +580,7 @@ class PublishDiscrepanciesUseCase:
             if indicio_kept(stretches[record_id], by_record.get(record_id))
         )
         tables = self._tables(code, report, internal, kept, by_record)
-        images, images_notes, recorridos, recorrido_notes = self._images(
+        images, images_notes, recorridos, recorrido_notes, image_inputs = self._images(
             code, report, internal, ids, stretches, by_record
         )
         kept_ids = {record_id for record_id, _ in kept}
@@ -604,10 +633,12 @@ class PublishDiscrepanciesUseCase:
                 zones={rid: internal_by_id[rid].discrepancy.zone for rid, _ in in_municipality},
                 previous=indicio_previous_ids(report, stretches),
             )
-        merged, warning = self._merge(build)
+        merged, warning = self._merge(code, build, _RestInputs(ids, image_inputs, livestock))
         return _Built(self._mark(code, merged), inputs, warning, merged.publication)
 
-    def _merge(self, build: DiscrepancyLayerBuild) -> tuple[DiscrepancyLayerBuild, str | None]:
+    def _merge(
+        self, code: str, build: DiscrepancyLayerBuild, rest_inputs: _RestInputs
+    ) -> tuple[DiscrepancyLayerBuild, str | None]:
         """Une los tramos que solo difieren en la fuente de contraste (#759, ADR 0133), antes de
         las marcas. La huella de cada origen se calcula sobre la colección sin unir que se
         escribiría (`render`). Los grupos, también los de casi igualdad (#804, ADR 0140), se
@@ -621,10 +652,78 @@ class PublishDiscrepanciesUseCase:
         except InvalidIndicioError as error:
             raise _MunicipalityFailed(NOT_REVIEWABLE) from error
         fingerprints = {item.tramo_id: indicio_fingerprint(item) for item in items}
-        result = merge_contrast_sources(publication, fingerprints, groups)
+        contexts, planning_counts = self._rest_contexts(code, groups, rest_inputs)
+        result = merge_contrast_sources(publication, fingerprints, groups, contexts)
         if result.publication is publication:
             return build, result.warning
-        return replace(build, publication=result.publication), result.warning
+        merged = result.publication
+        notes = merged.planning_notes
+        if notes is not None and planning_counts != (0, 0, 0):
+            merged = replace(
+                merged,
+                planning_notes=replace(
+                    notes,
+                    with_block=notes.with_block + planning_counts[0],
+                    below_threshold=notes.below_threshold + planning_counts[1],
+                    without_livestock_trail=notes.without_livestock_trail + planning_counts[2],
+                ),
+            )
+        return replace(build, publication=merged), result.warning
+
+    def _rest_contexts(
+        self, code: str, groups: Sequence[ContrastGroup], inputs: _RestInputs
+    ) -> tuple[dict[RestKey, RestContext], tuple[int, int, int]]:
+        """Contexto de cada resto de unión que se publica (#930, ADR 0163 §2), calculado sobre su
+        línea: imágenes y recorrido en la ventana que mejor la cubre, cita del callejero y
+        planeamiento. Y los recuentos de planeamiento de los restos (con bloque, bajo el umbral,
+        sin vía pecuaria). Sin restos, ni una llamada más."""
+        rests = planned_rests(groups)
+        if not rests:
+            return {}, (0, 0, 0)
+        record_of = {public_id: record_id for record_id, public_id in inputs.ids}
+        by_record: dict[str, list[MultiLineGeometry]] = {}
+        for rest in rests:
+            by_record.setdefault(record_of[rest.origin.indicio_id], []).append(rest.line)
+        lines = {record_id: tuple(found) for record_id, found in by_record.items()}
+        citations = self._citations(code, lines)
+        planning = self._planning(code, lines, inputs.livestock)
+        row = None
+        if any(m is not None for found in citations.matches.values() for m in found):
+            try:
+                row = publish_street_citation(citations.snapshot)
+            except StreetCitationNotPublishableError as error:
+                raise _MunicipalityFailed(f"{_STREET}: {error.reason}") from error
+        contexts: dict[RestKey, RestContext] = {}
+        position: dict[str, int] = {}
+        for rest in rests:
+            record_id = record_of[rest.origin.indicio_id]
+            index = position.get(record_id, 0)
+            position[record_id] = index + 1
+            image_input = inputs.images[record_id]
+            try:
+                images = build_indicio_images(image_input.axis, image_input.comparison, rest.line)
+                window = indicio_window_choice(image_input.axis, image_input.comparison, rest.line)
+            except ComparisonNotPublishableError as error:
+                raise _MunicipalityFailed(
+                    f"indicio {rest.origin.indicio_id}: {_IMAGES}: {_for_indicios(error.reason)}"
+                ) from error
+            match = citations.matches[record_id][index]
+            contexts[rest.key] = RestContext(
+                images=images,
+                recorrido=select_recorrido(image_input.recorrido, window),
+                street_citation=row if match is not None else None,
+                planning_context=(
+                    planning.contexts[record_id][index] if planning is not None else None
+                ),
+            )
+        counts = (0, 0, 0)
+        if planning is not None:
+            counts = (
+                planning.notes.with_block,
+                planning.notes.below_threshold,
+                planning.notes.without_livestock_trail,
+            )
+        return contexts, counts
 
     def _mark(self, code: str, build: DiscrepancyLayerBuild) -> DiscrepancyLayerBuild:
         """Marca de revisión y de campo de cada tramo (#735, ADR 0129) y retirada de los que
@@ -854,6 +953,7 @@ class PublishDiscrepanciesUseCase:
         IndicioImagesNotes,
         dict[str, tuple[PublishedRecorrido, ...]],
         RecorridoNotes,
+        dict[str, _ImageInput],
     ]:
         """Imágenes «antes y ahora» de cada indicio, por `record_id`: una por tramo (la
         ventana que mejor cubre ese tramo, #459) o una sola si no tiene eje; y sus notas
@@ -883,6 +983,7 @@ class PublishDiscrepanciesUseCase:
         convergence = indicio_stretches(report, internal)
         images: dict[str, tuple[IndicioImages, ...]] = {}
         recorridos: dict[str, tuple[PublishedRecorrido, ...]] = {}
+        inputs: dict[str, _ImageInput] = {}
         for (record_id, public_id), stretch in zip(ids, convergence, strict=True):
             entry = stretches[record_id]
             withdrawal = by_record.get(record_id)
@@ -905,6 +1006,7 @@ class PublishDiscrepanciesUseCase:
                 if comparison is None:  # ya lo habría dicho `build_indicio_images`
                     raise ComparisonNotPublishableError(NOT_IN_MANIFEST)
                 full = build_recorrido(comparison, series.stretch(record_id), recorrido_notes)
+                inputs[record_id] = _ImageInput(axis, comparison, full)
                 recorridos[record_id] = tuple(
                     select_recorrido(full, indicio_window_choice(axis, comparison, selection))
                     for selection in selections
@@ -913,7 +1015,7 @@ class PublishDiscrepanciesUseCase:
                 raise _MunicipalityFailed(
                     f"indicio {public_id}: {_IMAGES}: {_for_indicios(error.reason)}"
                 ) from error
-        return images, indicio_images_notes(notes), recorridos, recorrido_notes
+        return images, indicio_images_notes(notes), recorridos, recorrido_notes, inputs
 
 
 def feature_lines(

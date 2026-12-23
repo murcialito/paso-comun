@@ -58,6 +58,7 @@ ALLOWED_PROPERTIES: Mapping[KitLayerId, frozenset[str]] = MappingProxyType(
             "campo",  # #735, ADR 0129: marca de campo; se admite y no se exporta
             "informativo",  # #825, ADR 0145: capa informativa; se admite y no se exporta
             "union",  # #759, ADR 0133: orígenes de un tramo unido; se admite y no se exporta
+            "resto_union",  # #930, ADR 0163: origen de un resto de unión; no se exporta
             "recorrido",  # #880, ADR 0155: serie de vuelos de la ventana; no se exporta
         },
         # `desaparicion` (#253, ADR 0063) también se admite y no se exporta.

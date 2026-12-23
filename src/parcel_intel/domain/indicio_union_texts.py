@@ -77,6 +77,17 @@ UNION_RULE_TEXT_V2: Final = (
 """`regla` del `union_fuentes_contraste` @2 (#804): la de #759 más la casi igualdad. Texto
 técnico: no es ficha y no lleva marca."""
 
+UNION_RULE_TEXT_V3: Final = (
+    UNION_RULE_TEXT_V2
+    + " Resto (ADR 0163): en una unión casi igual de tramos sobre el eje, el trozo de km de un "
+    "origen absorbido que sobresale de la feature unida es un resto; si algún punto suyo queda "
+    "a más de 10 m de lo publicado y mide 50 m o más, se publica como tramo propio con la ficha "
+    "de su origen y un id tramo_resto@1; si mide menos, se cuenta. Un grupo casi igual sin eje "
+    "no se une si un origen absorbido deja 50 m o más a más de 10 m de la feature unida."
+)
+"""`regla` del `union_fuentes_contraste` @3 (#930): la @2 más los restos. Texto técnico: no es
+ficha y no lleva marca."""
+
 
 def union_text_fingerprint() -> str:
     """Texto canónico de los textos aprobados: líneas `CLAVE|texto` ordenadas por clave."""

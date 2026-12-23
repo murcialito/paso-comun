@@ -33,3 +33,7 @@ La unión de la #759 (ADR 0133) solo junta dos tramos que solo difieren en la fu
 - Solape por km sobre el eje: no sirve para los tramos sin eje (el caso del fundador) y falla en tramos de pocos metros.
 - Unión geométrica de los recortes: recalcula km, id y huella.
 - Shapely en un adapter tras un port: la unión es dominio puro y el cálculo cabe en la biblioteca estándar.
+
+## Enmienda (historia #930, 2026-12-23): el resto de cada origen se publica
+
+§4 sigue igual (la feature unida conserva geometría, km e id del primer origen), pero lo que un origen absorbido deja fuera ya no se pierde: con tramos sobre eje, el trozo de km que sobresale a más de 10 m de lo publicado se publica como tramo propio si mide 50 m o más, con la ficha de su origen y un id `tramo_resto@1`; si mide menos, se cuenta. Sin eje, un grupo cuyo origen absorbido deja 50 m o más fuera no se une. §6 pasa a `union_contraste@3` (con `restos_publicados` y `restos_no_publicados`) cuando el municipio tiene alguna unión casi igual; con candidatos y ninguna unión sigue `@2`. Ver ADR 0163.

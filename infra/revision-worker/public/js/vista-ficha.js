@@ -377,6 +377,7 @@ export function crearVistaFicha(documento, textos, enlacesTextos = null, { guia 
       return raiz;
     }
     if (!m.registros.length) cuerpo.appendChild(el("p", null, textos.sinDiscrepancias));
+    if (m.zonaSigue) cuerpo.appendChild(el("p", "pc-ficha-aviso", textos.zonaSigueMasAlla)); // #930
     const ul = el("ul", "pc-ficha-lista");
     for (const r of m.registros) {
       const li = el("li", "pc-ficha-registro");
