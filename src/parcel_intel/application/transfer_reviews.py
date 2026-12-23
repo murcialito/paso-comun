@@ -333,6 +333,7 @@ class TransferReviews:
             with_data,
             old_report.discrepancy_criterion_id,
             new_report.discrepancy_criterion_id,
+            same_id_transfer=True,
         )
 
     @staticmethod
@@ -365,13 +366,19 @@ class TransferReviews:
         union_only: set[str] | None = None,
         road_covered: frozenset[str] = frozenset(),
         footprints: tuple[CrossingFootprint, ...] = (),
+        same_id_transfer: bool = False,
     ) -> ReviewTransferFile | None:
         new_ids = {e.element_id for e in new_elements}
         # Feature unida con solo rechazos heredados de sus orígenes: no se traslada y se lista
         # como `ambiguo_varios_origenes` (diseño de #847 §1, features unidas).
         union = (union_only or set()) - new_ids
-        # Un elemento cuyo id no cambia no necesita traslado (CA5).
+        # Un elemento cuyo id y huella no cambian no necesita traslado (CA5). En candidatos, el
+        # que conserva el id con otra huella sí se traslada 1→1 (ADR 0148 §4, 2026-12-23).
         reviewed = vigent - new_ids
+        if same_id_transfer:
+            old_fp = {e.element_id: e.fingerprint for e in old_elements}
+            new_fp = {e.element_id: e.fingerprint for e in new_elements}
+            reviewed |= {i for i in vigent & new_ids if i in old_fp and old_fp[i] != new_fp[i]}
         transfers, no_transfers = match_elements(
             collection, old_elements, new_elements, reviewed, road_covered, footprints
         )

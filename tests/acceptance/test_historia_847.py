@@ -47,6 +47,7 @@ from parcel_intel.domain.review_transfer import (
     TARGET_NOT_PUBLISHED,
     TARGET_REPEATED,
     ReviewTransfer,
+    transfer_problem,
 )
 from tests.application.test_publish_discrepancies import _pair, _record, _Reviews, _Setup
 from tests.fixtures import traslados as tr
@@ -751,3 +752,54 @@ def test_ca2_feature_unida_con_solo_rechazos_heredados_no_se_traslada(tmp_path: 
     file = run.file("indicios")
     assert file["traslados"] == []
     assert run.reasons() == {A1: ("ambiguo_varios_origenes", [])}
+
+
+# --- Enmienda del 2026-12-23 (ADR 0148 §1 y §4): mismo id, otra huella ------------------------
+
+
+def _same_id_pass(tmp_path: Path, *, same_evidence: bool) -> tuple[Any, CutCandidate, CutCandidate]:
+    old = tr.candidate("VP-SINT-3", 0, 0, 200)
+    new = old if same_evidence else replace(old, confidence=0.7)
+    assert new.candidate_id == old.candidate_id
+    assert (candidate_fingerprint(new) == candidate_fingerprint(old)) is same_evidence
+    approval = CandidateReview(
+        old.candidate_id, "approved", reviewed_by=ALIAS,
+        reviewed_at=datetime(2026, 12, 3, 10, 0, tzinfo=UTC),
+        candidate_sha256=candidate_fingerprint(old),
+    )  # fmt: skip
+    run = _Pass(
+        tmp_path,
+        [Spec(A1, I1, (0.0, 1.0))],
+        [Spec(A1, I1, (0.0, 1.0))],
+        [],
+        old_candidates=[old],
+        new_candidates=[new],
+        candidate_reviews=[approval],
+    )
+    return run, old, new
+
+
+def test_ca5_candidato_que_conserva_el_id_con_otra_huella_se_traslada_y_publica_vigente(
+    tmp_path: Path,
+) -> None:
+    """CA5 (enmienda 2026-12-23). Un candidato que conserva el id con evidencia algo distinta y una aprobación vigente sobre la huella anterior (`@3`) se traslada 1→1 con las huellas de origen y destino; tras el traslado la aprobación está vigente y la publicación no encuentra caducadas."""
+    run, old, new = _same_id_pass(tmp_path, same_evidence=False)
+    (entry,) = run.file("candidatos")["traslados"]
+    assert entry["origen"] == entry["destino"] == old.candidate_id
+    assert entry["huella_origen"] == candidate_fingerprint(old)
+    assert entry["huella_destino"] == candidate_fingerprint(new)
+    reviews = CuratedCandidateReviewFiles(run.curated / "candidatos").reviews(INE)
+    report = replace(cand.report(), candidates=(new,))
+    state = reconcile(report, reviews)
+    assert [c.status for c in state.candidates] == ["approved"]
+    assert not state.stale_ids() and state.orphans == ()
+    assert (
+        transfer_problem(tuple(reviews.transfers), {new.candidate_id: None}, {old.candidate_id})
+        is None
+    )
+
+
+def test_ca5_candidato_con_el_mismo_id_y_la_misma_huella_no_se_traslada(tmp_path: Path) -> None:
+    """CA5 (enmienda 2026-12-23). Mismo id y misma huella: no hay traslado y la aprobación sigue vigente."""
+    run, _, _ = _same_id_pass(tmp_path, same_evidence=True)
+    assert run.outcome.outcome == "sin_cambios"

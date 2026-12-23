@@ -506,10 +506,16 @@ def _with_transferred(
     for review in copies:
         key = _reviewer_key(review)
         current = chosen.get(key)
-        if current is None or (
-            review.reviewed_at is not None
-            and current.reviewed_at is not None
-            and review.reviewed_at > current.reviewed_at
+        if (
+            current is None
+            or (
+                review.reviewed_at is not None
+                and current.reviewed_at is not None
+                and review.reviewed_at > current.reviewed_at
+            )
+            # Traslado con el mismo id (ADR 0148 §4, 2026-12-23): la copia es la propia directa
+            # con la huella nueva; la directa caducada no debe ganar el empate.
+            or replace(current, candidate_sha256=review.candidate_sha256) == review
         ):
             chosen[key] = review
     return tuple(proposals) + tuple(chosen.values())
