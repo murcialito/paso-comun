@@ -106,6 +106,20 @@ jobs:
           if [ "$code" -eq 5 ]; then exit 0; fi
           exit "$code"
 
+      - name: Migraciones de PostGIS (aceptaciones elegidas)
+        if: steps.elegir.outputs.riesgo == 'no'
+        run: uv run python -m parcel_intel.adapters.postgis.migrate up
+
+      - name: Aceptaciones elegidas con PostGIS
+        if: steps.elegir.outputs.riesgo == 'no'
+        shell: bash
+        run: |
+          if [ ! -s "$RUNNER_TEMP/aceptaciones.txt" ]; then exit 0; fi
+          code=0
+          xargs uv run pytest -m "acceptance and integration and not fuera_de_ci and not red" -q --tb=short < "$RUNNER_TEMP/aceptaciones.txt" || code=$?
+          if [ "$code" -eq 5 ]; then exit 0; fi
+          exit "$code"
+
       # PR de riesgo: la suite completa (con PostGIS) pasa antes de fusionar, igual que `completa`.
       # -n auto reparte los tests entre los núcleos del runner. Los marcados `serie` dependen de
       # estado global o de orden y corren después, sin paralelo.
@@ -266,8 +280,7 @@ jobs:
     # Tests que llaman en vivo a servicios públicos (IGN, IDEE, PNOA, CNIG, IDEM). Si el servicio cae o
     # va lento, todas las PRs se quedaban en rojo sin culpa suya: el 2026-11-27, IDEE agotaba el tiempo
     # y #169 gastó cuatro vueltas marcando tests ajenos. Aquí se ejecutan y su check se ve, pero
-    # `continue-on-error` deja el run de CI en verde. Fusionar solo exige el check `checks`, y el
-    # job ci-rojo no salta por esto.
+    # `continue-on-error` deja el run de CI en verde. La protección de rama solo exige `rapida`.
     runs-on: ubuntu-latest
     continue-on-error: true
     timeout-minutes: 30

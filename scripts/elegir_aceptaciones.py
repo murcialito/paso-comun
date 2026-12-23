@@ -58,6 +58,9 @@ PREFIJOS_DATOS = (
     ".claude/",
     ".github/",
 )
+# Cambiarlos devuelve todas las aceptaciones: los tests montan estas rutas por piezas o con `glob`
+# y la referencia literal tiene agujeros (ADR 0122, 0121 y 0102 -> historias 651, 645 y 542).
+PREFIJOS_TODAS = ("docs/adr/", "tests/fixtures/")
 # Ficheros sueltos de la raíz que no afectan a ningún test conocido.
 RAIZ_INOCUA = ("README.md", "CLAUDE.md", "LICENSE", ".gitignore", ".gitattributes")
 MARCA_TEXTOS = "TextValidation("
@@ -218,6 +221,8 @@ def elegir(cambiados: Iterable[str], proyecto: Proyecto) -> Seleccion:
     for ruta in cambiados:
         if _compartido(ruta):
             return todas(f"configuración compartida: {ruta}")
+        if ruta.startswith(PREFIJOS_TODAS):
+            return todas(f"ruta que los tests montan por piezas: {ruta}")
         if ruta in todas_aceptaciones:
             elegidas.add(ruta)
         modulo = _modulo_de(ruta)

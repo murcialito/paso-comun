@@ -139,3 +139,14 @@ def test_riesgo_texto_publico_con_marca_y_visor() -> None:
 def test_la_salida_se_serializa_con_cuatro_campos() -> None:
     sel = _elegir("src/parcel_intel/domain/a.py")
     assert set(sel.como_dict()) == {"todas", "motivo_todas", "aceptaciones", "riesgo"}
+
+
+def test_adr_y_fixtures_devuelven_todas_aunque_el_test_monte_la_ruta_por_piezas() -> None:
+    for ruta in (
+        "docs/adr/0122-x.md",
+        "docs/adr/0121-y.md",
+        "docs/adr/0102-z.md",
+        "tests/fixtures/a/b.json",
+    ):
+        sel = _elegir(ruta)
+        assert sel.todas and set(sel.aceptaciones) == TODAS, ruta
