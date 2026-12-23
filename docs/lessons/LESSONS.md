@@ -2794,6 +2794,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `tests/acceptance/test_historia_860.py`, `tests/acceptance/test_historia_456.py`, `indicio_images.py`, `indicio_public_review_texts.py`.
 - **Lección**: el doble `FakeSeriesSource(comparisons)` lee el manifiesto v2 del mismo doble y cuenta como una llamada más: los tests que cuentan lecturas (`comparisons.calls`) le dan una copia.
   - **Aplica a**: `tests/application/test_publish_discrepancies.py`.
+- Las listas fijas de municipios en los tests de integración se desfasan (el CA10 de #880 medía cinco códigos y solo tres existían): mejor leer lo publicado (`site/datos/.../*.geojson`).
+  - **Aplica a**: `tests/acceptance/`, `tests/integration/`.
 ## Trasladar revisiones sin tocar los ficheros revisados (#847)
 
 - Para mover decisiones humanas a un elemento con id nuevo, no reescribas el fichero de revisiones: mete los traslados en el mismo set que devuelve el port (`IndicioReviewSet.transfers`, `CandidateReviewSet.transfers`, `FieldCheckSet.transfers`). Así todo lo que ya resuelve revisiones (publicación, listados, importadores, `republicar-decisiones`) ve el traslado sin ports nuevos ni cambios en cada caso de uso.
@@ -2964,5 +2966,3 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `tests/acceptance/test_historia_571.py` (CA5), `domain/report_render.py` (`check_report_size`).
 - Un sink atómico que aparta el directorio anterior tiene que poder devolverlo a su sitio. En los tests, haz que el renombrado simulado falle solo la primera vez: si falla siempre, también falla al deshacer y el test culpa al sink.
   - **Aplica a**: `adapters/files/report_sink.py`, `tests/adapters/files/test_report_sink.py`.
-- Las listas fijas de municipios en los tests de integración se desfasan (el CA10 de #880 medía cinco códigos y solo tres existían): mejor leer lo publicado (`site/datos/.../*.geojson`).
-  - **Aplica a**: `tests/acceptance/`, `tests/integration/`.

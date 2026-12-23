@@ -24,6 +24,7 @@ visto bueno; **P3**, la comprobación de campo no se conecta todavía y su etiqu
    mapa, ficha de evidencia, ficha de inventario y fuente de la procedencia), hechas públicas con un
    prefijo de id y un nivel de título, sin cambiar la salida de `render_dossier` (huellas de `main`).
    La ficha de inventario del cuerpo dice que las imágenes están en el anexo, no «en este documento».
+   Coordenadas: lo que el informe excluye son las de las entradas internas (revisión, trazados); las coordenadas EPSG:25830 de inicio y fin de la ficha de inventario se mantienen, heredadas del dossier (ADR 0070), por decisión del fundador del 2026-12-23.
 2. **Un cuerpo por (destinatario, municipio)**, `<destinatario>/<ine>.html`: cabecera, portada,
    carta aprobada, índice de tramos, resumen, una sección por tramo en orden de revisión, el aviso
    general una sola vez (los añadidos de Catastro de cada ficha van en su tramo) y la procedencia
