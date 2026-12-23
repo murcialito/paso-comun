@@ -60,7 +60,18 @@ PREFIJOS_DATOS = (
 )
 # Cambiarlos devuelve todas las aceptaciones: los tests montan estas rutas por piezas o con `glob`
 # y la referencia literal tiene agujeros (ADR 0122, 0121 y 0102 -> historias 651, 645 y 542).
-PREFIJOS_TODAS = ("docs/adr/", "tests/fixtures/")
+PREFIJOS_TODAS = (
+    "docs/adr/",
+    "docs/diseno/",
+    "docs/stories/",
+    "docs/plantillas/",
+    "docs/validacion/",
+    "docs/design-system/",
+    "docs/guias/",
+    "docs/marca/",
+    "docs/informes/",
+    "tests/fixtures/",
+)
 # Ficheros sueltos de la raíz que no afectan a ningún test conocido.
 RAIZ_INOCUA = ("README.md", "CLAUDE.md", "LICENSE", ".gitignore", ".gitattributes")
 MARCA_TEXTOS = "TextValidation("

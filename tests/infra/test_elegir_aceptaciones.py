@@ -147,6 +147,14 @@ def test_adr_y_fixtures_devuelven_todas_aunque_el_test_monte_la_ruta_por_piezas(
         "docs/adr/0121-y.md",
         "docs/adr/0102-z.md",
         "tests/fixtures/a/b.json",
+        "docs/diseno/capturas/fuentes-884/nueva.png",
+        "docs/diseno/capturas/ejes-906/nueva.png",
+        "docs/stories/0001.md",
+        "docs/plantillas/carta.md",
+        "docs/validacion/CONGELADO-v1.md",
+        "docs/design-system/tokens.md",
+        "docs/guias/guia.md",
+        "docs/marca/logo.svg",
     ):
         sel = _elegir(ruta)
         assert sel.todas and set(sel.aceptaciones) == TODAS, ruta
