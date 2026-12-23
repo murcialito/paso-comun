@@ -87,8 +87,8 @@ propio Worker y después se ajusta en Zero Trust (comprobado el 2026-12-02).
 
 ### Service token de solo exportar (historia #710, ADR 0127)
 
-Para que el workflow del repo privado baje las tres exportaciones sin sesión de persona. El token
-solo puede `GET /api/exportar`, `/api/indicios/exportar` y `/api/campo/exportar`; todo lo demás da `403`.
+Para que el workflow del repo privado baje las cuatro exportaciones sin sesión de persona. El token
+solo puede `GET /api/exportar`, `/api/indicios/exportar`, `/api/campo/exportar` y `/api/franjas/exportar` (#857); todo lo demás da `403`.
 
 1. **Zero Trust → Access controls → Service credentials → Service Tokens → Create Service Token**:
    nombre `paso-comun-exportar`, duración **1 año**. Cloudflare enseña el *Client ID* y el *Client
