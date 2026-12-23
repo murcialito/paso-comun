@@ -2,7 +2,6 @@
 con geometrías sintéticas."""
 
 import re
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -16,6 +15,7 @@ from parcel_intel.domain.geometry import (
     ring_signed_area,
 )
 from tests.domain.test_strip_pseudo_axis import CABECERA_AGUDA, franja_con_perimetro_inflado
+from tests.pr_diff_support import diff_de_la_historia
 
 pytestmark = pytest.mark.acceptance
 
@@ -87,22 +87,9 @@ def test_ca4_no_toca_src_curated_ni_site_y_el_criterio_sigue_en_4() -> None:
     """Dado el cambio completo, entonces `git diff` no toca `src/`, `curated/` ni `site/`;
     `CRITERION` sigue en `discrepancia_trazados@4` y no cambia ningún id."""
     assert (CRITERION.identifier, CRITERION.version) == ("discrepancia_trazados", 4)
-    base = subprocess.run(
-        ["git", "merge-base", "HEAD", "origin/main"],
-        cwd=RAIZ,
-        capture_output=True,
-        text=True,
-        check=False,
-    ).stdout.strip()
-    if not base:
+    cambiados = diff_de_la_historia(931, "src/", "curated/", "site/")
+    if cambiados is None:
         pytest.skip("sin origin/main para comparar")
-    cambiados = subprocess.run(
-        ["git", "diff", "--name-only", base, "HEAD"],
-        cwd=RAIZ,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.split()
     assert not [f for f in cambiados if f.startswith(("src/", "curated/", "site/"))]
 
 
