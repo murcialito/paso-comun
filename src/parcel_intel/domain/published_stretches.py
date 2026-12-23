@@ -13,13 +13,14 @@ Módulo hoja (lecciones de #316 y #399): solo importa `indicio_stretches`, `publ
 import hashlib
 import math
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from types import MappingProxyType
 from typing import Final
 
 from parcel_intel.domain.discrepancy import DiscrepancyKind
 from parcel_intel.domain.indicio_stretches import (
+    STRETCH_MIN_LENGTH_M,
     IndicioStretch,
     NoAxisReason,
     SecondaryAxisRef,
@@ -274,6 +275,40 @@ def publish_stretch(
     )
 
 
+def rest_placement(
+    origin: PublishedStretch,
+    start_m: int,
+    end_m: int,
+    kind: DiscrepancyKind,
+    municipality_name: str,
+) -> PublishedStretch:
+    """Bloque `tramo` de un resto de unión (#930, ADR 0163 §2): el del origen absorbido con sus
+    km y el rótulo ya aprobado (`STRETCH_LABEL_TEMPLATE` o, en un eje secundario, la plantilla
+    de su tipo). Mismo eje, misma vía y mismo aviso de km que el origen."""
+    if not start_m < end_m:
+        raise ValueError("rest_placement: km de inicio >= km de fin")
+    if origin.axis is None:
+        label = stretch_label(start_m, end_m, kind, municipality_name)
+    else:
+        start, end = km_text(start_m, end_m)
+        label = SECONDARY_STRETCH_LABEL_TEMPLATES[origin.axis.kind].format(
+            n=origin.axis.number,
+            inicio=start,
+            fin=end,
+            tipo=KIND_LABEL[kind],
+            municipio=municipality_name,
+        )
+    length = end_m - start_m
+    return replace(
+        origin,
+        km_start_m=start_m,
+        km_end_m=end_m,
+        length_m=length,
+        too_short=length < STRETCH_MIN_LENGTH_M,
+        label=label,
+    )
+
+
 @dataclass(frozen=True)
 class StretchNotes:
     """Bloque `tramos` del `.procedencia.json`: métodos, regla y recuentos, sin ids."""
@@ -320,6 +355,7 @@ __all__ = [
     "metres",
     "public_stretch_id",
     "publish_stretch",
+    "rest_placement",
     "secondary_stretch_label",
     "secondary_text_fingerprint",
     "secondary_texts_approved",

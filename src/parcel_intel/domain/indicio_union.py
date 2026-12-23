@@ -34,12 +34,21 @@ from typing import Final
 from parcel_intel.domain import indicio_union_texts as texts
 from parcel_intel.domain.discrepancy import DiscrepancyKind
 from parcel_intel.domain.geometry import MultiLineGeometry
+from parcel_intel.domain.indicio_union_rest import (
+    RestContext,
+    RestKey,
+    UnionRest,
+    rest_feature,
+    uncovered_m,
+    union_rests,
+)
 from parcel_intel.domain.indicio_union_types import (
     CONTRAST_ORDER,
     NEAR_MAX_HAUSDORFF_M,
     NEAR_MIN_OVERLAP,
     NEAR_STEP_M,
     NEAR_TOLERANCE_M,
+    REST_MIN_LENGTH_M,
     PublishedUnion,
     UnionNotes,
     UnionOrigin,
@@ -55,7 +64,7 @@ from parcel_intel.domain.published_discrepancy import (
     stretch_key,
     stretch_notes,
 )
-from parcel_intel.domain.published_stretches import PublishedStretch
+from parcel_intel.domain.published_stretches import PublishedNoStretch, PublishedStretch
 
 MERGEABLE_KINDS: Final[frozenset[DiscrepancyKind]] = frozenset({"AUSENTE_EN_FUENTE", "SOLAPE"})
 GROUPED_KINDS: Final[frozenset[DiscrepancyKind]] = MERGEABLE_KINDS | {"DESPLAZAMIENTO"}
@@ -290,23 +299,39 @@ def has_contrast_groups(publication: DiscrepancyLayerPublication) -> bool:
     return bool(contrast_groups(publication))
 
 
-def merge_contrast_sources(
-    publication: DiscrepancyLayerPublication,
-    fingerprints: Mapping[str, str],
-    groups: Sequence[ContrastGroup] | None = None,
-) -> UnionResult:
-    """Une las features de `publication` que solo difieren en la fuente de contraste.
-    `fingerprints`: por `tramo_id`, la huella `huella_indicio@1` de la colección sin unir (una
-    que falte en un origen es un error de programación, `ValueError`). `groups`: los de
-    `contrast_groups(publication)` si ya se calcularon (la geometría se mide una sola vez)."""
-    items = publication.content.items
-    if groups is None:
-        groups = contrast_groups(publication)
+def _no_axis_uncovered(members: Sequence[PublishedDiscrepancy]) -> tuple[float, ...]:
+    """Por origen absorbido de un grupo casi igual sin eje, lo que deja a más de 10 m de la
+    feature unida (CA8 de #930). Vacío si el grupo va sobre eje."""
+    first = members[0]
+    if not isinstance(first.placement, PublishedNoStretch):
+        return ()
+    zone = first.zone
+    if not isinstance(zone, MultiLineGeometry):
+        return ()
+    return tuple(
+        uncovered_m(m.zone, zone) if isinstance(m.zone, MultiLineGeometry) else 0.0
+        for m in members[1:]
+    )
+
+
+@dataclass(frozen=True)
+class _Plan:
+    """Lo que `merge_contrast_sources` hará con los grupos, sin calcular huellas."""
+
+    to_merge: tuple[ContrastGroup, ...]
+    not_merged: int
+    near_not_merged: int
+    rests: tuple[UnionRest, ...]  # candidatos de los grupos casi iguales sobre eje que se unen
+    no_axis_rests: int  # orígenes de grupos sin eje unidos que dejan algo a más de 10 m
+    warning: str | None
+
+
+def _plan(groups: Sequence[ContrastGroup]) -> _Plan:
     approved = texts.union_texts_approved()
     warning: str | None = None
     to_merge: list[ContrastGroup] = []
-    not_merged = 0
-    near_not_merged = 0
+    rests: list[UnionRest] = []
+    not_merged = near_not_merged = no_axis_rests = 0
     for group in groups:
         members = group.members
         if not group.exact and not (group.close and _mergeable(members)):
@@ -315,19 +340,68 @@ def merge_contrast_sources(
         if group.exact and not _mergeable(members):
             not_merged += 1
             continue
+        uncovered: tuple[float, ...] = () if group.exact else _no_axis_uncovered(members)
+        if any(u >= REST_MIN_LENGTH_M for u in uncovered):
+            near_not_merged += 1  # ADR 0163 §6: sin eje no hay km donde poner el resto
+            continue
         if not approved:
             warning = texts.UNION_TEXTS_NOT_APPROVED
             continue
         to_merge.append(group)
-    if not to_merge and not not_merged and not near_not_merged:
-        return UnionResult(publication, warning)
+        no_axis_rests += sum(1 for u in uncovered if u > 0.0)
+        if not group.exact:
+            rests.extend(union_rests(members))
+    return _Plan(tuple(to_merge), not_merged, near_not_merged, tuple(rests), no_axis_rests, warning)
+
+
+def planned_rests(groups: Sequence[ContrastGroup]) -> tuple[UnionRest, ...]:
+    """Los restos que se publicarán como feature (#930, ADR 0163): el caso de uso calcula su
+    contexto (`RestContext`) antes de llamar a `merge_contrast_sources`."""
+    return tuple(rest for rest in _plan(groups).rests if rest.published)
+
+
+def merge_contrast_sources(
+    publication: DiscrepancyLayerPublication,
+    fingerprints: Mapping[str, str],
+    groups: Sequence[ContrastGroup] | None = None,
+    rest_contexts: Mapping[RestKey, RestContext] | None = None,
+) -> UnionResult:
+    """Une las features de `publication` que solo difieren en la fuente de contraste.
+    `fingerprints`: por `tramo_id`, la huella `huella_indicio@1` de la colección sin unir (una
+    que falte en un origen es un error de programación, `ValueError`). `groups`: los de
+    `contrast_groups(publication)` si ya se calcularon (la geometría se mide una sola vez).
+    `rest_contexts`: por `UnionRest.key`, el contexto de cada resto de `planned_rests(groups)`
+    (#930, ADR 0163); uno que falte es un error de programación (`ValueError`)."""
+    items = publication.content.items
+    if groups is None:
+        groups = contrast_groups(publication)
+    plan = _plan(groups)
+    to_merge = plan.to_merge
+    if not to_merge and not plan.not_merged and not plan.near_not_merged:
+        return UnionResult(publication, plan.warning)
     absorbed = {m.public_id for group in to_merge for m in group.members[1:]}
     surviving = frozenset(i.indicio_id for i in items if i.public_id not in absorbed)
     merged = {
         group.members[0].public_id: _merge(group.members, fingerprints, surviving, group.exact)
         for group in to_merge
     }
+    contexts = rest_contexts or {}
+    rest_items: list[PublishedDiscrepancy] = []
+    for rest in plan.rests:
+        if not rest.published:
+            continue
+        context = contexts.get(rest.key)
+        fingerprint = fingerprints.get(rest.origin.public_id)
+        if context is None or fingerprint is None:
+            raise ValueError("merge_contrast_sources: falta el contexto o la huella de un resto")
+        union = next(
+            merged[g.members[0].public_id] for g in to_merge if rest.origin in g.members[1:]
+        )
+        rest_items.append(
+            rest_feature(rest, union, fingerprint, context, publication.municipality_name)
+        )
     kept = [merged.get(i.public_id, i) for i in items if i.public_id not in absorbed]
+    kept.extend(rest_items)
     with_axis = sorted(
         (i for i in kept if isinstance(i.placement, PublishedStretch)), key=stretch_key
     )
@@ -354,10 +428,13 @@ def merge_contrast_sources(
             union_notes=UnionNotes(
                 merged=len(to_merge),
                 absorbed=len(absorbed),
-                not_merged=not_merged,
+                not_merged=plan.not_merged,
                 merged_near=sum(1 for group in to_merge if not group.exact),
-                near_not_merged=near_not_merged,
+                near_not_merged=plan.near_not_merged,
+                rests_published=len(rest_items),
+                rests_not_published=plan.no_axis_rests
+                + sum(1 for rest in plan.rests if not rest.published),
             ),
         ),
-        warning,
+        plan.warning,
     )

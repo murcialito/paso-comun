@@ -24,6 +24,15 @@ NEAR_MIN_OVERLAP: Final = 0.8  # solape mutuo mínimo, inclusivo
 NEAR_MAX_HAUSDORFF_M: Final = 100.0  # Hausdorff máximo, inclusivo
 NEAR_STEP_M: Final = 1.0  # paso del muestreo y de la densificación
 UNION_PROPERTY: Final = "union"
+UNION_SIDECAR_METHOD_V3: Final = "union_contraste@3"
+"""`metodo` de `union_fuentes_contraste` si en el municipio hubo alguna unión casi igual (#930)."""
+REST_METHOD: Final = "resto_union@1"
+"""`metodo` del bloque `resto_union` de un resto de unión (#930, ADR 0163)."""
+REST_ID_METHOD: Final = "tramo_resto@1"
+"""Clave del id público de un resto (ADR 0163 §3)."""
+REST_PROPERTY: Final = "resto_union"
+REST_MIN_LENGTH_M: Final = 50.0
+"""Longitud mínima (m de km) de un resto que se publica: la del tramo significativo (ADR 0091)."""
 CONTRAST_ORDER: Final[tuple[SourceKind, ...]] = ("catastro_vt", "ign_red_transporte")
 """Orden fijo de las fuentes de contraste: el origen cuya contraparte va primero conserva el id.
 Una fuente nueva se añade al final, así el id de un tramo unido no se mueve."""
@@ -56,8 +65,16 @@ class UnionNotes:
     not_merged: int  # grupos exactos con la misma clave que no se unen (CA14)
     merged_near: int = 0  # de `merged`, las unidas por casi igualdad (#804)
     near_not_merged: int = 0  # grupos candidatos a casi igualdad que no se unen (#804)
+    rests_published: int = 0  # restos publicados como feature propia (#930, ADR 0163)
+    rests_not_published: int = 0  # restos candidatos de < 50 m o de un grupo sin eje (#930)
 
     @property
     def near_candidates(self) -> bool:
         """Hubo candidatos casi iguales: el `.procedencia.json` pasa a `union_contraste@2`."""
         return self.merged_near + self.near_not_merged > 0
+
+    @property
+    def rests_counted(self) -> bool:
+        """Hubo alguna unión casi igual: el `.procedencia.json` pasa a `union_contraste@3`
+        (#930, ADR 0163 §7)."""
+        return self.merged_near > 0

@@ -301,8 +301,9 @@ def test_ca7_grupo_transitivo(marked: Any) -> None:
     un grupo si todos sus pares cumplen solape y Hausdorff y no hay dos miembros con la misma
     contraparte; si no, no se une ninguno y el grupo cuenta en `pares_casi_iguales_no_unidos`."""
     a = record("catastro_vt", zone=straight(0, 1000))
-    b = record("ign_red_transporte", zone=straight(60, 1060, 2.0))
-    c = record("catastro_vt", zone=straight(120, 1120, 4.0))
+    # #930 (ADR 0163 §6): sin eje, B no puede dejar 50 m o más fuera de A, o no se une.
+    b = record("ign_red_transporte", zone=straight(40, 1040, 2.0))
+    c = record("catastro_vt", zone=straight(80, 1080, 4.0))
     pub = with_route(publication(a, b, c))
     (group,) = contrast_groups(pub)
     assert len(group.members) == 3 and not group.exact
@@ -349,9 +350,10 @@ def test_ca8_sin_candidatos_ni_un_byte_y_con_candidatos_procedencia_2(
     approve_union_texts(monkeypatch)
     _, sidecar, _ = _publish(tmp_path / "casi", *_near_records())
     block = sidecar["union_fuentes_contraste"]
-    assert block["metodo"] == "union_contraste@2"
+    # #930 (ADR 0163 §7): con alguna unión casi igual, @3 = @2 más los recuentos de restos.
+    assert block["metodo"] == "union_contraste@3"
     assert "Casi igualdad" in block["regla"]
-    assert set(block["recuento"]) == set(UNION_COUNT_KEYS_V2)
+    assert set(UNION_COUNT_KEYS_V2) < set(block["recuento"])
     assert all(isinstance(v, int) for v in block["recuento"].values())
 
 

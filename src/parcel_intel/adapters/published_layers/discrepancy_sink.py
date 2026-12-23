@@ -139,11 +139,15 @@ from parcel_intel.domain.indicio_stretches import (
     stretch_thresholds,
 )
 from parcel_intel.domain.indicio_union_types import (
+    REST_METHOD,
+    REST_PROPERTY,
     UNION_METHOD,
     UNION_NEAR_METHOD,
     UNION_SIDECAR_METHOD_V2,
+    UNION_SIDECAR_METHOD_V3,
     PublishedUnion,
     UnionNotes,
+    UnionOrigin,
 )
 from parcel_intel.domain.piece_withdrawal import (
     SIGNAL_METHODS,
@@ -157,7 +161,7 @@ from parcel_intel.domain.piece_withdrawal import (
 )
 from parcel_intel.domain.planning_polygon import PLANNING_LICENSE
 from parcel_intel.domain.provenance import Provenance, Redistribution
-from parcel_intel.domain.public_card import WARNING, PublicSource, banned_words_in
+from parcel_intel.domain.public_card import WARNING, PublicSource, TextValidation, banned_words_in
 from parcel_intel.domain.published_comparison import (
     ComparisonNotPublishableError,
     PublishedImage,
@@ -727,11 +731,14 @@ UNION_COUNT_KEYS_V2 = (
     "pares_no_unidos",
     "pares_casi_iguales_no_unidos",
 )
+UNION_COUNT_KEYS_V3 = (*UNION_COUNT_KEYS_V2, "restos_publicados", "restos_no_publicados")
 UNION_FEATURE_METHODS = (UNION_METHOD, UNION_NEAR_METHOD)
 UNION_SIDECAR_COUNT_KEYS = {
     UNION_METHOD: UNION_COUNT_KEYS,
     UNION_SIDECAR_METHOD_V2: UNION_COUNT_KEYS_V2,
+    UNION_SIDECAR_METHOD_V3: UNION_COUNT_KEYS_V3,
 }
+REST_KEYS = ("metodo", "origen")
 """Listas cerradas del bloque `union` de cada feature unida y del bloque
 `union_fuentes_contraste` del `.procedencia.json` (#759, ADR 0133), por versión: @2 si en el
 municipio hubo candidatos casi iguales (#804, ADR 0140)."""
@@ -749,11 +756,39 @@ def union_document(union: PublishedUnion) -> dict[str, object]:
     }
 
 
+def rest_document(origin: UnionOrigin) -> dict[str, object]:
+    """Bloque `resto_union` de un resto de unión (#930, ADR 0163 §4): el origen absorbido del
+    que sale, con su huella de origen (todo ya público en `union.origenes`)."""
+    return {
+        "metodo": REST_METHOD,
+        "origen": {
+            "tramo": origin.tramo_id,
+            "indicio": origin.indicio_id,
+            "huella_sha256": origin.fingerprint,
+        },
+    }
+
+
 def union_sidecar(notes: UnionNotes) -> dict[str, object]:
     """Bloque `union_fuentes_contraste` del `.procedencia.json`: regla, marca y recuentos, sin
     ids. Sin candidatos casi iguales, el de #759 byte a byte; con ellos, @2 (#804, ADR 0140)."""
     validation = union_texts.UNION_TEXT_VALIDATION if union_texts.union_texts_approved() else None
     near = notes.near_candidates
+    if notes.rests_counted:  # alguna unión casi igual: @3 con los restos (#930, ADR 0163 §7)
+        return {
+            "metodo": UNION_SIDECAR_METHOD_V3,
+            "regla": union_texts.UNION_RULE_TEXT_V3,
+            "textos": _union_validation(validation),
+            "recuento": {
+                "tramos_unidos": notes.merged,
+                "tramos_unidos_casi_iguales": notes.merged_near,
+                "tramos_absorbidos": notes.absorbed,
+                "pares_no_unidos": notes.not_merged,
+                "pares_casi_iguales_no_unidos": notes.near_not_merged,
+                "restos_publicados": notes.rests_published,
+                "restos_no_publicados": notes.rests_not_published,
+            },
+        }
     count: dict[str, int] = (
         {
             "tramos_unidos": notes.merged,
@@ -772,16 +807,18 @@ def union_sidecar(notes: UnionNotes) -> dict[str, object]:
     return {
         "metodo": UNION_SIDECAR_METHOD_V2 if near else UNION_METHOD,
         "regla": union_texts.UNION_RULE_TEXT_V2 if near else union_texts.UNION_RULE_TEXT,
-        "textos": (
-            {
-                "validado_por_fundador": validation.validated_by_founder.isoformat(),
-                "url": validation.validation_url,
-                "huella": validation.text_hash,
-            }
-            if validation is not None
-            else None
-        ),
+        "textos": _union_validation(validation),
         "recuento": count,
+    }
+
+
+def _union_validation(validation: TextValidation | None) -> dict[str, str] | None:
+    if validation is None:
+        return None
+    return {
+        "validado_por_fundador": validation.validated_by_founder.isoformat(),
+        "url": validation.validation_url,
+        "huella": validation.text_hash,
     }
 
 
@@ -842,6 +879,8 @@ def _feature(item: PublishedDiscrepancy) -> dict[str, object]:
         properties["informativo"] = {"textos": list(item.informative_mark.textos)}
     if item.union is not None:  # solo en una feature unida por fuente de contraste (#759)
         properties["union"] = union_document(item.union)
+    if item.rest_of is not None:  # solo en un resto de unión casi igual (#930, ADR 0163)
+        properties[REST_PROPERTY] = rest_document(item.rest_of)
     return {
         "type": "Feature",
         "id": item.public_id,
@@ -1246,6 +1285,28 @@ class GeoJsonPublishedDiscrepancySink:
         if item.card.kind == "AUSENTE_EN_FUENTE" and not union_texts.union_texts_approved():
             raise PublishedLayerError(f"{label}: unión por fuente de contraste: textos sin aprobar")
 
+    @staticmethod
+    def _check_rest(label: str, item: PublishedDiscrepancy) -> None:
+        """Última barrera del bloque `resto_union` (#930): lista cerrada, origen con forma de id
+        y de huella, distinto de la propia feature, y nunca con `union` a la vez."""
+        origin = item.rest_of
+        if origin is None:
+            return
+        block = rest_document(origin)
+        inner = block["origen"]
+        assert isinstance(inner, dict)
+        if (
+            item.union is not None
+            or tuple(block) != REST_KEYS
+            or tuple(inner) != UNION_ORIGIN_KEYS
+            or origin.tramo_id == item.public_id
+            or origin.indicio_id != item.indicio_id
+            or TRAMO_ID_RE.fullmatch(origin.tramo_id) is None
+            or TRAMO_ID_RE.fullmatch(origin.indicio_id) is None
+            or _SHA256_RE.fullmatch(origin.fingerprint) is None
+        ):
+            raise PublishedLayerError(f"{label}: resto de unión: {_INVALID_KEYS}")
+
     def _serialize(self, publication: DiscrepancyLayerPublication) -> _Serialized:
         code = publication.municipality_code
         label = f"{DISCREPANCY_LAYER_ID}/{code}"
@@ -1287,6 +1348,7 @@ class GeoJsonPublishedDiscrepancySink:
                     raise PublishedLayerError(f"{label}: planeamiento: {_INVALID_KEYS}")
             self._check_marks(label, item)
             self._check_union(label, item)
+            self._check_rest(label, item)
             for status in item.legal_status:
                 try:
                     check_published_legal_status(status)

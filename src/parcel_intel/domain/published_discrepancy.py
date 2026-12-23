@@ -62,7 +62,7 @@ from parcel_intel.domain.indicio_stretches import (
     SecondaryAxisRef,
     stretches_unpublished,
 )
-from parcel_intel.domain.indicio_union_types import PublishedUnion, UnionNotes
+from parcel_intel.domain.indicio_union_types import PublishedUnion, UnionNotes, UnionOrigin
 from parcel_intel.domain.parcel_identifiers import (
     CADASTRAL_REFERENCE_RE as CADASTRAL_REFERENCE_RE,
 )
@@ -183,6 +183,9 @@ class PublishedDiscrepancy:
     union: PublishedUnion | None = None
     # Serie completa de vuelos de la ventana de `images` (0 o 1 ventana; #880, ADR 0155 §3).
     recorrido: PublishedRecorrido | None = None
+    # Bloque `resto_union` de un resto de unión casi igual (#930, ADR 0163): el origen absorbido
+    # del que sale, con su huella de origen; None si no lo es.
+    rest_of: UnionOrigin | None = None
 
 
 @dataclass(frozen=True)
