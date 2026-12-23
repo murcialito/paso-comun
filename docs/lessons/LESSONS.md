@@ -2989,7 +2989,6 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - No se mide candidato–tramo como criterio de calidad sin separar estas tres causas: el eje Voronoi de los tramos (ADR 0091) y el pseudo-eje del candidato (ADR 0025/0147) son ejes distintos por construcción, y «arreglar» la distancia cambiaría casi todos los ids. El vínculo candidato–indicio es `registros_base`, no la geometría.
   - **Aplica a**: `domain/strip_pseudo_axis.py`, `domain/discrepancy.py` (`trail_samples`), `tests/domain/test_strip_pseudo_axis.py`, `tests/acceptance/test_historia_931.py`.
 
-
 ## [2026-12-23] Historia #930 — Resto de una unión por casi igualdad
 - Un tramo con eje es el trozo del eje entre sus km (`IndicioStretch.line`): dos tramos de la misma vía y del mismo eje se comparan restando intervalos de km, sin geometría. La línea del resto se corta en la proyección del extremo de lo publicado sobre la línea del origen (`AxisProjector.project`), así linda con la unión sin hueco; recortar por distancia deja 10 m sin cubrir.
 - Para no mover nada publicado, lo nuevo se añade como feature aparte con un método de id propio (`tramo_resto@1`), nunca reutilizando `tramo_publico@1` (podría coincidir con el id de un tramo de otro criterio con los mismos km). Sus `ids_anteriores` excluyen los que ya tomó la unión (ADR 0102 §6): prueba con el indicio absorbido entero y partido en dos tramos.
