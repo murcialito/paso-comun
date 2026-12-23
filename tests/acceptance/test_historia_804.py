@@ -398,10 +398,18 @@ def test_ca10_lo_publicado_es_coherente_con_la_regla() -> None:
             assert methods == [], path.name
             continue
         count = block["recuento"]
-        assert count["tramos_unidos"] == len(methods), path.name
+        # La unión va antes de la marca de revisión (ADR 0129): un tramo unido con un rechazo
+        # vigente entra en el recuento de la unión y no sale en la capa (28170 en la pasada @4,
+        # PR #924). Solo esos pueden faltar, y cada uno cuenta en `retirados_por_revision`.
+        retired = sidecar.get("revision_indicios", {}).get("recuento", {})
+        retired_by_review = retired.get("retirados_por_revision", 0)
+        assert len(methods) <= count["tramos_unidos"] <= len(methods) + retired_by_review, path.name
         if block["metodo"] == "union_contraste@2":
             assert set(count) == set(UNION_COUNT_KEYS_V2)
-            assert count["tramos_unidos_casi_iguales"] == methods.count(UNION_NEAR_METHOD)
+            near = methods.count(UNION_NEAR_METHOD)
+            assert near <= count["tramos_unidos_casi_iguales"] <= near + retired_by_review
+            missing = count["tramos_unidos"] - len(methods)
+            assert count["tramos_unidos_casi_iguales"] - near <= missing, path.name
         else:
             assert set(count) == set(UNION_COUNT_KEYS)
             assert UNION_NEAR_METHOD not in methods, path.name

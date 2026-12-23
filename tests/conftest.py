@@ -189,7 +189,6 @@ def _serie_sintetica_en_publicar_discrepancias() -> Iterator[None]:
     patch.undo()
 
 
-
 _CURATED_DEL_REPO = (Path(__file__).resolve().parent.parent / "curated").resolve()
 
 
