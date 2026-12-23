@@ -5,11 +5,11 @@ La lógica se prueba con los tests de módulo de `tests/site/visor.test.mjs` (pr
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
 import pytest
 
+from tests.pr_diff_support import diff_de_la_historia
 from tests.site.nodo import assert_node_tests_pass
 
 pytestmark = pytest.mark.acceptance
@@ -54,20 +54,11 @@ def test_ca5_se_reintenta_al_volver_a_acercar(tmp_path: Path) -> None:
 
 def test_ca6_no_cambia_ningun_fichero_publicado() -> None:
     """CA6. Ningún fichero publicado cambia (cero diferencias en `site/datos/`)."""
-    base = subprocess.run(
-        ["git", "merge-base", "HEAD", "origin/main"], cwd=ROOT, capture_output=True, text=True
-    )
-    if base.returncode != 0:
+    diff = diff_de_la_historia(878, "site/datos")
+    if diff is None:
         pytest.skip("sin origin/main para comparar")
-    diff = subprocess.run(
-        ["git", "diff", "--name-only", base.stdout.strip(), "--", "site/datos"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    )
     # #865 CA10 añade `longitud_eje_m` a vias.json a propósito: no cuenta aquí.
-    assert [f for f in diff.stdout.split() if f not in VIAS_865] == []
+    assert [f for f in diff if f not in VIAS_865] == []
 
 
 def test_ca7_alejar_con_7_y_14_municipios_respeta_el_tope(tmp_path: Path) -> None:

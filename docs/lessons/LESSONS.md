@@ -2983,3 +2983,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Un test que dependa de orden o de estado global no se relaja: se marca `@pytest.mark.serie` y corre sin paralelo tras la tanda `-n auto`.
 - Una PR que toca `site/datos/`, `curated/` o el visor se pasa completa en local (`uv run pytest -n auto`) antes de abrirse (#924); `rapida` la vuelve a pasar completa en CI antes de fusionar.
   - **Aplica a**: `.github/workflows/ci.yml`, `scripts/elegir_aceptaciones.py`, `docs/proceso.md`, `tests/acceptance/test_historia_926.py`.
+
+## [2026-12-23] Tests: los criterios de alcance de PR solo valen en la rama de su historia
+- Un criterio «esta PR no toca `src/` ni `site/`» describe el diff de la PR de su historia. Comparado con `origin/main` en la rama de cualquier otra historia falla. Se notó al hacer `fetch-depth: 0` en `rapida` (#927): antes se saltaban por no haber `origin/main`. Usa `tests/pr_diff_support.diff_de_la_historia(n, *rutas)`: devuelve el diff solo si la rama es `claude/historia-<n>-*` (`GITHUB_HEAD_REF` en CI, `git branch --show-current` en local), `[]` en otra rama y `None` sin `origin/main`. Los oráculos (`git worktree` de `origin/main`, huellas) y los que miran los commits de la historia (#287, #294) miden otra cosa y no se tocan. Prueba con `GITHUB_HEAD_REF=claude/historia-999-x`.
+  - **Aplica a**: `tests/pr_diff_support.py`, `tests/acceptance/test_historia_{584,585,586,587,588,590,862,864,866,878}.py`.

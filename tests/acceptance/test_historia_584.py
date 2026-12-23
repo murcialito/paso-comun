@@ -9,10 +9,11 @@ Sin red.
 import csv
 import json
 import re
-import subprocess
 from pathlib import Path
 
 import pytest
+
+from tests.pr_diff_support import diff_de_la_historia
 
 pytestmark = pytest.mark.acceptance
 
@@ -120,18 +121,9 @@ def test_ca4_sin_bloqueo() -> None:
 def test_ca5_alcance_sin_codigo_ni_sitio() -> None:
     """CA5. Dado el alcance, cuando se revisa la PR, entonces no toca `src/parcel_intel/` (salvo
     `REGISTRY.md`) ni `site/`."""
-    base = subprocess.run(
-        ["git", "merge-base", "HEAD", "origin/main"], cwd=RAIZ, capture_output=True, text=True
-    )
-    if base.returncode != 0:
+    diff = diff_de_la_historia(584)
+    if diff is None:
         pytest.skip("sin origin/main")
-    diff = subprocess.run(
-        ["git", "diff", "--name-only", base.stdout.strip(), "HEAD"],
-        cwd=RAIZ,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.split()
     for ruta in diff:
         assert not ruta.startswith("site/"), ruta
         if ruta.startswith("src/parcel_intel/"):
