@@ -8,10 +8,11 @@ del inventario bajo `curated/`.
 from __future__ import annotations
 
 import re
-import subprocess
 from pathlib import Path
 
 import pytest
+
+from tests.pr_diff_support import diff_de_la_historia
 
 pytestmark = pytest.mark.acceptance
 
@@ -173,17 +174,9 @@ def test_ca5_solo_documentacion_y_tests_en_el_diff() -> None:
     """CA5. Dado el diff de la PR, cuando se revisa, entonces solo cambia documentación y tests
     de aceptación: sin código en `src/parcel_intel/` salvo REGISTRY.md, sin tocar capas ni
     mapa, sin titularidad ni nombres de personas."""
-    try:
-        salida = subprocess.run(
-            ["git", "diff", "--name-only", "origin/main...HEAD"],
-            cwd=RAIZ,
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout
-    except (OSError, subprocess.CalledProcessError):
+    cambios = diff_de_la_historia(585)
+    if cambios is None:
         pytest.skip("no hay git con origin/main disponible")
-    cambios = [linea for linea in salida.splitlines() if linea.strip()]
     if not cambios:
         pytest.skip("sin diff contra origin/main")
     permitidos = {
