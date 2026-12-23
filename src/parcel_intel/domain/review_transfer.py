@@ -17,7 +17,8 @@ Los mensajes de error son fijos y no repiten valores. Solo stdlib y `domain`.
 
 import math
 import re
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections import Counter
+from collections.abc import Callable, Collection, Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Final, Literal, get_args
@@ -475,3 +476,9 @@ def transfer_problem(
         elif transfer.target_id not in later:
             return TARGET_NOT_PUBLISHED
     return None
+
+
+def count_listed_by_reason(listed: Iterable[tuple[Hashable, str]]) -> tuple[tuple[str, int], ...]:
+    """Recuento por motivo de `sin_traslado` de pares (id, motivo): cada id cuenta una vez aunque
+    lo hayan revisado varias revisoras. Ordenado por motivo; sin ids (#935)."""
+    return tuple(sorted(Counter(reason for _, reason in dict.fromkeys(listed)).items()))

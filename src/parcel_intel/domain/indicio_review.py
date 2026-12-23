@@ -35,7 +35,7 @@ from parcel_intel.domain.review_resolution import (
     ReviewResolutionError,
     resolve_reviews,
 )
-from parcel_intel.domain.review_transfer import ReviewTransfer, carry
+from parcel_intel.domain.review_transfer import NoTransfer, ReviewTransfer, carry
 
 IndicioReviewStatus = Literal["approved", "rejected"]
 OrphanReason = Literal["tramo_sustituido", "id_anterior", "indicio_retirado"]
@@ -144,6 +144,8 @@ class IndicioReviewSet:
     # Traslados de `curated/indicios/<ine>/traslados/` en orden de fichero (#847, ADR 0148); al
     # final, con defecto (lección de #463).
     transfers: tuple[ReviewTransfer, ...] = ()
+    # `sin_traslado` de esos mismos ficheros: orígenes que el traslado listó con su motivo.
+    no_transfers: tuple[NoTransfer, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -208,13 +210,27 @@ class IndicioReviewState:
     indicios: tuple[ReviewedIndicio, ...]  # en el orden del fichero publicado
     orphans: tuple[IndicioOrphan, ...]  # por tramo y revisora
     roster: ReviewerRoster = TRANSITION
+    no_transfers: tuple[NoTransfer, ...] = ()  # sin_traslado de los traslados del municipio
 
     def stale_ids(self) -> tuple[str, ...]:
         return tuple(i.tramo_id for i in self.indicios if i.status == "stale")
 
+    def listed_orphans(self) -> tuple[tuple[IndicioOrphan, str], ...]:
+        """Huérfanas cuyo `tramo_id` figura en un `sin_traslado` (ADR 0148 §4, enmienda de
+        2026-12-23, ampliada en #935), con su motivo cerrado."""
+        reasons = {n.origin_id: n.reason for n in self.no_transfers}
+        return tuple(
+            (o, reasons[o.review.tramo_id]) for o in self.orphans if o.review.tramo_id in reasons
+        )
+
+    def blocking_orphans(self) -> tuple[IndicioOrphan, ...]:
+        """Huérfanas que ningún `sin_traslado` explica: hacen fallar la comprobación."""
+        listed = {n.origin_id for n in self.no_transfers}
+        return tuple(o for o in self.orphans if o.review.tramo_id not in listed)
+
     def is_current(self) -> bool:
-        """Sin aprobaciones caducadas ni revisiones huérfanas (`en_disputa` no caduca)."""
-        return not self.stale_ids() and not self.orphans
+        """Sin aprobaciones caducadas ni huérfanas sin explicar (`en_disputa` no caduca)."""
+        return not self.stale_ids() and not self.blocking_orphans()
 
     def by_priority(self) -> tuple[ReviewedIndicio, ...]:
         """Orden de las listas internas (#820): los tramos con calificativo informativo vigente
@@ -423,4 +439,6 @@ def reconcile_indicios(
             key=lambda r: (r.tramo_id, github_user_key(r.reviewed_by)),
         )
     )
-    return IndicioReviewState(municipality_code, tuple(reviewed), orphans, reviews.roster)
+    return IndicioReviewState(
+        municipality_code, tuple(reviewed), orphans, reviews.roster, reviews.no_transfers
+    )

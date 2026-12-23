@@ -3479,22 +3479,40 @@ def _print_review_listing(listing: MunicipalReviewListing) -> None:
         if entry is not None:
             for line in _priority_detail(entry):
                 print(f"  {line}")
+    listed_ids = {r.candidate_id for r, _ in state.listed_orphans()}
+    listed = _listed_field(len(listed_ids), "listadas")
     for orphan in state.orphans:
-        print(f"huérfana {orphan.candidate_id} {_REVIEW_LABEL[orphan.status]}")
+        if orphan.candidate_id not in listed_ids:
+            print(f"huérfana {orphan.candidate_id} {_REVIEW_LABEL[orphan.status]}")
     print(
         f"resumen {code}: propuestos={counts['proposed']} aprobados={counts['approved']} "
         f"rechazados={counts['rejected']} caducados={counts['stale']} "
-        f"huérfanas={len(state.orphans)} sin_imagenes={without_images}"
+        f"huérfanas={len(state.blocking_orphans())}{listed} "
+        f"sin_imagenes={without_images}"
         + (f" sin_prioridad={without_priority}" if listing.priorities else "")
         + f" en_disputa={counts['en_disputa']}"
     )
     qualified = [(q, state.count_qualifier(q)) for q in CANDIDATE_QUALIFIERS]
     if any(count for _, count in qualified):  # #839: sin calificativos la salida no cambia
         print(f"calificativos {code}: " + " ".join(f"{q}={count}" for q, count in qualified))
+    _print_listed_orphans(code, listing.listed_by_reason, "revisiones huérfanas")
     if without_images:
         print(f"aviso {code}: {without_images} candidatos sin imágenes de comparación")
     _print_agreement(code, listing.agreement)
     _print_inventory(code, listing.inventory)
+
+
+def _listed_field(count: int, name: str) -> str:
+    """` listadas=N` del `resumen` solo si hay huérfanas listadas: sin ellas la salida no cambia."""
+    return f" {name}={count}" if count else ""
+
+
+def _print_listed_orphans(code: str, by_reason: Sequence[tuple[str, int]], what: str) -> None:
+    """Línea de las huérfanas listadas en `sin_traslado` (#935): solo recuento por motivo, sin
+    ids ni nombres de revisora."""
+    if by_reason:
+        shown = ", ".join(f"{reason} {n}" for reason, n in by_reason)
+        print(f"{code}: {what} listadas en sin_traslado, sin publicar ({shown})")
 
 
 def _review_lines(item: ReviewedCandidate) -> list[str]:
@@ -3767,18 +3785,20 @@ def _print_indicio_review_listing(listing: MunicipalIndicioReviewListing) -> Non
                 "    aviso: otro tramo de origen tiene una aprobación con su huella de origen; "
                 "el tramo unido no lleva marca pública"
             )
-    for orphan in state.orphans:
+    for orphan in state.blocking_orphans():
         related = f" actuales={','.join(orphan.related)}" if orphan.related else ""
         print(
             f"  huérfana {orphan.review.tramo_id} {orphan.review.reviewed_by} "
             f"motivo={orphan.reason}{related}"
         )
+    _print_listed_orphans(code, listing.listed_by_reason, "revisiones huérfanas")
     counts = Counter(item.status for item in state.indicios)
+    listed = _listed_field(len(state.listed_orphans()), "listadas")
     print(
         f"resumen {code}: tramos={len(state.indicios)} propuestos={counts['proposed']} "
         f"aprobados={counts['approved']} rechazados={counts['rejected']} "
         f"en_disputa={counts['en_disputa']} caducados={counts['stale']} "
-        f"huerfanas={len(state.orphans)}"
+        f"huerfanas={len(state.blocking_orphans())}{listed}"
     )
     for qualifier in INDICIO_QUALIFIERS:  # #760, ADR 0134 §7: interno, no se publica
         print(f"  {QUALIFIER_LABELS[qualifier]}: {state.count_qualifier(qualifier)}")
@@ -4012,19 +4032,21 @@ def _print_field_check_listing(listing: MunicipalFieldCheckListing) -> None:
         for check in element.checks:
             validity = "vigente" if check.fingerprint == element.fingerprint else "caducado"
             print(f"    {check.checked_by} {check.result} {check.month} {validity}")
-    for orphan in state.orphans:
+    for orphan in state.blocking_orphans():
         related = f" -> {','.join(orphan.related)}" if orphan.related else ""
         check = orphan.check
         print(
             f"  huérfana {check.collection} {check.element_id} {check.checked_by}: "
             f"{orphan.reason}{related}"
         )
+    _print_listed_orphans(code, listing.listed_by_reason, "comprobaciones huérfanas")
     current = [c for e in state.elements for c in e.current()]
     print(
         f"resumen {code}: "
         f"comprobados={sum(1 for c in current if c.result == 'comprobado_en_campo')} "
         f"no_comprobables={sum(1 for c in current if c.result == 'no_comprobable')} "
-        f"caducados={state.stale_count()} huerfanos={len(state.orphans)} marcas={marks}"
+        f"caducados={state.stale_count()} huerfanos={len(state.blocking_orphans())}"
+        f"{_listed_field(len(state.listed_orphans()), 'listados')} marcas={marks}"
     )
 
 
