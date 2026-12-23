@@ -13,7 +13,6 @@ import hashlib
 import importlib.util
 import json
 import re
-import subprocess
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -22,7 +21,7 @@ import pytest
 
 from parcel_intel.domain.public_card import BANNED_WORDS
 from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE
-from tests.pr_diff_support import es_pasada_de_datos
+from tests.pr_diff_support import diff_de_la_historia, es_pasada_de_datos
 from tests.site.nodo import _node_json, assert_node_tests_pass
 
 pytestmark = pytest.mark.acceptance
@@ -146,23 +145,8 @@ def test_ca6_el_boton_abre_el_reproductor_de_862(tmp_path: Path) -> None:
     app = (SITE / "app.js").read_text(encoding="utf-8")
     assert "alVerRecorrido: () => controlador?.abrirRecorrido()" in app
     # El reproductor no se toca (#862): ni vista-reproductor.js ni reproductor.js en el diff.
-    cambios = subprocess.run(
-        [
-            "git",
-            "diff",
-            "--name-only",
-            "origin/main...HEAD",
-            "--",
-            "site/reproductor.js",
-            "site/vista-reproductor.js",
-        ],
-        capture_output=True,
-        text=True,
-        cwd=RAIZ,
-        check=False,
-    )
-    if cambios.returncode == 0:
-        assert cambios.stdout.strip() == ""
+    cambios = diff_de_la_historia(864, "site/reproductor.js", "site/vista-reproductor.js")
+    assert not cambios
 
 
 def test_ca7_trazo_fino_indicios_apagados_y_avisos_visibles(tmp_path: Path) -> None:
@@ -309,23 +293,9 @@ def test_ca14_sin_datos_ni_capas_nuevas_y_peso_en_verde(tmp_path: Path) -> None:
     """CA14. (arquitecto) Dados los presupuestos de peso (`scripts/comprobar_peso_sitio.py`, #881) y
     los límites de #878, cuando se añade el modo, entonces no hay ficheros de datos ni capas nuevas,
     ninguna petición al abrir el visor en otro modo y el peso del sitio sigue en verde."""
-    cambios = subprocess.run(
-        [
-            "git",
-            "diff",
-            "--name-only",
-            "origin/main...HEAD",
-            "--",
-            "site/datos",
-            "scripts/comprobar_peso_sitio.py",
-        ],
-        capture_output=True,
-        text=True,
-        cwd=RAIZ,
-        check=False,
-    )
-    if cambios.returncode == 0 and not es_pasada_de_datos():
-        assert cambios.stdout.strip() == ""
+    cambios = diff_de_la_historia(864, "site/datos", "scripts/comprobar_peso_sitio.py")
+    if cambios is not None and not es_pasada_de_datos():
+        assert cambios == []
     spec = importlib.util.spec_from_file_location(
         "peso_864", RAIZ / "scripts" / "comprobar_peso_sitio.py"
     )

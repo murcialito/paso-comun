@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import json
 import re
-import subprocess
 from pathlib import Path
 
 import pytest
+
+from tests.pr_diff_support import diff_de_la_historia
 
 pytestmark = pytest.mark.acceptance
 
@@ -159,19 +160,8 @@ def test_ca5_alcance_y_fixtures_sin_datos_personales() -> None:
             assert not RE_DNI_NIF.search(texto), f"patrón DNI/NIF en {ruta.name}"
             assert not RE_NOMBRE.search(texto), f"posible nombre de persona en {ruta.name}"
     # 2. Alcance: frente a origin/main, solo cambia REGISTRY.md en src/, site/ y curated/.
-    try:
-        salida = subprocess.run(
-            ["git", "diff", "--name-only", "origin/main...HEAD", "--", "src", "site", "curated"],
-            cwd=RAIZ,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=30,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        pytest.skip("sin git disponible para comparar con origin/main")
-    if salida.returncode != 0:
+    cambios = diff_de_la_historia(587, "src", "site", "curated")
+    if cambios is None:
         pytest.skip("sin referencia origin/main en este clon")
-    cambios = [linea for linea in salida.stdout.splitlines() if linea.strip()]
     fuera = [c for c in cambios if c != RAIZ_REGISTRO]
     assert not fuera, f"la historia no debe tocar src/, site/ ni curated/: {fuera}"
