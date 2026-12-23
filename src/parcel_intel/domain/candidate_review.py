@@ -46,7 +46,7 @@ from parcel_intel.domain.review_resolution import (
 from parcel_intel.domain.review_resolution import (
     resolve_reviews as resolve_review_table,
 )
-from parcel_intel.domain.review_transfer import ReviewTransfer, carry
+from parcel_intel.domain.review_transfer import NoTransfer, ReviewTransfer, carry
 
 MAX_NOTE_LENGTH = 500
 FINGERPRINT_DECIMALS = 3
@@ -290,6 +290,8 @@ class CandidateReviewSet:
     # Traslados de `curated/candidatos/<ine>/traslados/` en orden de fichero (#847, ADR 0148);
     # al final, con defecto (lección de #463).
     transfers: tuple[ReviewTransfer, ...] = ()
+    # `sin_traslado` de esos mismos ficheros: orígenes que el traslado listó con su motivo.
+    no_transfers: tuple[NoTransfer, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -325,6 +327,20 @@ class CandidateReviewState:
     candidates: tuple[ReviewedCandidate, ...]  # por candidate_id
     orphans: tuple[CandidateReview, ...]  # revisiones sin candidato, por candidate_id y revisora
     roster: ReviewerRoster = TRANSITION
+    no_transfers: tuple[NoTransfer, ...] = ()  # sin_traslado de los traslados del municipio
+
+    def listed_orphans(self) -> tuple[tuple[CandidateReview, str], ...]:
+        """Huérfanas cuyo id figura en un `sin_traslado` (ADR 0148 §4, enmienda de 2026-12-23),
+        con su motivo cerrado: el candidato ya no existe y el traslado lo dejó listado."""
+        reasons = {n.origin_id: n.reason for n in self.no_transfers}
+        return tuple(
+            (r, reasons[r.candidate_id]) for r in self.orphans if r.candidate_id in reasons
+        )
+
+    def blocking_orphans(self) -> tuple[CandidateReview, ...]:
+        """Huérfanas que ningún `sin_traslado` explica: bloquean la publicación."""
+        listed = {n.origin_id for n in self.no_transfers}
+        return tuple(r for r in self.orphans if r.candidate_id not in listed)
 
     def stale_ids(self) -> tuple[str, ...]:
         return tuple(c.candidate.candidate_id for c in self.candidates if c.status == "stale")
@@ -506,10 +522,16 @@ def _with_transferred(
     for review in copies:
         key = _reviewer_key(review)
         current = chosen.get(key)
-        if current is None or (
-            review.reviewed_at is not None
-            and current.reviewed_at is not None
-            and review.reviewed_at > current.reviewed_at
+        if (
+            current is None
+            or (
+                review.reviewed_at is not None
+                and current.reviewed_at is not None
+                and review.reviewed_at > current.reviewed_at
+            )
+            # Traslado con el mismo id (ADR 0148 §4, 2026-12-23): la copia es la propia directa
+            # con la huella nueva; la directa caducada no debe ganar el empate.
+            or replace(current, candidate_sha256=review.candidate_sha256) == review
         ):
             chosen[key] = review
     return tuple(proposals) + tuple(chosen.values())
@@ -578,13 +600,14 @@ def reconcile(
         )
         for r in resolved
     )
-    return CandidateReviewState(report.municipality_code, reviewed, orphans, review_set.roster)
+    return CandidateReviewState(
+        report.municipality_code, reviewed, orphans, review_set.roster, review_set.no_transfers
+    )
 
 
 def check_candidate_approvals_current(state: CandidateReviewState) -> None:
-    """Lanza `StaleCandidateApprovalError` si hay caducadas o huérfanas (lo usará #170
-    antes de publicar; el listado solo informa)."""
-    if not state.is_current():
-        raise StaleCandidateApprovalError(
-            state.stale_ids(), [r.candidate_id for r in state.orphans]
-        )
+    """Lanza `StaleCandidateApprovalError` si hay caducadas o huérfanas que ningún `sin_traslado`
+    explica (lo usará #170 antes de publicar; el listado solo informa)."""
+    blocking = state.blocking_orphans()
+    if state.stale_ids() or blocking:
+        raise StaleCandidateApprovalError(state.stale_ids(), [r.candidate_id for r in blocking])

@@ -44,3 +44,13 @@ Desde #870 y #871 (ADR 0153), un tramo con rechazo vigente ya no está en `site/
 ## Enmienda (historia #845, ADR 0151, 2026-12-22)
 
 Motivo nuevo de `sin_traslado` en los indicios: `cubierto_por_red_ign`, para un indicio sin pareja (`sin_pareja` o `solape_insuficiente`) cuyo id anterior está en `ids_anteriores_cubiertos_por_red_ign` del informe interno de discrepancias nuevo. `trasladar-revisiones` lo lee con `--discrepancias`; sin informe del municipio, falla ese municipio con un mensaje fijo.
+
+## Enmienda (historia #847, 2026-12-23, decisión del fundador)
+
+Pasada real con `discrepancia_trazados@4`: 48 aprobaciones de candidatos caducaron en `publicar-candidatos` sin que el traslado las tocara. Esos candidatos conservan el `candidate_id` y la geometría, pero cambia algo de evidencia (p. ej. `longitud_base_m`) y `registros_base`, así que cambia la huella y la aprobación deja de ser vigente.
+
+- **§4 (mismo id).** «Un elemento cuyo id no cambia no necesita traslado» solo vale si su **huella** tampoco cambia. Mismo id y misma huella: nada, sigue vigente. Mismo id y huella distinta, con una revisión vigente sobre la huella ANTERIOR: se traslada.
+- **§1 (correspondencia).** El candidato nuevo con el mismo id que el viejo es un candidato de correspondencia como cualquier otro (mismo trazado y fuente, solape ≥ 0,5, regla 1→1). Si pasa, el traslado tiene `origen` = `destino` y lleva la huella de origen y la de destino. Si no pasa, el elemento sale en `sin_traslado` con su motivo. Es el mismo caso que en indicios, donde la correspondencia ya admitía «el mismo id».
+- **Resolución y validez (§7).** `destino repetido` y `origen sin revisión` aceptan que origen y destino sean el mismo id. Al resolver, la copia trasladada gana a la directa caducada de la que procede (iguales salvo la huella), en lugar de perder el desempate por fecha.
+- Alcance: candidatos y sus comprobaciones de campo. Los indicios no cambian en esta enmienda (su tramo cambia de id con el criterio).
+- **Huérfanas listadas (2026-12-23).** Una revisión huérfana de candidato cuyo id figura en el `sin_traslado` de un traslado de candidatos, con su motivo, no bloquea `publicar-candidatos` (el candidato ya no existe y no se publica nada de él); una huérfana que ningún `sin_traslado` lista sigue bloqueando. La salida cuenta las listadas por motivo, sin ids.

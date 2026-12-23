@@ -240,7 +240,12 @@ def _with_transferred(
     for check in copies:
         key = github_user_key(check.checked_by)
         current = chosen.get(key)
-        if current is None or check.registered_at > current.registered_at:
+        if (
+            current is None
+            or check.registered_at > current.registered_at
+            # Traslado con el mismo id (ADR 0148 §4): la copia es la directa con la huella nueva.
+            or replace(current, fingerprint=check.fingerprint) == check
+        ):
             chosen[key] = check
     return list(chosen.values())
 

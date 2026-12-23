@@ -1,5 +1,6 @@
 """Caso de uso `trasladar-revisiones` con dobles (historia #847, ADR 0148). Datos sintéticos."""
 
+from dataclasses import replace
 from typing import Any
 
 from parcel_intel.application.transfer_reviews import TransferReviews
@@ -11,7 +12,11 @@ from parcel_intel.domain.infrastructure_crossing import (
     StoredInfrastructureCrossing,
     StoredInfrastructureCrossings,
 )
-from parcel_intel.domain.review_transfer import ReviewTransferFile
+from parcel_intel.domain.review_transfer import (
+    ReviewTransferFile,
+    TransferElement,
+)
+from parcel_intel.domain.review_transfer_elements import candidate_element
 from parcel_intel.ports.errors import (
     IndicioReviewFileError,
     InfrastructureCrossingFileError,
@@ -205,3 +210,32 @@ def test_852_sin_fichero_de_cruces_el_motivo_es_el_de_antes_y_se_avisa() -> None
     use_case, _ = _use_case(old, new, reviews, crossings=_Crossings(bad))
     (result,) = use_case.execute([INE])
     assert (result.outcome, result.error) == ("fallo", "fichero de cruces: de otro formato")
+
+
+def test_mismo_id_con_otra_huella_se_traslada_con_solape_y_sin_el_no() -> None:
+    """Enmienda 2026-12-23 del ADR 0148 §4: un candidato vigente que conserva el id con otra
+    huella se traslada si pasa la prueba de correspondencia; sin ella sale en `sin_traslado`;
+    con la misma huella no se toca."""
+    use_case, _ = _use_case([Spec(A1, I1)], [Spec(A1, I1)], IndicioReviewSet())
+    old_c = tr.candidate("VP-1", 0, 0, 200)
+    moved = tr.candidate("VP-1", 0, 400, 200)  # mismo id forzado, sin solape con el viejo
+    sha_o, sha_n = "1" * 64, "2" * 64
+
+    def run(new_element: TransferElement, vigent: set[str]) -> ReviewTransferFile | None:
+        return use_case._file(
+            INE, "candidatos", [candidate_element(old_c, sha_o)], [new_element], vigent, vigent,
+            "c-old", "c-new", same_id_transfer=True,
+        )  # fmt: skip
+
+    id_ = old_c.candidate_id
+    file = run(candidate_element(old_c, sha_n), {id_})
+    assert file is not None and [(t.origin_id, t.target_id) for t in file.transfers] == [(id_, id_)]
+    assert (file.transfers[0].origin_fingerprint, file.transfers[0].target_fingerprint) == (
+        sha_o,
+        sha_n,
+    )
+    assert run(candidate_element(old_c, sha_o), {id_}) is None
+    other = replace(candidate_element(moved, sha_n), element_id=id_)
+    file = run(other, {id_})
+    assert file is not None and file.transfers == ()
+    assert [(n.origin_id, n.reason) for n in file.no_transfers] == [(id_, "solape_insuficiente")]

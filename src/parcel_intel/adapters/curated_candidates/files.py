@@ -31,7 +31,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import cast
 
-from parcel_intel.adapters.curated_candidates.transfers import read_transfers
+from parcel_intel.adapters.curated_candidates.transfers import read_no_transfers, read_transfers
 from parcel_intel.domain.candidate_review import (
     TRANSITION,
     CandidateQualifier,
@@ -267,9 +267,12 @@ class CuratedCandidateReviewFiles:
             transfers = read_transfers(
                 self._root / municipality_code, "candidatos", municipality_code
             )
+            unmatched = read_no_transfers(
+                self._root / municipality_code, "candidatos", municipality_code
+            )
         except ReviewTransferFileError as exc:
             raise CandidateReviewFileError(exc.path, exc.detail) from exc
-        return CandidateReviewSet(inherited + by_reviewer, roster, transfers)
+        return CandidateReviewSet(inherited + by_reviewer, roster, transfers, unmatched)
 
     def _roster(self) -> ReviewerRoster:
         path = self.roster_path()

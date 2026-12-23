@@ -241,11 +241,32 @@ def read_transfers(
 ) -> tuple[ReviewTransfer, ...]:
     """Los traslados de `<directory>/traslados/`, en orden de nombre (de fecha). Sin directorio,
     ninguno. `ReviewTransferFileError` con la ruta y un motivo fijo si algo no vale."""
+    return tuple(
+        t
+        for parsed in _read_files(directory, collection, municipality_code)
+        for t in parsed.transfers
+    )
+
+
+def read_no_transfers(
+    directory: Path, collection: TransferCollection, municipality_code: str
+) -> tuple[NoTransfer, ...]:
+    """Los `sin_traslado` de esos mismos ficheros (ADR 0148 §4, enmienda de 2026-12-23)."""
+    return tuple(
+        n
+        for parsed in _read_files(directory, collection, municipality_code)
+        for n in parsed.no_transfers
+    )
+
+
+def _read_files(
+    directory: Path, collection: TransferCollection, municipality_code: str
+) -> list[ReviewTransferFile]:
     folder = directory / TRANSFERS_DIRECTORY
     if not folder.is_dir():
-        return ()
+        return []
     entries = sorted(folder.iterdir(), key=lambda p: p.name)
-    found: list[ReviewTransfer] = []
+    found: list[ReviewTransferFile] = []
     for entry in entries:
         if not entry.is_file() or FILE_NAME_RE.fullmatch(entry.name) is None:
             # El nombre puede ser el valor rechazado: el mensaje no lo repite.
@@ -262,8 +283,8 @@ def read_transfers(
             parsed = parse_transfer_file(text, collection, municipality_code, entry.name)
         except InvalidReviewFile as exc:
             raise ReviewTransferFileError(str(entry), f"{shown}: {exc}") from exc
-        found.extend(parsed.transfers)
-    return tuple(found)
+        found.append(parsed)
+    return found
 
 
 class CuratedReviewTransferFiles:

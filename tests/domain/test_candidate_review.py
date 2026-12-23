@@ -517,3 +517,25 @@ def test_estado_cuenta_y_lista_por_calificativo() -> None:
     assert state.count_qualifier(DESPL) == 1
     assert state.count_qualifier("desdibujado_sin_ocupacion") == 0
     assert CID not in [c.candidate_id for c in state.approved()]
+
+
+def test_huerfana_listada_en_sin_traslado_no_bloquea_pero_la_no_listada_si() -> None:
+    """Enmienda del ADR 0148 §4 (2026-12-23)."""
+    from parcel_intel.domain.review_transfer import NoTransfer
+
+    gone = dataclasses.replace(_approved(), candidate_id="1" * 16)
+    other = dataclasses.replace(_approved(), candidate_id="2" * 16)
+    listed = NoTransfer("candidatos", "1" * 16, "sin_pareja")
+    review_set = CandidateReviewSet((_approved(), gone, other), TRANSITION, (), (listed,))
+    state = reconcile(generar.report(), review_set)
+    assert [(r.candidate_id, why) for r, why in state.listed_orphans()] == [
+        ("1" * 16, "sin_pareja")
+    ]
+    assert [r.candidate_id for r in state.blocking_orphans()] == ["2" * 16]
+    with pytest.raises(StaleCandidateApprovalError) as error:
+        check_candidate_approvals_current(state)
+    assert error.value.orphan_ids == ("2" * 16,)
+    only_listed = reconcile(
+        generar.report(), CandidateReviewSet((_approved(), gone), TRANSITION, (), (listed,))
+    )
+    check_candidate_approvals_current(only_listed)
