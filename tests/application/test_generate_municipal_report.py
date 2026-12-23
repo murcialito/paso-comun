@@ -10,6 +10,7 @@ from parcel_intel.application.generate_municipal_report import (
     GenerateMunicipalReportUseCase,
     ReportGenerationResult,
 )
+from parcel_intel.domain import report_document, report_letter
 from parcel_intel.domain.report_document import ReportTextsNotApprovedError
 from parcel_intel.ports.errors import ReportSinkError
 from tests.fixtures.informe import generar as g
@@ -49,7 +50,9 @@ def test_escribe_con_avisos_de_los_dossiers(tmp_path: Path) -> None:
     assert result.index_paths == ()  # un solo municipio: sin índice
 
 
-def test_sin_marcas_se_niega(tmp_path: Path) -> None:
+def test_sin_marcas_se_niega(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(report_letter, "REPORT_LETTER_TEXT_VALIDATION", None)
+    monkeypatch.setattr(report_document, "REPORT_TEXT_VALIDATION", None)
     build = g.BuildReports(g.reports_result())
     use_case = GenerateMunicipalReportUseCase(
         build, g.PrepareDossiers(), FileReportSink(tmp_path), None, g.text_mark()
