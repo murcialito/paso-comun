@@ -175,6 +175,9 @@ export const TEXTOS = Object.freeze({
   fraccionSinDato: "fracción sin dato",
   contraparte: "contraparte",
   sinDiscrepancias: "Ningún registro base.",
+  // #930, ADR 0163: texto fijo, sin valores; interno (nunca va a site/).
+  zonaSigueMasAlla:
+    "La zona de discrepancia de este registro sigue más allá del tramo del candidato. Fuera del tramo no hay candidato a corte: allí otra fuente puede ver un camino o no se cumplen las condiciones del candidato.",
   resultado: "resultado",
   pesos: "Pesos aplicados",
   clave: "clave",

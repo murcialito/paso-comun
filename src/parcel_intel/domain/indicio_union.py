@@ -22,6 +22,11 @@ Hausdorff <= 100 m, no repite contraparte y cumple lo anterior; si no, se cuenta
 toma geometría, tramo e id del primer origen en `CONTRAST_ORDER` (bloque `union` de método
 `union_casi_igual@1`).
 
+Resto (historia #930, ADR 0163): en una unión casi igual de tramos sobre eje, lo que un origen
+absorbido deja fuera de la feature unida (`indicio_union_rest.union_rests`) se publica como tramo
+propio si mide 50 m o más, con el contexto que calcula el caso de uso (`rest_contexts`); si no, se
+cuenta. Sin eje, un grupo cuyo origen absorbido deja 50 m o más fuera no se une.
+
 Sin la marca de los textos nuevos (`union_texts_approved`), ningún `AUSENTE_EN_FUENTE` ni
 `SOLAPE` se une y el resultado lleva el aviso fijo `UNION_TEXTS_NOT_APPROVED` (CA10). Sin
 grupos, la publicación sale idéntica (el mismo objeto, CA2). Solo stdlib y `domain`.
