@@ -437,6 +437,15 @@
       "review_note": "Motivo en el registro privado del backoffice (decisión e36dfda664308e9e)."
     },
     {
+      "tramo": "dee671b4ebaca50a",
+      "indicio": "dbb2c1c8c72753da",
+      "review": "rechazado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-24T16:46:09+00:00",
+      "huella_sha256": "be1403187b726f19978c16a9edb25b33462bec1400ca10411ded956f9cdd7619",
+      "review_note": "Motivo en el registro privado del backoffice (decisión de9578542a6bf9e5)."
+    },
+    {
       "tramo": "ec4eb0597985ca95",
       "indicio": "0d246a3800b0f159",
       "review": "aprobado",
