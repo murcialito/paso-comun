@@ -20,6 +20,7 @@ from parcel_intel.domain.indicio_backoffice_export import (
 )
 from parcel_intel.domain.indicio_package import PublishedIndicioFile
 from parcel_intel.domain.indicio_review import IndicioReview, IndicioReviewSet
+from parcel_intel.domain.review_transfer import ReviewTransfer
 from parcel_intel.ports.errors import (
     IndicioExportFileError,
     IndicioReviewFileError,
@@ -391,3 +392,74 @@ def test_759_una_aprobacion_sobre_un_origen_sigue_fuera() -> None:
     result = use_case.execute([INE], ["e"], "informar")
     (imported,) = result.imported
     assert imported.missing == (ABSORBED_TRAMO,) and sink.written == []
+
+
+# --- Decisiones trasladadas (#944, ADR 0164) ------------------------------------------------------
+
+ORIGIN = "a0000000000000c1"  # id viejo (otro criterio), ya no está publicado
+SHA_OLD = "1" * 64
+
+
+def _carried_set(
+    who: str = A, status: str = "approved", sha: str | None = None
+) -> IndicioReviewSet:
+    """`who` aprobó (o rechazó) el tramo viejo; un traslado lo lleva a `ID_A`."""
+    review = IndicioReview(
+        ORIGIN,
+        INDICIO_AB,
+        status,  # type: ignore[arg-type]
+        who,
+        T9,
+        SHA_OLD if status == "approved" else None,
+        None if status == "approved" else "Motivo en el registro privado del backoffice.",
+    )
+    transfer = ReviewTransfer(
+        "indicios", ORIGIN, INDICIO_AB, SHA_OLD, ID_A, INDICIO_AB, sha or fingerprint_of(ID_A), 0.9
+    )
+    return IndicioReviewSet((review,), ReviewerRoster((A, B)), transfers=(transfer,))
+
+
+def test_traslado_completa_la_modalidad_doble_y_solo_se_escribe_la_exportada() -> None:
+    use_case, sink = _use_case(
+        _Exports({"e": _export(_decision(ID_A, B, T10))}), reviews=_Reviews(_carried_set())
+    )
+    result = use_case.execute([INE], ["e"])
+    assert result.ok(), result.failed_municipalities
+    (item,) = result.imported
+    assert (item.decisions, item.files_written, item.warnings) == (1, 1, ())
+    ((_, files),) = sink.written
+    assert [f.reviewer for f in files] == [B]
+
+
+def test_sin_copia_el_grupo_menor_se_rechaza_con_el_mensaje_de_hoy() -> None:
+    use_case, sink = _use_case(_Exports({"e": _export(_decision(ID_A, B, T10))}))
+    (failure,) = use_case.execute([INE], ["e"]).failed_municipalities
+    assert "doble sin exactamente dos decisiones" in failure.reason
+    assert sink.written == []
+
+
+def test_por_persona_gana_la_exportada_y_no_completa_el_grupo() -> None:
+    use_case, sink = _use_case(
+        _Exports({"e": _export(_decision(ID_A, A, T10))}), reviews=_Reviews(_carried_set(A))
+    )
+    (failure,) = use_case.execute([INE], ["e"]).failed_municipalities
+    assert "doble sin exactamente dos decisiones" in failure.reason
+    assert sink.written == []
+
+
+def test_copia_de_huella_caducada_no_completa_el_grupo() -> None:
+    use_case, _ = _use_case(
+        _Exports({"e": _export(_decision(ID_A, B, T10))}),
+        reviews=_Reviews(_carried_set(sha="9" * 64)),
+    )
+    (failure,) = use_case.execute([INE], ["e"]).failed_municipalities
+    assert "doble sin exactamente dos decisiones" in failure.reason
+
+
+def test_copia_que_contradice_la_modalidad_se_rechaza() -> None:
+    use_case, _ = _use_case(
+        _Exports({"e": _export(_decision(ID_A, B, T10))}),
+        reviews=_Reviews(_carried_set(A, "rejected")),
+    )
+    (failure,) = use_case.execute([INE], ["e"]).failed_municipalities
+    assert "doble con decisiones distintas" in failure.reason

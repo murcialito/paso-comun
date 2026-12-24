@@ -211,7 +211,13 @@ class ImportIndicioDecisionsUseCase:
             r for m in merged for r in m.file.reviews
         )
         try:
-            state = reconcile_indicios(code, items, IndicioReviewSet(final, review_set.roster))
+            state = reconcile_indicios(
+                code,
+                items,
+                IndicioReviewSet(
+                    final, review_set.roster, review_set.transfers, review_set.no_transfers
+                ),
+            )
         except InvalidIndicioReviewError as error:
             raise _Failure(str(error)) from error
         warnings = [

@@ -37,3 +37,7 @@ El backoffice exporta (`GET /api/exportar`) las decisiones que el régimen permi
 ## No verificado
 
 - La primera importación real la hace el fundador en local con una exportación de su despliegue; los tests usan exportaciones sintéticas y las del doble del Worker.
+
+## Enmienda (historia #944, ADR 0164)
+
+La coherencia de la `modalidad` (§2) ya no exige que el fichero lleve él solo todas las decisiones de su modalidad: `BackofficeExport` e `IndicioBackofficeExport` aceptan un grupo menor, y el caso de uso lo completa con las copias vigentes que `curated/` traslada a ese elemento (ADR 0148), con la misma tabla; por persona gana la exportada. Sin copias que lo completen, el municipio se rechaza con el mensaje de siempre y sin valores.

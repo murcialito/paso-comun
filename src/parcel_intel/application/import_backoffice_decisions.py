@@ -209,7 +209,12 @@ class ImportBackofficeDecisionsUseCase:
             if not (r.origin == "por_revisora" and r.reviewed_by in aliases)
         ) + tuple(r for m in merged for r in m.file.reviews)
         try:
-            resolved = resolve_reviews(current, CandidateReviewSet(final, review_set.roster))
+            resolved = resolve_reviews(
+                current,
+                CandidateReviewSet(
+                    final, review_set.roster, review_set.transfers, review_set.no_transfers
+                ),
+            )
         except InvalidCandidateReviewError as error:
             raise _Failure(str(error)) from error
         warnings = [

@@ -134,3 +134,33 @@ def test_mismo_instante_y_distinta_falla_sin_valores() -> None:
     assert str(error.value) == (
         "a: entrada de revisiones/ distinta con el mismo instante que la exportada"
     )
+
+
+def test_carried_completa_el_grupo_y_por_persona_gana_el_exportado() -> None:
+    """#944: la tabla se aplica a la unión de las copias y el grupo; por persona gana el grupo."""
+    x = _Decision("aprobado", "ana-r", T9, "doble")
+    y = _Decision("aprobado", "luis-r", T10, "doble")
+    check_export_mode("a1", [y], "doble", carried=[x])
+    with pytest.raises(InvalidReviewImportError, match="doble sin exactamente dos"):
+        check_export_mode("a1", [y], "doble")
+    with pytest.raises(InvalidReviewImportError, match="doble sin exactamente dos"):
+        check_export_mode(
+            "a1", [x], "doble", carried=[_Decision("rechazado", "Ana-R", T9, "doble")]
+        )
+    with pytest.raises(InvalidReviewImportError, match="doble con decisiones distintas"):
+        check_export_mode(
+            "a1", [y], "doble", carried=[_Decision("rechazado", "ana-r", T9, "doble")]
+        )
+
+
+def test_carried_en_desempate_y_en_simple() -> None:
+    x = _Decision("aprobado", "ana-r", T9, "desempate")
+    y = _Decision("rechazado", "luis-r", T10, "desempate")
+    z = _Decision("rechazado", "murcialito", T11, "desempate")
+    check_export_mode("a1", [y, z], "doble", carried=[x])
+    with pytest.raises(InvalidReviewImportError, match="desempate sin exactamente tres"):
+        check_export_mode("a1", [z], "doble", carried=[x])
+    with pytest.raises(InvalidReviewImportError, match="simple con más de una decisión"):
+        check_export_mode(
+            "a1", [_Decision("aprobado", "luis-r", T10, "simple")], "transicion", carried=[x]
+        )

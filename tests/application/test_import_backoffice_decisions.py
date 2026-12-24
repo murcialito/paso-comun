@@ -29,6 +29,7 @@ from parcel_intel.domain.candidate_review import (
     fingerprints_of,
 )
 from parcel_intel.domain.cut_candidate import MunicipalCutCandidateReport
+from parcel_intel.domain.review_transfer import ReviewTransfer
 from parcel_intel.ports.errors import (
     BackofficeExportFileError,
     CandidateFingerprintFileError,
@@ -249,3 +250,95 @@ def test_dos_alias_que_solo_cambian_en_mayusculas(second: str) -> None:
         ),
     )
     assert sink.written == []
+
+
+# --- Decisiones trasladadas (#944, ADR 0164) ------------------------------------------------------
+
+ORIGIN = "a0000000000000c1"  # id viejo (otro criterio), ya no está entre los candidatos
+SHA_OLD = "1" * 64
+
+
+def _carried_set(who: str = A, status: str = "approved") -> CandidateReviewSet:
+    """`who` aprobó el candidato viejo con su huella vigente; un traslado lo lleva al candidato
+    «aprobado» de la fixture."""
+    target = revision.candidates()["aprobado"]
+    review = CandidateReview(
+        candidate_id=ORIGIN,
+        status=status,  # type: ignore[arg-type]
+        reviewed_by=who,
+        reviewed_at=T9,
+        review_note=None if status == "approved" else "Nota de la revisora.",
+        candidate_sha256=SHA_OLD,
+        origin="por_revisora",
+    )
+    transfer = ReviewTransfer(
+        "candidatos", ORIGIN, None, SHA_OLD, target.candidate_id, None,
+        candidate_fingerprint(target), 0.9,
+    )  # fmt: skip
+    return CandidateReviewSet((review,), ReviewerRoster((A, B)), transfers=(transfer,))
+
+
+def _partial(who: str, mode: str = "doble") -> BackofficeExport:
+    candidate = revision.candidates()["aprobado"]
+    decision = ExportedDecision(
+        candidate.candidate_id,
+        candidate_fingerprint(candidate),
+        "aprobado",
+        who,
+        T10,
+        "d000000000000001",
+        mode,  # type: ignore[arg-type]
+    )
+    return _export(decision)
+
+
+def test_traslado_completa_la_modalidad_doble_y_solo_se_escribe_la_exportada() -> None:
+    reviews = Reviews({INE: _carried_set()})
+    use_case, _, _, sink = _use_case(Exports({"e": _partial(B)}), reviews=reviews)
+    result = use_case.execute([INE], ["e"])
+    assert result.ok(), result.failed_municipalities
+    (item,) = result.imported
+    assert (item.decisions, item.files_written, item.warnings) == (1, 1, ())
+    ((_, files),) = sink.written
+    assert [f.reviewer for f in files] == [B]  # la copia ya está en curated/ por el traslado
+
+
+def test_sin_copia_el_grupo_menor_se_rechaza_con_el_mensaje_de_hoy() -> None:
+    use_case, _, _, sink = _use_case(Exports({"e": _partial(B)}))
+    result = use_case.execute([INE], ["e"])
+    (failure,) = result.failed_municipalities
+    assert "doble sin exactamente dos decisiones" in failure.reason
+    assert sink.written == []
+
+
+def test_por_persona_gana_la_exportada_y_no_completa_el_grupo() -> None:
+    """La copia de A y la exportada de A son la misma persona: el grupo sigue incompleto."""
+    reviews = Reviews({INE: _carried_set(A)})
+    use_case, _, _, sink = _use_case(Exports({"e": _partial(A)}), reviews=reviews)
+    (failure,) = use_case.execute([INE], ["e"]).failed_municipalities
+    assert "doble sin exactamente dos decisiones" in failure.reason
+    assert sink.written == []
+
+
+def test_copia_de_huella_caducada_no_completa_el_grupo() -> None:
+    review_set = _carried_set()
+    stale = ReviewTransfer(
+        "candidatos", ORIGIN, None, SHA_OLD,
+        revision.candidates()["aprobado"].candidate_id, None, "9" * 64, 0.9,
+    )  # fmt: skip
+    use_case, _, _, _ = _use_case(
+        Exports({"e": _partial(B)}),
+        reviews=Reviews(
+            {INE: CandidateReviewSet(review_set.reviews, review_set.roster, transfers=(stale,))}
+        ),
+    )
+    (failure,) = use_case.execute([INE], ["e"]).failed_municipalities
+    assert "doble sin exactamente dos decisiones" in failure.reason
+
+
+def test_copia_que_contradice_la_modalidad_se_rechaza() -> None:
+    """X rechazó y la exportada aprueba como «doble»: la tabla aplicada a la unión lo rechaza."""
+    reviews = Reviews({INE: _carried_set(A, "rejected")})
+    use_case, _, _, _ = _use_case(Exports({"e": _partial(B)}), reviews=reviews)
+    (failure,) = use_case.execute([INE], ["e"]).failed_municipalities
+    assert "doble con decisiones distintas" in failure.reason

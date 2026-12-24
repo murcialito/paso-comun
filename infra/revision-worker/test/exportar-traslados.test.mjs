@@ -159,3 +159,23 @@ test("H944 CA5: campo/exportar no exporta las trasladadas ni las cuenta, salvo l
   assert.deepEqual(x.registros.map((r) => [r.id, r.revisora]), [[NEW, "pc-8"]]);
   assert.deepEqual(x.resumen.no_exportados, { huella_caducada: 0, fuera_del_indice: 1 });
 });
+
+test("H944 CA1: sin copias las tres exportaciones salen byte a byte iguales que sin fichero de traslados", async () => {
+  const vacio = await montar({ campo: [] });
+  const sin = await montar();
+  for (const e of [vacio, sin]) {
+    poner(e, NEW, "pc-1", T1, "aprobado", SHA(2));
+    poner(e, NEW, "pc-2", T2, "aprobado", SHA(2));
+    poner(e, OLD, "pc-1", T1, "aprobado", SHA(1));
+    poner(e, SAME, "pc-1", T1, "rechazado", SHA(3), { nota: NOTA });
+    ponerCampo(e, NEW, "pc-1", T1, "no_comprobable", SHA(2));
+    ponerCampo(e, OLD, "pc-2", T1, "no_comprobable", SHA(1));
+  }
+  const sinHora = (t) => t.replace(/"exportado_en":"[^"]*"/, "");
+  for (const ruta of ["/api/indicios/exportar", "/api/campo/exportar"]) {
+    const a = await vacio.pedir(`${ruta}?municipio=${INE}`, { jwt: jwts.murcialito });
+    const b = await sin.pedir(`${ruta}?municipio=${INE}`, { jwt: jwts.murcialito });
+    assert.equal(a.status, 200);
+    assert.equal(sinHora(await a.text()), sinHora(await b.text()), ruta);
+  }
+});

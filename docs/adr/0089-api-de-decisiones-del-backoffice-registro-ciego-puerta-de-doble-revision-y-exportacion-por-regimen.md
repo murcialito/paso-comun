@@ -95,3 +95,7 @@ Cada petición hace como máximo **20 operaciones** de R2 y `ASSETS` (cada `list
 ## Riesgo conocido
 
 - Dos `POST` simultáneos de personas distintas sobre el mismo candidato pueden superar la puerta de doble revisión (`list` y `put` no son atómicos). No corrompe nada: la exportación lo resuelve como `inconsistente` y no sale.
+
+## Enmienda (historia #944, ADR 0164)
+
+Con decisiones trasladadas, la exportación resuelve con las decisiones efectivas (directas de R2 y copias de `curated/`) pero solo emite las directas, con la `modalidad` de las efectivas. Un elemento cuyas efectivas son todas copias no se exporta ni cuenta en `no_exportados`. `exportacion@1` y `exportacion_indicios@1` no cambian de claves.
