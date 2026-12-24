@@ -601,8 +601,10 @@ body[data-paleta="hebras"] .pc-convergencia__hebra { display: block; width: 28px
 /* Base casi monocroma: el mapa gris del IGN algo atenuado para que el camino sea el único color. */
 body[data-modo="caminos"] #mapa .pc-fondo--mapa { opacity: 0.72; }
 body[data-modo="evidencia"] #mapa .pc-fondo--mapa { opacity: 0.72; }
-/* Rótulo «Indicio a verificar» / «Tramo a verificar» en el mapa (zoom ≥ 15): no recibe toques. */
-.leaflet-tooltip.pc-etiqueta-indicio { padding: 1px var(--space-2); font: var(--weight-bold) var(--text-xs)/1.3 var(--font-sans); color: var(--color-fg); background: var(--color-surface); border: 2px dashed var(--capa-indicio); border-radius: var(--radius-pill); box-shadow: var(--shadow-1); pointer-events: none; }
+/* Rótulo «Indicio a verificar» / «Tramo a verificar» en el mapa (zoom ≥ 15): botón pulsable (#974); la zona táctil llega a 44 px con un halo invisible. */
+.leaflet-tooltip.pc-etiqueta-indicio { padding: 1px var(--space-2); font: var(--weight-bold) var(--text-xs)/1.3 var(--font-sans); color: var(--color-fg); background: var(--color-surface); border: 2px dashed var(--capa-indicio); border-radius: var(--radius-pill); box-shadow: var(--shadow-1); pointer-events: auto; cursor: pointer; }
+.leaflet-tooltip.pc-etiqueta-indicio::after { content: ""; position: absolute; inset: -11px -6px; }
+.leaflet-tooltip.pc-etiqueta-indicio:hover { border-style: solid; }
 .leaflet-tooltip.pc-etiqueta-indicio::before { display: none; }
 
 /* --- Modo Ruta (historia #865): selector de vía y cinta de tramos ---------------------------
