@@ -64,6 +64,8 @@ export const CANDIDATOS = Object.freeze({
     `^decisiones/([0-9]{5})/([0-9a-f]{16})/(${ALIAS_CLAVE})/(${MOMENTO_CLAVE})-([0-9a-f]{16})\\.json$`,
   ),
   rutaIndice: (ine) => `/paquetes/${ine}/indice.json`,
+  // Historia #943 (ADR 0164): copias que `curated/` lleva a cada elemento actual.
+  rutaTraslados: (ine) => `/traslados/candidatos/${ine}.json`,
   esquemaIndice: "indice_paquetes@1",
   listaIndice: "candidatos",
   campoId: "candidate_id",
@@ -93,6 +95,7 @@ export const INDICIOS = Object.freeze({
     `^decisiones-indicios/([0-9]{5})/([0-9a-f]{16}(?:-[1-9][0-9]*)?)/(${ALIAS_CLAVE})/(${MOMENTO_CLAVE})-([0-9a-f]{16})\\.json$`,
   ),
   rutaIndice: (ine) => `/paquetes-indicios/${ine}/indice.json`,
+  rutaTraslados: (ine) => `/traslados/indicios/${ine}.json`,
   esquemaIndice: "indice_paquetes_indicios@1",
   listaIndice: "indicios",
   campoId: "tramo_id",

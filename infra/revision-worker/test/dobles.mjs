@@ -128,7 +128,9 @@ function leerDe(base, ruta) {
 // a `/` (aquí con una Set-Cookie, para probar que se borra). Historia #394: sirve además
 // cualquier fichero de `public/` (`/ficha` es `ficha.html`) y, con `paquetes` (URL de un
 // directorio con `<ine>/…json`), los paquetes en `/paquetes/…`, como el armado de #436.
-export function assetsFalso({ paquetes = null, indices = {}, indicesIndicios = {}, indicesFranjas = {} } = {}) {
+//
+// Historia #943: `traslados` = { "<colección>/<ine>": objeto | texto } sirve `/traslados/<colección>/<ine>.json`.
+export function assetsFalso({ paquetes = null, indices = {}, indicesIndicios = {}, indicesFranjas = {}, traslados = {} } = {}) {
   const llamadas = [];
   return {
     llamadas,
@@ -161,6 +163,11 @@ export function assetsFalso({ paquetes = null, indices = {}, indicesIndicios = {
       const mf = /^\/paquetes-franjas\/([0-9]{5})\/indice\.json$/.exec(ruta);
       if (mf && Object.hasOwn(indicesFranjas, mf[1])) {
         return new Response(JSON.stringify(indicesFranjas[mf[1]]), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      const mt = /^\/traslados\/([a-z]+\/[0-9]{5})\.json$/.exec(ruta);
+      if (mt && Object.hasOwn(traslados, mt[1])) {
+        const t = traslados[mt[1]];
+        return new Response(typeof t === "string" ? t : JSON.stringify(t), { status: 200, headers: { "Content-Type": "application/json" } });
       }
       let datos = null;
       let fichero = ruta;
@@ -241,10 +248,10 @@ export function reloj(inicio = INICIO_MS) {
 }
 
 // Escenario completo: manejador con dobles, entorno y ASSETS falsos.
-export async function escenario({ claves, env = {}, pedir, revisoras, paquetes = null, indices = {}, indicesIndicios = {}, indicesFranjas = {} } = {}) {
+export async function escenario({ claves, env = {}, pedir, revisoras, paquetes = null, indices = {}, indicesIndicios = {}, indicesFranjas = {}, traslados = {} } = {}) {
   const tiempo = reloj();
   const certs = pedir ?? pedirCertsFalso({ claves: [claves] });
-  const assets = assetsFalso({ paquetes, indices, indicesIndicios, indicesFranjas });
+  const assets = assetsFalso({ paquetes, indices, indicesIndicios, indicesFranjas, traslados });
   const decisiones = bucketFalso();
   const textoRevisoras =
     revisoras !== undefined
