@@ -3040,3 +3040,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - La fixture de doble revisión (`candidatos_doble`) trae una huérfana bloqueante a propósito: el comando de origen sale con 1 con ella. Para probar el caso vigente hay que quitarla de una copia en `tmp_path`.
 - Un tramo rechazado exige `review_note` y su tramo debe llevar el id de indicio que le corresponde en la fixture publicada (`ID_D` con `INDICIO_D`, no `ID_C`).
   - **Aplica a**: `cli/main.py` (`cierre-piloto`), `tests/cli/test_cierre_piloto.py`, `tests/acceptance/test_historia_960.py`, `docs/validacion/cierre-piloto.md`.
+
+- Una comprobación de «no titularidad» por lista blanca de nombres de campo solo es fiable si la lista sale de una inspección real: las capas que el modelo oficial no describe (`RUCULTIVO`, `RUSUBPARCELA`) y los campos que la descarga añade al modelo (`EJERCICIO`, `ALTITUD`…) se anotan en `UPLOAD_EXTRA_FIELDS` con la fecha de la inspección, y `MODEL_FIELDS` no se toca.
+  - Un ZIP partido en volúmenes (`.z01` + `.zip`) no se abre con `zipfile`, pero su último volumen lleva el directorio central: se casa con un ZIP unido por (nombre, CRC-32, tamaño). Para probarlo hace falta una fixture que reconstruya el EOCD (disco 1, directorio central en el disco 1); un ZIP normal no sirve.
+  - **Aplica a**: `domain/raw_source.py`, `adapters/catastro/shapefile/split_zip.py`, `tests/raw_source_support.py`, `tests/acceptance/test_historia_981.py`.

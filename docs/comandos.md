@@ -1144,6 +1144,16 @@ uv run python -m parcel_intel.cli.main datos-privados subir-cruces --municipio 2
 # «sin acceso al repo de datos privados». Ninguna salida lleva ids de candidato, referencias catastrales ni rutas. La subida real es de la sesión local cuando el fundador lo pida (`pendiente-local`).
 uv run python -m parcel_intel.cli.main datos-privados subir-entrada-publicacion --municipio 28043 [--municipio ...] [--historico] [--derivados data/derived] [--publicado site/datos] [--cache-historico data/raw/ign_planimetrias]
 
+# Comprobar sin red que un lote de descarga manual es apto para copiarlo al repo privado (historia #981, hija A de #967, ADR 0167): solo lee `--crudos` (no usa red,
+# `gh` ni el repo privado: funciona igual con `CI` definida). `--fuente` es `catastro_shapefile` (lote = cada subdirectorio de `data/raw/catastro_shapefile/`) o
+# `lidar_mdt02` (lote único `data/raw/lidar/originales/`, sin `--lote`); sin `--lote` revisa todos, ordenados por nombre. Lista blanca todo o nada: extensiones
+# (`.csv`, `.cat`, `.xlsx` fuera, también dentro de un ZIP), enlaces simbólicos, capas y campos de cada `.dbf` a cualquier profundidad (solo cabeceras, nunca valores),
+# juegos de volúmenes `.z01` cubiertos por un ZIP unido (nombre, CRC-32 y tamaño del directorio central), procedencia con `url` y `fecha_descarga`, y tar por debajo de
+# 4 GiB (FAT32). Los ficheros ocultos se excluyen y se cuentan. Salida: `<fuente>/<lote>: apto (N ficheros, B bytes, K tablas DBF revisadas, V juegos de volúmenes
+# cubiertos, H ocultos excluidos)` o líneas `NO APTO <fuente>/<lote>: <ruta>: <motivo>` (rutas, capas y nombres de campo; una ruta con forma de referencia catastral sale
+# como `<ruta>`); sale con 1 si algún lote no es apto o no hay lotes, con 2 si `--lote` no es válido.
+uv run python -m parcel_intel.cli.main datos-privados comprobar-fuente --fuente catastro_shapefile [--lote 28_14082026 ...] [--crudos data/raw]
+
 # Importar las decisiones del backoffice (historia #418, ADR 0094, que desarrolla el §5 del ADR 0078): lee ficheros `exportacion@1` (ADR 0089 §5) que el
 # fundador descarga de /api/exportar a data/raw/backoffice/ y escribe SOLO curated/candidatos/<ine>/revisiones/<alias>.json (formato de la doble revisión, que
 # leen `revision-candidatos` y `publicar-candidatos` sin cambios); el fundador abre después la PR de curated/. Lo lanza el fundador en local o, si él lo pide en

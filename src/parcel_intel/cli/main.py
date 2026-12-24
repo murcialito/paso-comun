@@ -228,6 +228,7 @@ from parcel_intel.adapters.private_data import GhCliPrivateDataStore, LocalPriva
 from parcel_intel.adapters.private_data.gh_publisher import GhCliPrivateDataPublisher
 from parcel_intel.adapters.private_data.package_archive import ReproducibleTarArchiver
 from parcel_intel.adapters.private_data.publication_input_files import LocalPublicationInputFiles
+from parcel_intel.adapters.private_data.raw_source_directory import LocalRawSourceDirectory
 from parcel_intel.adapters.public_utility_forests import client as forest_client
 from parcel_intel.adapters.public_utility_forests.adapter import PublicUtilityForestAdapter
 from parcel_intel.adapters.published_indicios.reader import PublishedIndicioFileReader
@@ -471,6 +472,7 @@ from parcel_intel.application.calibrate_parcel_in_strip import (
     CalibrateParcelInStripUseCase,
     ParcelStripMeasurement,
 )
+from parcel_intel.application.check_raw_source import CheckRawSourceUseCase
 from parcel_intel.application.compute_indicio_stretches import ComputeIndicioStretchesUseCase
 from parcel_intel.application.compute_inventory_connections import (
     ComputeInventoryConnectionsUseCase,
@@ -773,6 +775,7 @@ from parcel_intel.domain.published_layers import (
 )
 from parcel_intel.domain.published_legal_width import PUBLISHED_WIDTH_OUTCOMES
 from parcel_intel.domain.published_type_text import TYPE_TEXT_CLASSES
+from parcel_intel.domain.raw_source import LOT_NAME_RE, RAW_SOURCES, LotMode, LotVerdict
 from parcel_intel.domain.renovation_sheet import accuracy_profile, other_crs
 from parcel_intel.domain.renovation_sheet_points import PointFitReport
 from parcel_intel.domain.report_document import ReportTextsNotApprovedError
@@ -8192,6 +8195,39 @@ def _print_sync_summary(summary: SyncSummary) -> None:
     )
 
 
+def _print_raw_verdict(verdict: LotVerdict) -> None:
+    if verdict.fit:
+        print(
+            f"{verdict.label}: apto ({verdict.files} ficheros, {verdict.size_bytes} bytes, "
+            f"{verdict.tables} tablas DBF revisadas, {verdict.covered_sets} juegos de "
+            f"volúmenes cubiertos, {verdict.hidden} ocultos excluidos)"
+        )
+    for problem in verdict.problems:
+        print(f"NO APTO {verdict.label}: {problem}")
+
+
+def _datos_privados_comprobar_fuente(args: argparse.Namespace) -> int:
+    """Historia #981 (hija A de #967, ADR 0167): comprueba sin red ni `gh` que un lote de
+    descarga manual no trae titularidad y cabe en el repo privado y en FAT32. Solo lee
+    `--crudos`; funciona igual con `CI` definida porque no toca nada privado."""
+    source = RAW_SOURCES[args.fuente]
+    lots = tuple(args.lote)
+    if lots and source.lot_mode is LotMode.WHOLE:
+        print("--lote: la fuente tiene un lote único", file=sys.stderr)
+        return 2
+    if not all(LOT_NAME_RE.fullmatch(lot) for lot in lots):
+        print("--lote: nombre no válido (^[A-Za-z0-9_-]{1,40}$)", file=sys.stderr)
+        return 2
+    use_case = CheckRawSourceUseCase(LocalRawSourceDirectory(args.crudos))
+    verdicts = use_case.execute(source, lots)
+    if not verdicts:
+        print(f"{source.id}: no hay lotes en {args.crudos / source.root}", file=sys.stderr)
+        return 1
+    for verdict in verdicts:
+        _print_raw_verdict(verdict)
+    return 0 if all(verdict.fit for verdict in verdicts) else 1
+
+
 def _datos_privados_sincronizar(args: argparse.Namespace) -> int:
     if _private_repo_guard_active():
         print(PRIVATE_DATA_REFUSAL, file=sys.stderr)
@@ -12530,6 +12566,24 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Caché de imágenes históricas del IGN",
     )
     subir_entrada_parser.set_defaults(func=_datos_privados_subir_entrada_publicacion)
+    comprobar_parser = privados_subparsers.add_parser(
+        "comprobar-fuente",
+        help="Comprobar sin red que un lote de descarga manual es apto para el repo privado "
+        "(historia #981, ADR 0167)",
+    )
+    comprobar_parser.add_argument(
+        "--fuente", required=True, choices=sorted(RAW_SOURCES), help="Fuente cruda"
+    )
+    comprobar_parser.add_argument(
+        "--lote",
+        action="append",
+        default=[],
+        help="Lote (subdirectorio de la fuente; repetible); sin él, todos",
+    )
+    comprobar_parser.add_argument(
+        "--crudos", type=Path, default=Path("data/raw"), help="Raíz de los datos crudos"
+    )
+    comprobar_parser.set_defaults(func=_datos_privados_comprobar_fuente)
 
     avisos_parser = subparsers.add_parser(
         "avisos",
