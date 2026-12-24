@@ -314,6 +314,8 @@ from parcel_intel.adapters.sentinel2.client import (
     default_json_poster,
     default_ranged_http_getter,
 )
+from parcel_intel.adapters.sentinel2.scenes_reader import CachedSentinelNdviScenes
+from parcel_intel.adapters.sentinel_ndvi_files import JsonSentinelNdviSignalWriter
 from parcel_intel.adapters.shapely_geometry import (
     ShapelyCorridorSubtractor,
     ShapelyEnclosureCover,
@@ -333,6 +335,7 @@ from parcel_intel.adapters.shapely_geometry.line_zone_cover import (
     ShapelyLineZoneCover,
     ShapelyLineZoneIntervals,
 )
+from parcel_intel.adapters.shapely_geometry.stretch_footprint import ShapelyStretchFootprint
 from parcel_intel.adapters.shapely_geometry.strip_skeleton import ShapelyStripSkeleton
 from parcel_intel.adapters.sigpac import client as sigpac_client
 from parcel_intel.adapters.sigpac.adapter import SigpacEnclosureAdapter
@@ -582,6 +585,7 @@ from parcel_intel.application.publish_strip_indicios import (
 )
 from parcel_intel.application.read_cadastral_zoning import ReadCadastralZoningUseCase
 from parcel_intel.application.read_strip_parcel_sources import ReadStripParcelSourcesUseCase
+from parcel_intel.application.sentinel_ndvi_signal import ComputeSentinelNdviSignalUseCase
 from parcel_intel.application.sync_private_data import SyncPrivateDataUseCase
 from parcel_intel.application.transfer_reviews import MunicipalTransferResult, TransferReviews
 from parcel_intel.application.upload_evidence_packages import (
@@ -876,6 +880,7 @@ from parcel_intel.ports.physical_barrier import BarrierDataUnavailableError, Phy
 from parcel_intel.ports.private_data_publisher import PrivateDataPublisher
 from parcel_intel.ports.strip_fingerprint_source import StripFingerprintSource
 from parcel_intel.ports.strip_signal_source import StripSignalSource
+from parcel_intel.ports.width_signal import MunicipalLivestockTrailLayerPort
 
 _LAYER_CHOICES = ["dph_cauce", "via_pecuaria", "red_natura_plan"]
 
@@ -894,6 +899,7 @@ PREPARATION_SCOPE_REFUSED = (
 
 INTERNAL_COMMANDS: frozenset[str] = frozenset(
     {
+        "sentinel-ndvi-indicios",
         "descargas-pendientes",
         "vias-pecuarias-municipios",
         "sondear-provisionales",
@@ -2384,6 +2390,101 @@ def build_barrier_signal_use_case(
         barriers=OverpassBarrierAdapter(osm_fetcher, sleep),
         sink=JsonBarrierSignalWriter(output_dir),
     )
+
+
+class _OfflineLivestockLayers:
+    """`MunicipalLivestockTrailLayerPort` sobre las cachés crudas del IGN y de IDEM sin red. Una
+    capa que falta en la caché es «sin capa de vías» (`TrailLayerUnavailableError`): la señal
+    deja los tramos `sin_datos` en vez de abortar el lote."""
+
+    def __init__(self, inner: MunicipalLivestockTrailLayerPort) -> None:
+        self._inner = inner
+
+    def get_layer(self, municipality_code: str) -> MunicipalLivestockTrailLayer:
+        try:
+            return self._inner.get_layer(municipality_code)
+        except (
+            RawCacheMissError,
+            MunicipalBoundaryNotFoundError,
+            MunicipalBoundaryUnusableError,
+        ) as error:
+            raise TrailLayerUnavailableError(
+                "via_pecuaria_oficial", municipality_code, str(error)
+            ) from error
+
+
+def build_sentinel_ndvi_signal_use_case(
+    stretches_dir: Path,
+    output_dir: Path,
+    cache_dir: Path,
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    idem_http_get: HttpGet = livestock_client.default_http_getter,
+    catastro_http_get: HttpGet = catastro_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+) -> ComputeSentinelNdviSignalUseCase:
+    """Composition root de `sentinel-ndvi-indicios` (historia #954, ADR 0165). Siempre sin red:
+    las franjas (IGN + IDEM), Catastro y Sentinel-2 salen de la caché cruda
+    (`sentinel-ndvi-municipios` descargó esta última en local). Escribe un informe INTERNO."""
+    ign_fetcher = CachedRawFetcher(ign_http_get, cache_dir, today, sleep=sleep, offline=True)
+    idem_fetcher = CachedRawFetcher(idem_http_get, cache_dir, today, sleep=sleep, offline=True)
+    catastro_fetcher = CachedRawFetcher(
+        catastro_http_get, cache_dir / "catastro", today, sleep=sleep, offline=True
+    )
+    layers = BuildMunicipalLivestockTrailLayersUseCase(
+        boundaries=IgnAdministrativeUnitsAdapter(
+            AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
+        ),
+        trails=LivestockTrailAdapter(fetcher=idem_fetcher, today=today),
+        clipper=ShapelyPolygonClipper(),
+    )
+    return ComputeSentinelNdviSignalUseCase(
+        stretches=JsonIndicioStretchReader(stretches_dir),
+        layers=_OfflineLivestockLayers(_LivestockLayers(layers)),
+        parcels_for=lambda code: _CachedParcels(
+            CatastroAreaAdapter(CUT_CANDIDATES_PROVINCE, code, catastro_fetcher)
+        ),
+        scenes=CachedSentinelNdviScenes(cache_dir),
+        footprints=ShapelyStretchFootprint(),
+        sink=JsonSentinelNdviSignalWriter(output_dir),
+        tile_side_m=CATASTRO_WFS_TILE_SIDE_M,
+    )
+
+
+def _sentinel_ndvi_indicios(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    use_case = build_sentinel_ndvi_signal_use_case(args.tramos, args.salida, args.cache)
+    campaign = Campaign(args.campana)
+    failed = False
+    for code in codes:
+        try:
+            report = use_case.execute(code, campaign)
+        except Exception as error:  # un municipio roto no frena el lote
+            print(f"FALLO {code}: {type(error).__name__}: {error}", file=sys.stderr)
+            failed = True
+            continue
+        if report is None:
+            print(f"{code}: sin tramos (sin fichero de tramos de indicio); no se escribe fichero")
+            continue
+        counts = Counter(reading.status for reading in report.readings)
+        summary = " ".join(
+            f"{key}={counts[key]}"
+            for key in ("firma_como_colindantes", "firma_distinta", "no_concluyente", "sin_datos")
+        )
+        print(
+            f"{code}: {len(report.readings)} tramos; {summary}; campaña {campaign.year}, "
+            f"{report.scenes_searched} escenas buscadas, {report.scenes_failed} fallidas "
+            f"-> {args.salida}"
+        )
+        reasons = Counter(r.reason for r in report.readings if r.reason is not None)
+        if reasons:
+            detail = " ".join(f"{reason}={count}" for reason, count in sorted(reasons.items()))
+            print(f"{code}: sin_datos por motivo: {detail}")
+    return 1 if failed else 0
 
 
 def _barreras_osm_candidatos(args: argparse.Namespace) -> int:
@@ -9777,6 +9878,49 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Tope de disco de la caché de Sentinel-2 en GB (no empieza escenas nuevas por encima)",
     )
     sentinel_parser.set_defaults(func=_sentinel_ndvi_municipios)
+
+    sentinel_signal_parser = subparsers.add_parser(
+        "sentinel-ndvi-indicios",
+        help=(
+            "Señal interna de NDVI de Sentinel-2 por tramo de indicio sobre una vía pecuaria "
+            "(solo cachés; no se publica)"
+        ),
+    )
+    sentinel_signal_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    sentinel_signal_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    sentinel_signal_parser.add_argument(
+        "--campana",
+        type=int,
+        default=2026,
+        help="Campaña agrícola por el año en que acaba (2026 = 2025-10-01..2026-09-30)",
+    )
+    sentinel_signal_parser.add_argument(
+        "--tramos",
+        type=Path,
+        default=Path("data/derived/tramos_indicio/interno"),
+        help="Directorio de los ficheros internos de tramos de indicio <codigo_ine>.json",
+    )
+    sentinel_signal_parser.add_argument(
+        "--cache",
+        type=Path,
+        default=Path("data/raw"),
+        help="Directorio de la caché cruda (límites del IGN, vías de IDEM, Catastro y sentinel2/)",
+    )
+    sentinel_signal_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/sentinel_ndvi/interno"),
+        help="Directorio de salida de los informes internos <codigo_ine>.json",
+    )
+    sentinel_signal_parser.set_defaults(func=_sentinel_ndvi_indicios)
 
     camino_parser = subparsers.add_parser(
         "camino-actual-municipios",
