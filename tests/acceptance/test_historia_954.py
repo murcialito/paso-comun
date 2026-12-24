@@ -331,6 +331,9 @@ def test_ca8_nada_publico_lee_la_senal() -> None:
         "_sentinel_ndvi_indicios",
         "_OfflineLivestockLayers",
         "_build_parser",
+        # #963: listas de nombres de subcomando (interno o publica/cura), sin lógica.
+        "INTERNAL_COMMANDS",
+        "PUBLISHING_COMMANDS",
     }
     source = (SRC / "cli" / "main.py").read_text(encoding="utf-8")
     leaking = []
@@ -342,6 +345,8 @@ def test_ca8_nada_publico_lee_la_senal() -> None:
         name = getattr(node, "name", None)
         if name is None and isinstance(node, ast.Assign):
             name = getattr(node.targets[0], "id", None)
+        if name is None and isinstance(node, ast.AnnAssign):
+            name = getattr(node.target, "id", None)
         if name in own:
             continue
         segment = ast.get_source_segment(source, node) or ""

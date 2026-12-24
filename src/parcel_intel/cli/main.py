@@ -890,6 +890,7 @@ PREPARATION_SCOPE_REFUSED = (
 
 INTERNAL_COMMANDS: frozenset[str] = frozenset(
     {
+        "sentinel-ndvi-indicios",
         "vias-pecuarias-municipios",
         "sondear-provisionales",
         "montes-utilidad-publica-municipios",
