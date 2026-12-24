@@ -34,7 +34,7 @@ from parcel_intel.ports.errors import (
 
 Phase = Literal["ok", "generacion", "armado", "estado"]
 
-_PROBLEM_PREFIX_RE = re.compile(r"^(indicios |franjas )?([0-9]{5})/")
+_PROBLEM_PREFIX_RE = re.compile(r"^(indicios |franjas |traslados )?([0-9]{5})/")
 _MUNICIPALITY_RE = re.compile(r"[0-9]{5}")
 GENERAL = "despliegue"
 """Tipo de los problemas que no son de un municipio (origen del Worker, límites, textos)."""
@@ -64,6 +64,9 @@ class PreparationResult:
     without_indicios: tuple[str, ...] = ()
     crossings: int = 0
     crossings_warnings: int = 0
+    transferred_decisions: int = 0
+    transferred_field_checks: int = 0
+    transfer_municipalities: int = 0
 
 
 def _arming_failures(problems: tuple[str, ...]) -> tuple[ArmingFailure, ...]:
@@ -157,6 +160,9 @@ class PrepareBackofficeReleaseUseCase:
             without_indicios=tuple(without),
             crossings=crossings,
             crossings_warnings=warnings,
+            transferred_decisions=armed.transferred_decisions,
+            transferred_field_checks=armed.transferred_field_checks,
+            transfer_municipalities=armed.transfer_municipalities,
         )
 
     @staticmethod

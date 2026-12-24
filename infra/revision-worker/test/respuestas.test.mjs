@@ -110,9 +110,12 @@ test("H417 CA3: la CSP solo admite scripts propios y las imágenes de los WMS of
 });
 
 test("H417 CA7: /avisos y /dossier (y subrutas) con JWT válido dan 404 vacío sin tocar ASSETS", async () => {
-  assert.deepEqual([...RESERVADAS], ["/avisos", "/dossier"]);
+  assert.deepEqual([...RESERVADAS], ["/avisos", "/dossier", "/traslados"]);
   const e = await escenario({ claves });
-  for (const ruta of ["/avisos", "/avisos/", "/avisos/x", "/dossier", "/dossier/", "/dossier/a/b"]) {
+  for (const ruta of [
+    "/avisos", "/avisos/", "/avisos/x", "/dossier", "/dossier/", "/dossier/a/b",
+    "/traslados", "/traslados/", "/traslados/indicios/28043.json",
+  ]) {
     for (const metodo of ["GET", "HEAD", "POST"]) {
       const r = await e.pedir(ruta, { jwt, metodo });
       assert.equal(r.status, 404, `${metodo} ${ruta}`);
@@ -124,7 +127,7 @@ test("H417 CA7: /avisos y /dossier (y subrutas) con JWT válido dan 404 vacío s
 
 test("H417 CA7: /avisos y /dossier sin JWT dan 403", async () => {
   const e = await escenario({ claves });
-  for (const ruta of ["/avisos", "/avisos/x", "/dossier/a/b"]) {
+  for (const ruta of ["/avisos", "/avisos/x", "/dossier/a/b", "/traslados/candidatos/28043.json"]) {
     const r = await e.pedir(ruta);
     assert.equal(r.status, 403, ruta);
   }
@@ -134,6 +137,7 @@ test("H417 CA7: /avisos y /dossier sin JWT dan 403", async () => {
 test("H417 CA7: /avisosx no es reservada y va a ASSETS", async () => {
   assert.equal(esReservada("/avisosx"), false);
   assert.equal(esReservada("/dossiers"), false);
+  assert.equal(esReservada("/trasladosx"), false);
   assert.equal(esApi("/apix"), false);
   assert.equal(esApi("/api"), true);
   const e = await escenario({ claves });
