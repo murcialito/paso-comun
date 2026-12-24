@@ -1,4 +1,4 @@
-"""Historia #974: las etiquetas del mapa de tramos e indicios se pueden pinchar (tests «H974 CAn»)."""
+"""Historia #974: las etiquetas de tramos e indicios se pueden pinchar (tests «H974 CAn»)."""
 
 from __future__ import annotations
 
