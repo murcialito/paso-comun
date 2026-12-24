@@ -216,7 +216,7 @@ def test_la_barrera_rechaza_arroba_referencia_y_localizador() -> None:
     arroba = backoffice_transfers_problems(_mutated(["decisiones", 0, "revisora"], "a@b"))
     assert any("arroba" in p for p in arroba)
     refcat = backoffice_transfers_problems(
-        _mutated(["decisiones", 0, "revisora"], "28043A00100001")
+        _mutated(["decisiones", 0, "revisora"], "9999999XX9999X")
     )
     assert any("referencia catastral" in p for p in refcat)
     locator = _mutated(["decisiones", 0, "decidido_en"], "x?parcela=1")
