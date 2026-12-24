@@ -1,4 +1,14 @@
-// `/indicios` (historia #567) quedó en la página de cada municipio (historia #760, ADR 0134 §4):
-// los enlaces guardados van a la portada. Solo usa `location` real; no pide nada a la red.
+// Composition root de la cola única `/indicios` (historia #969): el único sitio de esta página que
+// usa la red, `location` y el documento reales. Los recursos son del propio despliegue (CSP
+// `connect-src 'self'`).
 
-location.replace("/");
+import { arrancarColaAmbitoIndicios } from "./pagina-cola-indicios.js";
+
+const pedir = (ruta, init = {}) =>
+  fetch(ruta, {
+    credentials: "same-origin",
+    ...init,
+    headers: { Accept: "application/json", ...(init.headers ?? {}) },
+  });
+
+arrancarColaAmbitoIndicios({ documento: document, pedir, busqueda: location.search });

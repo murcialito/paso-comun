@@ -284,9 +284,9 @@ def test_ca6_nada_de_lo_existente_se_rompe_y_los_ficheros_nuevos_cumplen_la_csp(
         urls = re.findall(r"https?://[^\s\"'`)]+", sin_comentarios)
         assert urls == [], (nombre, urls)
         llama = re.search(r"(?<![.\w])fetch\s*\(", sin_comentarios) is not None
-        # #760: `/indicios` pasó a la página de cada municipio; `inicio-indicios.js` solo redirige
-        # a la portada y ya no pide nada a la red.
-        assert llama == (nombre == "ficha-indicio.js"), nombre
+        # #760 movió la cola a la página de cada municipio; #969 devolvió `/indicios` con la cola
+        # única del ámbito, así que `inicio-indicios.js` vuelve a pedir a la red.
+        assert llama == (nombre in ("ficha-indicio.js", "inicio-indicios.js")), nombre
     for nombre in NUEVAS_PAGINAS:
         html = (PUBLIC / nombre).read_text(encoding="utf-8")
         for prohibido in ("style=", "<style", "http://", "https://", "javascript:"):
