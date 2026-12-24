@@ -819,6 +819,8 @@ Conclusión por capa: **publicar** (puede salir en el mapa público), **interno*
 
 ### Ámbito del hito — `confirmado`
 
+**Desde #963 (ADR 0166) el ámbito es la tabla de `src/parcel_intel/domain/scope.py`**: tandas (hoy solo `piloto`, `publicada`) y, por municipio, INE, código y nombre de Catastro. La lista de abajo es la verificación de 2026-11-25 de la tanda `piloto`; una tanda nueva se añade a la tabla y se verifica aquí.
+
 `GetFeature` real al WFS INSPIRE de unidades administrativas del IGN (`https://www.ign.es/wfs-inspire/unidades-administrativas`, `au:AdministrativeUnit`, bbox `39.98,-3.62,40.22,-3.15` en EPSG:4258). Como colindante cuenta todo municipio que comparte vértices exactos con el polígono de Colmenar de Oreja. La respuesta completa (27 MB) está en `data/raw/ign_au/`, fuera de git. El resumen derivado está en `ambito_colindantes_colmenar.json`.
 
 | Municipio | INE | Comunidad | Vértices compartidos |

@@ -655,7 +655,7 @@ def test_ca11_abrevadero_descansadero_es_anejo_y_tipo_desconocido_falla_el_munic
     assert "Tipo-Inventado" in reports[0].reason
     assert isinstance(reports[1], MunicipalLegalWidthReport)
 
-    monkeypatch.setattr(cli, "build_municipal_layers", lambda cache, offline: broken)
+    monkeypatch.setattr(cli, "build_municipal_layers", lambda cache, offline, **_kwargs: broken)
     code, out, err = _run(capsys, "--municipio", "28052", "--municipio", "28170")
     assert code == 1
     assert "FALLO 28052: " in err and "Tipo-Inventado" in err

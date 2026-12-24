@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import re
 import shlex
 from dataclasses import dataclass
@@ -143,5 +144,6 @@ def test_orden_de_subir_paquetes_la_acepta_el_parser() -> None:
     assert len(lines) == 1
     command = lines[0].replace("<ine>", "28043").replace(" [--municipio ...]", "")
     args = main._build_parser().parse_args(shlex.split(command)[5:])
-    assert args.func is main._datos_privados_subir_paquetes
+    # #963: los comandos que publican o curan van envueltos por la guarda de tandas.
+    assert inspect.unwrap(args.func) is main._datos_privados_subir_paquetes
     assert args.municipio == ["28043"]

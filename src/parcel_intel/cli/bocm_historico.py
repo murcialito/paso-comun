@@ -40,7 +40,7 @@ from parcel_intel.application.bocm_historic import (
     ValidateHistoricFindingsUseCase,
 )
 from parcel_intel.domain.bocm_historic import FAILURE_KINDS
-from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES
+from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES, SCOPE_MUNICIPALITY_CODES
 from parcel_intel.ports.bocm_historic import HistoricFindingsFileError
 
 FIRST_YEAR = 1983
@@ -130,7 +130,7 @@ def _bocm_historico_criba(args: argparse.Namespace) -> int:
     if _under_protected(args.salida):
         print("--salida no puede estar bajo curated/ ni site/: es interna", file=sys.stderr)
         return 1
-    unknown = [code for code in args.municipio if code not in HITO_MUNICIPALITY_CODES]
+    unknown = [code for code in args.municipio if code not in SCOPE_MUNICIPALITY_CODES]
     if unknown:
         print("--municipio: código INE fuera del ámbito", file=sys.stderr)
         return 1
