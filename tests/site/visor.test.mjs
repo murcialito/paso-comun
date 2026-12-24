@@ -23,7 +23,7 @@ const importar = (nombre) => import(pathToFileURL(join(VISOR_DIR, nombre)).href)
 const { CONFIG } = await importar("config.js");
 const controladorMod = await importar("controlador.js");
 const { ampliarBbox, municipiosEnZona, crearControlador, validarIndice, validarIndiceKit, validarInventario, tamanoLegible, fichaDe, atribucionesVisibles, unirAtribuciones, filtrarMunicipios, normalizar } = controladorMod;
-const { crearMapa, escaparTexto } = await importar("mapa.js");
+const { crearMapa, escaparTexto, ESPERAS_REINTENTO_TESELA } = await importar("mapa.js");
 const estilosMod = await importar("estilos-capas.js");
 const { crearVista } = await importar("vista.js");
 const { leerEnlace, escribirEnlace } = await importar("enlace.js");
@@ -10664,7 +10664,20 @@ function reproductor862(recorrido, opciones = {}) {
     if (pendiente) asentar(pendiente, tipo);
     return url;
   };
-  return { r, doc, raiz, reloj, anuncios, imgs, inerte, pendientesImg, asentar, asentarActual, cerrados: () => cerrado };
+  return { r, recorrido, doc, raiz, reloj, anuncios, imgs, inerte, pendientesImg, asentar, asentarActual, cerrados: () => cerrado };
+}
+// Historia #971: hace fallar la imagen en curso hasta agotar sus reintentos (espera creciente por el reloj).
+function fallarImagen971(t) {
+  const esperas = [];
+  const url = urlDe(t.recorrido, t.r);
+  for (let n = 0; n < 6; n++) {
+    const img = t.imgs.filter((i) => i.getAttribute("src") === url).at(-1);
+    if (!img) break;
+    img.disparar("error");
+    if (t.reloj.pendientes.size === 0) break;
+    esperas.push(t.reloj.correr());
+  }
+  return esperas;
 }
 const urlDe = (recorrido, r) => {
   const { k, i } = r.estado();
@@ -10824,7 +10837,8 @@ test("H862 CA4: ritmo calculado con los años, espera a la imagen, cierre fijo y
     t.reloj.correr();
     assert.equal(t.r.estado().i, i);
     assert.equal(t.reloj.pendientes.size, 0, `paso ${i}: espera a la imagen`);
-    t.asentarActual(i === 3 ? "error" : "load"); // una imagen que falla también cuenta
+    if (i === 3) fallarImagen971(t); // una imagen que falla (tras reintentar) también cuenta
+    else t.asentarActual("load");
     const cierre = uno862(t.raiz, "pc-recorrido__cierre");
     assert.equal(oculto862(cierre), i !== 6, "el cierre solo en el último paso");
   }
@@ -12254,4 +12268,69 @@ test("H973 CA4: sin indicio seleccionado, Historia mantiene los indicios apagado
   const r = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
   r.ctl.elegirModo("historia");
   assert.notEqual(r.vista.marcadas.discrepancias, true);
+});
+
+// --- Historia #971: reintentos acotados de teselas e imágenes ------------------------------------
+
+test("H971 CA1: una tesela de la cortina que falla se reintenta con espera creciente antes de avisar", async () => {
+  const reg = instalarLFalso();
+  const wms = [];
+  globalThis.L.tileLayer.wms = (url, opciones) => {
+    const capa = { opciones, eventos: {}, on(e, f) { this.eventos[e] = f; return this; }, addTo(m) { m.addLayer(this); return this; }, getContainer: () => ({ style: {} }) };
+    wms.push(capa);
+    return capa;
+  };
+  globalThis.L.latLngBounds = (a, b) => ({ a, b });
+  globalThis.L.DomUtil = { create: () => ({ style: {}, setAttribute() {}, remove() {} }) };
+  const pendientes = [];
+  const set = globalThis.setTimeout;
+  const clear = globalThis.clearTimeout;
+  globalThis.setTimeout = (fn, ms) => (pendientes.push({ fn, ms, vivo: true }), pendientes.length);
+  globalThis.clearTimeout = (id) => { if (pendientes[id - 1]) pendientes[id - 1].vivo = false; };
+  try {
+    const avisos = [];
+    const mapaReal = crearMapa("contenedor", { fondos: CONFIG.fondos, fondoInicial: "ortofoto", posicionCortina: posicionAClip });
+    Object.assign(reg.mapas[0], { getSize: () => ({ x: 1440, y: 900 }), containerPointToLayerPoint: ([x, y]) => ({ x, y }), getContainer: () => ({}) });
+    mapaReal.ponerCortina({ servidor: SERVIDOR_CORTINA, capaWms: "AMS_1956-1957", limites: [-3.6, 40.0, -3.3, 40.2], zoomMinimo: 13, alFallar: () => avisos.push("a") });
+    const reintentos = [];
+    const tesela = { dataset: {}, getAttribute: () => "https://x/tesela", setAttribute: (n, v) => reintentos.push([n, v]) };
+    const fallo = () => wms[0].eventos.tileerror({ tile: tesela });
+    fallo();
+    assert.deepEqual(avisos, [], "primer fallo: reintento, sin aviso");
+    assert.equal(pendientes.at(-1).ms, ESPERAS_REINTENTO_TESELA[0]);
+    pendientes.at(-1).fn();
+    assert.deepEqual(reintentos, [["src", "https://x/tesela"]]);
+    fallo();
+    assert.deepEqual(avisos, []);
+    assert.equal(pendientes.at(-1).ms, ESPERAS_REINTENTO_TESELA[1]);
+    assert.ok(ESPERAS_REINTENTO_TESELA[1] > ESPERAS_REINTENTO_TESELA[0], "espera creciente");
+    pendientes.at(-1).fn();
+    fallo();
+    assert.deepEqual(avisos, ["a"], "agotados los reintentos: avisa");
+    assert.equal(reintentos.length, 2, "reintentos acotados");
+    // CA2: no se tapa el hueco (no se pone errorTileUrl ni se oculta): se ve la ortofoto de debajo.
+    assert.equal(wms[0].opciones.errorTileUrl, undefined);
+    // CA3: quitar la capa cancela los reintentos en curso y los ya vencidos no tocan la tesela.
+    const otra = { dataset: {}, getAttribute: () => "https://x/otra", setAttribute: (n, v) => reintentos.push([n, v]) };
+    wms[0].eventos.tileerror({ tile: otra });
+    const enMarcha = pendientes.at(-1);
+    mapaReal.quitarCortina();
+    wms[0].eventos.remove?.();
+    assert.equal(enMarcha.vivo, false, "reintento cancelado");
+    enMarcha.fn();
+    assert.equal(reintentos.length, 2, "no reintenta tras quitar la capa");
+  } finally {
+    globalThis.setTimeout = set;
+    globalThis.clearTimeout = clear;
+  }
+});
+
+test("H971 CA4: una imagen del recorrido que falla se reintenta de forma acotada y luego dice no disponible", () => {
+  const t = reproductor862(REC_TRAMO, { reducido: true });
+  const url = urlDe(REC_TRAMO, t.r);
+  const esperas = fallarImagen971(t);
+  assert.equal(esperas.length, 2, "dos reintentos");
+  assert.ok(esperas[1] > esperas[0], "espera creciente");
+  assert.equal(t.imgs.filter((i) => i.getAttribute("src") === url).length, 1, "misma imagen reintentada");
+  assert.ok(t.raiz.textContent.includes(CONFIG.textos.imagenNoDisponible), "tras agotar: «no disponible»");
 });
