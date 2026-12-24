@@ -4,9 +4,13 @@
 // Los fondos del mapa son copia de `CONFIG.fondos` del visor (`site/config.js`); un test los
 // compara con el original. Nada de este directorio va a `site/`.
 
-// Municipios con paquetes en el despliegue (fase 1, ADR 0078 §9). ⚑ Se amplía cuando haya
-// paquetes de otro municipio.
-export const MUNICIPIOS = Object.freeze(["28043"]);
+// El ámbito (tandas y municipios) no está aquí: llega como dato en `/ambito.json`, que escribe el
+// armado del despliegue (historia #987, ADR 0168). Un test compara estas constantes con las de
+// `domain/backoffice_scope.py`. Si no se lee o no vale, la página muestra `TEXTOS.ambito_ilegible`
+// y no pide paquetes.
+export const RUTA_AMBITO = "/ambito.json";
+export const AMBITO_ESQUEMA = "ambito@1";
+export const AMBITO_MAX_BYTES = 65536;
 
 // Ruta de los paquetes en el despliegue (los coloca el armado de #436, nunca el repositorio).
 export const RUTA_PAQUETES = "/paquetes/";
@@ -44,6 +48,8 @@ export const FONDO_INICIAL = "ortofoto";
 // pasan el veto de palabras de `banned_words_in`.
 export const TEXTOS = Object.freeze({
   titulo: "Paso Común — revisión",
+  // Historia #987: `/ambito.json` no se lee o no vale. Texto fijo, sin valores.
+  ambito_ilegible: "No se pudo leer el ámbito de este despliegue. Avisa al fundador: sin él no se muestra ningún municipio.",
   // Copia del aviso del paquete (`PACKAGE_NOTICE`, ADR 0080); un test lo compara.
   aviso:
     "Indicio a verificar, no es un dictamen. Uso interno del backoffice de revisión: no se publica.",
@@ -247,34 +253,6 @@ export const CORTES_CONFIANZA = Object.freeze({ media: 0.25, alta: 0.5 });
 
 // --- Historia #567 (ADR 0107 §8): cola y ficha de los indicios publicados ------------------------
 
-// Tandas del ámbito y sus municipios, el único dato del front para la cola única de indicios
-// (historia #969). Hoy, la tanda `piloto` con los siete municipios de `MUNICIPIOS_AMBITO` (un test
-// los compara). ⚑ De dónde sale este dato y cómo llega una tanda nueva al despliegue es la historia
-// #970; mientras tanto, una tanda nueva exige su fila aquí. Un municipio sin paquetes desplegados
-// sale «sin paquetes desplegados» sin romper los demás.
-export const AMBITO_TANDAS = Object.freeze(
-  [
-    [
-      "piloto",
-      "en_revision",
-      [
-        ["28043", "Colmenar de Oreja"],
-        ["28013", "Aranjuez"],
-        ["28052", "Chinchón"],
-        ["28019", "Belmonte de Tajo"],
-        ["28170", "Villaconejos"],
-        ["28180", "Villarejo de Salvanés"],
-        ["28157", "Valdelaguna"],
-      ],
-    ],
-  ].map(([tanda, estado, municipios]) =>
-    Object.freeze({ tanda, estado, municipios: Object.freeze(municipios.map(([ine, nombre]) => Object.freeze({ ine, nombre }))) }),
-  ),
-);
-
-// Los municipios de todas las tandas, en el orden de la tabla del ámbito.
-export const MUNICIPIOS_INDICIOS = Object.freeze(AMBITO_TANDAS.flatMap((t) => t.municipios.map((m) => m.ine)));
-
 // Ruta de los paquetes de indicios en el despliegue (los coloca el armado de #563).
 export const RUTA_PAQUETES_INDICIOS = "/paquetes-indicios/";
 
@@ -443,21 +421,6 @@ export const TEXTOS_COLA_AMBITO = Object.freeze({
 });
 
 // --- Historia #760 (ADR 0134): portada por municipio, mapa, nota propia y glosario --------------
-
-// Municipios del ámbito con su nombre, provincia y comunidad. Un test compara `nombre` con
-// `domain/cadastre_codes.py` y con `nombre_municipio` de los índices de indicios. ⚑ Un municipio
-// nuevo exige su fila aquí.
-export const MUNICIPIOS_AMBITO = Object.freeze(
-  [
-    ["28043", "Colmenar de Oreja"],
-    ["28013", "Aranjuez"],
-    ["28052", "Chinchón"],
-    ["28019", "Belmonte de Tajo"],
-    ["28170", "Villaconejos"],
-    ["28180", "Villarejo de Salvanés"],
-    ["28157", "Valdelaguna"],
-  ].map(([ine, nombre]) => Object.freeze({ ine, nombre, provincia: "Madrid", comunidad: "Comunidad de Madrid" })),
-);
 
 // Rótulos de interfaz de la portada, la página de municipio, la nota propia y el calificativo.
 // Son interfaz (como `TEXTOS`): sin marca del fundador. Pasan el veto de palabras.

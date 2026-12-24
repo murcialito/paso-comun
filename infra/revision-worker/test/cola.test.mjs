@@ -1,6 +1,7 @@
 // Tests de la cola de revisión y de «Tu decisión» (historia #464, ADR 0086 y 0089). Sin red: la
 // API se simula con `pedirFalso` (las rutas `/api/…` devuelven lo que diga cada caso).
 
+import { MUNICIPIOS } from "./ambito-piloto.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -34,7 +35,7 @@ const propia = (id, decision, vigente = true) => ({
 async function cola(respuestas = {}) {
   const documento = documentoFalso();
   const pedir = pedirFalso("completa", respuestas);
-  const resultados = await arrancarInicio({ documento, pedir });
+  const resultados = await arrancarInicio({ municipios: MUNICIPIOS, documento, pedir });
   return { raiz: documento.elementos.lista, pedir, resultados };
 }
 

@@ -237,7 +237,7 @@ def test_ca6_municipio_obligatorio_y_sin_paquetes(
     _packages(capsys, tmp_path)
     code, _, err = _arm(capsys, tmp_path, municipio=None)
     assert code == 1 and "--municipio" in err
-    code, _, err = _arm(capsys, tmp_path, municipio="28044")
+    code, _, err = _arm(capsys, tmp_path, municipio="28052")
     assert code == 1 and "paquete-evidencia" in err
     assert not (tmp_path / "despliegue").exists()
 

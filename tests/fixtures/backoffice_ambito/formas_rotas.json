@@ -1,0 +1,1234 @@
+{
+ "esquema": "formas_rotas_ambito@1",
+ "casos": [
+  {
+   "caso": "valido",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": []
+  },
+  {
+   "caso": "nombre de 80 caracteres",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": []
+  },
+  {
+   "caso": "tanda en revision",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "revision",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": []
+  },
+  {
+   "caso": "clave de mas en la raiz",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ],
+    "extra": 1
+   },
+   "motivos": [
+    "documento: clave no permitida"
+   ]
+  },
+  {
+   "caso": "clave de mas en la tanda",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ],
+      "fecha": "2026-12-24"
+     }
+    ]
+   },
+   "motivos": [
+    "tanda: clave no permitida"
+   ]
+  },
+  {
+   "caso": "clave de mas en el municipio",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ],
+        "titular": "x"
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "municipio: clave no permitida"
+   ]
+  },
+  {
+   "caso": "falta colecciones",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid"
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "municipio: falta una clave",
+    "municipio: colecciones no es una lista"
+   ]
+  },
+  {
+   "caso": "falta la lista de tandas",
+   "documento": {
+    "esquema": "ambito@1"
+   },
+   "motivos": [
+    "documento: falta una clave",
+    "documento: tandas no es una lista"
+   ]
+  },
+  {
+   "caso": "esquema distinto",
+   "documento": {
+    "esquema": "ambito@2",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "documento: esquema distinto de ambito@1"
+   ]
+  },
+  {
+   "caso": "sin esquema",
+   "documento": {
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "documento: falta una clave",
+    "documento: esquema distinto de ambito@1"
+   ]
+  },
+  {
+   "caso": "ine de cuatro digitos",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "2804",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "municipio: ine no son cinco dígitos"
+   ]
+  },
+  {
+   "caso": "ine con letras",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28a43",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "municipio: ine no son cinco dígitos"
+   ]
+  },
+  {
+   "caso": "ine numerico",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": 28043,
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "municipio: ine no son cinco dígitos"
+   ]
+  },
+  {
+   "caso": "ine repetido",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28043",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "municipio: ine repetido"
+   ]
+  },
+  {
+   "caso": "ine repetido entre tandas",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     },
+     {
+      "tanda": "lote-1",
+      "estado": "revision",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "municipio: ine repetido"
+   ]
+  },
+  {
+   "caso": "nombre vacio",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "municipio: nombre no válido"
+   ]
+  },
+  {
+   "caso": "nombre solo espacios",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "   ",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "municipio: nombre no válido"
+   ]
+  },
+  {
+   "caso": "nombre de 81 caracteres",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "municipio: nombre no válido"
+   ]
+  },
+  {
+   "caso": "nombre con caracter de control",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar\u0007",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "municipio: nombre no válido"
+   ]
+  },
+  {
+   "caso": "provincia vacia",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "municipio: provincia no válido"
+   ]
+  },
+  {
+   "caso": "comunidad con salto de linea",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Madrid\n",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "municipio: comunidad no válido"
+   ]
+  },
+  {
+   "caso": "estado preparacion",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "preparacion",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "tanda: estado fuera de publicada/revision"
+   ]
+  },
+  {
+   "caso": "estado desconocido",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "en_revision",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "tanda: estado fuera de publicada/revision"
+   ]
+  },
+  {
+   "caso": "id de tanda con mayuscula",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "Piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "tanda: id no válido"
+   ]
+  },
+  {
+   "caso": "id de tanda repetido",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     },
+     {
+      "tanda": "piloto",
+      "estado": "revision",
+      "municipios": [
+       {
+        "ine": "28052",
+        "nombre": "Chinchón",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "tanda: id repetido"
+   ]
+  },
+  {
+   "caso": "coleccion desconocida",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios",
+         "titulares"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "municipio: colección desconocida"
+   ]
+  },
+  {
+   "caso": "coleccion repetida",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "municipio: colección repetida"
+   ]
+  },
+  {
+   "caso": "colecciones no es lista",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": "indicios"
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "municipio: colecciones no es una lista"
+   ]
+  },
+  {
+   "caso": "municipios no es lista",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": {}
+     }
+    ]
+   },
+   "motivos": [
+    "tanda: municipios no es una lista"
+   ]
+  },
+  {
+   "caso": "tandas no es lista",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": {}
+   },
+   "motivos": [
+    "documento: tandas no es una lista"
+   ]
+  },
+  {
+   "caso": "tanda no es objeto",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     },
+     "x"
+    ]
+   },
+   "motivos": [
+    "tanda: no es un objeto"
+   ]
+  },
+  {
+   "caso": "municipio no es objeto",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       },
+       3
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "municipio: no es un objeto"
+   ]
+  },
+  {
+   "caso": "mas de 64 KiB",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [
+    "documento: supera el tope de 64 KiB"
+   ],
+   "bytes": 65537
+  },
+  {
+   "caso": "justo 64 KiB",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "publicada",
+      "municipios": [
+       {
+        "ine": "28043",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "motivos": [],
+   "bytes": 65536
+  },
+  {
+   "caso": "la raiz no es un objeto",
+   "documento": [
+    "ambito@1"
+   ],
+   "motivos": [
+    "documento: no es un objeto"
+   ]
+  },
+  {
+   "caso": "varios fallos a la vez",
+   "documento": {
+    "esquema": "ambito@1",
+    "tandas": [
+     {
+      "tanda": "piloto",
+      "estado": "x",
+      "municipios": [
+       {
+        "ine": "1",
+        "nombre": "Colmenar de Oreja",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "candidatos",
+         "indicios",
+         "franjas"
+        ]
+       },
+       {
+        "ine": "28013",
+        "nombre": "Aranjuez",
+        "provincia": "Madrid",
+        "comunidad": "Comunidad de Madrid",
+        "colecciones": [
+         "indicios",
+         "franjas"
+        ]
+       }
+      ]
+     }
+    ],
+    "extra": 1
+   },
+   "motivos": [
+    "documento: clave no permitida",
+    "tanda: estado fuera de publicada/revision",
+    "municipio: ine no son cinco dígitos"
+   ]
+  }
+ ]
+}

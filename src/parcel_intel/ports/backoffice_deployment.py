@@ -34,7 +34,8 @@ class BackofficeDeploymentDirectory(Protocol):
     """Capacidad: leer los paquetes y armar el directorio de despliegue, todo o nada."""
 
     def source_problems(self) -> tuple[str, ...]:
-        """Problemas de los activos de origen (p. ej. ya traen `paquetes/`); sin valores."""
+        """Problemas de los activos de origen (p. ej. ya traen `paquetes/` o `ambito.json`); sin
+        valores."""
         ...
 
     def read_packages(self, municipality_code: str) -> MunicipalPackageFiles | None:
@@ -72,6 +73,8 @@ class BackofficeDeploymentDirectory(Protocol):
         indicio_codes: tuple[str, ...] = (),
         strip_codes: tuple[str, ...] = (),
         transfers: Mapping[tuple[str, str], Mapping[str, object]] = {},  # noqa: B006
+        *,
+        scope_document: Mapping[str, object],
     ) -> tuple[MunicipalDeployment, ...]:
         """Arma el despliegue en una zona de preparación, comprueba los límites y sustituye el
         directorio entero. Lanza `BackofficeDeploymentRejectedError` (nada escrito, el
@@ -80,5 +83,7 @@ class BackofficeDeploymentDirectory(Protocol):
         señal) de cada código de `strip_codes`; devuelve primero los de candidatos, después los
         de indicios y al final los de franjas. `transfers` (#942, ADR 0164) trae los documentos
         `traslados_backoffice@1` ya validados, por (colección, ine); cada uno va a
-        `public/traslados/<colección>/<ine>.json`, en la misma sustitución todo o nada."""
+        `public/traslados/<colección>/<ine>.json`, en la misma sustitución todo o nada.
+        `scope_document` (#987, ADR 0168) es el `ambito@1` ya validado: se escribe como
+        `public/ambito.json`, siempre con los mismos bytes, y entra en `assembled_file_digests`."""
         ...

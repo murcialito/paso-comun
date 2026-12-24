@@ -5,7 +5,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { AMBITO_TANDAS, MUNICIPIOS_AMBITO, MUNICIPIOS_INDICIOS, TEXTOS_COLA_AMBITO } from "../public/js/config.js";
+import { TEXTOS_COLA_AMBITO } from "../public/js/config.js";
+import { AMBITO_TANDAS, MUNICIPIOS_AMBITO, MUNICIPIOS_INDICIOS } from "./ambito-piloto.mjs";
 import {
   contadorPorTanda,
   filasDelAmbito,
@@ -249,7 +250,7 @@ test("H969 CA7: el enlace a la ficha es el de siempre y la lista conserva los fi
   assert.deepEqual(idsDe(vuelta.raiz), [id("28013", 0), id("28013", 1)]);
 });
 
-test("H969 CA8: la cola por municipio sigue igual y el módulo nuevo es puro; AMBITO_TANDAS coincide con la tabla del ámbito", async () => {
+test("H969 CA8: la cola por municipio sigue igual y el módulo nuevo es puro; las tandas salen de ambito.json", async () => {
   const documento = documentoFalso();
   const pedir = pedirDe();
   const resultados = await arrancarInicioIndicios({ documento, pedir, municipios: ["28043"] });

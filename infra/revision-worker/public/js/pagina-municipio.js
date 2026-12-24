@@ -7,7 +7,8 @@
 // y no rompe la otra (CA6). El estado (pestaña, vista, zona y caso elegido) vive en la URL y se
 // reescribe con `replaceState` (CA5, CA1).
 
-import { CONFIG, FONDOS, MUNICIPIOS_AMBITO, TEXTOS, TEXTOS_CRUCES, TEXTOS_FRANJAS, TEXTOS_INDICIOS, TEXTOS_NAVEGACION } from "./config.js";
+import { arrancarConAmbito, municipiosDe } from "./ambito.js";
+import { CONFIG, FONDOS, TEXTOS, TEXTOS_CRUCES, TEXTOS_FRANJAS, TEXTOS_INDICIOS, TEXTOS_NAVEGACION } from "./config.js";
 import { ESTADOS } from "./cola.js";
 import { crearMapaMunicipio } from "./mapa-municipio.js";
 import { centroDe, parametrosDeVuelta, urlMunicipio, validarEstadoMunicipio } from "./municipio.js";
@@ -48,7 +49,7 @@ export async function arrancarMunicipio({
   busqueda,
   historial = null,
   L = null,
-  municipios = MUNICIPIOS_AMBITO,
+  municipios,
   crucesActivo = CONFIG.cruces.activo,
   almacen = almacenNavegador(),
 }) {
@@ -174,4 +175,16 @@ export async function arrancarMunicipio({
   });
   pintarPanel(pintado.panel);
   return { estado: "municipio", modelos, recuentos, franjas: enlaceFranjas, url: () => urlMunicipio(estado), mapa: () => mapa };
+}
+
+// Con el ámbito del despliegue (historia #987): los municipios salen de `/ambito.json`, que se pide
+// antes que nada.
+export function iniciarMunicipio({ documento, pedir, busqueda, historial = null, L = null, crucesActivo, almacen }) {
+  return arrancarConAmbito({
+    documento,
+    pedir,
+    idRaiz: "municipio",
+    arrancar: (ambito) =>
+      arrancarMunicipio({ documento, pedir, busqueda, historial, L, municipios: municipiosDe(ambito), crucesActivo, almacen }),
+  });
 }

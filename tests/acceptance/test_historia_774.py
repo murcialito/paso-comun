@@ -199,7 +199,7 @@ def test_ca4_copia_los_paquetes_de_franjas_byte_a_byte(
     assert code == 1 and "--municipio-franjas" in err
     code, _, err = _arm(capsys, paquetes, tmp_path / "y", "--municipio-franjas", "2804")
     assert code == 1 and "5 dígitos" in err
-    code, _, err = _arm(capsys, paquetes, tmp_path / "z", "--municipio-franjas", "28999")
+    code, _, err = _arm(capsys, paquetes, tmp_path / "z", "--municipio-franjas", "28052")
     assert code == 1 and "ejecuta paquete-franjas" in err
     assert not (tmp_path / "z").exists()
 

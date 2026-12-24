@@ -416,7 +416,7 @@ def test_ca7_armado_con_paquetes_de_indicios(
     assert _tree(tmp_path / "despliegue") == both
     package.write_bytes(original)
     # Un municipio sin paquetes de indicios.
-    code, _, err = _arm(capsys, tmp_path, "--municipio-indicios", "28001")
+    code, _, err = _arm(capsys, tmp_path, "--municipio-indicios", "28052")
     assert code == 1 and "paquete-indicios" in err
     # Activos de origen con public/paquetes-indicios.
     worker = tmp_path / "worker"

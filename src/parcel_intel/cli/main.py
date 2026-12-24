@@ -7245,7 +7245,9 @@ def _preparar_despliegue_backoffice(args: argparse.Namespace) -> int:
         return PREPARE_EXIT_GENERATION
     if result.phase == "armado":
         for failure in result.arming_failures:
-            if failure.kind == "despliegue":
+            if failure.kind == "ámbito":
+                print("FALLO armado: fuera del ámbito del despliegue", file=sys.stderr)
+            elif failure.kind == "despliegue":
                 print(
                     f"FALLO armado: {failure.problems} problemas en el despliegue", file=sys.stderr
                 )

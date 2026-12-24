@@ -2,7 +2,7 @@
 // usa la red, `location` y el documento reales. Los recursos son del propio despliegue (CSP
 // `connect-src 'self'`).
 
-import { arrancarColaAmbitoIndicios } from "./pagina-cola-indicios.js";
+import { iniciarColaAmbitoIndicios } from "./pagina-cola-indicios.js";
 
 const pedir = (ruta, init = {}) =>
   fetch(ruta, {
@@ -11,4 +11,4 @@ const pedir = (ruta, init = {}) =>
     headers: { Accept: "application/json", ...(init.headers ?? {}) },
   });
 
-arrancarColaAmbitoIndicios({ documento: document, pedir, busqueda: location.search });
+iniciarColaAmbitoIndicios({ documento: document, pedir, busqueda: location.search });

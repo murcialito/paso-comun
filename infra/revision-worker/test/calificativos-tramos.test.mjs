@@ -2,6 +2,7 @@
 // rechazos provisionales (historia #839, ADR 0156). Sin red: el Worker con dobles y el front con
 // `pedirFalso`.
 
+import { MUNICIPIOS } from "./ambito-piloto.mjs";
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
@@ -261,7 +262,7 @@ test("H839 CA6: los tramos con rechazo propio vigente con calificativo van al fi
 test("H839 CA6: la cola cuenta «con calificativo», filtra «Solo con calificativo» y añade el rótulo corto a la fila", async () => {
   const documento = documentoFalso();
   const pedir = pedirFalso("completa", { [`/api/mis-decisiones?municipio=${INE}`]: misDe([propia(SIMPLE, "rechazado", { calificativos: [DESPL] }), propia(CATASTRO, "aprobado")]) });
-  await arrancarInicio({ documento, pedir, almacen: null });
+  await arrancarInicio({ municipios: MUNICIPIOS, documento, pedir, almacen: null });
   const raiz = documento.elementos.lista;
   const recuento = porAtributo(raiz, "data-estado", "calificativo").find((n) => n.tagName === "li");
   assert.equal(textoDe(recuento).trim(), `1 ${TEXTOS_NAVEGACION.con_calificativo.toLowerCase()}`);
@@ -341,7 +342,7 @@ test("H839 CA7: el botón de la cola marca los provisionales, pinta el recuento 
     };
   }
   const pedir = pedirFalso("completa", respuestas);
-  await arrancarInicio({ documento, pedir, almacen });
+  await arrancarInicio({ municipios: MUNICIPIOS, documento, pedir, almacen });
   const raiz = documento.elementos.lista;
   const boton = porEtiqueta(raiz, "button").find((b) => textoDe(b) === TEXTOS_NAVEGACION.rechazos_provisionales_buscar);
   assert.ok(boton);
@@ -364,7 +365,7 @@ test("H839 CA7: el botón de la cola marca los provisionales, pinta el recuento 
   // Si una petición falla, lo dice con un texto fijo.
   const doc2 = documentoFalso();
   const r2 = { ...respuestas, [`/api/mi-nota?${new URLSearchParams({ municipio: INE, candidate_id: SIN_PRIORIDAD })}`]: 503 };
-  await arrancarInicio({ documento: doc2, pedir: pedirFalso("completa", r2), almacen });
+  await arrancarInicio({ municipios: MUNICIPIOS, documento: doc2, pedir: pedirFalso("completa", r2), almacen });
   const b2 = porEtiqueta(doc2.elementos.lista, "button").find((b) => textoDe(b) === TEXTOS_NAVEGACION.rechazos_provisionales_buscar);
   b2.disparar("click");
   await new Promise((r) => setTimeout(r, 30));

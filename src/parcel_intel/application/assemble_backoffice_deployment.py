@@ -6,6 +6,14 @@ paquetes y solo entonces pide al port armar el directorio. Sin red ni LLM."""
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from parcel_intel.domain.backoffice_scope import (
+    DeployedCollection,
+    OutOfBackofficeScopeError,
+    backoffice_scope,
+    backoffice_scope_document,
+    backoffice_scope_problems,
+    render_backoffice_scope,
+)
 from parcel_intel.domain.backoffice_transfers import (
     UNREADABLE,
     BackofficeTransfers,
@@ -145,6 +153,7 @@ class AssembleBackofficeDeploymentUseCase:
         transfer_inputs: list[tuple[TransferCollection, str, MunicipalPackageFiles]] = []
         if problems:
             raise BackofficeDeploymentRejectedError(tuple(problems))
+        scope_document = self._scope_document(municipality_codes, indicio_codes, strip_codes)
         if indicio_codes:
             # Historia #567 (ADR 0107 §8): sin la marca vigente de los textos nuevos no se
             # arma nada de indicios (ni nada más: todo o nada).
@@ -191,7 +200,11 @@ class AssembleBackofficeDeploymentUseCase:
         if problems:
             raise BackofficeDeploymentRejectedError(tuple(problems))
         deployed = self._directory.assemble(
-            municipality_codes, indicio_codes, strip_codes, transfers
+            municipality_codes,
+            indicio_codes,
+            strip_codes,
+            transfers,
+            scope_document=scope_document,
         )
         candidates = tuple(item for item in deployed if item.kind == "candidatos")
         indicios = tuple(item for item in deployed if item.kind == "indicios")
@@ -205,6 +218,34 @@ class AssembleBackofficeDeploymentUseCase:
             checks,
             len({code for _, code in transfers}),
         )
+
+    @staticmethod
+    def _scope_document(
+        candidate_codes: tuple[str, ...],
+        indicio_codes: tuple[str, ...],
+        strip_codes: tuple[str, ...],
+    ) -> dict[str, object]:
+        """El `ambito@1` del despliegue (#987, ADR 0168). Todo o nada: un municipio fuera de las
+        tandas incluidas, o un documento que no pasa la lista blanca, rechaza el armado."""
+        collections: dict[str, set[DeployedCollection]] = {}
+        for collection, codes in (
+            ("candidatos", candidate_codes),
+            ("indicios", indicio_codes),
+            ("franjas", strip_codes),
+        ):
+            for code in codes:
+                collections.setdefault(code, set()).add(collection)  # type: ignore[arg-type]
+        try:
+            scope = backoffice_scope((), {c: frozenset(v) for c, v in collections.items()})
+        except OutOfBackofficeScopeError as error:
+            raise BackofficeDeploymentRejectedError(
+                (f"{error}: {', '.join(error.codes)}",)
+            ) from error
+        document = backoffice_scope_document(scope)
+        found = backoffice_scope_problems(document, len(render_backoffice_scope(document)))
+        if found:
+            raise BackofficeDeploymentRejectedError(tuple(f"ámbito: {item}" for item in found))
+        return document
 
     def _transfers(
         self, collection: TransferCollection, code: str, files: MunicipalPackageFiles

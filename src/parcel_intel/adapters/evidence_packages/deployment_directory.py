@@ -18,6 +18,7 @@ from typing import Literal
 
 from parcel_intel.adapters.published_layers.geojson_sink import dump_compact
 from parcel_intel.domain.backoffice_release import FileDigest
+from parcel_intel.domain.backoffice_scope import BACKOFFICE_SCOPE_FILE_NAME, render_backoffice_scope
 from parcel_intel.domain.backoffice_transfers import BACKOFFICE_TRANSFERS_DIRECTORY
 from parcel_intel.domain.evidence_package import INDEX_FILE_NAME, deployment_limit_problems
 from parcel_intel.domain.indicio_crossings_document import INDICIO_CROSSINGS_FILE_NAME
@@ -96,6 +97,8 @@ class FileBackofficeDeploymentDirectory:
             problems.append(
                 "public/paquetes-franjas: los activos de origen no pueden traer paquetes"
             )
+        if (self._worker / "public" / BACKOFFICE_SCOPE_FILE_NAME).exists():
+            problems.append("public/ambito.json: los activos de origen no pueden traer el ámbito")
         if (self._worker / "public" / BACKOFFICE_TRANSFERS_DIRECTORY).exists():
             problems.append("public/traslados: los activos de origen no pueden traer traslados")
         for name in WORKER_DIRECTORIES:
@@ -200,6 +203,8 @@ class FileBackofficeDeploymentDirectory:
         indicio_codes: tuple[str, ...] = (),
         strip_codes: tuple[str, ...] = (),
         transfers: Mapping[tuple[str, str], Mapping[str, object]] = {},  # noqa: B006
+        *,
+        scope_document: Mapping[str, object],
     ) -> tuple[MunicipalDeployment, ...]:
         staging = self._output.parent / STAGING_NAME
         previous = self._output.parent / f"{STAGING_NAME}.anterior"
@@ -243,6 +248,9 @@ class FileBackofficeDeploymentDirectory:
                 target = staging / "public" / BACKOFFICE_TRANSFERS_DIRECTORY / collection
                 target.mkdir(parents=True, exist_ok=True)
                 (target / f"{code}.json").write_text(dump_compact(dict(document)), encoding="utf-8")
+            (staging / "public" / BACKOFFICE_SCOPE_FILE_NAME).write_bytes(
+                render_backoffice_scope(scope_document)
+            )
             sizes = {p.relative_to(staging).as_posix(): p.stat().st_size for p in _files(staging)}
             problems = deployment_limit_problems(sizes)
             if problems:
