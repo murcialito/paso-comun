@@ -9908,7 +9908,7 @@ test("H856 CA3: mapa.js repinta con la paleta y rotula los indicios solo desde e
   m.eventos.zoomend();
   assert.equal(sub.tooltips.length, 1);
   assert.equal(sub.tooltips[0].contenido, "Indicio a verificar");
-  assert.deepEqual(sub.tooltips[0].opciones, { permanent: true, interactive: false, direction: "top", className: "pc-etiqueta-indicio" });
+  assert.deepEqual(sub.tooltips[0].opciones, { permanent: true, interactive: true, direction: "top", className: "pc-etiqueta-indicio" });
   mapa.mostrarCapa("discrepancias", false);
   assert.equal(sub.tooltips.length, 0, "con la capa apagada no hay rótulo");
   mapa.mostrarCapa("discrepancias", true);
@@ -12115,6 +12115,101 @@ test("H912 vista: el aviso es un role=status oculto por defecto, con el texto co
   assert.notEqual(aviso.getAttribute("hidden"), null);
   assert.equal(aviso.textContent, "");
   assert.ok(porId);
+});
+
+// --- Historia #974: los rótulos de tramos e indicios se pueden pinchar -------------------------
+function rotuloFalso() {
+  const nodo = {
+    attrs: {},
+    dataset: {},
+    escuchas: {},
+    setAttribute(k, v) {
+      this.attrs[k] = v;
+    },
+    addEventListener(tipo, fn) {
+      this.escuchas[tipo] = fn;
+    },
+  };
+  return nodo;
+}
+function mapaConRotulos(props = propsIndicio()) {
+  const { reg, mapa, m } = mapaReal({ etiquetasZoomMin: 15 });
+  const pulsados = [];
+  mapa.anadirCapa("discrepancias", coleccion(props), {
+    clave: "indicioMedia",
+    orden: 40,
+    alPulsar: (p, id) => pulsados.push({ p, id }),
+  });
+  const sub = ultima(reg.geojsons).subcapas[0];
+  const nodo = rotuloFalso();
+  sub.getTooltip = () => ({ getElement: () => nodo });
+  sub.bindTooltip = () => {};
+  sub.unbindTooltip = () => {};
+  mapa.ponerEtiquetas({ discrepancias: "Indicio a verificar" });
+  m.zoom = 15;
+  m.eventos.zoomend();
+  return { mapa, m, sub, nodo, pulsados };
+}
+
+test("H974 CA1: pulsar el rótulo hace lo mismo que pulsar su línea", () => {
+  const { sub, nodo, pulsados } = mapaConRotulos();
+  sub.eventos.click({});
+  nodo.escuchas.click({ stopPropagation() {} });
+  assert.equal(pulsados.length, 2);
+  assert.deepEqual(pulsados[1], pulsados[0], "misma ficha, mismos datos y mismo id");
+});
+
+test("H974 CA2: el rótulo es un botón con nombre, tabindex 0 y su nombre de tramo si se conoce", () => {
+  const { nodo } = mapaConRotulos();
+  assert.equal(nodo.attrs.role, "button");
+  assert.equal(nodo.attrs.tabindex, "0");
+  assert.equal(nodo.attrs["aria-label"], "Indicio a verificar");
+  const con = mapaConRotulos(propsIndicio({ tramo: { rotulo: "km 0,0–0,8 · Cobertura parcial entre fuentes" } }));
+  assert.equal(con.nodo.attrs["aria-label"], "Indicio a verificar: km 0,0–0,8 · Cobertura parcial entre fuentes");
+  const css = readFileSync(new URL("../../site/estilo.css", import.meta.url), "utf8");
+  const regla = css.split("\n").find((l) => l.startsWith(".leaflet-tooltip.pc-etiqueta-indicio {"));
+  assert.match(regla, /pointer-events: auto/);
+  assert.doesNotMatch(regla, /pointer-events: none/);
+});
+
+test("H974 CA3: Intro y Espacio activan el rótulo; otras teclas no", () => {
+  const { nodo, pulsados } = mapaConRotulos();
+  const tecla = (key) => {
+    const r = { prevenido: false, parado: false, key, preventDefault() { this.prevenido = true; }, stopPropagation() { this.parado = true; } };
+    nodo.escuchas.keydown(r);
+    return r;
+  };
+  assert.equal(tecla("Enter").prevenido, true);
+  assert.equal(tecla(" ").prevenido, true);
+  assert.equal(pulsados.length, 2);
+  tecla("Tab");
+  tecla("a");
+  assert.equal(pulsados.length, 2, "otras teclas no activan");
+});
+
+test("H974 CA4: el clic en el rótulo no llega al mapa", () => {
+  const { nodo } = mapaConRotulos();
+  let parado = false;
+  nodo.escuchas.click({ stopPropagation: () => (parado = true) });
+  assert.equal(parado, true);
+  const css = readFileSync(new URL("../../site/estilo.css", import.meta.url), "utf8");
+  assert.match(css, /\.pc-etiqueta-indicio::after \{[^}]*inset: -11px/, "halo táctil de ≥ 44 px de alto");
+});
+
+test("H974 CA5: el texto del rótulo entra con textContent y un atenuado no tiene rótulo", () => {
+  const src = readFileSync(new URL("../../site/mapa.js", import.meta.url), "utf8");
+  assert.match(src, /nodo\.textContent = texto/);
+  assert.doesNotMatch(src.slice(src.indexOf("function armarRotulo"), src.indexOf("ETIQUETA_SEPARACION")), /innerHTML/);
+  const { reg, mapa, m } = mapaReal({ etiquetasZoomMin: 15 });
+  mapa.anadirCapa("discrepancias", coleccion(propsIndicio()), { clave: "indicioMedia", orden: 40, atenuar: () => true });
+  const sub = ultima(reg.geojsons).subcapas[0];
+  sub.tooltips = [];
+  sub.bindTooltip = (c) => sub.tooltips.push(c);
+  sub.unbindTooltip = () => {};
+  mapa.ponerEtiquetas({ discrepancias: "Indicio a verificar" });
+  m.zoom = 15;
+  m.eventos.zoomend();
+  assert.equal(sub.tooltips.length, 0);
 });
 
 // ---------- H973: conservar el indicio al cambiar de modo ----------

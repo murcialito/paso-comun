@@ -534,6 +534,10 @@ from parcel_intel.application.list_indicio_reviews import (
     ListIndicioReviewsUseCase,
     MunicipalIndicioReviewListing,
 )
+from parcel_intel.application.list_pending_downloads import (
+    list_pending_downloads,
+    render_markdown,
+)
 from parcel_intel.application.list_strip_reviews import (
     ListStripReviewsUseCase,
     MunicipalStripReviewListing,
@@ -728,6 +732,11 @@ from parcel_intel.domain.livestock_trail_route import (
     RouteSet,
     RouteTypeTextError,
 )
+from parcel_intel.domain.manual_download import (
+    MANUAL_SOURCES,
+    SCOPE_MUNICIPALITIES,
+    Scope,
+)
 from parcel_intel.domain.municipal_livestock_trails import MunicipalLivestockTrailLayer
 from parcel_intel.domain.municipal_planning import MunicipalPlanningLayer
 from parcel_intel.domain.municipal_public_utility_forests import MunicipalPublicUtilityForestLayer
@@ -885,6 +894,7 @@ PREPARATION_SCOPE_REFUSED = (
 
 INTERNAL_COMMANDS: frozenset[str] = frozenset(
     {
+        "descargas-pendientes",
         "vias-pecuarias-municipios",
         "sondear-provisionales",
         "montes-utilidad-publica-municipios",
@@ -1471,6 +1481,51 @@ def _format_legal_status_report(report: MunicipalLegalStatusReport) -> str:
         lines.extend(_format_legal_status_match(match))
     lines.extend(f"  huerfana {_format_legal_status_unit(unit)}" for unit in report.orphans)
     return "\n".join(lines)
+
+
+def _present_downloads(raw: Path) -> dict[tuple[str, str], tuple[date, int]]:
+    """Recorre `data/raw/` (solo presencia y fecha de modificación) para `descargas-pendientes`."""
+
+    def scan(folder: Path) -> tuple[date, int] | None:
+        if not folder.is_dir():
+            return None
+        files = [p for p in folder.rglob("*") if p.is_file() and not p.name.startswith(".")]
+        if not files:
+            return None
+        newest = max(p.stat().st_mtime for p in files)
+        return datetime.fromtimestamp(newest).date(), len(files)
+
+    present: dict[tuple[str, str], tuple[date, int]] = {}
+    for source in MANUAL_SOURCES:
+        if source.scope is Scope.MUNICIPALITY:
+            for municipality in SCOPE_MUNICIPALITIES:
+                path = source.relative_path.replace("<ine>", municipality.ine_code)
+                found = scan(raw / path)
+                if found:
+                    present[(source.id, municipality.ine_code)] = found
+        else:
+            found = scan(raw / source.relative_path)
+            if found:
+                present[(source.id, "")] = found
+    return present
+
+
+def _descargas_pendientes(args: argparse.Namespace) -> int:
+    """Historia #962: lista local de descargas manuales. Lee `data/raw/` y escribe un Markdown;
+    sin red, sin LLM, nada en `site/`, `curated/` ni git."""
+    wanted = {code for code in args.municipios.split(",") if code} if args.municipios else None
+    known = {m.ine_code for m in SCOPE_MUNICIPALITIES}
+    unknown = (wanted or set()) - known
+    if unknown:
+        print(f"Municipios fuera del ámbito: {', '.join(sorted(unknown))}", file=sys.stderr)
+        return 1
+    municipalities = [m for m in SCOPE_MUNICIPALITIES if wanted is None or m.ine_code in wanted]
+    statuses = list_pending_downloads(municipalities, _present_downloads(args.raw))
+    text = render_markdown(statuses)
+    args.salida.parent.mkdir(parents=True, exist_ok=True)
+    args.salida.write_text(text, encoding="utf-8")
+    print(text)
+    return 0
 
 
 def _estado_juridico_vias(args: argparse.Namespace) -> int:
@@ -10209,6 +10264,19 @@ def _build_parser() -> argparse.ArgumentParser:
         "--sin-red", action="store_true", help="Solo desde la caché cruda de IGN e IDEM"
     )
     anchuras_parser.set_defaults(func=_anchuras_legales)
+
+    descargas_parser = subparsers.add_parser(
+        "descargas-pendientes",
+        help="Lista local de descargas manuales (captcha, Cl@ve) que faltan; interno",
+    )
+    descargas_parser.add_argument(
+        "--municipios", default="", help="INE separados por comas (por defecto, todo el ámbito)"
+    )
+    descargas_parser.add_argument("--raw", type=Path, default=Path("data/raw"))
+    descargas_parser.add_argument(
+        "--salida", type=Path, default=Path("data/descargas_pendientes.md")
+    )
+    descargas_parser.set_defaults(func=_descargas_pendientes)
 
     estado_parser = subparsers.add_parser(
         "estado-juridico-vias",
