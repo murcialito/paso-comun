@@ -1134,10 +1134,19 @@ export function crearControlador({
     const modo = modos.modoDe(modos.lista, id, modos.porDefecto);
     if (modo.id === estado.modo && !forzar) return;
     const cambia = estado.modo !== null && modo.id !== estado.modo;
+    // #973: el indicio con la ficha abierta se conserva al cambiar de modo (Ruta: su vía; Historia: su capa).
+    const indicio = !forzar && cambia && estado.seleccion !== null ? estado.seleccion : null;
+    const viaDelIndicio =
+      indicio?.capaId === CAPA_INDICIOS_RUTA && modo.cinta === true
+        ? estado.datos[CAPA_INDICIOS_RUTA]?.features.find((f) => String(f?.id) === String(indicio.id))?.properties?.tramo?.via ?? null
+        : null;
     if (modo.cinta !== true) soltarVia(); // #865
     if (modo.cortina !== true) estado.vuelo = null; // #864: el vuelo elegido es del modo Historia
     estado.modo = modo.id;
     const quiere = modos.visiblesDelModo(modo, config.capas);
+    if (indicio !== null && modo.ajustes.some((a) => a.id === "indicios" && a.capas?.includes(indicio.capaId))) {
+      quiere[indicio.capaId] = true; // Historia las apaga al entrar; la del indicio abierto se queda encendida
+    }
     for (const capa of config.capas) {
       cambiarCapa(capa.id, quiere[capa.id]);
       vista.marcarCapa?.(capa.id, quiere[capa.id]);
@@ -1170,6 +1179,12 @@ export function crearControlador({
     }
     if (cambia) vista.anunciar?.(config.textos.modoActivo.replaceAll("{nombre}", modo.nombre));
     if (!forzar) avisarEnlace();
+    if (viaDelIndicio !== null) {
+      // elegirVia cierra la ficha al reencuadrar: se vuelve a abrir el mismo indicio cuando la vía está elegida.
+      elegirVia(viaDelIndicio, { anunciar: false }).then((ok) => {
+        if (ok && estado.modo === modo.id) abrirIndicioDeRuta(indicio.id);
+      });
+    }
   }
 
   // Un ajuste de capas enciende todas sus capas si alguna está apagada y las apaga si todas están
