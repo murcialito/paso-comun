@@ -307,6 +307,9 @@ def test_ca8_nada_publico_lee_la_senal() -> None:
         "domain/sentinel_ndvi_signal.py",
         "ports/sentinel_ndvi.py",
         "application/sentinel_ndvi_signal.py",
+        # #965: `resumen-tanda` (interno) solo cuenta escenas de la caché de Sentinel-2
+        # por municipio y campaña; no lee el fichero de la señal ni publica nada.
+        "application/summarize_batch.py",
         "adapters/shapely_geometry/stretch_footprint.py",
         "cli/main.py",
         "sources/REGISTRY.md",
@@ -331,6 +334,8 @@ def test_ca8_nada_publico_lee_la_senal() -> None:
         "_sentinel_ndvi_indicios",
         "_OfflineLivestockLayers",
         "_build_parser",
+        # #965: composición de `resumen-tanda` (interno).
+        "build_summarize_batch_use_case",
         # #963: listas de nombres de subcomando (interno o publica/cura), sin lógica.
         "INTERNAL_COMMANDS",
         "PUBLISHING_COMMANDS",
