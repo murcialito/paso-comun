@@ -41,6 +41,9 @@
 import { CLAVES, COBERTURA, RADIO_PUNTO, estiloFranjaRecorrer, estiloTrazado } from "./estilos-capas.js";
 
 // Zoom desde el que se piden los rótulos de la ortofoto (historia #864).
+// Historia #971: esperas (ms) antes de cada reintento de una tesela de la cortina; el número de
+// reintentos es su longitud.
+export const ESPERAS_REINTENTO_TESELA = [600, 1800];
 const ROTULOS_ZOOM_MINIMO = 7;
 // Marca del punto de un aviso: el estilo del tramo seleccionado, en círculo (historia #369).
 const CLAVE_MARCA_PUNTO = "candidato";
@@ -315,8 +318,32 @@ export function crearMapa(contenedor, opciones) {
     capa.on("add", recortarCortina);
     // Historia #912: el fallo de la cortina es suyo, no «mapa base no disponible»; una capa ya
     // quitada no avisa.
-    capa.on("tileerror", () => {
-      if (cortina?.capa === capa && typeof alFallar === "function") alFallar();
+    // Historia #971: una tesela que falla se reintenta de forma acotada y con espera creciente;
+    // si sigue fallando, no se tapa (se ve la ortofoto actual debajo, como siempre) y solo
+    // entonces se avisa. Los reintentos de una capa quitada se cancelan.
+    const temporizadores = new Set();
+    capa.on("tileerror", (e) => {
+      if (cortina?.capa !== capa) return;
+      const tesela = e?.tile;
+      if (tesela && typeof tesela.getAttribute === "function") {
+        const hechos = Number(tesela.dataset?.pcReintentos || 0);
+        if (hechos < ESPERAS_REINTENTO_TESELA.length) {
+          if (tesela.dataset) tesela.dataset.pcReintentos = String(hechos + 1);
+          const id = setTimeout(() => {
+            temporizadores.delete(id);
+            if (cortina?.capa !== capa) return;
+            const src = tesela.getAttribute("src");
+            if (src) tesela.setAttribute("src", src);
+          }, ESPERAS_REINTENTO_TESELA[hechos]);
+          temporizadores.add(id);
+          return;
+        }
+      }
+      if (typeof alFallar === "function") alFallar();
+    });
+    capa.on("remove", () => {
+      for (const id of temporizadores) clearTimeout(id);
+      temporizadores.clear();
     });
     capa.addTo(mapa);
     recortarCortina();

@@ -3059,3 +3059,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - El caso de uso no puede pasar «todas las franjas del municipio» al port por tramo sin coste: se filtran por caja ampliada (pasillo + exclusión + banda = 160 m), que da el mismo resultado y evita una unión de polígonos por tramo.
 - Un test estático de «nada público lee X» sobre `cli/main.py` tropieza con la cadena suelta (docstring) que sigue a una constante propia: se ignora toda `ast.Expr` de constante, no se amplía la lista de nombres propios.
   - **Aplica a**: `domain/sentinel_ndvi_signal.py`, `application/sentinel_ndvi_signal.py`, `adapters/shapely_geometry/stretch_footprint.py`, `adapters/sentinel_ndvi_files/`, `tests/acceptance/test_historia_954.py`.
+## Historia #971: reintentar teselas e imágenes con tope, sin tapar el hueco
+
+- Una tesela WMS de la cortina que falla deja ver la ortofoto actual debajo. El fundador decidió (2026-12-24) reintentar (2 veces, esperas 600 y 1800 ms) y, si sigue fallando, **no tapar** el hueco: solo el aviso discreto de #912. No añadas `errorTileUrl` ni velos.
+- El reintento de una tesela de Leaflet es volver a poner su `src` (los manejadores `load`/`error` de Leaflet siguen conectados); el contador va en `tesela.dataset`. Los temporizadores de una capa se cancelan en su evento `remove`, y el reintento comprueba que la capa siga siendo la activa.
+- El reproductor reintenta con su `reloj` inyectado, así los tests lo controlan sin esperar; un test que daba por asentada una imagen al primer `error` debe agotar los reintentos (`fallarImagen971`).
