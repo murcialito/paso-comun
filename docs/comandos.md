@@ -61,6 +61,15 @@ uv run python -m parcel_intel.cli.main anchuras-legales --municipio 28052 [--mun
 # mandando). Ese estado no tiene aún texto público aprobado: su publicación falla con un motivo fijo.
 uv run python -m parcel_intel.cli.main estado-juridico-vias --municipio 28180 [--municipio ...] [--ambito] [--curated curated/vias_pecuarias] [--cache data/raw] [--sin-red]
 
+# Sondeo de las ortofotos provisionales del PNOA (historia #950, hija A de #948). Interno: no publica nada. Por municipio y por capa (`OrtoimagenExpedita`, `OrtoimagenRapida`) de
+# `https://wms-pnoa.idee.es/pnoa-provisionales` pide 9 `GetMap` de 256 px (ventanas de 500 m en el centro de una rejilla 3×3 sobre el bbox del término en EPSG:25830; pausa de 1 s) y mira
+# si alguno trae imagen; una imagen vacía (667 bytes) es `sin_cobertura`. Con imagen, `con_cobertura` y la fecha del vuelo sale del `GetFeatureInfo` de `OI.MosaicElement` o es `null`.
+# Un error HTTP, un contenido que no es JPEG (`ServiceException`) o un fallo de red deja el municipio en `error` (nunca en blanco) y el comando sale con 1, tras escribir el resto.
+# Escribe `estado.json` (estado, capa, ventanas con imagen por capa, fecha, fecha de comprobación, URL base; sin coordenadas) y, solo si algún municipio pasa a `con_cobertura`
+# respecto de `--anterior`, `aviso.md` con la tabla. La caché cruda de las ventanas va en `<cache>/provisionales/<fecha>/`: misma caché y mismo día, mismo resultado; otro día, pregunta de nuevo.
+# Sin LLM. Lo lanza el workflow semanal `sondear-provisionales.yml` (también a mano), que abre una sola issue de aviso.
+uv run python -m parcel_intel.cli.main sondear-provisionales [--municipio 28013 ...] [--ambito] [--sin-red] [--cache data/raw] [--anterior estado_anterior.json] [--salida data/derived/provisionales]
+
 # Capa de montes de utilidad pública por municipio (historia #220): IDEM `Zonas:IDEM_MA_MONTES_UP`, recorte con los límites del IGN, en
 # data/derived/montes_utilidad_publica/<ine>.geojson con procedencia. Nunca lee ni escribe los campos de titularidad (lista blanca). Un municipio sin montes
 # (Colmenar de Oreja) sale «sin montes» y no es fallo. Sin --municipio ni --ambito, el ámbito. Todo o nada: sale con 1 si falta algo en la caché o un límite.

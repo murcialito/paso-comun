@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SINTÉTICO: el servicio no devuelve ningún elemento de OI.MosaicElement en el ámbito
+     (2026-12-24); la forma imita la salida GML de MapServer. Los nombres de atributo son una
+     suposición, no una respuesta real. -->
+<msGMLOutput xmlns:gml="http://www.opengis.net/gml">
+  <OI.MosaicElement_layer>
+    <OI.MosaicElement_feature>
+      <fecha>2026-09-14</fecha>
+    </OI.MosaicElement_feature>
+  </OI.MosaicElement_layer>
+</msGMLOutput>

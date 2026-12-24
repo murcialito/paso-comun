@@ -1,0 +1,71 @@
+name: Sondear provisionales
+
+# Historia #950 (hija A de #948). Cada semana comprueba si el WMS de ortofotos provisionales del
+# PNOA (https://wms-pnoa.idee.es/pnoa-provisionales) ya cubre alguno de los 7 municipios del
+# ámbito. Si uno pasa de `sin_cobertura` a `con_cobertura`, abre una sola issue de aviso con la
+# tabla del resultado. No publica nada ni toca `site/` ni `curated/`; el `estado.json` es interno
+# y solo se guarda como artefacto del workflow para comparar con la semana siguiente.
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  actions: read
+
+concurrency:
+  group: sondear-provisionales
+  cancel-in-progress: false
+
+jobs:
+  sondear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Instalar dependencias
+        run: uv sync --frozen
+
+      - name: Estado de la comprobación anterior
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p previo
+          id=$(gh run list --workflow sondear-provisionales.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$id" ]; then
+            gh run download "$id" --name estado-provisionales --dir previo || echo "Sin artefacto previo"
+          fi
+
+      - name: Sondeo
+        id: sondeo
+        run: |
+          args=(sondear-provisionales --ambito --cache "$RUNNER_TEMP/raw" --salida salida)
+          if [ -f previo/estado.json ]; then args+=(--anterior previo/estado.json); fi
+          uv run python -m parcel_intel.cli.main "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: estado-provisionales
+          path: salida/estado.json
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - name: Aviso si algún municipio pasa a tener cobertura
+        if: always() && hashFiles('salida/aviso.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          titulo="Ortofotos provisionales del PNOA con cobertura en el ámbito"
+          abierta=$(gh issue list --state open --search "\"$titulo\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$abierta" ]; then
+            echo "Ya hay una issue de aviso abierta (#$abierta): no se duplica."
+          else
+            gh issue create --title "$titulo" --body-file salida/aviso.md
+          fi

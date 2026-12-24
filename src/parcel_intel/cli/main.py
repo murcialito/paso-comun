@@ -204,6 +204,22 @@ from parcel_intel.adapters.planning_stretch_files import JsonPlanningStretchWrit
 from parcel_intel.adapters.planning_stretch_files.json_reader import JsonPlanningStretchReader
 from parcel_intel.adapters.planning_stretch_files.layer_digest import FilePlanningLayerDigest
 from parcel_intel.adapters.pnoa import client as pnoa_client
+from parcel_intel.adapters.pnoa.provisionales import (
+    SondeoProvisionales,
+    read_previous_states,
+)
+from parcel_intel.adapters.pnoa.provisionales import (
+    new_coverage as provisionales_new_coverage,
+)
+from parcel_intel.adapters.pnoa.provisionales import (
+    notice_table as provisionales_notice_table,
+)
+from parcel_intel.adapters.pnoa.provisionales import (
+    probe as probe_provisionales,
+)
+from parcel_intel.adapters.pnoa.provisionales import (
+    to_state_json as provisionales_state_json,
+)
 from parcel_intel.adapters.pnoa.window import PnoaWindowAdapter
 from parcel_intel.adapters.postgis.connection import get_connection
 from parcel_intel.adapters.postgis.georeference_repository import PostgisGeoreferenceRepository
@@ -1279,6 +1295,72 @@ def build_municipal_forest_layers(
         clipper=ShapelyPolygonClipper(),
     )
     return use_case.execute(ine_codes)
+
+
+def build_provisionales_probe(
+    cache_dir: Path,
+    offline: bool,
+    ine_codes: Sequence[str] = AMBITO_HITO_INE,
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    wms_http_get: HttpGet = pnoa_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+) -> SondeoProvisionales:
+    """Composition root de `sondear-provisionales` (historia #950). La caché de las ventanas va
+    en una carpeta por día: la caché cruda es inmutable y un sondeo de otro día debe preguntar
+    otra vez."""
+    ign_fetcher = CachedRawFetcher(ign_http_get, cache_dir, today, sleep=sleep, offline=offline)
+    boundaries = IgnAdministrativeUnitsAdapter(
+        AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
+    ).get_municipal_boundaries(ine_codes)
+    day = today()
+    wms_fetcher = CachedRawFetcher(
+        wms_http_get,
+        cache_dir / "provisionales" / day.isoformat(),
+        lambda: day,
+        sleep=sleep,
+        offline=offline,
+    )
+    return probe_provisionales(boundaries, wms_fetcher, day)
+
+
+def _sondear_provisionales(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        codes = list(AMBITO_HITO_INE)
+    try:
+        previous = read_previous_states(args.anterior) if args.anterior else {}
+        result = build_provisionales_probe(args.cache, args.sin_red, codes)
+    except (
+        MunicipalBoundaryNotFoundError,
+        MunicipalBoundaryUnusableError,
+        RawCacheMissError,
+        RawCacheCorruptError,
+        OSError,
+        ValueError,
+    ) as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    except requests.RequestException as error:
+        print(f"Error de red: {error}", file=sys.stderr)
+        return 1
+    args.salida.mkdir(parents=True, exist_ok=True)
+    (args.salida / "estado.json").write_text(provisionales_state_json(result), encoding="utf-8")
+    new = provisionales_new_coverage(result, previous)
+    notice_path = args.salida / "aviso.md"
+    if new:
+        notice_path.write_text(provisionales_notice_table(result, new), encoding="utf-8")
+    else:
+        notice_path.unlink(missing_ok=True)
+    for item in result.municipios:
+        detail = f" capa={item.capa} fecha={item.fecha}" if item.estado == "con_cobertura" else ""
+        detail += f" error={item.error}" if item.error else ""
+        print(f"{item.ine_code} {item.name}: {item.estado}{detail}")
+    if new:
+        print("AVISO: " + ", ".join(f"{m.ine_code} {m.name}" for m in new))
+    print(f"estado: {args.salida / 'estado.json'}")
+    return 1 if result.hay_errores() else 0
 
 
 def _montes_utilidad_publica_municipios(args: argparse.Namespace) -> int:
@@ -8829,6 +8911,40 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de los ficheros <codigo_ine>.geojson",
     )
     vias_parser.set_defaults(func=_vias_pecuarias_municipios)
+
+    provisionales_parser = subparsers.add_parser(
+        "sondear-provisionales",
+        help="Sondeo del WMS de ortofotos provisionales del PNOA en los municipios del ámbito",
+    )
+    provisionales_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    provisionales_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito (por defecto)"
+    )
+    provisionales_parser.add_argument(
+        "--sin-red", action="store_true", help="Solo la caché cruda; falla si falta algo"
+    )
+    provisionales_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    provisionales_parser.add_argument(
+        "--anterior",
+        type=Path,
+        default=None,
+        help="estado.json de la comprobación anterior (detecta municipios con cobertura nuevos)",
+    )
+    provisionales_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/provisionales"),
+        help="Directorio de estado.json (y aviso.md si hay municipios nuevos con cobertura)",
+    )
+    provisionales_parser.set_defaults(func=_sondear_provisionales)
 
     montes_parser = subparsers.add_parser(
         "montes-utilidad-publica-municipios",
