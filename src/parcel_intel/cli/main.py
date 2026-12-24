@@ -1,4 +1,5 @@
 import argparse
+import functools
 import json
 import math
 import os
@@ -1067,6 +1068,7 @@ def _municipality_args(args: argparse.Namespace, dests: Iterable[str]) -> list[s
 def _guard_publishing(
     func: Callable[[argparse.Namespace], int], dests: tuple[str, ...]
 ) -> Callable[[argparse.Namespace], int]:
+    @functools.wraps(func)
     def guarded(args: argparse.Namespace) -> int:
         refused = _reject_preparation(_municipality_args(args, dests))
         return refused if refused is not None else func(args)
