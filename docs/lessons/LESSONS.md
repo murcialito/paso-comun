@@ -3033,3 +3033,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Los COG de test se generan con `tifffile.imwrite(tile=(16, 16))` en memoria y se sirven por rangos: sin fixtures binarias grandes y con el mismo `read_pixel_window` de producción. La única fixture real es un recorte de 800 m (`radiometria_real.npz`, 21 KB).
 - Cada dato leído tiene dos rejillas (10 m y 20 m): el píxel de 10 m `(i, j)` toma la SCL de la celda que contiene su centro (`floor((10i + 5 - x0)/20)`), y las coordenadas de ventana se redondean a múltiplos de 20 m para que las dos rejillas casen sin remuestrear.
   - **Aplica a**: `adapters/sentinel2/{campaign_search,campaign_cache,campaign_download,scenes_reader,radiometry}.py`, `tests/acceptance/test_historia_953.py`.
+
+## [2026-12-24] Historia #960 — Un informe de cierre se construye sobre el mismo recuento que los comandos de origen
+- Las cifras del documento de cierre salen de `review_counts` (en `cli/main.py`), la misma función que alimenta las líneas `resumen` de `revision-indicios` y `revision-candidatos`: un recuento propio habría podido divergir en silencio al cambiar un estado. Un test compara la tabla de `cierre-piloto` con esos `resumen`.
+- Un informe que se pega en un documento no puede reutilizar la salida de un comando de listado: esa lleva ids, huellas, revisoras y nombres de vía. Se hace un comando solo de agregados y un test aplica patrones de ids (16 hex), huellas (64 hex), revisoras, coordenadas, referencias catastrales y nombres de vía a la salida y al documento.
+- La fixture de doble revisión (`candidatos_doble`) trae una huérfana bloqueante a propósito: el comando de origen sale con 1 con ella. Para probar el caso vigente hay que quitarla de una copia en `tmp_path`.
+- Un tramo rechazado exige `review_note` y su tramo debe llevar el id de indicio que le corresponde en la fixture publicada (`ID_D` con `INDICIO_D`, no `ID_C`).
+  - **Aplica a**: `cli/main.py` (`cierre-piloto`), `tests/cli/test_cierre_piloto.py`, `tests/acceptance/test_historia_960.py`, `docs/validacion/cierre-piloto.md`.
