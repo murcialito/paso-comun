@@ -3033,3 +3033,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Los COG de test se generan con `tifffile.imwrite(tile=(16, 16))` en memoria y se sirven por rangos: sin fixtures binarias grandes y con el mismo `read_pixel_window` de producción. La única fixture real es un recorte de 800 m (`radiometria_real.npz`, 21 KB).
 - Cada dato leído tiene dos rejillas (10 m y 20 m): el píxel de 10 m `(i, j)` toma la SCL de la celda que contiene su centro (`floor((10i + 5 - x0)/20)`), y las coordenadas de ventana se redondean a múltiplos de 20 m para que las dos rejillas casen sin remuestrear.
   - **Aplica a**: `adapters/sentinel2/{campaign_search,campaign_cache,campaign_download,scenes_reader,radiometry}.py`, `tests/acceptance/test_historia_953.py`.
+
+## [2026-12-24] Historia #963 — Ámbito por tandas: separar «se calcula» de «se publica» y proteger con la clasificación de comandos
+- Un conjunto de municipios hardcodeado tenía dos papeles (calcular y publicar): ampliarlo sin más lo habría publicado por todos los sitios. La tabla única en `domain/scope.py` deriva `HITO_MUNICIPALITY_CODES` (publicadas) y `SCOPE_MUNICIPALITY_CODES` (todas); el oráculo de «el piloto no cambia» son los valores y el orden grabados de `main` antes de tocar nada.
+- Una guarda por comando se olvida; una guarda instalada sobre las hojas del árbol de argparse (`_install_scope_guards`, que envuelve `func`) y un test que exige que cada subcomando esté en exactamente una de dos listas obliga a decidir al añadir uno nuevo. El test no comprueba qué escribe el comando: en la duda, «publica o cura».
+- Las constantes derivadas se fijan al importar: un test con tanda sintética parchea las globales de `scope` y también `PREPARATION_CADASTRE_MUNICIPALITIES`, que `cadastre_codes` lee en cada llamada.
+- `ruff format src tests` entero reformatea ficheros ajenos a la historia: formatea solo los tuyos.
+  - **Aplica a**: `domain/scope.py`, `domain/cadastre_codes.py`, `cli/main.py` (`INTERNAL_COMMANDS`, `PUBLISHING_COMMANDS`), `tests/cli/test_scope_options.py`.
