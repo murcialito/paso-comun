@@ -355,8 +355,15 @@ def test_ca4_entrada_hostil_se_rechaza_entera_sin_repetir_el_valor(
     before = _tree(curated)
     assert _import(curated, entrada) == 1
     captured = capsys.readouterr()
-    assert captured.err.startswith("FALLO entrada 1: "), captured.err
-    assert f"FALLO {INE}: sin exportación válida" in captured.err
+    if case == "modalidad_incoherente":
+        # #944 (ADR 0164): un grupo menor que su modalidad puede completarlo una copia trasladada
+        # de `curated/`, así que el fichero solo no lo puede rechazar; lo rechaza el caso de uso
+        # (el municipio, antes de escribir nada) con el mismo motivo y sin valores.
+        assert captured.err.startswith(f"FALLO {INE}: "), captured.err
+        assert "desempate sin exactamente tres decisiones" in captured.err
+    else:
+        assert captured.err.startswith("FALLO entrada 1: "), captured.err
+        assert f"FALLO {INE}: sin exportación válida" in captured.err
     assert captured.out == ""
     assert sentinel not in captured.out + captured.err
     assert str(entrada) not in captured.err

@@ -34,6 +34,7 @@ from parcel_intel.domain.review_import import (
     ImportOutcome,
     InvalidReviewImportError,
     check_export_group,
+    check_export_mode,  # noqa: F401  (reexportado: lo comprueba el CA8 de #566)
     is_count,
     is_utc_second,
     merge_by_instant,
