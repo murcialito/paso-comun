@@ -3052,3 +3052,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - La fixture de doble revisión (`candidatos_doble`) trae una huérfana bloqueante a propósito: el comando de origen sale con 1 con ella. Para probar el caso vigente hay que quitarla de una copia en `tmp_path`.
 - Un tramo rechazado exige `review_note` y su tramo debe llevar el id de indicio que le corresponde en la fixture publicada (`ID_D` con `INDICIO_D`, no `ID_C`).
   - **Aplica a**: `cli/main.py` (`cierre-piloto`), `tests/cli/test_cierre_piloto.py`, `tests/acceptance/test_historia_960.py`, `docs/validacion/cierre-piloto.md`.
+
+## [2026-12-24] Historia #965 — Preparar una tanda: un resumen que distingue «no hay» de «no se pudo leer»
+
+- Un resumen de cobertura por fuente tiene tres estados (`cubre`, `no_cubre`, `no_legible`) y un recuento ausente es «sin dato», no 0: sin manifiesto, sin búsqueda de Sentinel-2 en caché o sin informe, la fila es `no_legible` con el motivo. Un fichero que existe y no se lee es un fallo del municipio (el comando sigue con el resto y sale con 1), no un `no_legible` silencioso.
+- Los lectores de ficheros lanzan errores de formato propios de cada adapter que `application` no puede importar; el caso de uso los captura con `Exception` y lo dice en su docstring, en vez de dejar que un municipio roto pare el lote o se convierta en «sin dato».
+- Subir una tanda a la tabla de ámbito rompe los tests que fijaban «solo el piloto» (`test_scope`, CA1 y la lista de preparación de #963): se actualizan para el comportamiento nuevo sin tocar sus fixtures.
+- El feed ATOM de Catastro viene en ISO-8859-1 (`TAJUÑA` llega como el byte `0xD1`): léelo como latin-1. El código de Catastro de los tres municipios del lote coincide con el INE, pero se leyó del feed y se comprobó contra el WFS y `Consulta_DNPPP`, no se supuso.
+- Un `ruff format` sobre todo `src tests` reformatea ficheros ajenos a la historia: formatea solo los tuyos.
+  - **Aplica a**: `domain/scope.py`, `domain/batch_summary.py`, `application/summarize_batch.py`, `cli/main.py` (`resumen-tanda`), `tests/acceptance/test_historia_965.py`.
+

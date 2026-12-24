@@ -314,6 +314,7 @@ from parcel_intel.adapters.sentinel2.client import (
     default_json_poster,
     default_ranged_http_getter,
 )
+from parcel_intel.adapters.sentinel2.scenes_reader import CachedSentinelNdviScenes
 from parcel_intel.adapters.shapely_geometry import (
     ShapelyCorridorSubtractor,
     ShapelyEnclosureCover,
@@ -578,6 +579,7 @@ from parcel_intel.application.publish_strip_indicios import (
 )
 from parcel_intel.application.read_cadastral_zoning import ReadCadastralZoningUseCase
 from parcel_intel.application.read_strip_parcel_sources import ReadStripParcelSourcesUseCase
+from parcel_intel.application.summarize_batch import SummarizeBatchUseCase
 from parcel_intel.application.sync_private_data import SyncPrivateDataUseCase
 from parcel_intel.application.transfer_reviews import MunicipalTransferResult, TransferReviews
 from parcel_intel.application.upload_evidence_packages import (
@@ -607,6 +609,7 @@ from parcel_intel.domain.backoffice_export import MUNICIPALITY_RE
 from parcel_intel.domain.backoffice_release import render_preparation_summary
 from parcel_intel.domain.barrier_measurement import BarrierMeasurementReport
 from parcel_intel.domain.barrier_signal import BARRIER_SIGNAL_ACTIVE, BarrierReading
+from parcel_intel.domain.batch_summary import render_summary_json, render_summary_markdown
 from parcel_intel.domain.built_zone import ConstructionsInArea, MunicipalBuiltZoneReport
 from parcel_intel.domain.cadastral_road import CadastralRoadLayer
 from parcel_intel.domain.cadastral_shapefile import (
@@ -895,6 +898,7 @@ INTERNAL_COMMANDS: frozenset[str] = frozenset(
         "nomenclator-ngbe-municipios",
         "osm-barreras-municipios",
         "sentinel-ndvi-municipios",
+        "resumen-tanda",
         "camino-actual-municipios",
         "catastro-caminos",
         "catastro-poligonos",
@@ -4391,6 +4395,62 @@ def _closing_row(code: str, collection: str, counts: ReviewCounts) -> str:
         f"| {code} | {collection} | {counts.total} | {counts.proposed} | {counts.approved} | "
         f"{counts.rejected} | {counts.stale} | {counts.en_disputa} | {counts.precision} |"
     )
+
+
+def build_summarize_batch_use_case(input_dir: Path, cache_dir: Path) -> SummarizeBatchUseCase:
+    """Composition root de `resumen-tanda` (historia #965, ADR 0166): solo lectores de ficheros
+    ya escritos en `input_dir` (`data/derived`) y de la caché de Sentinel-2 en `cache_dir`
+    (`data/raw`). Sin red ni LLM."""
+    pieces_dir = input_dir / "vias_pecuarias"
+
+    def layer_date(ine: str) -> date | None:
+        path = pieces_dir / f"{ine}.geojson"
+        if not path.is_file():
+            return None
+        return datetime.fromtimestamp(path.stat().st_mtime, tz=UTC).date()
+
+    return SummarizeBatchUseCase(
+        pieces=GeoJsonLivestockTrailPiecesReader(pieces_dir),
+        series=JsonComparisonSeriesReader(input_dir / "comparacion_serie_indicios"),
+        scenes=CachedSentinelNdviScenes(cache_dir),
+        internal_reports=GeoJsonDiscrepancyReportReader(input_dir / "discrepancias" / "interno"),
+        publishable_reports=GeoJsonDiscrepancyReportReader(
+            input_dir / "discrepancias" / "publicable"
+        ),
+        stretches=JsonIndicioStretchReader(input_dir / "tramos_indicio" / "interno"),
+        candidates=GeoJsonCutCandidateReader(input_dir / "candidatos" / "interno"),
+        idem_url=livestock_client.WFS_URL,
+        layer_date=layer_date,
+    )
+
+
+def _resumen_tanda(args: argparse.Namespace) -> int:
+    if args.minutos_por_tramo is not None and not (args.fuente_ritmo or "").strip():
+        print("--minutos-por-tramo exige --fuente-ritmo con la cita del ritmo.", file=sys.stderr)
+        return 2
+    if args.minutos_por_tramo is not None and args.minutos_por_tramo <= 0:
+        print("--minutos-por-tramo ha de ser positivo.", file=sys.stderr)
+        return 2
+    if args.indicios_por_hora is not None and args.indicios_por_hora <= 0:
+        print("--indicios-por-hora ha de ser positivo.", file=sys.stderr)
+        return 2
+    use_case = build_summarize_batch_use_case(args.entrada, args.cache)
+    summary = use_case.execute(
+        args.tanda,
+        args.campana,
+        args.minutos_por_tramo,
+        args.fuente_ritmo,
+        args.indicios_por_hora,
+    )
+    output_dir: Path = args.salida / args.tanda
+    output_dir.mkdir(parents=True, exist_ok=True)
+    markdown = render_summary_markdown(summary)
+    (output_dir / "resumen.json").write_text(render_summary_json(summary), encoding="utf-8")
+    (output_dir / "resumen.md").write_text(markdown, encoding="utf-8")
+    print(markdown, end="")
+    for ine, source in summary.failures:
+        print(f"FALLO {ine}: {source}: fichero ilegible", file=sys.stderr)
+    return 1 if summary.failures else 0
 
 
 def _cierre_piloto(args: argparse.Namespace) -> int:
@@ -10534,6 +10594,38 @@ def _build_parser() -> argparse.ArgumentParser:
         "--salida", type=Path, default=None, help="Escribe también el Markdown en este fichero"
     )
     cierre_parser.set_defaults(func=_cierre_piloto)
+
+    resumen_parser = subparsers.add_parser(
+        "resumen-tanda",
+        help="Resumen interno de una tanda del ámbito: fuentes que la cubren y carga de "
+        "revisión (sin red; no publica nada)",
+    )
+    resumen_parser.add_argument(
+        "--tanda", type=_scope_batch_id, required=True, help="Tanda del ámbito (ADR 0166)"
+    )
+    resumen_parser.add_argument(
+        "--entrada", type=Path, default=Path("data/derived"), help="Directorio de lo derivado"
+    )
+    resumen_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    resumen_parser.add_argument("--campana", type=int, default=2026, help="Campaña de Sentinel-2")
+    resumen_parser.add_argument(
+        "--minutos-por-tramo", type=float, default=None, help="Ritmo de revisión por tramo"
+    )
+    resumen_parser.add_argument(
+        "--fuente-ritmo", default=None, help="Cita del ritmo (obligatoria con --minutos-por-tramo)"
+    )
+    resumen_parser.add_argument(
+        "--indicios-por-hora",
+        type=float,
+        default=None,
+        help="Ritmo declarado por el fundador (no medido), en indicios por hora",
+    )
+    resumen_parser.add_argument(
+        "--salida", type=Path, default=Path("data/derived/tandas"), help="Directorio de salida"
+    )
+    resumen_parser.set_defaults(func=_resumen_tanda)
 
     trasladar_parser = subparsers.add_parser(
         "trasladar-revisiones",

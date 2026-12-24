@@ -77,7 +77,8 @@ def test_ca1_el_piloto_no_cambia() -> None:
     entonces son exactamente los valores de hoy, en el mismo orden."""
     from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES
 
-    assert [b.stage for b in scope.SCOPE_BATCHES] == [ScopeStage.PUBLISHED]
+    # Desde #965 hay además la tanda `lote-1` en preparación; el piloto no cambia.
+    assert [b.stage for b in scope.SCOPE_BATCHES][0] is ScopeStage.PUBLISHED
     assert HITO_MUNICIPALITY_CODES == ORACLE_INE
     assert cli.AMBITO_HITO_INE == ORACLE_INE
     assert tuple(e.ine_code for e in cadastre_codes.CADASTRE_MUNICIPALITIES) == ORACLE_INE
@@ -87,7 +88,11 @@ def test_ca1_el_piloto_no_cambia() -> None:
         == ORACLE_CATASTRO_NAMES
     )
     assert all(e.cadastre_code == e.ine_code for e in cadastre_codes.CADASTRE_MUNICIPALITIES)
-    assert cadastre_codes.PREPARATION_CADASTRE_MUNICIPALITIES == ()
+    assert tuple(e.ine_code for e in cadastre_codes.PREPARATION_CADASTRE_MUNICIPALITIES) == (
+        "28040",
+        "28147",
+        "28091",
+    )
 
 
 def test_ca2_una_tanda_en_preparacion_se_calcula_pero_no_se_publica(

@@ -33,10 +33,11 @@ def _batch(batch_id: str, stage: ScopeStage = ScopeStage.PUBLISHED) -> ScopeBatc
     return ScopeBatch(batch_id, stage, date(2026, 12, 24), "test")
 
 
-def test_la_tabla_de_hoy_es_el_piloto_publicado() -> None:
-    assert [b.batch_id for b in scope.SCOPE_BATCHES] == ["piloto"]
+def test_la_tabla_de_hoy_es_el_piloto_publicado_y_el_lote_1_en_preparacion() -> None:
+    assert [b.batch_id for b in scope.SCOPE_BATCHES] == ["piloto", "lote-1"]
     assert scope.published_codes() == PILOT_INE
-    assert scope.all_scope_codes() == PILOT_INE
+    assert scope.batch_codes("lote-1") == ("28040", "28147", "28091")
+    assert scope.all_scope_codes() == (*PILOT_INE, "28040", "28147", "28091")
     assert scope.unpublished_codes(PILOT_INE) == ()
 
 

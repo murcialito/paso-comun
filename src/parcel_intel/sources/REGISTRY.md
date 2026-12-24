@@ -817,6 +817,18 @@ Verificado el 2026-11-25 para la [historia 0021](../../../docs/stories/0021-veri
 
 Conclusión por capa: **publicar** (puede salir en el mapa público), **interno** (sirve para analizar, pero no se redistribuye tal cual) o **no usar**.
 
+### Ámbito por tandas — `confirmado`
+
+Historia #965 (hija B de #961), ADR 0166. **El ámbito es por tandas: piloto publicado y lote 1 en preparación** (`lote-1`, decisión del fundador de 2026-12-24 en #961). Feed ATOM de Catastro leído el 2026-12-24: `https://www.catastro.hacienda.gob.es/INSPIRE/CadastralParcels/28/ES.SDGC.CP.atom_28.xml` (ISO-8859-1; `curl` falla por el certificado TLS en el entorno de desarrollo y se leyó con `curl -k`, solo datos públicos). WFS y `Consulta_DNPPP` comprobados en local el 2026-12-24 con el método de #511 (tesela de 900 m en un punto interior del límite del IGN: parcelas rústicas con el prefijo del código y una reconocida por DNPPP).
+
+| INE | Nombre del límite del IGN | Código de Catastro | Título del feed ATOM | Estado | Vecinos del piloto (vértices compartidos, EPSG:25830 a 1 cm) |
+| --- | --- | --- | --- | --- | --- |
+| 28040 | Ciempozuelos | 28040 | `28040-CIEMPOZUELOS Cadastral Parcels` | verificado | Aranjuez 251, Chinchón 255 |
+| 28147 | Titulcia | 28147 | `28147-TITULCIA Cadastral Parcels` | verificado | Aranjuez 193, Chinchón 170 |
+| 28091 | Morata de Tajuña | 28091 | `28091-MORATA DE TAJUÑA Cadastral Parcels` | verificado | Chinchón 141, Valdelaguna 10 |
+
+Reserva para la siguiente tanda: Perales de Tajuña (28110) y San Martín de la Vega (28132); el feed da `28110-PERALES DE TAJUÑA` y `28132-SAN MARTIN DE LA VEGA`. LiDAR y Catastro histórico no entran en el método ni bloquean el lote. Cifras y cobertura por fuente: `docs/informes/lote-1.md`.
+
 ### Ámbito del hito — `confirmado`
 
 **Desde #963 (ADR 0166) el ámbito es la tabla de `src/parcel_intel/domain/scope.py`**: tandas (hoy solo `piloto`, `publicada`) y, por municipio, INE, código y nombre de Catastro. La lista de abajo es la verificación de 2026-11-25 de la tanda `piloto`; una tanda nueva se añade a la tabla y se verifica aquí.

@@ -44,7 +44,7 @@ Lo que necesitan es lo mismo con distinta profundidad: ver en un mapa qué deber
 
 ### Primer hito — Colmenar de Oreja y municipios vecinos
 
-Ámbito (fijado en la historia 0021 con la geometría real de los términos del IGN): Colmenar de Oreja y sus colindantes madrileños, que son Aranjuez, Chinchón, Belmonte de Tajo, Villaconejos, Villarejo de Salvanés y Valdelaguna. Los colindantes de Castilla-La Mancha (Noblejas, Ontígola, Villarrubia de Santiago y Ocaña, en Toledo) quedan fuera de este hito, porque la cartografía oficial de vías pecuarias usada es la de la Comunidad de Madrid.
+Ámbito: **el ámbito es por tandas (ADR 0166): piloto publicado y lote 1 en preparación** (Ciempozuelos, Titulcia y Morata de Tajuña, sin publicar; `docs/informes/lote-1.md`). El piloto, fijado en la historia 0021 con la geometría real de los términos del IGN: Colmenar de Oreja y sus colindantes madrileños, que son Aranjuez, Chinchón, Belmonte de Tajo, Villaconejos, Villarejo de Salvanés y Valdelaguna. Los colindantes de Castilla-La Mancha (Noblejas, Ontígola, Villarrubia de Santiago y Ocaña, en Toledo) quedan fuera de este hito, porque la cartografía oficial de vías pecuarias usada es la de la Comunidad de Madrid.
 
 a) **Mapa de trazados que deberían ser públicos.** Capas: vías pecuarias oficiales de la Comunidad de Madrid (IDEM, ya integrada en la historia 0014) + caminos que figuran en Catastro + caminos de la cartografía histórica. Cada trazado conserva su fuente y su fecha; donde las fuentes no coinciden, se muestra la discrepancia, no se elige una en silencio.
 

@@ -857,6 +857,15 @@ uv run python -m parcel_intel.cli.main medir-candidatos [--casos docs/validacion
 # La precisión revisada es circular (sale de lo que señaló el propio sistema): no es precisión contra una verdad independiente. Documento: docs/validacion/cierre-piloto.md.
 uv run python -m parcel_intel.cli.main cierre-piloto [--municipio <INE>]... [--ambito] [--curated-indicios curated/indicios] [--curated-candidatos curated/candidatos] [--revisoras curated/candidatos/revisoras.json] [--publicado site/datos] [--entrada data/derived/candidatos/interno] [--medicion data/derived/validacion/medicion.json] [--casos docs/validacion/casos.json] [--salida <fichero.md>]
 
+# Resumen interno de una tanda del ámbito (historia #965, ADR 0166): por municipio de `--tanda` (obligatoria, una sola; también `piloto`) dice qué fuentes la cubren y cuánta revisión pide.
+# Sin red ni LLM: solo lee lo que dejó la tubería (--entrada: vias_pecuarias/, discrepancias/{interno,publicable}/, tramos_indicio/interno/, candidatos/interno/, comparacion_serie_indicios/) y la caché de
+# Sentinel-2 de --cache. Fuentes: vías de la IDEM (vías propias y, aparte, las de la capa recortada), cada vuelo de la serie v3 (`N de M ventanas con imagen`) y Sentinel-2 de --campana. Estado `cubre`,
+# `no_cubre` o `no_legible` con fecha y URL del servicio; un canal ausente o ilegible es `no_legible`, nunca `no_cubre`, y un fichero ausente es «sin dato», nunca 0. Un fichero ilegible sale con 1
+# (stderr lo dice) y el resto sigue. Carga: discrepancias (informe interno), indicios (los que entrarían en la colección revisable, del informe publicable), tramos de indicio y candidatos. Horas: con
+# --minutos-por-tramo (exige --fuente-ritmo; sale con 2 sin ella) tramos × minutos / 60, y con --indicios-por-hora (ritmo declarado por el fundador, no medido) indicios / ritmo, ambas a la media hora.
+# Escribe <salida>/<tanda>/resumen.json y resumen.md (bytes estables) e imprime el .md. Interno: nada va a site/ ni a curated/; sin ids, referencias ni coordenadas.
+uv run python -m parcel_intel.cli.main resumen-tanda --tanda <id> [--entrada data/derived] [--cache data/raw] [--campana 2026] [--minutos-por-tramo N --fuente-ritmo "<cita>"] [--indicios-por-hora N] [--salida data/derived/tandas]
+
 # Calibrar y medir la señal «parcela en la franja» (historia #444, ADR 0087): lee los ficheros internos de `parcela-en-franja` (--entrada; sin red) y, por
 # municipio, imprime recuentos (indicio, sin_indicio, no_evaluable, sin_datos) y los histogramas por décimas de las fracciones núcleo, no camino, camino, parcela
 # «otra» y sin parcela; después mide con el arnés de #110 (`MATCH_CRITERION_V1`, mismo conjunto y misma congelación que `medir-candidatos`; no congelado = aviso en stderr
