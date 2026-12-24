@@ -1255,29 +1255,32 @@ export function crearControlador({
 
   function avisarEnlace() {
     if (typeof alCambiarEnlace !== "function") return;
-    // El enlace señala un único municipio: un tramo de un vecino no entra (#407, CA6).
+    // El enlace señala un único municipio: el del tramo seleccionado, sea el elegido o un vecino
+    // (#972; antes un tramo ajeno se descartaba, #407 CA6), y si no hay tramo, el elegido.
     let tramo = null;
+    let municipio = estado.actual;
     if (estado.seleccion && admiteEnlace(capaPorId(estado.seleccion.capaId))) {
       const origen = origenDe(estado.seleccion.capaId, estado.seleccion.id);
-      if (origen.ine === estado.actual) tramo = origen.id;
+      tramo = origen.id;
+      municipio = origen.ine;
     }
     // #856: el modo solo va en el enlace si no es el de por defecto.
     // Sin modos (tests de historias anteriores) el estado es el de siempre, sin la clave `modo`.
     // #862: `historia` solo con el reproductor abierto (y un tramo); si no, la clave ni aparece.
     const historia = estado.reproductor !== null && tramo !== null ? { historia: true } : {};
     if (modos === null) {
-      alCambiarEnlace({ municipio: estado.actual, tramo, ...historia });
+      alCambiarEnlace({ municipio, tramo, ...historia });
       return;
     }
     const modo = estado.modo !== null && estado.modo !== modos.porDefecto ? estado.modo : null;
     // #865: en Ruta con una vía, `via=`; el municipio sale de la vía, así que solo va con un tramo.
     if (rutaConVia()) {
-      alCambiarEnlace({ municipio: tramo === null ? null : estado.actual, tramo, modo, ...historia, via: estado.via });
+      alCambiarEnlace({ municipio: tramo === null ? null : municipio, tramo, modo, ...historia, via: estado.via });
       return;
     }
     // #864: en Historia, `vuelo=` con el periodo elegido (validado contra la tabla al cargarla).
     const vuelo = enHistoria() && estado.vuelo !== null ? { vuelo: estado.vuelo } : {};
-    alCambiarEnlace({ municipio: estado.actual, tramo, modo, ...historia, ...vuelo });
+    alCambiarEnlace({ municipio, tramo, modo, ...historia, ...vuelo });
   }
 
   function ponerFondo(id, porPersona = false) {

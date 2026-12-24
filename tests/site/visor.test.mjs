@@ -4349,7 +4349,7 @@ test("H407 CA5: la ficha de un indicio de un vecino lleva su id y su municipio d
   assert.equal(z.vista.ficha.municipio, Z(2));
 });
 
-test("H407 CA6: el enlace señala solo el municipio elegido, aunque haya vecinos cargados", async () => {
+test("H407 CA6: el enlace señala un único municipio; con un tramo propio, el elegido", async () => {
   const z = controladorZona();
   await z.ctl.iniciar();
   await z.ctl.elegirMunicipio(Z(1));
@@ -4357,9 +4357,31 @@ test("H407 CA6: el enlace señala solo el municipio elegido, aunque haya vecinos
   const propio = capa.geojson.features.find((f) => f.id === `${Z(1)}:t1`);
   capa.opciones.alPulsar(propio.properties, propio.id);
   assert.deepEqual(ultima(z.enlaces), { municipio: Z(1), tramo: "t1" });
+});
+
+test("H972 CA1: un tramo de un vecino entra en el enlace con el municipio del tramo", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  const capa = z.mapa.r.anadidas.filter((a) => a.id === "discrepancias").at(-1);
   const vecino = capa.geojson.features.find((f) => f.id === `${Z(2)}:t1`);
   capa.opciones.alPulsar(vecino.properties, vecino.id);
-  assert.deepEqual(ultima(z.enlaces), { municipio: Z(1), tramo: null }, "el tramo de un vecino no entra");
+  assert.deepEqual(ultima(z.enlaces), { municipio: Z(2), tramo: "t1" });
+});
+
+test("H972 CA2: el enlace del tramo vecino abre el mismo municipio y el mismo tramo con su ficha", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  const capa = z.mapa.r.anadidas.filter((a) => a.id === "discrepancias").at(-1);
+  const vecino = capa.geojson.features.find((f) => f.id === `${Z(2)}:t1`);
+  capa.opciones.alPulsar(vecino.properties, vecino.id);
+  const { municipio, tramo } = ultima(z.enlaces);
+  const nueva = controladorZona();
+  await nueva.ctl.iniciar({ municipio, tramo });
+  assert.equal(nueva.ctl.estado.actual, Z(2));
+  assert.deepEqual(ultima(nueva.mapa.r.selecciones), ["discrepancias", `${Z(2)}:t1`]);
+  assert.equal(nueva.vista.ficha.municipio, Z(2));
 });
 
 test("H407 CA6: ?municipio=&tramo= abre el municipio y el tramo del elegido, no el homónimo de un vecino", async () => {
