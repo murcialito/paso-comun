@@ -400,6 +400,9 @@ _CLI_OWN = {
     "build_candidate_review_use_case",
     "_barrier_review_dir",
     "_barrier_review_line",
+    # Desde #963: listas de nombres de subcomando (ADR 0166), sin leer la señal.
+    "INTERNAL_COMMANDS",
+    "PUBLISHING_COMMANDS",
 }
 
 
@@ -420,7 +423,9 @@ def _assert_nothing_public_reads_the_signal() -> None:
     for node in tree.body:
         if isinstance(node, ast.Import | ast.ImportFrom):
             continue
-        if getattr(node, "name", None) in _CLI_OWN:
+        target = node.target if isinstance(node, ast.AnnAssign) else None
+        own_name = getattr(node, "name", None) or getattr(target, "id", None)
+        if own_name in _CLI_OWN:
             continue
         segment = ast.get_source_segment(source, node) or ""
         if _TERMS.search(segment):
