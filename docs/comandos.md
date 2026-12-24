@@ -838,6 +838,14 @@ uv run python -m parcel_intel.cli.main observaciones-candidatos --ambito
 # es ilegible; con la huella distinta de la congelada no falla: avisa en stderr y marca el informe como «conjunto no congelado». Es un fichero de datos, no se publica.
 uv run python -m parcel_intel.cli.main medir-candidatos [--casos docs/validacion/casos.json] [--entrada data/derived/candidatos/interno] [--salida data/derived/validacion/medicion.json]
 
+# Cifras de cierre del piloto (historia #960; interno, solo lectura, sin red ni LLM). Imprime en Markdown, por municipio (los 7 del primer hito si no se pasa --municipio) y por
+# colección (tramos de indicios y candidatos): total, propuestos, aprobados, rechazados, caducados, en disputa y precisión revisada (aprobados / (aprobados + rechazados); `n/d` sin revisados),
+# con los mismos lectores y el mismo recuento (`review_counts`) que las líneas `resumen` de `revision-indicios` y `revision-candidatos`; más el bloque del conjunto de validación vigente leído
+# del informe de `medir-candidatos` (--medicion; avisa si no existe, no se lee o es de otra etiqueta que el último CONGELADO*.md de --casos). Solo agregados: ni ids, ni huellas, ni revisoras,
+# ni vías. Un fichero ilegible o una revisión no vigente (la condición de fallo de los comandos de origen) sale con 1 con un mensaje fijo y sin imprimir la tabla. --salida escribe además el Markdown.
+# La precisión revisada es circular (sale de lo que señaló el propio sistema): no es precisión contra una verdad independiente. Documento: docs/validacion/cierre-piloto.md.
+uv run python -m parcel_intel.cli.main cierre-piloto [--municipio <INE>]... [--ambito] [--curated-indicios curated/indicios] [--curated-candidatos curated/candidatos] [--revisoras curated/candidatos/revisoras.json] [--publicado site/datos] [--entrada data/derived/candidatos/interno] [--medicion data/derived/validacion/medicion.json] [--casos docs/validacion/casos.json] [--salida <fichero.md>]
+
 # Calibrar y medir la señal «parcela en la franja» (historia #444, ADR 0087): lee los ficheros internos de `parcela-en-franja` (--entrada; sin red) y, por
 # municipio, imprime recuentos (indicio, sin_indicio, no_evaluable, sin_datos) y los histogramas por décimas de las fracciones núcleo, no camino, camino, parcela
 # «otra» y sin parcela; después mide con el arnés de #110 (`MATCH_CRITERION_V1`, mismo conjunto y misma congelación que `medir-candidatos`; no congelado = aviso en stderr
