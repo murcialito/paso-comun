@@ -434,16 +434,16 @@ test("H943 CA8: validarTraslados da la forma esperada", () => {
 
 // --- CA9 -----------------------------------------------------------------------------------------
 
-test("H943 CA9: exportar y campo/exportar no leen los traslados y responden como sin ellos", async () => {
+// Actualizado en #944 (ADR 0164): exportar ya lee los traslados, pero una copia sin directa no sale ni cuenta.
+test("H943 CA9: exportar y campo/exportar responden como sin traslados si todo lo trasladado es copia", async () => {
   const con = await montar({
     traslados: { [`indicios/${INE}`]: fichero([copia(NEW, "pc-1", T1)], [CAMPO_OK]) },
     indices: {},
   });
   const sin = await montar();
   for (const { e } of [con, sin]) {
-    poner(e, NEW, "pc-2", T2, "aprobado", SHA(2));
     poner(e, OLD, "pc-1", T1, "aprobado", SHA(1));
-    ponerCampo(e, NEW, "pc-2", T1, "no_comprobable", SHA(2));
+    poner(e, SAME, "pc-2", T2, "aprobado", SHA(4));
   }
   for (const ruta of [`/api/indicios/exportar?municipio=${INE}`, `/api/campo/exportar?municipio=${INE}`]) {
     const a = await con.e.pedir(ruta, { jwt: jwts.murcialito });
@@ -451,7 +451,6 @@ test("H943 CA9: exportar y campo/exportar no leen los traslados y responden como
     assert.equal(a.status, 200);
     assert.equal((await a.text()).replace(/"exportado_en":"[^"]*"/, ""), (await b.text()).replace(/"exportado_en":"[^"]*"/, ""), ruta);
   }
-  assert.ok(!con.e.assets.llamadas.some((l) => l.startsWith("/traslados/")));
 });
 
 // --- Franjas y reserva ---------------------------------------------------------------------------

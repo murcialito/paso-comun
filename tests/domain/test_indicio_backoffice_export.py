@@ -149,8 +149,14 @@ def test_exportacion_valida_y_sus_incoherencias() -> None:
 def test_modalidad_incoherente_nombra_el_tramo() -> None:
     with pytest.raises(InvalidIndicioExportError, match=f"{ID1}: simple con régimen doble"):
         _export(_decision(mode="simple"), regime="doble")
+    # Menor que su modalidad: lo completa el caso de uso.
+    _export(_decision(tramo=ID2, mode="doble"))
     with pytest.raises(InvalidIndicioExportError, match=f"{ID2}: doble sin exactamente dos"):
-        _export(_decision(tramo=ID2, mode="doble"))
+        _export(
+            _decision(tramo=ID2, who=A, mode="doble"),
+            _decision(tramo=ID2, who=B, at=T10, mode="doble"),
+            _decision(tramo=ID2, who="revisora-sintetica-c", at=T11, mode="doble"),
+        )
     with pytest.raises(InvalidIndicioExportError, match="las decisiones del tramo tienen"):
         _export(_decision(who=A, mode="doble"), _decision(who=B, at=T10, mode="simple"))
 

@@ -96,7 +96,6 @@ def test_exportacion_valida_de_las_tres_modalidades() -> None:
             "transicion",
             "simple con más de una decisión",
         ),
-        ((_decision(),), "doble", "doble sin exactamente dos decisiones"),
         (
             (_decision(), _decision("luis-r", at=T10), _decision("marta-r", at=T11)),
             "doble",
@@ -127,8 +126,10 @@ def test_exportacion_valida_de_las_tres_modalidades() -> None:
         ),
         (
             (
-                _decision(mode="desempate"),
+                _decision("ana-r", mode="desempate"),
                 _decision("luis-r", "rechazado", T10, mode="desempate"),
+                _decision("marta-r", at=T11, mode="desempate"),
+                _decision("nuria-r", at=T11, mode="desempate"),
             ),
             "doble",
             "desempate sin exactamente tres decisiones",
@@ -165,6 +166,16 @@ def test_coherencia_de_la_modalidad(
 ) -> None:
     with pytest.raises(InvalidBackofficeExportError, match=reason):
         _export(*decisions, regime=regime)
+
+
+def test_grupo_menor_que_su_modalidad_lo_completa_el_caso_de_uso() -> None:
+    """#944 (ADR 0164): el fichero por sí solo acepta un grupo menor que su modalidad; las copias
+    trasladadas de `curated/` lo completan en la importación."""
+    _export(_decision())  # doble con una
+    _export(
+        _decision(mode="desempate"),
+        _decision("luis-r", "rechazado", T10, mode="desempate"),
+    )  # desempate con dos
 
 
 def test_decision_repetida_sin_distinguir_mayusculas() -> None:

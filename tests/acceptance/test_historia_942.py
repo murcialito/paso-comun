@@ -340,22 +340,34 @@ def test_ca6_reproducible_y_la_huella_cambia_solo_con_los_traslados(
 
 
 @pytest.mark.integration
-def test_ca7_con_curated_real_el_recuento_coincide_con_la_revision() -> None:
+def test_ca7_con_curated_real_el_recuento_coincide_con_la_revision(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """CA7. [integración] Con `curated/` real y los índices reales de los cinco municipios con
     traslados (`28013`, `28043`, `28052`, `28170`, `28180`), la preparación pasa, y el recuento
     de copias por municipio y colección coincide con el de copias que `revision-indicios` /
     `revision-candidatos` cuentan como trasladadas."""
+    import os
+
     from parcel_intel.domain.candidate_review import transferred_candidate_reviews
     from parcel_intel.domain.indicio_review import transferred_indicio_reviews
 
-    packages = REPO / "data" / "derived" / "backoffice"
+    packages = Path(os.environ.get("H944_BACKOFFICE_DIR", REPO / "data" / "derived" / "backoffice"))
     codes = ("28013", "28043", "28052", "28170", "28180")
     if not all((packages / "paquetes" / c / "indice.json").is_file() for c in codes) or not all(
         (packages / "paquetes_indicios" / c / "indice.json").is_file() for c in codes
     ):
         pytest.skip("faltan los índices reales de los paquetes en data/derived/backoffice/")
     curated = REPO / "curated"
+    # `tests/conftest.py` oculta los traslados reales del repo (`_sin_traslados_del_repo`): aquí se
+    # necesitan, así que se restaura el lector original (el que envuelve el guardián).
+    from parcel_intel.adapters.curated_candidates import transfers as transfer_files
+
+    wrapper = transfer_files._read_files
+    if wrapper.__closure__:
+        monkeypatch.setattr(transfer_files, "_read_files", wrapper.__closure__[0].cell_contents)
     sources = cli._backoffice_transfer_sources(curated)
+    total = 0
     for code in codes:
         for collection in ("indicios", "candidatos"):
             index = json.loads(
@@ -384,3 +396,7 @@ def test_ca7_con_curated_real_el_recuento_coincide_con_la_revision() -> None:
                 )
                 got = len(domain.carried_candidate_decisions(candidate_set, present))
             assert got == wanted, (code, collection)
+            total += got
+            print(code, collection, got)
+    print("total", total)
+    assert total > 0, "el recuento no puede ser 0 con los traslados reales"

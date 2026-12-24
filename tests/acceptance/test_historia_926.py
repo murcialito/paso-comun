@@ -264,7 +264,10 @@ def test_ca6_calibracion_sobre_las_ultimas_30_prs_fusionadas() -> None:
             check=True,
         ).stdout.split()
         proyecto = ea.Proyecto(rutas, _lector_en(sha, rutas))
-        elegidas = set(ea.elegir(ficheros, proyecto).aceptaciones)
+        seleccion = ea.elegir(ficheros, proyecto)
+        # Una PR de riesgo (`curated/`, `site/`...) corre la suite completa en `rapida` (CA7):
+        # cualquier aceptación que falle en ella ya está cubierta.
+        elegidas = set(proyecto.aceptaciones()) if seleccion.riesgo else set(seleccion.aceptaciones)
         fallaron = {
             f
             for _, asunto_sig, ficheros_sig in commits[i + 1 : i + 4]

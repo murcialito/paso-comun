@@ -10,7 +10,7 @@ Sin red, sin reloj, sin LLM. Ningún mensaje repite un valor del fichero: solo c
 posiciones, `tramo_id` y valores cerrados.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from parcel_intel.application.import_backoffice_decisions import (
     FailedEntry,
@@ -40,9 +40,17 @@ from parcel_intel.domain.indicio_review import (
     IndicioReviewSet,
     InvalidIndicioReviewError,
     reconcile_indicios,
+    transferred_indicio_reviews,
 )
 from parcel_intel.domain.published_stretches import PUBLISHED_FORMAT
-from parcel_intel.domain.review_import import ImportOutcome, StalePolicy, split_by_fingerprint
+from parcel_intel.domain.review_import import (
+    CarriedReviewView,
+    ImportOutcome,
+    InvalidReviewImportError,
+    StalePolicy,
+    check_export_mode,
+    split_by_fingerprint,
+)
 from parcel_intel.ports.errors import (
     IndicioExportFileError,
     IndicioReviewFileError,
@@ -196,13 +204,20 @@ class ImportIndicioDecisionsUseCase:
         )
         decisions = tuple(d for d, _ in pairs)
         self._check_aliases(decisions, review_set.reviews)
+        self._check_modes(export, decisions, review_set, fingerprints)
         merged = self._merge(pairs, review_set.reviews)
         aliases = {m.file.reviewer for m in merged}
         final = tuple(r for r in review_set.reviews if r.reviewed_by not in aliases) + tuple(
             r for m in merged for r in m.file.reviews
         )
         try:
-            state = reconcile_indicios(code, items, IndicioReviewSet(final, review_set.roster))
+            state = reconcile_indicios(
+                code,
+                items,
+                IndicioReviewSet(
+                    final, review_set.roster, review_set.transfers, review_set.no_transfers
+                ),
+            )
         except InvalidIndicioReviewError as error:
             raise _Failure(str(error)) from error
         warnings = [
@@ -248,6 +263,37 @@ class ImportIndicioDecisionsUseCase:
                 (q, sum(1 for d in decisions if q in d.qualifiers)) for q in INDICIO_QUALIFIERS
             ),
         )
+
+    @staticmethod
+    def _check_modes(
+        export: IndicioBackofficeExport,
+        decisions: Sequence[ExportedIndicioDecision],
+        review_set: IndicioReviewSet,
+        fingerprints: Mapping[str, str],
+    ) -> None:
+        """#944 (ADR 0164): un grupo exportado menor que su modalidad solo vale si las copias
+        vigentes que `curated/` traslada a ese tramo lo completan (la tabla de
+        `check_export_mode`; por persona gana la exportada)."""
+        try:
+            arrived = transferred_indicio_reviews(review_set)
+        except InvalidIndicioReviewError as error:
+            raise _Failure(str(error)) from error
+        for tramo_id in sorted({d.tramo_id for d in decisions}):
+            group = [d for d in export.decisions if d.tramo_id == tramo_id]
+            carried = [
+                CarriedReviewView(
+                    "aprobado" if copy.status == "approved" else "rechazado",
+                    copy.reviewed_by,
+                    copy.reviewed_at,
+                    group[0].mode,
+                )
+                for copy, _ in arrived.get(tramo_id, ())
+                if copy.indicio_sha256 == fingerprints.get(tramo_id)
+            ]
+            try:
+                check_export_mode(tramo_id, group, export.regime, noun="tramo", carried=carried)
+            except InvalidReviewImportError as error:
+                raise _Failure(str(error)) from error
 
     @staticmethod
     def _check_aliases(

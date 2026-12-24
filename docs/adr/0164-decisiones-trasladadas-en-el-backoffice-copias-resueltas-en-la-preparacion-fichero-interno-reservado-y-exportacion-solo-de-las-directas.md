@@ -31,3 +31,10 @@
 - **Escribir las copias en R2**: muta el almacén de decisiones y las reexportaría como nuevas.
 - **Exportar también las copias**: las duplica en `curated/`.
 - **Fichero servido en `/paquetes/`**: cualquier revisora vería las decisiones de las demás.
+
+## Nota de la historia #944 (exportación e importación)
+
+- La exportación del Worker (`exportar`, `indicios/exportar`, `franjas` sin traslados) mezcla las directas de R2 con las copias (`conTraslados`), resuelve con `resolverExportacion` y emite solo las entradas directas. Un elemento con todas sus efectivas trasladadas no se exporta ni suma a `no_exportados`, aunque la copia esté caducada. La copia de una desempatadora cuenta como desempate con nota (la nota fija de `curated/`, ADR 0094 §4). `campo/exportar` descarta las comprobaciones que una copia de la misma persona y el mismo elemento sustituye como efectiva.
+- `candidatos_con_decisiones` sigue contando los elementos con alguna decisión directa en R2, de modo que el `resumen` cuadra con ADR 0094 §2 (≥ exportados + no exportados).
+- `check_export_mode(label, group, regime, noun, carried=())` aplica la tabla a la unión de las copias vigentes y el grupo (por persona gana el grupo). `BackofficeExport` y `IndicioBackofficeExport` solo exigen «modalidad conocida y grupo no mayor que su modalidad» (`check_export_group`); la comprobación completa la hacen los casos de uso con las copias de `curated/`.
+- Corrección de paso: los casos de uso de importación reconstruían el `CandidateReviewSet` / `IndicioReviewSet` final sin `transfers` ni `no_transfers`, así que el estado resuelto tras importar ignoraba los traslados y el aviso de modalidad saltaba. Ahora los conservan.

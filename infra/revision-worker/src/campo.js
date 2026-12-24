@@ -238,3 +238,22 @@ export function conTrasladosCampo(directos, trasladosPor, persona, shaDe) {
   );
 }
 const persona_ = (e) => e.alias.toLowerCase();
+
+// Historia #944 (ADR 0164): para la exportación, quita de `directos` (la última por persona y
+// elemento, de todas las personas) las que una copia trasladada de la misma persona sobre el mismo
+// elemento sustituye como efectiva: ya están en `curated/` por el traslado. La raíz de una copia
+// sobre otro id (el de origen) se queda y cuenta como hoy. Sin copias, devuelve `directos`.
+export function sinSustituidasPorCopia(directos, trasladosPor, shaDe) {
+  const copias = new Map();
+  for (const t of trasladosPor) {
+    for (const [clave, personas] of t.campo) {
+      for (const [p, c] of personas) copias.set(`${p}\u0000${clave}`, c);
+    }
+  }
+  if (copias.size === 0) return directos;
+  return directos.filter((e) => {
+    const copia = copias.get(`${persona_(e)}\u0000${e.coleccion}|${e.id}`);
+    if (copia === undefined) return true;
+    return efectiva(e, copia, shaDe(e.coleccion, e.id), (x) => x.registrado_en) !== copia;
+  });
+}

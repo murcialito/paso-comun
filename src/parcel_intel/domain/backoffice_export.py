@@ -30,7 +30,8 @@ from parcel_intel.domain.review_import import (
 )
 from parcel_intel.domain.review_import import (
     InvalidReviewImportError,
-    check_export_mode,
+    check_export_group,
+    check_export_mode,  # noqa: F401  (reexportado: lo comprueba el CA8 de #566)
     is_count,
     is_utc_second,
     merge_by_instant,
@@ -132,7 +133,7 @@ class ExportSummary:
 def _check_mode(candidate_id: str, group: Sequence[ExportedDecision], regime: str) -> None:
     """Coherencia de `modalidad` con las decisiones de su candidato (la tabla de `reconcile`)."""
     try:
-        check_export_mode(candidate_id, group, regime)
+        check_export_group(candidate_id, group, regime)
     except InvalidReviewImportError as error:
         raise InvalidBackofficeExportError(str(error)) from error
 

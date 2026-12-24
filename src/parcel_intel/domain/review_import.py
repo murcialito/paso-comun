@@ -85,21 +85,59 @@ def _decision_order(decision: ExportedReviewDecision) -> tuple[datetime, str]:
     return (decision.decided_at, github_user_key(decision.reviewer))
 
 
-def check_export_mode(
-    label: str,
-    group: Sequence[ExportedReviewDecision],
-    regime: str,
-    noun: str = "candidato",
-) -> None:
-    """Coherencia de `modalidad` con las decisiones de su elemento (la tabla de `reconcile`).
-    `label` es el id del elemento, ya validado; `noun` lo nombra en el mensaje de modalidades."""
+@dataclass(frozen=True)
+class CarriedReviewView:
+    """Vista mínima de una copia trasladada de `curated/` (ADR 0148, #944): lo que
+    `check_export_mode` necesita, con la `modalidad` del grupo exportado al que completa."""
+
+    decision: str
+    reviewer: str
+    decided_at: datetime
+    mode: str
+
+
+_MODE_SIZE = {"simple": 1, "doble": 2, "desempate": 3}
+
+
+def _one_mode(label: str, group: Sequence[ExportedReviewDecision], noun: str) -> str:
     modes = {d.mode for d in group}
     if len(modes) != 1:
         raise InvalidReviewImportError(
             f"{label}: las decisiones del {noun} tienen modalidades distintas"
         )
     (mode,) = modes
-    ordered = sorted(group, key=_decision_order)
+    return mode
+
+
+def check_export_group(
+    label: str,
+    group: Sequence[ExportedReviewDecision],
+    regime: str,
+    noun: str = "candidato",
+) -> None:
+    """Comprobación del fichero por sí solo (#944): una sola modalidad y un grupo no mayor que el
+    de su modalidad. Si el grupo está completo, la tabla entera; si es menor, la completa el caso
+    de uso con las copias de `curated/` (`check_export_mode` con `carried`)."""
+    mode = _one_mode(label, group, noun)
+    if len(group) >= _MODE_SIZE.get(mode, 3):
+        check_export_mode(label, group, regime, noun)
+
+
+def check_export_mode(
+    label: str,
+    group: Sequence[ExportedReviewDecision],
+    regime: str,
+    noun: str = "candidato",
+    carried: Sequence[ExportedReviewDecision] = (),
+) -> None:
+    """Coherencia de `modalidad` con las decisiones de su elemento (la tabla de `reconcile`).
+    `label` es el id del elemento, ya validado; `noun` lo nombra en el mensaje de modalidades.
+    `carried` son las copias vigentes que `curated/` traslada al elemento: la tabla se aplica a
+    la unión y, por persona, gana la del grupo (#944)."""
+    mode = _one_mode(label, group, noun)
+    by_person = {github_user_key(d.reviewer): d for d in carried}
+    by_person.update({github_user_key(d.reviewer): d for d in group})
+    ordered = sorted(by_person.values(), key=_decision_order)
     if mode == "simple":
         if len(ordered) != 1:
             raise InvalidReviewImportError(f"{label}: simple con más de una decisión")

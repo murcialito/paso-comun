@@ -8,7 +8,7 @@ escribe. Sin red, sin reloj, sin LLM. Ningún mensaje repite un valor del ficher
 campos, posiciones, `candidate_id` y valores cerrados.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from parcel_intel.domain.backoffice_export import (
@@ -26,9 +26,16 @@ from parcel_intel.domain.candidate_review import (
     CandidateReviewSet,
     InvalidCandidateReviewError,
     resolve_reviews,
+    transferred_candidate_reviews,
 )
 from parcel_intel.domain.human_review import github_user_key
-from parcel_intel.domain.review_import import StalePolicy, split_by_fingerprint
+from parcel_intel.domain.review_import import (
+    CarriedReviewView,
+    InvalidReviewImportError,
+    StalePolicy,
+    check_export_mode,
+    split_by_fingerprint,
+)
 from parcel_intel.ports.backoffice_export_source import BackofficeExportSource
 from parcel_intel.ports.candidate_fingerprint_source import CandidateFingerprintSource
 from parcel_intel.ports.candidate_review_sink import CandidateReviewSink
@@ -193,6 +200,7 @@ class ImportBackofficeDecisionsUseCase:
         except CandidateReviewFileError as error:
             raise _Failure(f"fichero de revisión no válido: {error.detail}") from error
         self._check_clashes(decisions, review_set.reviews)
+        self._check_modes(export, decisions, review_set, fingerprints)
         merged = self._merge(decisions, review_set.reviews)
         aliases = {m.file.reviewer for m in merged}
         final = tuple(
@@ -201,7 +209,12 @@ class ImportBackofficeDecisionsUseCase:
             if not (r.origin == "por_revisora" and r.reviewed_by in aliases)
         ) + tuple(r for m in merged for r in m.file.reviews)
         try:
-            resolved = resolve_reviews(current, CandidateReviewSet(final, review_set.roster))
+            resolved = resolve_reviews(
+                current,
+                CandidateReviewSet(
+                    final, review_set.roster, review_set.transfers, review_set.no_transfers
+                ),
+            )
         except InvalidCandidateReviewError as error:
             raise _Failure(str(error)) from error
         warnings = [
@@ -243,6 +256,39 @@ class ImportBackofficeDecisionsUseCase:
             missing=split.missing if stale_policy == "informar" else (),
             qualifiers=_qualifier_counts(decisions),
         )
+
+    @staticmethod
+    def _check_modes(
+        export: BackofficeExport,
+        decisions: Sequence[ExportedDecision],
+        review_set: CandidateReviewSet,
+        fingerprints: Mapping[str, str],
+    ) -> None:
+        """#944 (ADR 0164): un grupo exportado menor que su modalidad solo vale si las copias
+        vigentes que `curated/` traslada a ese candidato lo completan (la tabla de
+        `check_export_mode`; por persona gana la exportada)."""
+        try:
+            arrived = transferred_candidate_reviews(review_set)
+        except InvalidCandidateReviewError as error:
+            raise _Failure(str(error)) from error
+        for candidate_id in sorted({d.candidate_id for d in decisions}):
+            group = [d for d in export.decisions if d.candidate_id == candidate_id]
+            carried = [
+                CarriedReviewView(
+                    "aprobado" if copy.status == "approved" else "rechazado",
+                    copy.reviewed_by,
+                    copy.reviewed_at,
+                    group[0].mode,
+                )
+                for copy, _ in arrived.get(candidate_id, ())
+                if copy.reviewed_by is not None
+                and copy.reviewed_at is not None
+                and copy.candidate_sha256 == fingerprints.get(candidate_id)
+            ]
+            try:
+                check_export_mode(candidate_id, group, export.regime, carried=carried)
+            except InvalidReviewImportError as error:
+                raise _Failure(str(error)) from error
 
     @staticmethod
     def _check_clashes(
