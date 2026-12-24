@@ -9,7 +9,9 @@
 
 import {
   MAX_CUERPO,
+  MAX_TRASLADOS,
   claveDecision,
+  conTraslados,
   entradaDe,
   esIne,
   momento,
@@ -20,16 +22,27 @@ import {
   resolverExportacion,
   ultimasPorPersona,
   validarCuerpo,
+  validarTraslados,
   enDisputa,
   esDesempatadora,
 } from "./decisiones.js";
 import { CANDIDATOS, FRANJAS, INDICIOS } from "./colecciones.js";
-import { COLECCIONES_CAMPO, PREFIJO_CAMPO, claveCampo, entradaCampoDe, ultimosPorPersonaYElemento, validarCuerpoCampo } from "./campo.js";
+import {
+  COLECCIONES_CAMPO,
+  PREFIJO_CAMPO,
+  claveCampo,
+  conTrasladosCampo,
+  entradaCampoDe,
+  ultimosPorPersonaYElemento,
+  validarCuerpoCampo,
+} from "./campo.js";
 import { json, vacia } from "./respuestas.js";
 import { tieneRol } from "./revisoras.js";
 
 export const OPERACIONES_MAX = 20;
 const PAGINA = 1000;
+
+const SIN_TRASLADOS = Object.freeze({ decisiones: new Map(), campo: new Map(), raices: new Set() });
 
 const error = (estado, codigo, extra = {}) => json(estado, { error: codigo }, extra);
 
@@ -113,6 +126,25 @@ export function crearApi({ ahoraMs, aleatorio }) {
       return mapa;
     }
 
+    // Historia #943 (ADR 0164): copias que `curated/` lleva al elemento actual, del fichero que deja
+    // el armado en `/traslados/`. Un `gastar()` y un `ASSETS.fetch`. Sin fichero, o si no vale entero
+    // (esquema, municipio, colección, claves, formas, tope de bytes), sale vacío: como sin traslados.
+    async function traslados(col, ine) {
+      if (col.rutaTraslados === undefined) return SIN_TRASLADOS;
+      gastar();
+      const r = await env.ASSETS.fetch(new Request(url.origin + col.rutaTraslados(ine)));
+      if (r.status !== 200) return SIN_TRASLADOS;
+      const texto = await r.text();
+      if (texto.length > MAX_TRASLADOS || new TextEncoder().encode(texto).length > MAX_TRASLADOS) return SIN_TRASLADOS;
+      let doc;
+      try {
+        doc = JSON.parse(texto);
+      } catch {
+        return SIN_TRASLADOS;
+      }
+      return validarTraslados(doc, col, ine) ?? SIN_TRASLADOS;
+    }
+
     // Todas las decisiones bajo un prefijo, por páginas de R2 (con los metadatos, sin `get`).
     async function listar(col, prefijo) {
       const entradas = [];
@@ -158,8 +190,9 @@ export function crearApi({ ahoraMs, aleatorio }) {
       if (huellas === null) return error(404, "municipio_desconocido");
       if (huellas.get(v.id) !== v.sha) return error(409, "huella_caducada");
 
+      const tr = await traslados(col, v.municipio);
       const previas = await listar(col, `${col.prefijo}/${v.municipio}/${v.id}/`);
-      const personas = ultimasPorPersona(previas).get(v.id);
+      const personas = conTraslados(ultimasPorPersona(previas).get(v.id), tr.decisiones.get(v.id), v.sha);
       const { cerrado, desempate } = puerta(otrasVigentes(personas, revisora, v.sha), revisora);
       if (cerrado) return error(409, "revision_completa");
       if (desempate && v.decision !== "dudoso" && !tieneNota) return error(422, "nota_no_valida");
@@ -217,6 +250,7 @@ export function crearApi({ ahoraMs, aleatorio }) {
       if (ine === null) return error(400, "peticion_no_valida");
       const huellas = await indice(col, ine);
       if (huellas === null) return error(404, "municipio_desconocido");
+      const tr = await traslados(col, ine);
       const entradas = await listar(col, `${col.prefijo}/${ine}/`);
       const porCandidato = ultimasPorPersona(entradas);
       const yo = revisora.alias.toLowerCase();
@@ -224,8 +258,19 @@ export function crearApi({ ahoraMs, aleatorio }) {
       const cerrados = [];
       const disputas = [];
       const desempatadora = esDesempatadora(revisora);
-      for (const [candidato, personas] of [...porCandidato].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
-        const mia = personas.get(yo);
+      const ids = [...new Set([...porCandidato.keys(), ...tr.decisiones.keys()])].sort((a, b) => (a < b ? -1 : 1));
+      for (const candidato of ids) {
+        const personas = conTraslados(porCandidato.get(candidato), tr.decisiones.get(candidato), huellas.get(candidato));
+        let mia = personas.get(yo);
+        // La decisión raíz de una copia mía no sale como propia sobre el id de origen (no es huérfana).
+        if (
+          mia !== undefined &&
+          mia.trasladada !== true &&
+          tr.raices.has(`${candidato}|${yo}|${mia.decidido_en}`) &&
+          !tr.decisiones.get(candidato)?.has(yo)
+        ) {
+          mia = undefined;
+        }
         if (mia !== undefined) {
           const propia = {
             [col.campoId]: candidato,
@@ -275,13 +320,31 @@ export function crearApi({ ahoraMs, aleatorio }) {
         return error(400, "peticion_no_valida");
       }
       const base = { esquema: col.esquemaNota, municipio: ine, [col.campoId]: id };
+      const yo = revisora.alias.toLowerCase();
+      const tr = await traslados(col, ine);
+      const copia = tr.decisiones.get(id);
       const entradas = await listar(col, `${col.prefijo}/${ine}/${id}/`);
-      const mia = ultimasPorPersona(entradas).get(id)?.get(revisora.alias.toLowerCase());
+      // Con una copia mía hace falta la huella del índice para el desempate entre ella y una directa.
+      const sha = copia?.has(yo) ? (await indice(col, ine))?.get(id) : undefined;
+      const mia = conTraslados(ultimasPorPersona(entradas).get(id), copia, sha)?.get(yo);
       if (mia === undefined) return json(200, { ...base, decision: null, nota: null });
+      // La nota de una copia vive en su decisión raíz de R2 (`origen.id`, mismo alias, instante y decisión).
+      let fuente = mia;
+      if (mia.trasladada === true) {
+        const deOrigen = mia.origen.id === id ? entradas : await listar(col, `${col.prefijo}/${ine}/${mia.origen.id}/`);
+        fuente =
+          deOrigen.find(
+            (e) =>
+              e.candidato === mia.origen.id &&
+              e.alias.toLowerCase() === yo &&
+              e.decidido_en === mia.decidido_en &&
+              e.decision === mia.decision,
+          ) ?? null;
+      }
       let nota = null;
-      if (mia.nota) {
+      if (fuente?.nota) {
         gastar();
-        const objeto = await env.DECISIONES.get(mia.clave);
+        const objeto = await env.DECISIONES.get(fuente.clave);
         if (objeto === null || objeto === undefined) return error(503, "no_disponible");
         const doc = JSON.parse(await objeto.text());
         if (
@@ -482,8 +545,12 @@ export function crearApi({ ahoraMs, aleatorio }) {
       if (ine === null) return error(400, "peticion_no_valida");
       const indices = await indicesCampo(ine);
       if (indices === null) return error(404, "municipio_desconocido");
+      const trC = await traslados(CANDIDATOS, ine);
+      const trI = await traslados(INDICIOS, ine);
       const entradas = await listarCampo(ine);
-      const registros = ultimosPorPersonaYElemento(entradas, revisora.alias.toLowerCase()).map((e) => ({
+      const yo = revisora.alias.toLowerCase();
+      const propios = conTrasladosCampo(ultimosPorPersonaYElemento(entradas, yo), [trC, trI], yo, (c, id) => indices[c].get(id)?.sha);
+      const registros = propios.map((e) => ({
         coleccion: e.coleccion,
         id: e.id,
         resultado: e.resultado,

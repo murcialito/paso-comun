@@ -28,6 +28,7 @@ export { ALIAS_RE } from "./revisoras.js";
 export const DESEMPATADORES = Object.freeze(["murcialito"]);
 
 import { CANDIDATOS, DECISIONES_CANDIDATOS, MOTIVOS } from "./colecciones.js";
+import { ALIAS_RE } from "./revisoras.js";
 
 export const DECISIONES = DECISIONES_CANDIDATOS;
 export const MAX_CUERPO = 4096;
@@ -224,3 +225,148 @@ export function resolverExportacion(personas, sha, doble) {
 }
 
 export { enDisputa };
+
+// --- Decisiones trasladadas (historia #943, ADR 0164) ------------------------------------------
+//
+// `curated/` lleva decisiones de un elemento viejo al actual (ADR 0148). El armado deja las copias
+// ya resueltas en `public/traslados/<colección>/<ine>.json` (`traslados_backoffice@1`); aquí solo se
+// validan (lista blanca exacta) y se mezclan con las directas de R2. No hay notas: la nota se queda
+// en R2, en la decisión raíz (`origen`).
+
+export const MAX_TRASLADOS = 2_000_000;
+export const ESQUEMA_TRASLADOS = "traslados_backoffice@1";
+// `FieldResult` de `domain/field_check.py` y `MES_RE` de `campo.js` (un test las compara).
+const RESULTADOS_TRASLADO = Object.freeze(["comprobado_en_campo", "no_comprobable"]);
+const MES_TRASLADO_RE = /^20[0-9]{2}-(0[1-9]|1[0-2])$/;
+const INSTANTE_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$/;
+
+const esObjeto = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const soloClaves = (obj, obligatorias, opcionales = []) =>
+  Object.keys(obj).every((k) => obligatorias.includes(k) || opcionales.includes(k)) &&
+  obligatorias.every((k) => Object.hasOwn(obj, k));
+
+function instanteValido(t) {
+  if (typeof t !== "string" || !INSTANTE_RE.test(t)) return false;
+  const ms = Date.parse(t);
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 19) + "Z" === t;
+}
+
+function origenValido(o, col) {
+  return (
+    esObjeto(o) &&
+    soloClaves(o, ["id", "sha"]) &&
+    typeof o.id === "string" &&
+    col.idRe.test(o.id) &&
+    esHuella(o.sha)
+  );
+}
+
+const aliasValido = (a) => typeof a === "string" && ALIAS_RE.test(a);
+
+// Valida el fichero de traslados de una colección y un municipio. Devuelve
+// `{decisiones: Map<id, Map<persona, virtual>>, campo: Map<"colección|id", Map<persona, virtual>>,
+// raices: Set<clave>}` o `null` si algo no vale (se ignora entero). Una `virtual` tiene la forma de
+// `entradaDe` más `trasladada: true` y `origen`. Las claves de `raices` son `id|persona|instante`
+// para una decisión y `campo|colección|id|persona|instante` para una comprobación de campo.
+export function validarTraslados(doc, col, ine) {
+  if (!esObjeto(doc) || !soloClaves(doc, ["esquema", "municipio", "coleccion"], ["decisiones", "campo"])) return null;
+  if (doc.esquema !== ESQUEMA_TRASLADOS || doc.municipio !== ine || doc.coleccion !== col.nombre) return null;
+  const decisiones = new Map();
+  const campo = new Map();
+  const raices = new Set();
+  if (Object.hasOwn(doc, "decisiones")) {
+    if (!Array.isArray(doc.decisiones)) return null;
+    for (const d of doc.decisiones) {
+      if (!esObjeto(d) || !soloClaves(d, ["id", "sha", "revisora", "decision", "decidido_en", "origen"], ["calificativos"])) {
+        return null;
+      }
+      if (typeof d.id !== "string" || !col.idRe.test(d.id) || !esHuella(d.sha) || !aliasValido(d.revisora)) return null;
+      if (d.decision !== "aprobado" && d.decision !== "rechazado") return null;
+      if (!col.decisiones.includes(d.decision) || !instanteValido(d.decidido_en) || !origenValido(d.origen, col)) return null;
+      let calificativos;
+      if (Object.hasOwn(d, "calificativos")) {
+        calificativos = calificativosValidos(d.calificativos, d.decision, col);
+        if (calificativos === null) return null;
+      }
+      const persona = d.revisora.toLowerCase();
+      let personas = decisiones.get(d.id);
+      if (personas === undefined) {
+        personas = new Map();
+        decisiones.set(d.id, personas);
+      }
+      if (personas.has(persona)) return null;
+      const virtual = {
+        municipio: ine,
+        candidato: d.id,
+        alias: d.revisora,
+        decidido_en: d.decidido_en,
+        decision_id: "",
+        decision: d.decision,
+        sha: d.sha,
+        nota: false,
+        clave: null,
+        trasladada: true,
+        origen: { id: d.origen.id, sha: d.origen.sha },
+      };
+      if (calificativos !== undefined) virtual.calificativos = calificativos;
+      personas.set(persona, virtual);
+      raices.add(`${d.origen.id}|${persona}|${d.decidido_en}`);
+    }
+  }
+  if (Object.hasOwn(doc, "campo")) {
+    if (!Array.isArray(doc.campo)) return null;
+    for (const c of doc.campo) {
+      if (!esObjeto(c) || !soloClaves(c, ["id", "sha", "revisora", "resultado", "mes", "registrado_en", "origen"])) return null;
+      if (typeof c.id !== "string" || !col.idRe.test(c.id) || !esHuella(c.sha) || !aliasValido(c.revisora)) return null;
+      if (!RESULTADOS_TRASLADO.includes(c.resultado) || typeof c.mes !== "string" || !MES_TRASLADO_RE.test(c.mes)) return null;
+      if (!instanteValido(c.registrado_en) || !origenValido(c.origen, col)) return null;
+      const persona = c.revisora.toLowerCase();
+      const clave = `${col.nombre}|${c.id}`;
+      let personas = campo.get(clave);
+      if (personas === undefined) {
+        personas = new Map();
+        campo.set(clave, personas);
+      }
+      if (personas.has(persona)) return null;
+      personas.set(persona, {
+        municipio: ine,
+        coleccion: col.nombre,
+        id: c.id,
+        alias: c.revisora,
+        registrado_en: c.registrado_en,
+        registro_id: "",
+        resultado: c.resultado,
+        sha: c.sha,
+        mes: c.mes,
+        fotos: 0,
+        trasladada: true,
+        origen: { id: c.origen.id, sha: c.origen.sha },
+      });
+      raices.add(`campo|${col.nombre}|${c.origen.id}|${persona}|${c.registrado_en}`);
+    }
+  }
+  return { decisiones, campo, raices };
+}
+
+// Entre la entrada directa de R2 y la copia trasladada de una persona gana la más reciente; en
+// empate, la directa si es vigente (`sha` = huella del índice) y si no, la copia (la raíz de una
+// copia sobre el mismo id lleva su mismo instante: ADR 0148 §4).
+export function efectiva(directa, copia, sha, instante = (e) => e.decidido_en) {
+  if (copia === undefined) return directa;
+  if (directa === undefined) return copia;
+  const d = instante(directa);
+  const c = instante(copia);
+  if (c > d) return copia;
+  if (d > c) return directa;
+  return directa.sha === sha ? directa : copia;
+}
+
+// `personas`: Map<persona, entrada> de R2 (o `undefined`); `virtuales`: Map<persona, virtual> (o
+// `undefined`). Devuelve un Map<persona, entrada> con la efectiva de cada persona. Sin copias,
+// devuelve `personas` tal cual.
+export function conTraslados(personas, virtuales, sha) {
+  if (virtuales === undefined || virtuales.size === 0) return personas;
+  const salida = new Map(personas ?? []);
+  for (const [persona, copia] of virtuales) salida.set(persona, efectiva(personas?.get(persona), copia, sha));
+  return salida;
+}

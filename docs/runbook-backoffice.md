@@ -601,6 +601,17 @@ un máximo de nubes del 30 %).
   `ENLACES_EXTERNOS_VALIDADOS = true` en `infra/revision-worker/public/js/config.js`; un test exige que las
   dos vayan a la par.
 
+### Decisiones trasladadas (historia #943, ADR 0164)
+
+Cuando `curated/` lleva una decisión de un elemento viejo al actual (ADR 0148), el armado deja las copias resueltas en `public/traslados/<indicios|candidatos>/<ine>.json` (`traslados_backoffice@1`, solo si hay alguna, tope de 2.000.000 bytes). El Worker las lee con `env.ASSETS.fetch` (la ruta está reservada: el navegador recibe 404).
+
+- **Qué ve la revisora.** La cola, la ficha y la comprobación de campo muestran vigente la decisión trasladada al elemento actual, con sus calificativos; `mi-nota` da la nota de la decisión raíz, que sigue en R2 sobre el id de origen. La raíz no aparece como huérfana. Por persona cuenta la más reciente entre su decisión directa y la copia (en empate, la directa si es vigente). Las copias vigentes cuentan en el cierre y el desempate como decisiones de otra persona.
+- **De dónde sale.** De `curated/` en el armado, con las mismas funciones que usa `curated/` para trasladar: el Worker no reimplementa el encadenado ni la regla de qué viaja.
+- **Qué no se traslada.** Lo que `curated/` no lleva al elemento actual: una decisión de R2 sobre un id viejo posterior a la exportación, o una huérfana de `sin_traslado`, sigue saliendo como propia no vigente sobre su id. Tampoco hay notas en el fichero.
+- **Fichero que no vale.** Si no valida (esquema, municipio, colección, claves, formas o tamaño), el Worker lo ignora entero y responde como sin traslados, sin repetir ningún valor. Sin error visible: si una revisora no ve una decisión trasladada, comprueba el fichero desplegado.
+- **Si el armado falla por traslados** (fase `armado`, «destino no presente»): los paquetes de candidatos son más viejos que los traslados. Regenera con `paquete-evidencia` y sube con `datos-privados subir-paquetes`; luego vuelve a armar.
+- `exportar` y `campo/exportar` siguen resolviendo solo las directas de R2 hasta la historia #944.
+
 ### Reconvertir un rechazo provisional con calificativo (historia #839, ADR 0156)
 
 Antes de #839, un tramo que no era un corte pero sí «trazado desplazado, transitable» se rechazaba

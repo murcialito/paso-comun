@@ -7,7 +7,7 @@
 // y `domain/archive_citation.py`) y un test las compara. Ningún código repite un valor rechazado.
 
 import { CANDIDATOS, INDICIOS } from "./colecciones.js";
-import { LOCALIZADOR_RE, PALABRAS_VETADAS, REFERENCIA_RE, esHuella, esIne } from "./decisiones.js";
+import { LOCALIZADOR_RE, PALABRAS_VETADAS, REFERENCIA_RE, efectiva, esHuella, esIne } from "./decisiones.js";
 
 export const MAX_NOTA_CAMPO = 1000;
 export const MAX_FOTOS = 10;
@@ -206,3 +206,35 @@ export function ultimosPorPersonaYElemento(entradas, soloPersona) {
     (a, b) => cmp(a.coleccion, b.coleccion) || cmp(a.id, b.id) || cmp(persona(a), persona(b)),
   );
 }
+
+// Historia #943 (ADR 0164): mezcla las comprobaciones propias de R2 (`directos`, ya la última por
+// elemento) con las copias trasladadas de la misma persona. `trasladosPor`: lista de `campo` de
+// `validarTraslados` (Map<"colección|id", Map<persona, virtual>>) y sus `raices`; `shaDe(coleccion,
+// id)`: la huella del índice. Gana la más reciente por `registrado_en`; en empate, la directa si es
+// vigente y si no, la copia. La raíz de una copia no se lista. Sin copias, devuelve `directos`.
+export function conTrasladosCampo(directos, trasladosPor, persona, shaDe) {
+  const copias = new Map();
+  const raices = new Set();
+  for (const t of trasladosPor) {
+    for (const r of t.raices) raices.add(r);
+    for (const [clave, personas] of t.campo) {
+      const c = personas.get(persona);
+      if (c !== undefined) copias.set(clave, c);
+    }
+  }
+  if (copias.size === 0) return directos;
+  const mapa = new Map();
+  for (const e of directos) {
+    const clave = `${e.coleccion}|${e.id}`;
+    const esRaiz = raices.has(`campo|${e.coleccion}|${e.id}|${persona}|${e.registrado_en}`);
+    if (esRaiz && !copias.has(clave)) continue;
+    mapa.set(clave, e);
+  }
+  for (const [clave, copia] of copias) {
+    mapa.set(clave, efectiva(mapa.get(clave), copia, shaDe(copia.coleccion, copia.id), (e) => e.registrado_en));
+  }
+  return [...mapa.values()].sort(
+    (a, b) => cmp(a.coleccion, b.coleccion) || cmp(a.id, b.id) || cmp(persona_(a), persona_(b)),
+  );
+}
+const persona_ = (e) => e.alias.toLowerCase();
