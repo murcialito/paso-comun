@@ -218,7 +218,7 @@ export function resolverExportacion(personas, sha, doble) {
       primera.decision !== segunda.decision &&
       tercera.decidido_en > segunda.decidido_en &&
       DESEMPATADORES.includes(clavePersona(tercera)) &&
-      tercera.nota;
+      (tercera.nota || tercera.trasladada === true);
     return valida ? { salen: lista, modalidad: "desempate" } : { motivo: "inconsistente" };
   }
   return { motivo: "inconsistente" };

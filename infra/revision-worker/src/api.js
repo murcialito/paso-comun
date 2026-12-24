@@ -12,6 +12,7 @@ import {
   MAX_TRASLADOS,
   claveDecision,
   conTraslados,
+  decisivas,
   entradaDe,
   esIne,
   momento,
@@ -32,6 +33,7 @@ import {
   PREFIJO_CAMPO,
   claveCampo,
   conTrasladosCampo,
+  sinSustituidasPorCopia,
   entradaCampoDe,
   ultimosPorPersonaYElemento,
   validarCuerpoCampo,
@@ -375,12 +377,20 @@ export function crearApi({ ahoraMs, aleatorio }) {
       if (ine === null) return error(400, "peticion_no_valida");
       const huellas = await indice(col, ine);
       if (huellas === null) return error(404, "municipio_desconocido");
+      // Historia #944 (ADR 0164): se resuelve con las efectivas (directas y copias trasladadas) pero
+      // solo se emiten las directas; las copias ya están en `curated/` por el traslado.
+      const tr = await traslados(col, ine);
       const entradas = await listar(col, `${col.prefijo}/${ine}/`);
       const doble = env.REVISION_DOBLE === "1";
       const no = Object.fromEntries(col.motivos.map((m) => [m, 0]));
       const salen = [];
-      const candidatos = [...ultimasPorPersona(entradas)].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+      const porCandidato = ultimasPorPersona(entradas);
+      const ids = [...new Set([...porCandidato.keys(), ...tr.decisiones.keys()])].sort((a, b) => (a < b ? -1 : 1));
+      const candidatos = ids.map((id) => [id, conTraslados(porCandidato.get(id), tr.decisiones.get(id), huellas.get(id))]);
       for (const [candidato, personas] of candidatos) {
+        // Todas sus decisiones efectivas son copias: nada que exportar ni que contar.
+        const efectivas = decisivas(personas);
+        if (efectivas.length > 0 && efectivas.every((e) => e.trasladada === true)) continue;
         let r = resolverExportacion(personas, huellas.get(candidato), doble);
         // Historia #759 (ADR 0133 §6): un rechazo sobre un tramo de origen de un tramo unido, con
         // su huella de origen, se exporta con ella. Nunca una aprobación.
@@ -393,7 +403,9 @@ export function crearApi({ ahoraMs, aleatorio }) {
           if (r.motivo !== null) no[r.motivo] += 1;
           continue;
         }
-        for (const e of r.salen) {
+        const directas = r.salen.filter((e) => e.trasladada !== true);
+        if (directas.length === 0) continue;
+        for (const e of directas) {
           const sale = {
             [col.campoId]: candidato,
             [col.campoHuella]: e.sha,
@@ -414,7 +426,7 @@ export function crearApi({ ahoraMs, aleatorio }) {
         regimen: doble ? "doble" : "transicion",
         decisiones: salen,
         resumen: {
-          [col.resumenConDecisiones]: candidatos.length,
+          [col.resumenConDecisiones]: porCandidato.size,
           [col.resumenExportados]: new Set(salen.map((d) => d[col.campoId])).size,
           decisiones_exportadas: salen.length,
           no_exportados: no,
@@ -567,10 +579,14 @@ export function crearApi({ ahoraMs, aleatorio }) {
       if (ine === null) return error(400, "peticion_no_valida");
       const indices = await indicesCampo(ine);
       if (indices === null) return error(404, "municipio_desconocido");
+      const trC = await traslados(CANDIDATOS, ine);
+      const trI = await traslados(INDICIOS, ine);
       const entradas = await listarCampo(ine);
       const no = { huella_caducada: 0, fuera_del_indice: 0 };
       const registros = [];
-      for (const e of ultimosPorPersonaYElemento(entradas)) {
+      // Historia #944 (ADR 0164): las comprobaciones sustituidas por una copia trasladada no salen.
+      const propias = sinSustituidasPorCopia(ultimosPorPersonaYElemento(entradas), [trC, trI], (c, id) => indices[c].get(id)?.sha);
+      for (const e of propias) {
         const actual = indices[e.coleccion].get(e.id);
         if (actual === undefined) {
           no.fuera_del_indice += 1;

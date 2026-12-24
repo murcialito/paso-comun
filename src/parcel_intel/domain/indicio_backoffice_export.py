@@ -33,7 +33,7 @@ from parcel_intel.domain.indicio_review import (
 from parcel_intel.domain.review_import import (
     ImportOutcome,
     InvalidReviewImportError,
-    check_export_mode,
+    check_export_group,
     is_count,
     is_utc_second,
     merge_by_instant,
@@ -123,7 +123,7 @@ class IndicioExportSummary:
 
 def _check_mode(tramo_id: str, group: Sequence[ExportedIndicioDecision], regime: str) -> None:
     try:
-        check_export_mode(tramo_id, group, regime, noun="tramo")
+        check_export_group(tramo_id, group, regime, noun="tramo")
     except InvalidReviewImportError as error:
         raise InvalidIndicioExportError(str(error)) from error
 
