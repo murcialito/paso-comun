@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from enum import Enum
 
-from parcel_intel.domain.catastro_shapefile_model import MODEL_FIELDS, UPLOAD_EXTRA_FIELDS
+from parcel_intel.domain.catastro_shapefile_model import UPLOAD_FIELDS
 from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE
 
 FAT32_LIMIT_BYTES = 4 * 2**30
@@ -180,12 +180,8 @@ def is_provenance_name(name: str) -> bool:
 
 
 def allowed_fields(layer: str) -> frozenset[str] | None:
-    """Lista blanca de una capa, o `None` si la capa es desconocida."""
-    base = MODEL_FIELDS.get(layer)
-    extra = UPLOAD_EXTRA_FIELDS.get(layer)
-    if base is None and extra is None:
-        return None
-    return (base or frozenset()) | (extra or frozenset())
+    """Lista admitida de una capa, o `None` si la capa es desconocida."""
+    return UPLOAD_FIELDS.get(layer)
 
 
 def _is_iso_date(value: str) -> bool:

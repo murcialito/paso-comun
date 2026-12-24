@@ -9,14 +9,17 @@ directorio central del último volumen (`split_zip`).
 import json
 import os
 import re
+import zipfile
 from pathlib import Path
 
 from parcel_intel.adapters.catastro.shapefile.dbf import read_dbf_header
 from parcel_intel.adapters.catastro.shapefile.files import walk_input
 from parcel_intel.adapters.catastro.shapefile.split_zip import (
     ZipMemberKey,
+    central_directory,
     last_volume_members,
     members_of,
+    volume_count,
 )
 from parcel_intel.domain.raw_source import (
     LOT_NAME_RE,
@@ -152,19 +155,24 @@ class LocalRawSourceDirectory:
         for path in scan.disk:
             if _VOLUME_RE.search(path.name):
                 volumes.setdefault(_VOLUME_RE.sub("", path.as_posix()).lower(), []).append(path)
-        joined: list[Path] = []
         last: dict[str, Path] = {}
+        joined: list[Path] = []
         for path in scan.disk:
-            relative = path.relative_to(root).as_posix()
-            scan.files.append(InspectedFile(relative, path.stat().st_size))
             key = path.with_suffix("").as_posix().lower()
             if path.suffix.lower() == ".zip" and key in volumes:
                 last[key] = path
             elif path.suffix.lower() == ".zip":
                 joined.append(path)
-                self._walk_zip(scan, root, path)
+        outer = _outer_volumes(joined)
+        skip = frozenset(name for names in outer.values() for name in names)
+        for path in scan.disk:
+            relative = path.relative_to(root).as_posix()
+            scan.files.append(InspectedFile(relative, path.stat().st_size))
+            if path in joined:
+                self._walk_zip(scan, root, path, skip)
             elif path.suffix.lower() in (".dbf",) or is_provenance_name(path.name):
                 scan.add_content(relative, path.name, path.read_bytes())
+        cache: dict[Path, frozenset[ZipMemberKey] | None] = {}
         split_sets: list[SplitSet] = []
         for key in sorted(volumes):
             if key not in last:
@@ -174,14 +182,42 @@ class LocalRawSourceDirectory:
                 )
                 continue
             zip_path = last[key]
-            covered = _covered(zip_path, len(volumes[key]), joined)
+            result = last_volume_members(zip_path)
+            covered = _covered(result, len(volumes[key]), joined, cache)
             split_sets.append(SplitSet(zip_path.relative_to(root).as_posix(), covered))
+        for stem in sorted(outer):
+            split_sets.append(self._outer_set(root, stem, outer[stem], joined, cache))
         return split_sets
 
-    def _walk_zip(self, scan: _Scan, root: Path, path: Path) -> None:
+    def _outer_set(
+        self,
+        root: Path,
+        stem: str,
+        names: frozenset[str],
+        joined: list[Path],
+        cache: dict[Path, frozenset[ZipMemberKey] | None],
+    ) -> SplitSet:
+        """Juego cuyos volúmenes están repartidos entre ZIP exteriores del lote."""
+        volume_files = sum(1 for name in names if _VOLUME_RE.search(name))
+        for path in joined:
+            try:
+                with zipfile.ZipFile(path) as archive:
+                    for info in archive.infolist():
+                        base = info.filename.rsplit("/", 1)[-1].lower()
+                        if info.is_dir() or base != f"{stem}.zip":
+                            continue
+                        data = archive.read(info)
+                        shown = f"{path.relative_to(root).as_posix()}!/{info.filename}"
+                        result = _tail_members(data)
+                        return SplitSet(shown, _covered(result, volume_files, joined, cache))
+            except (zipfile.BadZipFile, OSError, ValueError):
+                continue
+        return SplitSet(f"{stem}.zip", False)
+
+    def _walk_zip(self, scan: _Scan, root: Path, path: Path, skip: frozenset[str]) -> None:
         relative = path.relative_to(root).as_posix()
         try:
-            walked = walk_input(path)
+            walked = walk_input(path, skip)
         except ShapefileInputError:
             scan.unreadable.append(relative)
             return
@@ -199,16 +235,53 @@ class LocalRawSourceDirectory:
                 scan.add_content(inner, item.name, data)
 
 
-def _covered(last_volume: Path, volume_files: int, joined: list[Path]) -> bool:
-    result = last_volume_members(last_volume)
+def _outer_volumes(zips: list[Path]) -> dict[str, frozenset[str]]:
+    """Juegos de volúmenes dentro de ZIP exteriores: `{stem: nombres en minúsculas}` con los
+    `.z01`… y el `.zip` de cada juego. Solo el primer nivel de cada ZIP del lote."""
+    names: dict[str, set[str]] = {}
+    members: list[str] = []
+    for path in zips:
+        try:
+            with zipfile.ZipFile(path) as archive:
+                members += [
+                    i.filename.rsplit("/", 1)[-1].lower()
+                    for i in archive.infolist()
+                    if not i.is_dir()
+                ]
+        except (zipfile.BadZipFile, OSError):
+            continue
+    stems = {_VOLUME_RE.sub("", name) for name in members if _VOLUME_RE.search(name)}
+    for name in members:
+        stem = _VOLUME_RE.sub("", name) if _VOLUME_RE.search(name) else name[:-4]
+        if stem in stems and (_VOLUME_RE.search(name) or name.endswith(".zip")):
+            names.setdefault(stem, set()).add(name)
+    return {stem: frozenset(found) for stem, found in names.items()}
+
+
+def _tail_members(data: bytes) -> tuple[tuple[ZipMemberKey, ...], int] | None:
+    members = central_directory(data)
+    volumes = volume_count(data)
+    if members is None or volumes is None:
+        return None
+    return members, volumes
+
+
+def _covered(
+    result: tuple[tuple[ZipMemberKey, ...], int] | None,
+    volume_files: int,
+    joined: list[Path],
+    cache: dict[Path, frozenset[ZipMemberKey] | None],
+) -> bool:
     if result is None:
         return False
     members, volumes = result
     if volumes != volume_files + 1:
         return False
-    wanted: frozenset[ZipMemberKey] = frozenset(members)
+    wanted = frozenset(members)
     for candidate in joined:
-        found = members_of(candidate)
-        if found is not None and frozenset(found) == wanted:
+        if candidate not in cache:
+            found = members_of(candidate)
+            cache[candidate] = None if found is None else frozenset(found)
+        if cache[candidate] == wanted:
             return True
     return False

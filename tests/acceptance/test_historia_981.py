@@ -144,6 +144,28 @@ def test_ca4_volumenes_partidos(tmp_path: Path, capsys: pytest.CaptureFixture[st
     assert "juego de volúmenes no cubierto" in capsys.readouterr().out
 
 
+def test_ca4b_volumenes_en_zip_exteriores(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """(Corrección tras CA10) Un juego cuyos volúmenes están repartidos entre ZIP exteriores
+    del mismo lote cuenta como cubierto si su directorio central casa con el ZIP unido."""
+    lot = fit_lot(tmp_path)
+    members = {"a/PARCELA.dbf": dbf_bytes(PARCELA_FIELDS), "a/PARCELA.prj": b"prj"}
+    work = tmp_path / "trabajo"
+    work.mkdir()
+    first, last = write_split(work, "28_RA_SHP", members)
+    (lot / "peticion_1.zip").write_bytes(zip_bytes({first.name: first.read_bytes()}))
+    (lot / "peticion_2.zip").write_bytes(zip_bytes({last.name: last.read_bytes()}))
+    (lot / "28_RA_completo.zip").write_bytes(zip_bytes(members))
+    assert check(tmp_path) == 0
+    assert "1 juegos de volúmenes cubiertos" in capsys.readouterr().out
+    (lot / "28_RA_completo.zip").write_bytes(zip_bytes({"a/PARCELA.prj": b"prj"}))
+    assert check(tmp_path) == 1
+    assert "juego de volúmenes no cubierto" in capsys.readouterr().out
+    (lot / "peticion_2.zip").unlink()
+    assert check(tmp_path) == 1
+
+
 @pytest.mark.parametrize("name", ["datos.csv", "datos.cat", "datos.xlsx"])
 def test_ca5_extension_enlace_y_oculto(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], name: str

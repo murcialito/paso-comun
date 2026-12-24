@@ -1,6 +1,6 @@
 """Pruebas de `domain/raw_source` (historia #981, ADR 0167)."""
 
-from parcel_intel.domain.catastro_shapefile_model import MODEL_FIELDS, UPLOAD_EXTRA_FIELDS
+from parcel_intel.domain.catastro_shapefile_model import UPLOAD_FIELDS
 from parcel_intel.domain.raw_source import (
     FAT32_LIMIT_BYTES,
     RAW_SOURCES,
@@ -42,7 +42,7 @@ def test_tabla_de_fuentes() -> None:
 
 
 def test_la_lista_blanca_no_lleva_raices_de_titularidad() -> None:
-    layers = set(MODEL_FIELDS) | set(UPLOAD_EXTRA_FIELDS)
+    layers = set(UPLOAD_FIELDS)
     for layer in layers:
         allowed = allowed_fields(layer)
         assert allowed is not None
