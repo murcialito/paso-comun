@@ -74,7 +74,7 @@ def test_ca1_cuarto_boton_historia_y_sin_marca_la_barra_de_hoy(tmp_path: Path) -
     a `null` la barra es la de hoy, byte a byte."""
     assert_node_tests_pass("H864 CA13:|H864 CA9:", tmp_path, minimum=3)
     datos = _textos(tmp_path)
-    assert [m["id"] for m in datos["modos"]] == ["caminos", "evidencia", "ruta", "historia"]
+    assert [m["id"] for m in datos["modos"]] == ["caminos", "ruta", "historia"]
     assert datos["modos"][-1]["nombre"] == "Historia"
     app = (SITE / "app.js").read_text(encoding="utf-8")
     # Sin la marca, la lista que recibe el controlador es la de antes (sin el modo con cortina) y

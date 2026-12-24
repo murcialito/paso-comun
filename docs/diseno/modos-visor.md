@@ -63,31 +63,26 @@ Historia #856 (cierra #821). Decisiones técnicas en el [ADR 0154](../adr/0154-e
 - Valores iniciales (zoom del rótulo, opacidad del fondo, tonos exactos) son los de la issue y se pueden ajustar sin tocar la estructura.
 - En escritorio, el control de zoom de Leaflet queda muy pegado a «Recorrer» (ya pasaba antes de esta historia).
 
-## Modo Evidencia (historia #866)
+## Modo Evidencia (historia #866): retirado por #980
 
-Capturas en [`capturas/evidencia-866/`](capturas/evidencia-866/). Decisiones técnicas en la enmienda #866 del [ADR 0154](../adr/0154-el-visor-se-organiza-por-modos-tabla-modos-pura-barra-solo-con-los-modos-que-existen-hoja-mas-n-y-paleta-hilo-roto.md).
+Evidencia tenía las mismas capas y el mismo fondo que Caminos; solo cambiaban un color por fuente (paleta «hebras») y la confianza en palabras. Nada lo explicaba en pantalla («el modo evidencia es el que no entiendo», fundador, 24-12-2026) y dos colores para el mismo camino complicaban la leyenda. Se quita: la barra vuelve a tener **Caminos, Ruta e Historia**. Las capturas de [`capturas/evidencia-866/`](capturas/evidencia-866/) quedan como historia.
 
-**Problema.** En Caminos, el camino actual del IGN se pinta en crema y la tabla de la ficha no dice qué trazo del mapa corresponde a cada fuente: para responder «¿en qué se apoya este indicio?» hay que cruzar a ojo el mapa, la leyenda y la tabla. La confianza solo se lee al abrir la ficha.
+## Caminos con confianza y con ortofoto en el municipio (historia #980)
 
-**Principios.**
-1. **Una hebra, un color, en todas partes.** Cada fuente que el mapa dibuja (vía pecuaria oficial en azul, Camino actual del IGN en violeta) tiene el mismo color en el mapa, en la leyenda y en su fila de la tabla de la ficha. Patrón y grosor de siempre: la hebra se distingue también sin color.
-2. **Lo que falta, en ámbar y con su confianza escrita.** El indicio es lo único ámbar; su rótulo dice «Indicio a verificar · confianza alta» (en palabras, nunca un número).
-3. **Mostrar, no juzgar.** El modo enseña qué fuentes aparecen y cuáles no; nunca quién tiene razón. La leyenda lo recuerda: «No es un dictamen.»
+Capturas en [`capturas/ortofoto-980/`](capturas/ortofoto-980/). Decisiones técnicas en la «Enmienda #980» del [ADR 0154](../adr/0154-el-visor-se-organiza-por-modos-tabla-modos-pura-barra-solo-con-los-modos-que-existen-hoja-mas-n-y-paleta-hilo-roto.md).
 
-**Estructura.** La misma de Caminos: en móvil, el dock abajo (barra de modos, fila de ajustes y leyenda); en escritorio, el panel lateral. La fila tiene «Fuentes del mapa» (las dos hebras a la vez), «Indicios a verificar» y Mapa/Ortofoto, más «+N». La leyenda añade, bajo las hebras, el bloque «Confianza del indicio» con las tres muestras del punteado (alta, media, baja) y la frase; solo si la capa de indicios está encendida y cargada. La ficha no cambia salvo la muestra de la hebra encima del rótulo de las filas «Vía pecuaria oficial» y «Camino actual (IGN)».
+- **Confianza en Caminos.** El rótulo del mapa dice «Indicio a verificar · confianza alta|media|baja» y la leyenda lleva, bajo las capas, el bloque «Confianza del indicio» con las tres muestras del punteado y la frase «La confianza indica cuánta evidencia respalda el indicio. No es un dictamen.» (solo si el indicio está encendido y cargado). Ruta e Historia, sin ello.
+- **Qué se apoya en qué.** La tabla de fuentes de la ficha sigue en cualquier modo (qué fuentes apoyan el indicio, cuáles no, con su fecha); ya no lleva muestra de color. La paleta de Caminos es la de siempre: vía pecuaria azul, indicios en ámbar.
+- **Ortofoto al entrar en un municipio.** En España, Caminos sigue en «Mapa» (al 72 %, base casi monocroma); al elegir un municipio pasa a la ortofoto con los rótulos `IGNBaseOrto`, para ver sobre el terreno real lo que se señala. Si la persona elige fondo (Mapa/Ortofoto), manda hasta cambiar de modo. Ruta mantiene «Mapa»; Historia, la ortofoto.
+- **Legibilidad sobre la foto (comprobada con capturas).** En escritorio (1440 px) y móvil (390 px), en claro y oscuro: la vía pecuaria azul con su halo oscuro se lee en todo tipo de terreno, el ámbar de los indicios se distingue del terreno de labor y de las tejas gracias al halo oscuro, y los rótulos son botones con fondo opaco. No hay rojo en la paleta (test de tono de #856). No hizo falta tocar `hiloRoto`; si algún día se pierde en una zona concreta, la salida es el grosor o el halo de esa paleta, no volver a «Mapa».
+- **Pendiente.** El ámbar de un indicio muy corto (menos de 50 m) a zoom bajo es un punto pequeño sobre labor; la leyenda y el rótulo a zoom 15 lo compensan.
 
-**Estados.** Cargando y vacío: como en Caminos (sin indicio cargado no hay bloque de confianza). Error: la capa fallida no entra en la leyenda. Sin cobertura (España): leyenda vacía. Confianza ausente o desconocida: el rótulo dice solo «Indicio a verificar» y el trazo, el nivel menos enfático (como siempre).
-
-| Criterio | Cómo |
+| Criterio | Dónde |
 |---|---|
-| CA1 barra | segunda entrada de `MODOS`; `?modo=evidencia` |
-| CA2 capas | las de Caminos; `validarModos` |
-| CA3 hebras | `PALETAS.hebras`, tokens `--capa-hebra-camino*`, `body[data-paleta="hebras"]` |
-| CA4 rótulo | `rotuloConConfianza` y `Mapa.ponerEtiquetas` con función por rasgo |
-| CA5 leyenda | `confianzaEnLeyenda` + `vista.ponerLeyenda(entradas, confianza)` |
-| CA6 tabla | `FUENTE_CAPA`, `hebrasConvergencia`, `.pc-convergencia__hebra` |
-| CA7 ajustes | «Fuentes del mapa», «Indicios a verificar», fondo |
-| CA8–CA11 | `tests/acceptance/test_historia_866.py` |
-| CA12 capturas | `capturas/evidencia-866/` |
-
-**Decisiones del fundador (22-12-2026).** El ajuste se llama «Fuentes del mapa», distinto del botón «Fuentes» de la atribución plegada en móvil (#884). El Camino actual pasa del verde azulado inicial, que a poco zoom se confundía con el contorno verde de la cobertura, a violeta (`#8f33ff` claro, `#ad33ff` oscuro): es el tono con más distancia de color, en el peor caso con y sin daltonismo, respecto de la vía azul, el ámbar, la cobertura, los montes y el fondo.
+| CA1–CA2 barra y enlace antiguo | `MODOS`; `modo=evidencia` cae en Caminos |
+| CA3 confianza | `caminos.confianza`; `rotuloConConfianza`; `confianzaEnLeyenda` |
+| CA4 tabla de fuentes | `fichaConvergencia` (sin muestra) |
+| CA5 fondo | `caminos.fondoMunicipio`; `fondoAutomatico(enMunicipio)` |
+| CA6 legibilidad | `capturas/ortofoto-980/` |
+| CA7 sin hebras | tokens (4 copias), `estilo.css`, `estilos-capas.js` |
+| CA8 | ADR 0154 y este documento; `tests/acceptance/test_historia_980.py` |

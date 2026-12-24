@@ -9802,9 +9802,8 @@ const visiblesDe = (ctl) => Object.fromEntries(CONFIG.capas.map((c) => [c.id, ct
 test("unidad: H856 la tabla MODOS es válida y nombra capas, fondos y paletas reales", () => {
   assert.equal(validarModos(MODOS, CONFIG.capas, CONFIG.fondos, PALETAS), true);
   assert.equal(MODO_POR_DEFECTO, "caminos");
-  // #866: Evidencia es la segunda entrada real (antes solo Caminos).
-  // #865: Ruta es la tercera.
-  assert.deepEqual(MODOS.map((m) => m.id), ["caminos", "evidencia", "ruta", "historia"], "solo los modos que existen (decisión del fundador)");
+  // #980: Evidencia (#866) se retiró; Ruta (#865) es la segunda.
+  assert.deepEqual(MODOS.map((m) => m.id), ["caminos", "ruta", "historia"], "solo los modos que existen (decisión del fundador)");
   assert.equal(validarModos([...MODOS, MODO_PRUEBA], CONFIG.capas, CONFIG.fondos, PALETAS), true);
   const malos = [
     [{ ...MODO_PRUEBA, id: "Prueba" }, /mal formado/],
@@ -9841,7 +9840,7 @@ test("unidad: H856 modoDe, visiblesDelModo, contarMas, estadoAjustes y leyendaDe
 
 test("H856 CA1: la barra de modos tiene un botón por modo con aria-pressed y el de por defecto pulsado", async () => {
   const { vista } = await conModos();
-  assert.deepEqual(vista.modos, [{ id: "caminos", nombre: "Caminos" }, { id: "evidencia", nombre: "Evidencia" }, { id: "ruta", nombre: "Ruta" }, { id: "historia", nombre: "Historia" }]); // #865, #864
+  assert.deepEqual(vista.modos, [{ id: "caminos", nombre: "Caminos" }, { id: "ruta", nombre: "Ruta" }, { id: "historia", nombre: "Historia" }]); // #865, #864
   assert.equal(vista.modoActivo, "caminos");
   // En la vista real: botones nativos con su texto visible como nombre y aria-pressed.
   const doc = documentoFalso();
@@ -9884,11 +9883,14 @@ test("H856 CA3: paleta hilo roto (camino azul, indicios en ámbar con su puntead
   }
   assert.throws(() => estiloTrazado("viasPecuarias", "normal", "claro", false, false, "neon"), /Paleta desconocida/);
   const { ctl, mapa } = await conModos();
-  assert.equal(ctl.estado.fondo, "mapa", "en un municipio, el fondo del modo (enmienda del ADR 0051 §3)");
-  assert.deepEqual(mapa.r.etiquetas, { discrepancias: "Indicio a verificar", candidatos: "Tramo a verificar" });
+  assert.equal(ctl.estado.fondo, "ortofoto", "en un municipio, Caminos pone la ortofoto (#980, enmienda del ADR 0154 §8)");
+  // #980: Caminos rotula con la confianza (función de las propiedades); sin ella, el nombre de la capa.
+  assert.deepEqual(Object.keys(mapa.r.etiquetas).sort(), ["candidatos", "discrepancias"]);
+  assert.equal(mapa.r.etiquetas.discrepancias({}), "Indicio a verificar");
+  assert.equal(mapa.r.etiquetas.candidatos({}), "Tramo a verificar");
   // Atribución de cada capa encendida, como siempre.
   const atrib = ultima(mapa.r.atribuciones);
-  assert.ok(atrib.includes(MAPA.atribuciones[0]));
+  assert.ok(atrib.includes(CONFIG.fondos.find((f) => f.id === "ortofoto").atribuciones[0]), "#980: la del fondo activo, la ortofoto");
   assert.ok(atrib.includes(VIAS.atribucion));
 });
 
@@ -10049,7 +10051,7 @@ test("H856 CA10: el cambio de modo se anuncia en una región aria-live", async (
 test("H856 CA13: la tabla manda: un botón por entrada, cada modo sus capas, fondo y paleta; modo= desconocido o por defecto abre el de por defecto sin modo", async () => {
   const lista = [...MODOS, MODO_PRUEBA];
   const { ctl, vista, mapa, enlaces } = await conModos({ lista });
-  assert.deepEqual(vista.modos.map((m) => m.id), ["caminos", "evidencia", "ruta", "historia", "prueba"]); // #865, #864
+  assert.deepEqual(vista.modos.map((m) => m.id), ["caminos", "ruta", "historia", "prueba"]); // #865, #864
   ctl.elegirModo("prueba");
   const v = visiblesDe(ctl);
   assert.deepEqual(Object.keys(v).filter((id) => v[id]).sort(), ["discrepancias_informativas", "vias_pecuarias"]);
@@ -10122,110 +10124,52 @@ test("H856 CA14: hilo roto sin rojo ni bermellón, ámbar solo en indicios y tra
   assert.deepEqual(estilo("candidato", "normal", "claro"), estilo("candidato", "normal", "claro", false, "base"));
 });
 
-// --- Historia #866: modo Evidencia (una hebra por fuente y confianza) ------------------------
-const { FUENTE_CAPA, hebrasConvergencia, rotuloConConfianza } = controladorMod;
-const EVIDENCIA = MODOS.find((m) => m.id === "evidencia");
+// --- Historia #980: sin modo Evidencia; su confianza pasa a Caminos y Caminos pone la ortofoto en un municipio ---
+const { rotuloConConfianza } = controladorMod;
+const CAMINOS = MODOS.find((m) => m.id === "caminos");
 const LC = CONFIG.textos.leyendaConfianza;
 const norm866 = (t) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const FRASE_CONFIANZA = "La confianza indica cuánta evidencia respalda el indicio. No es un dictamen.";
-// Convergencia con las dos fuentes que son capa del mapa y dos que no.
-const CONV_HEBRAS = {
+const CONV_FUENTES = {
   ...copia(CONV),
   filas: [
     { fuente: "via_pecuaria_oficial", rotulo: "Vía pecuaria oficial", texto: "Aparece", anio: "año no declarado", fecha_consulta: "2026-11-27", enlaces: [], atribucion: ["CC BY 4.0 sintética"] },
     { fuente: "ign_red_transporte", rotulo: "Camino actual (IGN)", texto: "No aparece", anio: "2017–2026", fecha_consulta: "2026-11-27", enlaces: [], atribucion: ["Obra derivada sintética"] },
-    { fuente: "catastro_via_comunicacion", rotulo: "Catastro (sintético)", texto: "Aparece", anio: "año no declarado", fecha_consulta: "2026-11-27", enlaces: [], atribucion: ["Atribución sintética"] },
-    { fuente: "pnoa_2023", rotulo: "Ortofoto sintética", texto: "Imagen disponible", anio: "2023", fecha_consulta: null, enlaces: [], atribucion: [] },
   ],
 };
 
-test("H866 CA1: la barra tiene Caminos y Evidencia en ese orden; ?modo=evidencia la abre y es el único valor nuevo", async () => {
-  // #865: Ruta va detrás; este criterio sigue fijando las dos primeras y su orden.
-  assert.deepEqual(MODOS.slice(0, 2).map((m) => [m.id, m.nombre]), [["caminos", "Caminos"], ["evidencia", "Evidencia"]]);
+test("H980 CA1: MODOS solo tiene caminos, ruta e historia, en ese orden, y la barra muestra esos tres", async () => {
+  assert.deepEqual(MODOS.map((m) => [m.id, m.nombre]), [["caminos", "Caminos"], ["ruta", "Ruta"], ["historia", "Historia"]]);
   assert.equal(MODO_POR_DEFECTO, "caminos");
-  const { vista, enlaces } = await conModos();
-  assert.deepEqual(vista.modos.map((m) => m.nombre).slice(0, 2), ["Caminos", "Evidencia"]); // #865: luego Ruta
-  assert.equal(vista.modoActivo, "caminos");
-  assert.equal(ultima(enlaces).modo, null, "sin modo= el enlace es el de hoy");
-  assert.equal(escribirEnlace({ municipio: "28043", tramo: "4bb7d47423d242f7", modo: null }), "?municipio=28043&tramo=4bb7d47423d242f7");
-  assert.equal(leerEnlace("?municipio=28043&modo=evidencia").modo, "evidencia");
-  const r = await conModos({ enlace: { municipio: INDICE.municipios[0].ine, tramo: null, modo: "evidencia" } });
-  assert.equal(r.ctl.estado.modo, "evidencia");
-  assert.equal(r.vista.modoActivo, "evidencia");
-  assert.equal(ultima(r.enlaces).modo, "evidencia");
-  assert.equal(escribirEnlace({ municipio: "28043", tramo: null, modo: "evidencia" }), "?municipio=28043&modo=evidencia");
-  r.ctl.elegirModo("caminos");
-  r.ctl.elegirModo("evidencia");
-  assert.deepEqual([...new Set(r.enlaces.map((e) => e.modo))].sort(), [null, "evidencia"].sort());
-});
-
-test("H866 CA2: Evidencia enciende las mismas capas que Caminos y ninguna de contexto", async () => {
-  assert.deepEqual([...EVIDENCIA.capas], [...MODOS[0].capas]);
+  const { vista } = await conModos();
+  assert.deepEqual(vista.modos.map((m) => m.nombre), ["Caminos", "Ruta", "Historia"]);
   assert.equal(validarModos(MODOS, CONFIG.capas, CONFIG.fondos, PALETAS), true);
-  const conContexto = { ...EVIDENCIA, id: "otra", capas: [...EVIDENCIA.capas, "montes_utilidad_publica"] };
-  assert.throws(() => validarModos([...MODOS, conContexto], CONFIG.capas, CONFIG.fondos, PALETAS), /contexto/);
-  assert.throws(() => validarModos([...MODOS, { ...EVIDENCIA, id: "otra", confianza: "sí" }], CONFIG.capas, CONFIG.fondos, PALETAS), /booleano/);
-  const { ctl, mapa } = await conModos();
-  ctl.elegirModo("evidencia");
-  const v = visiblesDe(ctl);
-  assert.deepEqual(Object.keys(v).filter((id) => v[id]).sort(), ["camino_actual", "candidatos", "discrepancias", "vias_pecuarias"]);
-  for (const c of CONTEXTO) assert.equal(v[c], false, c);
-  assert.equal(ultima(mapa.r.paletas), "hebras");
 });
 
-test("H866 CA3: cada hebra con color propio, patrón y grosor de siempre; ámbar solo en indicios; sin rojo; fondo Mapa", async () => {
-  const { estiloTrazado, estilo, BASE, CLAVES } = estilosMod;
-  const ambar = new Set(["indicioBaja", "indicioMedia", "indicioAlta", "indicioSinConfirmar", "indicioInformativo", "candidato"]);
-  for (const tema of ["claro", "oscuro"]) {
-    const color = (clave) => estiloTrazado(clave, "normal", tema, false, false, "hebras").linea.color;
-    assert.equal(color("viasPecuarias"), tema === "claro" ? "#0072b2" : "#56b4e9");
-    assert.equal(color("caminoActual"), tema === "claro" ? "#8f33ff" : "#ad33ff");
-    const ambarTema = tema === "claro" ? "#e69f00" : "#f2b33d";
-    for (const k of ["indicioBaja", "indicioMedia", "indicioAlta", "candidato"]) assert.equal(color(k), ambarTema, k);
-    assert.equal(new Set([color("viasPecuarias"), color("caminoActual"), ambarTema]).size, 3, "tres colores distintos");
-    // Decisión del fundador (22-12-2026): el Camino actual no puede leerse como el verde de la
-    // cobertura ni el de los montes: tono a más de 90° de los dos y del azul de la vía.
-    const tonoCamino = cromaTono(color("caminoActual")).tono;
-    for (const otro of [estilosMod.COBERTURA[tema].borde.color, BASE[tema].montesUtilidadPublica.color, color("viasPecuarias")]) {
-      const d = Math.abs(tonoCamino - cromaTono(otro).tono);
-      assert.ok(Math.min(d, 360 - d) >= 60, `${tema}: tono del camino ${tonoCamino.toFixed(0)}° cerca de ${otro}`);
-    }
-    for (const clave of CLAVES) {
-      const { linea, halo } = estilo(clave, "normal", tema, false, "hebras");
-      assert.equal(linea.dashArray, BASE[tema][clave].dashArray, `${clave}: patrón`);
-      assert.equal(linea.weight, BASE[tema][clave].weight, `${clave}: grosor`);
-      for (const c of [linea.color, halo.color]) {
-        const { croma, tono } = cromaTono(c);
-        if (croma < 0.25) continue;
-        assert.ok(tono >= 35 && tono < 330, `${tema} ${clave} ${c}: tono ${tono.toFixed(0)}°`);
-        if (tono < 75) assert.ok(ambar.has(clave), `${tema} ${clave} ${c}: ámbar fuera de indicios`);
-      }
-      if (["viasPecuarias", "caminoActual", "indicioBaja", "indicioMedia", "indicioAlta", "candidato"].includes(clave)) {
-        assert.ok(contraste(linea.color, halo.color) >= 3, `${tema} ${clave}: contraste ${contraste(linea.color, halo.color).toFixed(2)}`);
-      }
-    }
-  }
-  assert.equal(EVIDENCIA.fondo, "mapa");
-  const { ctl } = await conModos();
-  ctl.elegirModo("evidencia");
-  assert.equal(ctl.estado.fondo, "mapa");
+test("H980 CA2: un enlace con modo=evidencia abre Caminos sin error y se reescribe sin modo", async () => {
+  assert.equal(leerEnlace("?municipio=28043&modo=evidencia").modo, "evidencia", "el formato sigue siendo válido");
+  const r = await conModos({ enlace: { municipio: INDICE.municipios[0].ine, tramo: null, modo: "evidencia" } });
+  assert.equal(r.ctl.estado.modo, "caminos");
+  assert.equal(r.vista.modoActivo, "caminos");
+  assert.equal(ultima(r.enlaces).modo, null);
+  assert.equal(escribirEnlace({ municipio: "28043", tramo: null, modo: null }), "?municipio=28043");
 });
 
-test("H866 CA4: el rótulo lleva la confianza en palabras desde el zoom 15; sin ella, sin sufijo", async () => {
+test("H980 CA3: Caminos rotula con la confianza en palabras y la leyenda lleva su bloque; Ruta e Historia no", async () => {
+  assert.equal(CAMINOS.confianza, true);
+  for (const id of ["ruta", "historia"]) assert.notEqual(MODOS.find((m) => m.id === id).confianza, true, id);
   const plantilla = CONFIG.textos.rotuloConfianza;
   assert.equal(rotuloConConfianza("Indicio a verificar", { confianza: "alta" }, plantilla), "Indicio a verificar · confianza alta");
   assert.equal(rotuloConConfianza("Tramo a verificar", { confianza: "media" }, plantilla), "Tramo a verificar · confianza media");
   for (const raro of [undefined, null, "", "0.8", 0.8, "muy alta", "Alta"]) {
     assert.equal(rotuloConConfianza("Indicio a verificar", { confianza: raro }, plantilla), "Indicio a verificar", String(raro));
   }
-  // El controlador da una función por capa en Evidencia y el texto de siempre en Caminos.
   const { ctl, mapa } = await conModos();
-  ctl.elegirModo("evidencia");
   assert.equal(mapa.r.etiquetas.discrepancias({ confianza: "baja" }), "Indicio a verificar · confianza baja");
   assert.equal(mapa.r.etiquetas.candidatos({ confianza: "alta" }), "Tramo a verificar · confianza alta");
   assert.equal(mapa.r.etiquetas.candidatos({}), "Tramo a verificar");
-  ctl.elegirModo("caminos");
-  assert.deepEqual(mapa.r.etiquetas, { discrepancias: "Indicio a verificar", candidatos: "Tramo a verificar" });
+  ctl.elegirModo("ruta");
+  assert.deepEqual(mapa.r.etiquetas, { discrepancias: "Indicio a verificar" });
   // mapa.js: el rótulo de cada rasgo sale de sus propiedades, desde el zoom mínimo y no en atenuados.
   const { reg, mapa: real, m } = mapaReal({ etiquetasZoomMin: 15 });
   real.anadirCapa("discrepancias", coleccion(propsIndicio({ confianza: "alta" })), { clave: "indicioAlta", orden: 40 });
@@ -10234,148 +10178,110 @@ test("H866 CA4: el rótulo lleva la confianza en palabras desde el zoom 15; sin 
   sub.bindTooltip = (contenido) => sub.tooltips.push(contenido);
   sub.unbindTooltip = () => sub.tooltips.pop();
   real.ponerEtiquetas({ discrepancias: (p) => rotuloConConfianza("Indicio a verificar", p, plantilla) });
-  assert.equal(sub.tooltips.length, 0, "a zoom 6 no hay rótulos");
   m.zoom = 15;
   m.eventos.zoomend();
   assert.deepEqual(sub.tooltips, ["Indicio a verificar · confianza alta"]);
-  real.ponerEtiquetas({ discrepancias: () => "" });
-  assert.equal(sub.tooltips.length, 0, "un texto vacío no rotula");
-});
-
-test("H866 CA5: la leyenda lista las hebras y el bloque de confianza solo con el indicio encendido y cargado", async () => {
+  // Leyenda.
   assert.deepEqual({ ...LC, niveles: [...LC.niveles] }, { titulo: "Confianza del indicio", frase: FRASE_CONFIANZA, niveles: ["alta", "media", "baja"] });
   const { cargar } = cargadorIndicios(coleccion(propsIndicio()));
   const doc = documentoFalso();
   doc.elementos.leyenda = new ElementoFalso("ul");
-  const real = crearVista(doc, CONFIG.textos);
-  const { ctl, vista } = await conModos({ cargarJson: cargar });
+  const real2 = crearVista(doc, CONFIG.textos);
+  const { ctl: ctl2, vista } = await conModos({ cargarJson: cargar });
   const llamadas = [];
   vista.ponerLeyenda = (e, c) => {
     llamadas.push([e, c]);
-    real.ponerLeyenda(e, c);
+    real2.ponerLeyenda(e, c);
   };
-  ctl.elegirModo("evidencia");
-  let [entradas, conf] = ultima(llamadas);
-  assert.deepEqual(entradas.map((e) => e.id), ["discrepancias", "camino_actual", "vias_pecuarias"]);
-  assert.equal(conf, LC);
-  const items = doc.elementos.leyenda.children;
-  const bloque = ultima(items);
+  ctl2.elegirModo("ruta");
+  ctl2.elegirModo("caminos");
+  assert.equal(ultima(llamadas)[1], LC);
+  const bloque = ultima(doc.elementos.leyenda.children);
   assert.equal(bloque.className, "pc-leyenda__confianza");
   assert.ok(bloque.textContent.startsWith("Confianza del indicio"));
   assert.ok(bloque.textContent.endsWith(FRASE_CONFIANZA));
   const niveles = bloque.children.filter((c) => c.getAttribute("data-nivel"));
-  assert.deepEqual(niveles.map((n) => [n.getAttribute("data-nivel"), n.textContent]), [["alta", "alta"], ["media", "media"], ["baja", "baja"]]);
-  assert.deepEqual(niveles.map((n) => n.children[0].getAttribute("class")), ["alta", "media", "baja"].map((x) => `pc-muestra pc-muestra--indicio pc-muestra--${x}`));
-  ctl.cambiarCapa("discrepancias", false);
-  [entradas, conf] = ultima(llamadas);
-  assert.equal(conf, null, "sin indicio encendido no hay bloque");
-  assert.ok(!doc.elementos.leyenda.children.some((c) => c.className === "pc-leyenda__confianza"));
-  ctl.elegirModo("caminos");
-  assert.equal(ultima(llamadas)[1], null, "en Caminos no hay bloque");
-  assert.equal(modosMod.confianzaEnLeyenda(EVIDENCIA, { discrepancias: { visible: true, cargada: false } }), false, "ni sin cargar");
+  assert.deepEqual(niveles.map((n) => n.textContent), ["alta", "media", "baja"]);
+  ctl2.cambiarCapa("discrepancias", false);
+  assert.equal(ultima(llamadas)[1], null, "sin indicio encendido no hay bloque");
+  ctl2.cambiarCapa("discrepancias", true);
+  ctl2.elegirModo("ruta");
+  assert.equal(ultima(llamadas)[1], null, "en Ruta no hay bloque");
+  ctl2.elegirModo("historia");
+  assert.equal(ultima(llamadas)[1], null, "en Historia no hay bloque");
+  assert.equal(modosMod.confianzaEnLeyenda(CAMINOS, { discrepancias: { visible: true, cargada: false } }), false, "ni sin cargar");
 });
 
-test("H866 CA6: en la tabla de convergencia solo las filas de capas del mapa llevan la muestra de su hebra", () => {
-  assert.deepEqual({ ...FUENTE_CAPA }, { via_pecuaria_oficial: "vias_pecuarias", ign_red_transporte: "camino_actual" });
-  const props = { ...propsIndicio(), convergencia: copia(CONV_HEBRAS) };
-  const hebras = hebrasConvergencia(props, CONFIG.capas);
-  assert.deepEqual(hebras, [
-    { capa: "vias_pecuarias", muestra: "pc-muestra--vias" },
-    { capa: "camino_actual", muestra: "pc-muestra--camino" },
-    null,
-    null,
+test("H980 CA4: la tabla de fuentes de la ficha dice qué fuentes apoyan el indicio y cuáles no, en cualquier modo, sin muestra de color", () => {
+  const props = { ...propsIndicio(), convergencia: copia(CONV_FUENTES) };
+  const modelo = controladorMod.fichaConvergencia(props);
+  assert.deepEqual(modelo.filas.map((f) => [f.rotulo, f.texto, f.anio]), [
+    ["Vía pecuaria oficial", "Aparece", "año no declarado"],
+    ["Camino actual (IGN)", "No aparece", "2017–2026"],
   ]);
-  assert.equal(hebrasConvergencia(propsIndicio(), CONFIG.capas), null);
-  // La lista blanca de #248 no cambia: `fuente` no entra en el modelo de la tabla.
-  for (const f of controladorMod.fichaConvergencia(props).filas) assert.ok(!Object.hasOwn(f, "fuente"));
-  const pintar = (conHebras) => {
-    const doc = documentoFalso();
-    crearVista(doc, CONFIG.textos).abrirFicha({
-      tipo: "indicio", capaId: "discrepancias", id: null, nombreCapa: "Indicio a verificar",
-      ficha: fichaIndicio(props, CONFIG), comparacion: null,
-      convergencia: controladorMod.fichaConvergencia(props),
-      hebras: conHebras ? hebras : null,
-    });
-    return doc.elementos["ficha-cuerpo"];
-  };
-  const con = pintar(true);
-  const sin = pintar(false);
-  const ths = porTag(con, "th");
-  assert.deepEqual(ths.map((t) => t.textContent), CONV_HEBRAS.filas.map((f) => f.rotulo), "rótulos tal cual");
-  assert.deepEqual(ths.map((t) => t.children.filter((c) => c.tagName === "svg").map((s) => s.getAttribute("class"))), [
-    ["pc-muestra pc-muestra--vias pc-convergencia__hebra"],
-    ["pc-muestra pc-muestra--camino pc-convergencia__hebra"],
-    [],
-    [],
-  ]);
-  assert.equal(con.textContent, sin.textContent, "filas, textos, años, atribuciones y avisos no cambian");
-  // Fuera de Evidencia la muestra no se ve (estilo.css).
+  const doc = documentoFalso();
+  crearVista(doc, CONFIG.textos).abrirFicha({
+    tipo: "indicio", capaId: "discrepancias", id: null, nombreCapa: "Indicio a verificar",
+    ficha: fichaIndicio(props, CONFIG), comparacion: null, convergencia: modelo,
+  });
+  const ths = porTag(doc.elementos["ficha-cuerpo"], "th");
+  assert.deepEqual(ths.map((t) => t.textContent), ["Vía pecuaria oficial", "Camino actual (IGN)"]);
+  assert.deepEqual(ths.map((t) => t.children.filter((c) => c.tagName === "svg").length), [0, 0], "sin muestra de color");
+});
+
+test("H980 CA5: Caminos pone la ortofoto al entrar en un municipio; España sigue en Mapa; la elección de la persona manda; Ruta e Historia, como antes", async () => {
+  assert.equal(CAMINOS.fondo, "mapa");
+  assert.equal(CAMINOS.fondoMunicipio, "ortofoto");
+  assert.equal(CONFIG.fondos.find((f) => f.id === "ortofoto").atribuciones.some((a) => /IGNBaseOrto/.test(a)), true);
+  assert.equal(MODOS.find((m) => m.id === "ruta").fondoMunicipio, undefined);
+  assert.throws(() => validarModos([{ ...CAMINOS, fondoMunicipio: "satelite" }, ...MODOS.slice(1)], CONFIG.capas, CONFIG.fondos, PALETAS), /fondo de municipio/);
+  // En un municipio.
+  const dentro = await conModos();
+  assert.equal(dentro.ctl.estado.fondo, "ortofoto");
+  // En la vista de España (sin municipio) el fondo es «Mapa».
+  const espana = await conModos({ enlace: { municipio: null, tramo: null, modo: null } });
+  assert.equal(espana.ctl.estado.fondo, "mapa");
+  // Ruta mantiene «Mapa» en un municipio; Historia, la ortofoto de siempre.
+  dentro.ctl.elegirModo("ruta");
+  assert.equal(dentro.ctl.estado.fondo, "mapa");
+  dentro.ctl.elegirModo("historia");
+  assert.equal(dentro.ctl.estado.fondo, "ortofoto");
+  dentro.ctl.elegirModo("caminos");
+  assert.equal(dentro.ctl.estado.fondo, "ortofoto");
+  // La elección de la persona manda hasta cambiar de modo.
+  dentro.ctl.cambiarFondo("mapa");
+  assert.equal(dentro.ctl.estado.fondo, "mapa");
+  // La opacidad del 72 % es del fondo «Mapa»: no se aplica a la ortofoto.
   const css = readFileSync(new URL("../../site/estilo.css", import.meta.url), "utf-8");
-  assert.match(css, /\.pc-convergencia__hebra \{ display: none; \}/);
-  assert.match(css, /body\[data-paleta="hebras"\] \.pc-convergencia__hebra \{ display: block;/);
+  assert.match(css, /body\[data-modo="caminos"\] #mapa \.pc-fondo--mapa \{ opacity: 0\.72; \}/);
+  assert.doesNotMatch(css, /pc-fondo--ortofoto[^{]*\{[^}]*opacity: 0\.72/);
 });
 
-test("H866 CA6: el modelo de la ficha de un indicio lleva sus hebras", async () => {
-  const col = coleccion({ ...propsIndicio(), convergencia: copia(CONV_HEBRAS) });
-  col.features[0].id = "0123456789abcdef";
-  const { cargar } = cargadorIndicios(col);
-  const { vista } = await conModos({ cargarJson: cargar, enlace: { municipio: INDICE.municipios[0].ine, tramo: "0123456789abcdef", modo: "evidencia" } });
-  assert.deepEqual(vista.ficha.hebras.map((h) => h?.capa ?? null), ["vias_pecuarias", "camino_actual", null, null]);
+test("H980 CA7: no queda rastro de la paleta hebras, sus tokens ni el ajuste «Fuentes del mapa»", () => {
+  assert.equal(Object.hasOwn(PALETAS, "hebras"), false);
+  assert.equal(Object.hasOwn(controladorMod, "FUENTE_CAPA"), false);
+  assert.equal(Object.hasOwn(controladorMod, "hebrasConvergencia"), false);
+  const leer = (r) => readFileSync(new URL(`../../${r}`, import.meta.url), "utf-8");
+  for (const f of ["site/estilo.css", "site/css/tokens.css", "docs/design-system/site/css/tokens.css", "infra/revision-worker/public/css/tokens.css", "site/vista.js", "site/modos.js", "site/estilos-capas.js", "site/controlador.js"]) {
+    assert.doesNotMatch(leer(f), /hebra|Fuentes del mapa/i, f);
+  }
+  assert.equal(leer("site/css/tokens.css"), leer("docs/design-system/site/css/tokens.css"));
+  assert.equal(leer("site/css/tokens.css"), leer("infra/revision-worker/public/css/tokens.css"));
 });
 
-test("H866 CA7: Fuentes, Indicios a verificar y Mapa/Ortofoto; Fuentes enciende y apaga las dos hebras", async () => {
-  const { ctl, vista } = await conModos();
-  ctl.elegirModo("evidencia");
-  assert.deepEqual(vista.ajustes.map((a) => a.texto ?? a.tipo), ["Fuentes del mapa", "Indicios a verificar", "fondo"]);
-  // No repite el nombre del botón «Fuentes» de la atribución plegada (#884), que es otro control.
-  assert.ok(!vista.ajustes.some((a) => a.texto === "Fuentes"));
-  assert.equal(vista.masN, 1, "en la fixture solo vías y camino: la hoja ofrece una capa sin ajuste");
-  ctl.cambiarAjuste("fuentes");
-  assert.equal(ctl.estado.capas.vias_pecuarias.visible || ctl.estado.capas.camino_actual.visible, false);
-  assert.equal(vista.ajustes[0].activo, false);
-  ctl.cambiarAjuste("fuentes");
-  assert.equal(ctl.estado.capas.vias_pecuarias.visible && ctl.estado.capas.camino_actual.visible, true);
-  // Regla de #856 CA6: lo cambiado se conserva hasta cambiar de modo.
-  ctl.cambiarCapa("planeamiento", true);
-  ctl.elegirModo("evidencia");
-  assert.equal(ctl.estado.capas.planeamiento.visible, true);
-  ctl.elegirModo("caminos");
-  ctl.elegirModo("evidencia");
-  assert.equal(ctl.estado.capas.planeamiento.visible, false);
-});
-
-test("H866 CA8: los literales y los rótulos que el modo lee no llevan números, palabras vetadas ni referencias catastrales", async () => {
+test("H980 CA6/CA9: los literales del modo no llevan números, palabras vetadas ni referencias catastrales", async () => {
   const vetadas = [...JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]"), "ilegal", "usurpación", "invasión"];
-  const literales = [EVIDENCIA.nombre, ...EVIDENCIA.ajustes.map((a) => a.texto ?? ""), CONFIG.textos.rotuloConfianza, LC.titulo, LC.frase, ...LC.niveles, CONFIG.textos.modoActivo.replace("{nombre}", EVIDENCIA.nombre)];
+  const literales = [CAMINOS.nombre, ...CAMINOS.ajustes.map((a) => a.texto ?? ""), CONFIG.textos.rotuloConfianza, LC.titulo, LC.frase, ...LC.niveles];
   const rotulos = [];
   for (const nombre of ["Indicio a verificar", "Tramo a verificar"]) {
     for (const nivel of ["alta", "media", "baja", undefined]) rotulos.push(rotuloConConfianza(nombre, { confianza: nivel }, CONFIG.textos.rotuloConfianza));
   }
-  // Los rótulos de los datos publicados (la confianza que lee el modo): siempre en palabras.
   for (const f of PUBLICADO_CONV.features) rotulos.push(rotuloConConfianza("Tramo a verificar", f.properties, CONFIG.textos.rotuloConfianza));
   for (const t of [...literales, ...rotulos]) {
     assert.doesNotMatch(t, /\d|%/, t);
     for (const v of vetadas) assert.ok(!norm866(t).includes(norm866(v)), `${v} en «${t}»`);
     assert.doesNotMatch(t, new RegExp(process.env.VISOR_REFCAT_RE));
   }
-});
-
-test("H866 CA9: botón pulsado, anuncio «Modo Evidencia» y muestras con su texto escrito", async () => {
-  const { ctl, vista } = await conModos();
-  ctl.elegirModo("evidencia");
-  assert.deepEqual(vista.anuncios, ["Modo Evidencia"]);
-  assert.equal(vista.dataPaleta, "hebras");
-  const doc = documentoFalso();
-  doc.elementos.modos = new ElementoFalso("div");
-  doc.elementos.leyenda = new ElementoFalso("ul");
-  const v = crearVista(doc, CONFIG.textos);
-  v.ponerModos(vista.modos, "evidencia");
-  assert.deepEqual(doc.elementos.modos.children.map((b) => [b.textContent, b.getAttribute("aria-pressed")]), [["Caminos", "false"], ["Evidencia", "true"], ["Ruta", "false"], ["Historia", "false"]]); // #865, #864
-  v.ponerLeyenda(leyendaDe(CONFIG.capas, Object.fromEntries(EVIDENCIA.capas.map((id) => [id, { visible: true, cargada: true }]))), LC);
-  for (const item of doc.elementos.leyenda.children) {
-    if (item.className === "pc-leyenda__item") assert.ok(item.textContent.trim() !== "", "cada muestra lleva el nombre de su fuente");
-  }
-  assert.deepEqual(doc.elementos.leyenda.children.filter((c) => c.className === "pc-leyenda__item").map((c) => c.textContent), ["Tramo a verificar", "Indicio a verificar", "Camino actual", "Vía pecuaria"]);
 });
 
 // --- historia #886: una sola frase para indicios y tramos a verificar -------------------
@@ -10709,7 +10615,7 @@ test("H862 CA1: historia=1 en el enlace, solo con tramo, y sin él el enlace es 
   assert.deepEqual(leerEnlace(`?municipio=28043&tramo=${id}&historia=si`), { municipio: "28043", tramo: id, modo: null });
   assert.equal(escribirEnlace({ municipio: "28043", tramo: id }), `?municipio=28043&tramo=${id}`);
   assert.equal(escribirEnlace({ municipio: "28043", tramo: id, historia: false }), `?municipio=28043&tramo=${id}`);
-  assert.equal(escribirEnlace({ municipio: "28043", tramo: id, modo: "evidencia", historia: true }), `?municipio=28043&tramo=${id}&modo=evidencia&historia=1`);
+  assert.equal(escribirEnlace({ municipio: "28043", tramo: id, modo: "ruta", historia: true }), `?municipio=28043&tramo=${id}&modo=ruta&historia=1`);
   assert.equal(escribirEnlace({ municipio: "28043", historia: true }), "?municipio=28043", "sin tramo no se escribe");
 });
 
@@ -11088,7 +10994,7 @@ test("H862 CA14: historia=1 no llega a la medición", () => {
   const { eventoDeEstado } = medicionMod;
   const base = { municipio: "28043", tramo: TRAMO_862.id };
   assert.equal(eventoDeEstado({ ...base, historia: true }), eventoDeEstado(base));
-  assert.equal(eventoDeEstado({ ...base, historia: true, modo: "evidencia" }), `ficha-${TRAMO_862.id}`);
+  assert.equal(eventoDeEstado({ ...base, historia: true, modo: "ruta" }), `ficha-${TRAMO_862.id}`);
 });
 
 test("H862 CA15: el reproductor se abre con un recorrido validado, sin ficha ni enlace", () => {
@@ -11258,11 +11164,11 @@ test("unidad: H865 posicion, cajaDeTramo con mínimo tocable y marcas de km", ()
   assert.equal(textoDeTramo({ tipo: "sin_indicio", kmInicio: 0, kmFin: 2.1 }, textos), "km 0,0–2,1: sin indicios en las fuentes consultadas");
 });
 
-test("H865 CA1: la barra lleva Ruta tras Caminos y Evidencia; ?modo=ruta la abre; Caminos sigue por defecto", async () => {
-  assert.deepEqual(MODOS.map((m) => [m.id, m.nombre]), [["caminos", "Caminos"], ["evidencia", "Evidencia"], ["ruta", "Ruta"], ["historia", "Historia"]]); // #864: Historia, la cuarta
+test("H865 CA1: la barra lleva Ruta tras Caminos; ?modo=ruta la abre; Caminos sigue por defecto", async () => {
+  assert.deepEqual(MODOS.map((m) => [m.id, m.nombre]), [["caminos", "Caminos"], ["ruta", "Ruta"], ["historia", "Historia"]]); // #864: Historia; #980: sin Evidencia
   assert.equal(MODO_POR_DEFECTO, "caminos");
   const { vista, ctl } = await conModos({ elegir: false });
-  assert.deepEqual(vista.modos.map((m) => m.nombre), ["Caminos", "Evidencia", "Ruta", "Historia"]); // #864
+  assert.deepEqual(vista.modos.map((m) => m.nombre), ["Caminos", "Ruta", "Historia"]); // #864, #980
   assert.equal(ctl.estado.modo, "caminos");
   assert.equal(leerEnlace("?modo=ruta").modo, "ruta");
   const { ctl: abierto } = await conModos({ enlace: { modo: "ruta" }, elegir: false });
@@ -11273,7 +11179,7 @@ test("H865 CA1: la barra lleva Ruta tras Caminos y Evidencia; ?modo=ruta la abre
   const doc = documentoFalso();
   doc.elementos.modos = new ElementoFalso("div");
   crearVista(doc, CONFIG.textos).ponerModos(MODOS.map((m) => ({ id: m.id, nombre: m.nombre })), "ruta");
-  assert.deepEqual(doc.elementos.modos.children.map((b) => [b.textContent, b.getAttribute("aria-pressed")]), [["Caminos", "false"], ["Evidencia", "false"], ["Ruta", "true"], ["Historia", "false"]]); // #864
+  assert.deepEqual(doc.elementos.modos.children.map((b) => [b.textContent, b.getAttribute("aria-pressed")]), [["Caminos", "false"], ["Ruta", "true"], ["Historia", "false"]]); // #864, #980
 });
 
 test("H865 CA2: sin vía, la tarjeta ofrece las vías con eje por nombre, con municipio y tipo, y ninguna cinta", async () => {

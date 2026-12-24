@@ -787,27 +787,6 @@ export function modeloRuta({ vias, municipios, via, features, cargando, error, s
   return { lista, elegida, seleccion: seleccion ?? null };
 }
 
-// Historia #866 (modo Evidencia): fuente de una fila de la tabla de convergencia -> capa del mapa
-// que la dibuja. Tabla literal y cerrada: el resto de fuentes (Catastro, histórica, ortofotos) no
-// son capa del visor y no llevan hebra. La clave `fuente` solo se lee aquí; nunca se muestra.
-export const FUENTE_CAPA = Object.freeze({
-  via_pecuaria_oficial: "vias_pecuarias",
-  ign_red_transporte: "camino_actual",
-});
-
-// Hebra de cada fila de `fichaConvergencia` (mismo filtro, mismo orden): `{ capa, muestra }` con las
-// clases de la muestra de esa capa, o `null`. Devuelve null si no hay tabla válida. Pura.
-export function hebrasConvergencia(propiedades, capas) {
-  if (fichaConvergencia(propiedades) === null) return null;
-  return propiedades.convergencia.filas
-    .filter((f) => f !== null && typeof f === "object" && cadenaNoVacia(f.rotulo) && cadenaNoVacia(f.texto))
-    .map((f) => {
-      const id = typeof f.fuente === "string" && Object.hasOwn(FUENTE_CAPA, f.fuente) ? FUENTE_CAPA[f.fuente] : null;
-      const capa = id === null ? undefined : (capas ?? []).find((c) => c.id === id);
-      return capa && cadenaNoVacia(capa.muestra) ? { capa: capa.id, muestra: capa.muestra } : null;
-    });
-}
-
 // Rótulo de un indicio o tramo en el mapa con su confianza en palabras (historia #866): la misma
 // que publica la ficha (`CONFIANZAS`). Una confianza ausente o desconocida no lleva sufijo.
 export function rotuloConConfianza(nombre, propiedades, plantilla) {
@@ -1105,8 +1084,13 @@ export function crearControlador({
 
   // --- modos (historia #856, ADR 0154) -----------------------------------------------------
   const modoActual = () => (modos === null || estado.modo === null ? null : modos.modoDe(modos.lista, estado.modo, modos.porDefecto));
-  // Fondo automático: el del modo activo; sin modos, el de antes (ADR 0051 §3).
-  const fondoAutomatico = (enMunicipio) => modoActual()?.fondo ?? (enMunicipio ? config.fondoMunicipio : config.fondoInicial);
+  // Fondo automático: el del modo activo (#980: `fondoMunicipio` al entrar en un municipio, si el modo
+  // lo declara); sin modos, el de antes (ADR 0051 §3).
+  const fondoAutomatico = (enMunicipio) => {
+    const modo = modoActual();
+    if (modo === undefined || modo === null) return enMunicipio ? config.fondoMunicipio : config.fondoInicial;
+    return enMunicipio ? (modo.fondoMunicipio ?? modo.fondo) : modo.fondo;
+  };
   const visibles = () => Object.fromEntries(config.capas.map((c) => [c.id, estado.capas[c.id].visible]));
 
   // Fila de ajustes y leyenda compacta: reflejan el estado actual de las capas y del fondo (CA8).
@@ -1152,7 +1136,7 @@ export function crearControlador({
       vista.marcarCapa?.(capa.id, quiere[capa.id]);
     }
     estado.fondoElegido = false;
-    ponerFondo(modo.fondo);
+    ponerFondo(fondoAutomatico(estado.actual !== null)); // #980: Caminos, la ortofoto si hay municipio
     mapa.ponerPaleta?.(modo.paleta);
     mapa.ponerEtiquetas?.(
       Object.fromEntries(
@@ -1442,7 +1426,6 @@ export function crearControlador({
           ? fichaComparacion(propiedades, notas, config)
           : fichaImagenesIndicio(propiedades, notas, config),
         convergencia: fichaConvergencia(propiedades),
-        hebras: hebrasConvergencia(propiedades, config.capas), // #866: muestra de su hebra por fila
         desaparicion: fichaDesaparicion(propiedades),
         revision: esCandidato(capa) ? marcaRevision(propiedades, config) : null,
         revisionIndicio: esCandidato(capa) ? null : revisionIndicio(propiedades, config),
