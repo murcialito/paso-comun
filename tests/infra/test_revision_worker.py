@@ -374,4 +374,4 @@ def test_nada_del_backoffice_en_site() -> None:
 
 def test_rutas_reservadas_en_el_codigo() -> None:
     rutas = (SRC / "rutas.js").read_text(encoding="utf-8")
-    assert 'RESERVADAS = Object.freeze(["/avisos", "/dossier"])' in rutas
+    assert 'RESERVADAS = Object.freeze(["/avisos", "/dossier", "/traslados"])' in rutas

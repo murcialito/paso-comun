@@ -71,11 +71,14 @@ class BackofficeDeploymentDirectory(Protocol):
         municipality_codes: tuple[str, ...],
         indicio_codes: tuple[str, ...] = (),
         strip_codes: tuple[str, ...] = (),
+        transfers: Mapping[tuple[str, str], Mapping[str, object]] = {},  # noqa: B006
     ) -> tuple[MunicipalDeployment, ...]:
         """Arma el despliegue en una zona de preparación, comprueba los límites y sustituye el
         directorio entero. Lanza `BackofficeDeploymentRejectedError` (nada escrito, el
         despliegue anterior intacto). Copia también `public/paquetes-indicios/<ine>/` de cada
         código de `indicio_codes` y `public/paquetes-franjas/<ine>/` (con sus subcarpetas por
         señal) de cada código de `strip_codes`; devuelve primero los de candidatos, después los
-        de indicios y al final los de franjas."""
+        de indicios y al final los de franjas. `transfers` (#942, ADR 0164) trae los documentos
+        `traslados_backoffice@1` ya validados, por (colección, ine); cada uno va a
+        `public/traslados/<colección>/<ine>.json`, en la misma sustitución todo o nada."""
         ...

@@ -46,6 +46,7 @@ El repo público no conoce ninguna credencial del privado ni lo llama.
 - **Registro**: el estado (`estado_backoffice@1`: commit, huella, versión y municipios) y la clave del último intento se guardan en `estado/` del privado. El comando solo lo lee.
 
 - **Enmienda de #832 (2026-12-17, ADR 0146).** Segundo workflow del privado que ejecuta código de `main` del público: `republicar-decisiones` (plantilla en `docs/plantillas/paso-comun-datos/`). La parte de publicación (`publicar-candidatos` y `publicar-discrepancias`) que era local pasa a CI del privado, con las entradas de publicación subidas desde local; Catastro sigue siendo solo local.
+- **Enmienda de #942 (2026-12-24, ADR 0164).** El armado (`preparar-despliegue-backoffice`, `armar-backoffice`) lee también `curated/` (solo lectura, `--curated`, por defecto `curated`; la plantilla no cambia porque corre desde la raíz del público) y escribe `public/traslados/<colección>/<ine>.json` en el directorio armado. Un traslado mal formado o incoherente con el índice desplegado es un fallo de la fase `armado` (salida 4, `FALLO armado: <N> problemas en traslados de <ine>`). La huella del despliegue cubre el fichero.
 
 ### 3. Fallos y avisos
 

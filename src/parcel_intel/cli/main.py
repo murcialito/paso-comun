@@ -363,6 +363,8 @@ from parcel_intel.application.annotate_historic_sheets import (
 from parcel_intel.application.archive_catalog import ReadArchiveCatalogsUseCase
 from parcel_intel.application.assemble_backoffice_deployment import (
     AssembleBackofficeDeploymentUseCase,
+    AssembleResult,
+    BackofficeTransferSources,
     strip_package_set_problems,
 )
 from parcel_intel.application.assess_built_zones import AssessBuiltZonesUseCase
@@ -524,6 +526,7 @@ from parcel_intel.application.measure_field_precision import (
 )
 from parcel_intel.application.moderate_notices import ModerateNoticesUseCase, ModerationResult
 from parcel_intel.application.prepare_backoffice_release import (
+    PreparationResult,
     PrepareBackofficeReleaseUseCase,
 )
 from parcel_intel.application.prepare_historic_frames import (
@@ -6475,7 +6478,8 @@ def _armar_backoffice(args: argparse.Namespace) -> int:
             args.salida,
             args.paquetes_indicios,
             args.paquetes_franjas,
-        )
+        ),
+        _backoffice_transfer_sources(args.curated),
     )
     try:
         result = use_case.execute(codes, indicio_codes, strip_codes)
@@ -6497,8 +6501,30 @@ def _armar_backoffice(args: argparse.Namespace) -> int:
         print(f"indicios {item.municipality_code}: {item.files} ficheros, {item.size_bytes} bytes")
     for item in result.strip_municipalities:
         print(f"franjas {item.municipality_code}: {item.files} ficheros, {item.size_bytes} bytes")
+    if result.transfer_municipalities:
+        print(_transfers_line(result))
     print(f"despliegue: {result.total_files} paquetes e índices -> {args.salida}/")
     return 0
+
+
+def _backoffice_transfer_sources(curated_dir: Path) -> BackofficeTransferSources:
+    """Los lectores de `curated/` con traslados que el despliegue lleva al Worker (#942, ADR 0164):
+    revisiones de indicios y de candidatos y comprobaciones de campo. Solo lectura."""
+    return BackofficeTransferSources(
+        indicios=CuratedIndicioReviewFiles(
+            curated_dir / "indicios", curated_dir / "candidatos" / "revisoras.json"
+        ),
+        candidates=CuratedCandidateReviewFiles(curated_dir / "candidatos"),
+        field_checks=CuratedFieldCheckFiles(curated_dir / "campo", curated_dir),
+    )
+
+
+def _transfers_line(result: AssembleResult | PreparationResult) -> str:
+    return (
+        f"traslados: {result.transferred_decisions} decisiones y "
+        f"{result.transferred_field_checks} comprobaciones en "
+        f"{result.transfer_municipalities} municipios"
+    )
 
 
 PREPARE_EXIT_GENERATION = 3
@@ -6516,6 +6542,7 @@ def build_prepare_backoffice_release(
     crossings_dir: Path | None = None,
     strip_packages_dir: Path = DEFAULT_BACKOFFICE_STRIP_PACKAGES_DIR,
     revisables_dir: Path | None = None,
+    curated_dir: Path | None = None,
 ) -> PrepareBackofficeReleaseUseCase:
     """Composition root de `preparar-despliegue-backoffice` (historia #651, ADR de #649). Solo
     ficheros: sin red, Wrangler, Cloudflare ni LLM; nunca despliega."""
@@ -6530,7 +6557,10 @@ def build_prepare_backoffice_release(
         indicio_packages=build_indicio_packages_use_case(
             published_dir, indicio_packages_dir, crossings_dir, revisables_dir
         ),
-        assembler=AssembleBackofficeDeploymentUseCase(directory),
+        assembler=AssembleBackofficeDeploymentUseCase(
+            directory,
+            _backoffice_transfer_sources(curated_dir) if curated_dir is not None else None,
+        ),
         directory=directory,
         state=JsonReleaseStateFile(state_path) if state_path is not None else None,
     )
@@ -6584,6 +6614,7 @@ def _preparar_despliegue_backoffice(args: argparse.Namespace) -> int:
         args.cruces,
         args.paquetes_franjas,
         revisables_dir=args.revisables,
+        curated_dir=args.curated,
     )
     result = use_case.execute(candidate_codes, indicio_codes)
     if result.phase == "generacion":
@@ -6631,6 +6662,8 @@ def _preparar_despliegue_backoffice(args: argparse.Namespace) -> int:
             f"cruces con infraestructura: {result.crossings} "
             f"({result.crossings_warnings} municipios sin cruces por aviso)"
         )
+    if result.transfer_municipalities:
+        print(_transfers_line(result))
     print(f"total: {summary.ficheros} ficheros, {summary.bytes} bytes")
     return 0
 
@@ -11762,6 +11795,13 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Salida de paquete-franjas",
     )
     armar_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated"),
+        help="Raíz de curated/ de la que se leen los traslados de revisiones y de campo "
+        "(historia #942, ADR 0164); van a public/traslados/ del despliegue",
+    )
+    armar_parser.add_argument(
         "--paquetes-indicios",
         type=Path,
         default=Path("data/derived/backoffice/paquetes_indicios"),
@@ -11845,6 +11885,12 @@ def _build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_BACKOFFICE_STRIP_PACKAGES_DIR,
         help="Directorio de paquetes de franjas (<ine>/ por municipio); entran todos los "
         "municipios con índice (historia #776). Sin el directorio, no hay franjas",
+    )
+    preparar_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated"),
+        help="Raíz de curated/ de la que se leen los traslados (historia #942, ADR 0164)",
     )
     preparar_parser.add_argument("--worker", type=Path, default=Path("infra/revision-worker"))
     preparar_parser.add_argument(
