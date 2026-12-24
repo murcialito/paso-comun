@@ -66,13 +66,12 @@ def _config() -> str:
 
 
 def test_ca1_boton_ruta_y_enlace_modo_ruta(tmp_path: Path) -> None:
-    """CA1. Dada la barra de modos, cuando carga, entonces hay un botón «Ruta» (tras Caminos y
-    Evidencia, 44 px, `aria-pressed`) y `?modo=ruta` abre el modo; Caminos sigue por defecto."""
+    """CA1. Dada la barra de modos, cuando carga, entonces hay un botón «Ruta» (tras Caminos,
+    44 px, `aria-pressed`) y `?modo=ruta` abre el modo; Caminos sigue por defecto."""
     assert_node_tests_pass("H865 CA1:", tmp_path)
     modos = (SITE / "modos.js").read_text(encoding="utf-8")
     assert re.findall(r'^    id: "([a-z]+)"', modos, re.MULTILINE) == [
         "caminos",
-        "evidencia",
         "ruta",
         "historia",  # historia #864
     ]
