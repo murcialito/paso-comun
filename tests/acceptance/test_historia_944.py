@@ -126,7 +126,9 @@ console.log(JSON.stringify({{
 
 
 @pytest.mark.integration
-def test_ca7_con_los_datos_reales_la_cola_coincide_con_curated() -> None:
+def test_ca7_con_los_datos_reales_la_cola_coincide_con_curated(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """CA7. [integración] Con los datos reales de los cinco municipios, el recuento de caducadas y pendientes de la cola (`mis-decisiones` sobre los índices y los traslados armados, con R2 simulado a partir de las exportaciones de `curated/`) cae en las cifras del problema de #941 y coincide con `revision-indicios` / `revision-candidatos`."""
     base = Path(os.environ.get("H944_BACKOFFICE_DIR", REPO / "data" / "derived" / "backoffice"))
     codes = ("28013", "28043", "28052", "28170", "28180")
@@ -135,6 +137,13 @@ def test_ca7_con_los_datos_reales_la_cola_coincide_con_curated() -> None:
         (base / folders[c] / code / "indice.json").is_file() for c in folders for code in codes
     ):
         pytest.skip("faltan los índices reales de los paquetes en data/derived/backoffice/")
+    # `tests/conftest.py` oculta los traslados reales del repo (`_sin_traslados_del_repo`): aquí se
+    # necesitan, así que se restaura el lector original (el que envuelve el guardián).
+    from parcel_intel.adapters.curated_candidates import transfers as transfer_files
+
+    wrapper = transfer_files._read_files
+    if wrapper.__closure__:
+        monkeypatch.setattr(transfer_files, "_read_files", wrapper.__closure__[0].cell_contents)
     sources = cli._backoffice_transfer_sources(REPO / "curated")
     summary: list[str] = []
     for code in codes:
@@ -238,7 +247,7 @@ def test_ca7_con_los_datos_reales_la_cola_coincide_con_curated() -> None:
             covered = {k[0] for k, v in in_index.items() if v}
             pending = len(fingerprints) - len(covered)
             summary.append(
-                f"{code} {collection}: vigentes {current}, caducadas {stale}, pendientes {pending}"
+                f"{code} {collection}: copias {len(carried)}, vigentes {current}, caducadas {stale}, pendientes {pending}"
             )
             if collection == "candidatos":
                 resolved, _ = _resolve_all(tuple(fingerprints.items()), review_set)
