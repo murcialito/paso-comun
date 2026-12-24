@@ -3062,3 +3062,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Un `ruff format` sobre todo `src tests` reformatea ficheros ajenos a la historia: formatea solo los tuyos.
   - **Aplica a**: `domain/scope.py`, `domain/batch_summary.py`, `application/summarize_batch.py`, `cli/main.py` (`resumen-tanda`), `tests/acceptance/test_historia_965.py`.
 
+## [2026-12-24] Historia #954 — Señal de NDVI por tramo: huella por shapely y casos de borde a mano
+- Los bordes numéricos de una serie (amplitud 0,25, diferencia 0,10, correlación 0,7) no se prueban solo con series sintéticas: la aritmética en coma flotante hace que `0,6 - 0,5` no sea `0,1` exacto. Se separó la decisión en `signature_status(amplitud, diferencia, correlación)` y los bordes se prueban sobre ella; la serie sintética se reserva para el comportamiento (con 11 medianas, p10 y p90 inclusive son las posiciones 1 y 9, así que la amplitud es `x[9] - x[1]` exacta si se eligen valores binarios como 0,25 y 0,5).
+- Una rejilla sintética de píxeles se diseña para que cada recuento salga a mano (franja 500 x 20 m = 50 x 2 = 100 píxeles; parcela y ∈ [-100, 0] menos la exclusión de 10 m = 50 x 9 = 450) y la franja de las colindantes recorta en la región, no en el recuento: una segunda vía sobre la parcela deja dos bandas separadas (3 filas y 2 filas), no una.
+- El caso de uso no puede pasar «todas las franjas del municipio» al port por tramo sin coste: se filtran por caja ampliada (pasillo + exclusión + banda = 160 m), que da el mismo resultado y evita una unión de polígonos por tramo.
+- Un test estático de «nada público lee X» sobre `cli/main.py` tropieza con la cadena suelta (docstring) que sigue a una constante propia: se ignora toda `ast.Expr` de constante, no se amplía la lista de nombres propios.
+  - **Aplica a**: `domain/sentinel_ndvi_signal.py`, `application/sentinel_ndvi_signal.py`, `adapters/shapely_geometry/stretch_footprint.py`, `adapters/sentinel_ndvi_files/`, `tests/acceptance/test_historia_954.py`.
+## Historia #971: reintentar teselas e imágenes con tope, sin tapar el hueco
+
+- Una tesela WMS de la cortina que falla deja ver la ortofoto actual debajo. El fundador decidió (2026-12-24) reintentar (2 veces, esperas 600 y 1800 ms) y, si sigue fallando, **no tapar** el hueco: solo el aviso discreto de #912. No añadas `errorTileUrl` ni velos.
+- El reintento de una tesela de Leaflet es volver a poner su `src` (los manejadores `load`/`error` de Leaflet siguen conectados); el contador va en `tesela.dataset`. Los temporizadores de una capa se cancelan en su evento `remove`, y el reintento comprueba que la capa siga siendo la activa.
+- El reproductor reintenta con su `reloj` inyectado, así los tests lo controlan sin esperar; un test que daba por asentada una imagen al primer `error` debe agotar los reintentos (`fallarImagen971`).

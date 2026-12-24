@@ -3116,3 +3116,7 @@ Consultado el **2026-12-06** (sesión local, a petición del fundador). Pregunta
 Los mapas provinciales de Tomás López (siglo XVIII, ca. 1:240.000-1:380.000) que aparecen en las búsquedas son de otras provincias o están a una escala que no dibuja caminos locales.
 
 **Conclusión**: la Cartoteca no añade fuentes para el piloto más allá de Loup. Aquí vale como **catálogo**: localiza documentos y sus signaturas, pero la imagen hay que pedirla al Centro de Descargas (reCAPTCHA) o tenerla ya, como pasó con Loup. Si se amplía a otros municipios, se repite el barrido: los fondos anteriores a 1870 dependen mucho del sitio (Reales Sitios, batallas, obras hidráulicas).
+
+## Descargas manuales: lista local (historia #962)
+
+Las fuentes que piden captcha, certificado o Cl@ve (hojas de renovación del Catastro, Shapefile provincial, MDT02, originales de minutas MTN50, BOPM) se listan con su estado en disco, enlace, destino y bloqueo con `descargas-pendientes` (`docs/comandos.md`). Genera `data/descargas_pendientes.md`, interno y sin red.
