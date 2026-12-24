@@ -1,0 +1,468 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WMS_Capabilities xmlns:srv="http://schemas.opengis.net/iso/19139/20060504/srv/srv.xsd" xmlns:gmd="http://schemas.opengis.net/iso/19139/20060504/gmd/gmd.xsd" xmlns:gco="http://schemas.opengis.net/iso/19139/20060504/gco/gco.xsd" xmlns:inspire_vs="http://inspire.ec.europa.eu/schemas/inspire_vs/1.0" xmlns:gml="http://schemas.opengis.net/gml" xmlns:inspire_common="http://inspire.ec.europa.eu/schemas/common/1.0" version="1.3.0" updateSequence="2619" xmlns="http://www.opengis.net/wms" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wms http://inspire.ec.europa.eu/schemas/inspire_vs/1.0/inspire_vs.xsd">   
+  
+	<Service>
+		<Name>WMS</Name>
+		<Title>WMS de ortofotos expeditas y rápidas (provisionales) del PNOA de España</Title>
+		<Abstract>Servicio de visualización provisional compuesto por ortofotos expeditas y rápidas. Este servicio es una publicación previa y provisional hasta que se realizan las correcciones definitivas publicándose definitivamente en los servicios de visualización (WMS y WMTS) de ortofotos máxima actualidad del Plan Nacional de Ortofotografía Aérea (PNOA-MA).</Abstract>
+		<KeywordList>
+			<Keyword>IDEE</Keyword>
+			<Keyword>Infraestructura de Datos Espaciales</Keyword>
+			<Keyword>Ortofotos</Keyword>
+			<Keyword>Provisionales</Keyword>
+			<Keyword>Sistema cartográfico Nacional</Keyword>
+			<Keyword>SCNE</Keyword>
+			<Keyword vocabulary="ISO 19119 geographic services taxonomy, version 2.3">InfoMapAccessService</Keyword> 
+			<Keyword vocabulary="ISO 19119 geographic services taxonomy, version 2.3">InfoManagementService</Keyword>
+		</KeywordList>
+		<OnlineResource xlink:type="simple" xlink:href="http://www.ign.es"/>
+		<ContactInformation>
+			<ContactPersonPrimary>
+				<ContactPerson/>
+				<ContactOrganization>Infraestructura de Datos Espaciales de España (IDEE)</ContactOrganization>
+			</ContactPersonPrimary>
+			<ContactPosition>pointOfContact</ContactPosition>
+			<ContactElectronicMailAddress>ign@transportes.gob.es</ContactElectronicMailAddress>
+		</ContactInformation>
+		<Fees>No se aplican condiciones</Fees>
+		<AccessConstraints>CC BY 4.0 scne.es</AccessConstraints>
+		<MaxWidth>4096</MaxWidth>
+		<MaxHeight>4096</MaxHeight>
+	</Service>
+	<Capability>
+		<Request>
+			<GetCapabilities>
+				<Format>text/xml</Format>
+				<DCPType>
+					<HTTP>
+						<Get>
+							<OnlineResource xlink:type="simple" xlink:href="https://wms-pnoa.idee.es/pnoa-provisionales?SERVICE=WMS&amp;"/>
+						</Get>
+						<Post>
+							<OnlineResource xlink:type="simple" xlink:href="https://wms-pnoa.idee.es/pnoa-provisionales?SERVICE=WMS&amp;"/>
+						</Post>
+					</HTTP>
+				</DCPType>
+			</GetCapabilities>
+			<GetMap>
+				<Format>image/png</Format>
+				<Format>image/jpeg</Format>
+				<Format>image/gif</Format>
+				<Format>image/tiff</Format>
+				<Format>image/png; mode=8bit</Format>
+				<Format>application/x-pdf</Format>
+				<Format>image/svg+xml</Format>
+				<DCPType>
+					<HTTP>
+						<Get>
+							<OnlineResource xlink:type="simple" xlink:href="https://wms-pnoa.idee.es/pnoa-provisionales?SERVICE=WMS&amp;"/>
+						</Get>
+					</HTTP>
+				</DCPType>
+			</GetMap>
+			<GetFeatureInfo>
+				<Format>text/html</Format>
+				<Format>text/plain</Format>
+				<Format>application/vnd.ogc.gml</Format>
+				<DCPType>
+					<HTTP>
+						<Get>
+							<OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:type="simple" xlink:href="https://wms-pnoa.idee.es/pnoa-provisionales?SERVICE=WMS&amp;"/>
+						</Get> 
+						<Post>
+							<OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:type="simple" xlink:href="https://wms-pnoa.idee.es/pnoa-provisionales?SERVICE=WMS&amp;"/>
+						</Post>
+					</HTTP>
+				</DCPType>
+			</GetFeatureInfo>
+		</Request>
+		<Exception>
+			<Format>XML</Format>
+			<Format>INIMAGE</Format>
+			<Format>BLANK</Format>
+		</Exception>
+		<inspire_vs:ExtendedCapabilities>
+			<inspire_common:MetadataUrl xsi:type="inspire_common:resourceLocatorType">
+				<inspire_common:URL>https://www.idee.es/csw-inspire-idee/srv/spa/csw?Service=CSW&amp;Request=GetRecordById&amp;Version=2.0.2&amp;id=spaignwms_pnoa-provisionales&amp;outputSchema=http://www.isotc211.org/2005/gmd&amp;elementSetName=full</inspire_common:URL>
+				<inspire_common:MediaType>application/vnd.ogc.csw.GetRecordByIdResponse_xml</inspire_common:MediaType>
+			</inspire_common:MetadataUrl>
+			<inspire_common:SupportedLanguages xsi:type="inspire_common:supportedLanguagesType">
+				<inspire_common:DefaultLanguage>
+					<inspire_common:Language>spa</inspire_common:Language>
+				</inspire_common:DefaultLanguage>
+			</inspire_common:SupportedLanguages>
+			<inspire_common:ResponseLanguage>
+				<inspire_common:Language>spa</inspire_common:Language>
+			</inspire_common:ResponseLanguage>
+		</inspire_vs:ExtendedCapabilities>		
+		<Layer>
+			<Title>Ortofotos provisionales</Title>
+			<Abstract>Imágenes ortorrectificadas de distintos vuelos fotográficos de cobertura nacional promovidos por las Administraciones Públicas de España</Abstract>
+			<CRS>EPSG:25830</CRS>
+			<CRS>EPSG:32630</CRS>
+			<CRS>EPSG:4258</CRS>
+			<CRS>EPSG:4326</CRS>
+			<CRS>EPSG:4230</CRS>
+			<CRS>EPSG:25828</CRS>
+			<CRS>EPSG:25829</CRS>
+			<CRS>EPSG:25831</CRS>
+			<CRS>EPSG:32628</CRS>
+			<CRS>EPSG:32629</CRS>
+			<CRS>EPSG:32631</CRS>
+			<CRS>EPSG:3857</CRS>
+			<CRS>EPSG:4081</CRS>
+			<CRS>EPSG:4080</CRS>
+			<CRS>EPSG:4082</CRS>
+			<CRS>EPSG:4083</CRS>
+			<CRS>CRS:84</CRS>
+			<EX_GeographicBoundingBox>
+				<westBoundLongitude>-19.00</westBoundLongitude>
+				<eastBoundLongitude>5.00</eastBoundLongitude>
+				<southBoundLatitude>27.00</southBoundLatitude>
+				<northBoundLatitude>44.00</northBoundLatitude>
+			</EX_GeographicBoundingBox>
+			<BoundingBox CRS="CRS:84" minx="-19.0" miny="27.0" maxx="5.0" maxy="44.0"/>
+			<BoundingBox CRS="EPSG:25830" minx="-1099673.713793886" miny="2986435.242554414" maxx="1295248.9457834428" maxy="4998012.359900884"/>			
+			<BoundingBox CRS="EPSG:32630" minx="-1099673.7137993197" miny="2986435.2425578996" maxx="1295248.9457861297" maxy="4998012.359913771"/>	
+			<BoundingBox CRS="EPSG:4258" minx="27.000000000763837" miny="-19.0" maxx="44.00000000094271" maxy="5.0"/>
+			<BoundingBox CRS="EPSG:4326" minx="27.0" miny="-19.0" maxx="44.0" maxy="5.0"/>
+			<BoundingBox CRS="EPSG:4230" minx="36.17" miny="-9.52" maxx="44.00" maxy="5.00"/>
+			<BoundingBox CRS="EPSG:25828" minx="102948.37120930111" miny="2986435.242554414" maxx="2508202.7078586714" maxy="5070480.910938781"/>
+			<BoundingBox CRS="EPSG:25829" minx="-495135.75545113813" miny="2988008.138364256" maxx="1897204.2192702503" maxy="4968139.496965927"/>
+			<BoundingBox CRS="EPSG:25831" minx="-1714549.1480570585" miny="2988008.138364256" maxx="698454.234216212" maxy="5113259.329838102"/>
+			<BoundingBox CRS="EPSG:32628" minx="102948.37120796047" miny="2986435.2425578996" maxx="2508202.7078655367" maxy="5070480.910951035"/>
+			<BoundingBox CRS="EPSG:32629" minx="-495135.75545450323" miny="2988008.1383677055" maxx="1897204.2192749865" maxy="4968139.496979078"/>
+			<BoundingBox CRS="EPSG:32631" minx="-1714549.148064664" miny="2988008.1383677055" maxx="698454.2342168819" maxy="5113259.329849991"/>
+			<BoundingBox CRS="EPSG:3857" minx="-2115070.325072198" miny="3123471.749104576" maxx="556597.4539663679" maxy="5465442.183322753"/>
+			<BoundingBox CRS="EPSG:4081" minx="-90.0" miny="-180.0" maxx="90.0" maxy="180.0"/>
+			<BoundingBox CRS="EPSG:4080" minx="-90.0" miny="-180.0" maxx="90.0" maxy="180.0"/>
+			<BoundingBox CRS="EPSG:4082" minx="-1.8240005281965184E8" miny="-1.2158937910363802E8" maxx="4.081872876443419E7" maxy="1.2158937910363802E8"/>
+			<BoundingBox CRS="EPSG:4083" minx="-2.237679047670823E8" miny="-1.5102999309586868E8" maxx="5.425414857933458E7" maxy="1.5102999309586868E8"/>
+			<Fees>no conditions apply</Fees>
+			<AccessConstraints>CC BY 4.0 scne.es</AccessConstraints>
+			<AuthorityURL name="IGN">
+			<OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:type="simple" xlink:href="http://www.ign.es"/>
+			</AuthorityURL>
+			<Layer queryable="1">
+				<Name>OI.MosaicElement</Name>
+				<Title>Mosaico</Title>
+				<Abstract>Zonas de delimitación de las imágenes que contribuyen en la creación de los mosaicos de ortofotos de la misma fecha de adquisición</Abstract>
+				<KeywordList>
+					<Keyword>Ortofotografías</Keyword>
+					<Keyword>Ortofotos</Keyword>
+					<Keyword>PNOA</Keyword>
+					<Keyword>España</Keyword>
+				</KeywordList>
+				<EX_GeographicBoundingBox>
+					<westBoundLongitude>-19.00</westBoundLongitude>
+					<eastBoundLongitude>5.00</eastBoundLongitude>
+					<southBoundLatitude>27.00</southBoundLatitude>
+					<northBoundLatitude>44.00</northBoundLatitude>
+				</EX_GeographicBoundingBox>
+				<BoundingBox CRS="CRS:84" minx="-19.0" miny="27.0" maxx="5.0" maxy="44.0"/>
+				<BoundingBox CRS="EPSG:25830" minx="-1099673.713793886" miny="2986435.242554414" maxx="1295248.9457834428" maxy="4998012.359900884"/>			
+				<BoundingBox CRS="EPSG:32630" minx="-1099673.7137993197" miny="2986435.2425578996" maxx="1295248.9457861297" maxy="4998012.359913771"/>	
+				<BoundingBox CRS="EPSG:4258" minx="27.000000000763837" miny="-19.0" maxx="44.00000000094271" maxy="5.0"/>
+				<BoundingBox CRS="EPSG:4326" minx="27.0" miny="-19.0" maxx="44.0" maxy="5.0"/>
+				<BoundingBox CRS="EPSG:4230" minx="27.0" miny="-19.0" maxx="44.0" maxy="5.0"/>
+				<BoundingBox CRS="EPSG:25828" minx="102948.37120930111" miny="2986435.242554414" maxx="2508202.7078586714" maxy="5070480.910938781"/>
+				<BoundingBox CRS="EPSG:25829" minx="-495135.75545113813" miny="2988008.138364256" maxx="1897204.2192702503" maxy="4968139.496965927"/>
+				<BoundingBox CRS="EPSG:25831" minx="-1714549.1480570585" miny="2988008.138364256" maxx="698454.234216212" maxy="5113259.329838102"/>
+				<BoundingBox CRS="EPSG:32628" minx="102948.37120796047" miny="2986435.2425578996" maxx="2508202.7078655367" maxy="5070480.910951035"/>
+				<BoundingBox CRS="EPSG:32629" minx="-495135.75545450323" miny="2988008.1383677055" maxx="1897204.2192749865" maxy="4968139.496979078"/>
+				<BoundingBox CRS="EPSG:32631" minx="-1714549.148064664" miny="2988008.1383677055" maxx="698454.2342168819" maxy="5113259.329849991"/>
+				<BoundingBox CRS="EPSG:3857" minx="-2115070.325072198" miny="3123471.749104576" maxx="556597.4539663679" maxy="5465442.183322753"/>
+				<BoundingBox CRS="EPSG:23029" minx="453232.16" miny="4002993.85" maxx="1622799.23" maxy="4968233.16"/>	
+				<BoundingBox CRS="EPSG:23030" minx="-86780.31" miny="4022622.27" maxx="1141492.98" maxy="4903175.90"/>
+				<BoundingBox CRS="EPSG:23031" minx="-628724.14" miny="4076330.91" maxx="660356.81" maxy="4873906.61"/>
+				<BoundingBox CRS="EPSG:4081" minx="-90.0" miny="-180.0" maxx="90.0" maxy="180.0"/>
+				<BoundingBox CRS="EPSG:4080" minx="-90.0" miny="-180.0" maxx="90.0" maxy="180.0"/>
+				<BoundingBox CRS="EPSG:4082" minx="-1.8240005281965184E8" miny="-1.2158937910363802E8" maxx="4.081872876443419E7" maxy="1.2158937910363802E8"/>
+				<BoundingBox CRS="EPSG:4083" minx="-2.237679047670823E8" miny="-1.5102999309586868E8" maxx="5.425414857933458E7" maxy="1.5102999309586868E8"/>
+				<Attribution>
+					<Title>Sistema Cartográfico Nacional</Title>
+					<OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:type="simple" xlink:href="http://www.scne.es"/>
+				</Attribution>
+				<Identifier authority="SCNE">Mosaico</Identifier>
+				<MetadataURL type="ISO19115:2003">
+					<Format>text/plain</Format>
+					<OnlineResource xlink:type="simple" xlink:href="https://www.idee.es/csw-inspire-idee/srv/spa/csw?SERVICE=CSW&amp;VERSION=2.0.2&amp;REQUEST=GetRecordById&amp;outputSchema=http://www.isotc211.org/2005/gmd&amp;ElementSetName=full&amp;ID=spaignPNOA_Expeditas"/>
+				</MetadataURL>		  
+				<Style>
+					<Name>>OI.MosaicElement.Default</Name>
+					<Title>Estilo por defecto del mosaico</Title>
+					<Abstract>El mosaico se representa mediante líneas magenta (#ff00ff) de 1 pixel de ancho, sin relleno. El atributo fecha asociado a cada geometría se representa mediante una etiqueta de texto en Arial 10 en color magenta (#ff00ff).</Abstract>
+					<LegendURL width="125" height="21">
+						<Format>image/png</Format>
+						<OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:type="simple" xlink:href="https://wms-pnoa.idee.es/pnoa-provisionales/leyendas/mosaico.png"/>
+					</LegendURL>
+				</Style>
+			</Layer>
+			<Layer>
+				<Title>Ortofotos DANA</Title>
+				<Abstract>Ortofotos provisionales obtenidas de vuelos ejecutados posteriormente al 29/10/2024 sobre zonas afectadas por la DANA.</Abstract>
+				<CRS>EPSG:25830</CRS>
+				<CRS>EPSG:32630</CRS>
+				<CRS>EPSG:4258</CRS>
+				<CRS>EPSG:4326</CRS>
+				<CRS>EPSG:4230</CRS>
+				<CRS>EPSG:25828</CRS>
+				<CRS>EPSG:25829</CRS>
+				<CRS>EPSG:25831</CRS>
+				<CRS>EPSG:32628</CRS>
+				<CRS>EPSG:32629</CRS>
+				<CRS>EPSG:32631</CRS>
+				<CRS>EPSG:3857</CRS>
+				<CRS>EPSG:4081</CRS>
+				<CRS>EPSG:4080</CRS>
+				<CRS>EPSG:4082</CRS>
+				<CRS>EPSG:4083</CRS>
+				<CRS>CRS:84</CRS>
+				<EX_GeographicBoundingBox>
+					<westBoundLongitude>-0.467705</westBoundLongitude>
+					<eastBoundLongitude>-0.385125</eastBoundLongitude>
+					<southBoundLatitude>39.4142</southBoundLatitude>
+					<northBoundLatitude>39.452</northBoundLatitude>
+				</EX_GeographicBoundingBox>
+				<BoundingBox CRS="EPSG:25829" minx="1.23474e+06" miny="4.39783e+06" maxx="1.24203e+06" maxy="4.40232e+06"/>
+				<BoundingBox CRS="EPSG:25830" minx="718000" miny="4.366e+06" maxx="725000" maxy="4.37e+06"/>
+				<BoundingBox CRS="EPSG:25831" minx="201456" miny="4.36821e+06" maxx="208710" maxy="4.37267e+06"/>
+				<BoundingBox CRS="EPSG:25828" minx="1.75295e+06" miny="4.46509e+06" maxx="1.76057e+06" maxy="4.47009e+06"/>
+				<BoundingBox CRS="EPSG:4326" minx="39.4142" miny="-0.467705" maxx="39.452" maxy="-0.385125"/>
+				<BoundingBox CRS="EPSG:4258" minx="39.4142" miny="-0.467705" maxx="39.452" maxy="-0.385125"/>
+				<BoundingBox CRS="EPSG:4230" minx="39.4154" miny="-0.466502" maxx="39.4532" maxy="-0.383924"/>
+				<BoundingBox CRS="EPSG:3857" minx="-52064.7" miny="4.78117e+06" maxx="-42871.9" maxy="4.78662e+06"/>
+				<BoundingBox CRS="EPSG:32629" minx="1.23474e+06" miny="4.39783e+06" maxx="1.24203e+06" maxy="4.40232e+06"/>
+				<BoundingBox CRS="EPSG:32630" minx="718000" miny="4.366e+06" maxx="725000" maxy="4.37e+06"/>
+				<BoundingBox CRS="EPSG:32631" minx="201456" miny="4.36821e+06" maxx="208710" maxy="4.37267e+06"/>
+				<BoundingBox CRS="EPSG:32628" minx="1.75295e+06" miny="4.46509e+06" maxx="1.76057e+06" maxy="4.47009e+06"/>
+				<BoundingBox CRS="EPSG:23029" minx="1.23486e+06" miny="4.39805e+06" maxx="1.24216e+06" maxy="4.40254e+06"/>
+				<BoundingBox CRS="EPSG:23030" minx="718110" miny="4.36621e+06" maxx="725110" maxy="4.37021e+06"/>
+				<BoundingBox CRS="EPSG:23031" minx="201551" miny="4.36842e+06" maxx="208805" maxy="4.37288e+06"/>
+				<BoundingBox CRS="EPSG:4080" minx="39.4142" miny="-0.467705" maxx="39.452" maxy="-0.385125"/>
+				<BoundingBox CRS="EPSG:4081" minx="39.4142" miny="-0.467705" maxx="39.452" maxy="-0.385125"/>
+				<BoundingBox CRS="EPSG:4082" minx="2.27342e+06" miny="4.56969e+06" maxx="2.28139e+06" maxy="4.57524e+06"/>
+				<BoundingBox CRS="EPSG:4083" minx="1.75295e+06" miny="4.46509e+06" maxx="1.76057e+06" maxy="4.47009e+06"/>
+				<Fees>no conditions apply</Fees>
+				<AccessConstraints>CC BY 4.0 scne.es</AccessConstraints>
+				<AuthorityURL name="IGN">
+				<OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:type="simple" xlink:href="http://www.ign.es"/>
+				</AuthorityURL>	
+				<Layer queryable="0">
+						<Name>OrtofotosRapidasBncTorrent</Name>
+						<Title>Ortofotos Barranc de Torrent (11/11/2024)</Title>
+						<Abstract>Ortofotos rápidas generadas a partir de imágenes de vuelo capturadas el 11/11/2024. Se trata de datos cedidos gratuitamente por la empresa SPASA (Servicios Politécnicos Aéreos, S.A.), especializada en captura y procesamiento de datos geoespaciales. Las ortofotos, con una resolución de 5 cm/píxel, muestran zonas afectadas de algunos municipios de la provincia de Valencia (Paiporta, Torrent, Picanya, Benetússer, Alfafar y Valencia) días después del paso de la DANA el 29/10/2024. Son imágenes que no cumplen especificaciones PNOA y sin controles de calidad.</Abstract>
+						<KeywordList>
+							<Keyword>Ortofotografías</Keyword>
+							<Keyword>Ortofotos</Keyword>
+							<Keyword>SPASA</Keyword>
+							<Keyword>España</Keyword>
+						</KeywordList>
+						<CRS>EPSG:4258</CRS>
+						<CRS>CRS:84</CRS>
+						<EX_GeographicBoundingBox>
+							<westBoundLongitude>-0.467705</westBoundLongitude>
+							<eastBoundLongitude>-0.385125</eastBoundLongitude>
+							<southBoundLatitude>39.4142</southBoundLatitude>
+							<northBoundLatitude>39.452</northBoundLatitude>
+						</EX_GeographicBoundingBox>
+						<BoundingBox CRS="EPSG:25829" minx="1.23474e+06" miny="4.39783e+06" maxx="1.24203e+06" maxy="4.40232e+06"/>
+						<BoundingBox CRS="EPSG:25830" minx="718000" miny="4.366e+06" maxx="725000" maxy="4.37e+06"/>
+						<BoundingBox CRS="EPSG:25831" minx="201456" miny="4.36821e+06" maxx="208710" maxy="4.37267e+06"/>
+						<BoundingBox CRS="EPSG:25828" minx="1.75295e+06" miny="4.46509e+06" maxx="1.76057e+06" maxy="4.47009e+06"/>
+						<BoundingBox CRS="EPSG:4326" minx="39.4142" miny="-0.467705" maxx="39.452" maxy="-0.385125"/>
+						<BoundingBox CRS="EPSG:4258" minx="39.4142" miny="-0.467705" maxx="39.452" maxy="-0.385125"/>
+						<BoundingBox CRS="EPSG:4230" minx="39.4154" miny="-0.466502" maxx="39.4532" maxy="-0.383924"/>
+						<BoundingBox CRS="EPSG:3857" minx="-52064.7" miny="4.78117e+06" maxx="-42871.9" maxy="4.78662e+06"/>
+						<BoundingBox CRS="EPSG:32629" minx="1.23474e+06" miny="4.39783e+06" maxx="1.24203e+06" maxy="4.40232e+06"/>
+						<BoundingBox CRS="EPSG:32630" minx="718000" miny="4.366e+06" maxx="725000" maxy="4.37e+06"/>
+						<BoundingBox CRS="EPSG:32631" minx="201456" miny="4.36821e+06" maxx="208710" maxy="4.37267e+06"/>
+						<BoundingBox CRS="EPSG:32628" minx="1.75295e+06" miny="4.46509e+06" maxx="1.76057e+06" maxy="4.47009e+06"/>
+						<BoundingBox CRS="EPSG:23029" minx="1.23486e+06" miny="4.39805e+06" maxx="1.24216e+06" maxy="4.40254e+06"/>
+						<BoundingBox CRS="EPSG:23030" minx="718110" miny="4.36621e+06" maxx="725110" maxy="4.37021e+06"/>
+						<BoundingBox CRS="EPSG:23031" minx="201551" miny="4.36842e+06" maxx="208805" maxy="4.37288e+06"/>
+						<BoundingBox CRS="EPSG:4080" minx="39.4142" miny="-0.467705" maxx="39.452" maxy="-0.385125"/>
+						<BoundingBox CRS="EPSG:4081" minx="39.4142" miny="-0.467705" maxx="39.452" maxy="-0.385125"/>
+						<BoundingBox CRS="EPSG:4082" minx="2.27342e+06" miny="4.56969e+06" maxx="2.28139e+06" maxy="4.57524e+06"/>
+						<BoundingBox CRS="EPSG:4083" minx="1.75295e+06" miny="4.46509e+06" maxx="1.76057e+06" maxy="4.47009e+06"/>
+
+						<Attribution>
+							<Title>SPASA</Title>
+							<OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:type="simple" xlink:href="https://spasa.com/"/>
+						</Attribution>
+						<Identifier authority="SPASA">Capa_OrtoimagenRapida_WMS_DANA_SPASA</Identifier>
+						<MetadataURL type="ISO19115:2003">
+							<Format>text/plain</Format>
+							<OnlineResource xlink:type="simple" xlink:href="https://www.idee.es/csw-inspire-idee/srv/spa/csw?SERVICE=CSW&amp;VERSION=2.0.2&amp;REQUEST=GetRecordById&amp;outputSchema=http://www.isotc211.org/2005/gmd&amp;ElementSetName=full&amp;ID=spaignPNOARapidasSpasa"/>
+						</MetadataURL>		  
+						<Style>
+							<Name>OrtofotoRapida.Default</Name>
+							<Title>Estilo por defecto de la ortoimagen</Title>
+							<Abstract>La cobertura de ortoimágenes se renderizan como datos raster</Abstract>
+							<LegendURL width="125" height="21">
+								<Format>image/png</Format>
+								<OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:type="simple" xlink:href="https://wms-pnoa.idee.es/pnoa-provisionales/leyendas/image.png"/>
+							</LegendURL>
+						</Style>
+					</Layer>
+			</Layer>
+			<Layer>
+				<Title>Ortofotos provisionales</Title>
+				<Abstract>Imágenes ortorrectificadas de distintos vuelos fotográficos de cobertura nacional promovidos por las Administraciones Públicas de España</Abstract>
+				<CRS>EPSG:25830</CRS>
+				<CRS>EPSG:32630</CRS>
+				<CRS>EPSG:4258</CRS>
+				<CRS>EPSG:4326</CRS>
+				<CRS>EPSG:4230</CRS>
+				<CRS>EPSG:25828</CRS>
+				<CRS>EPSG:25829</CRS>
+				<CRS>EPSG:25831</CRS>
+				<CRS>EPSG:32628</CRS>
+				<CRS>EPSG:32629</CRS>
+				<CRS>EPSG:32631</CRS>
+				<CRS>EPSG:3857</CRS>
+				<CRS>EPSG:4081</CRS>
+				<CRS>EPSG:4080</CRS>
+				<CRS>EPSG:4082</CRS>
+				<CRS>EPSG:4083</CRS>
+				<CRS>CRS:84</CRS>
+				<EX_GeographicBoundingBox>
+					<westBoundLongitude>-19.00</westBoundLongitude>
+					<eastBoundLongitude>5.00</eastBoundLongitude>
+					<southBoundLatitude>27.00</southBoundLatitude>
+					<northBoundLatitude>44.00</northBoundLatitude>
+				</EX_GeographicBoundingBox>
+				<BoundingBox CRS="CRS:84" minx="-19.0" miny="27.0" maxx="5.0" maxy="44.0"/>
+				<BoundingBox CRS="EPSG:25830" minx="-1099673.713793886" miny="2986435.242554414" maxx="1295248.9457834428" maxy="4998012.359900884"/>			
+				<BoundingBox CRS="EPSG:32630" minx="-1099673.7137993197" miny="2986435.2425578996" maxx="1295248.9457861297" maxy="4998012.359913771"/>	
+				<BoundingBox CRS="EPSG:4258" minx="27.000000000763837" miny="-19.0" maxx="44.00000000094271" maxy="5.0"/>
+				<BoundingBox CRS="EPSG:4326" minx="27.0" miny="-19.0" maxx="44.0" maxy="5.0"/>
+				<BoundingBox CRS="EPSG:4230" minx="36.17" miny="-9.52" maxx="44.00" maxy="5.00"/>
+				<BoundingBox CRS="EPSG:25828" minx="102948.37120930111" miny="2986435.242554414" maxx="2508202.7078586714" maxy="5070480.910938781"/>
+				<BoundingBox CRS="EPSG:25829" minx="-495135.75545113813" miny="2988008.138364256" maxx="1897204.2192702503" maxy="4968139.496965927"/>
+				<BoundingBox CRS="EPSG:25831" minx="-1714549.1480570585" miny="2988008.138364256" maxx="698454.234216212" maxy="5113259.329838102"/>
+				<BoundingBox CRS="EPSG:32628" minx="102948.37120796047" miny="2986435.2425578996" maxx="2508202.7078655367" maxy="5070480.910951035"/>
+				<BoundingBox CRS="EPSG:32629" minx="-495135.75545450323" miny="2988008.1383677055" maxx="1897204.2192749865" maxy="4968139.496979078"/>
+				<BoundingBox CRS="EPSG:32631" minx="-1714549.148064664" miny="2988008.1383677055" maxx="698454.2342168819" maxy="5113259.329849991"/>
+				<BoundingBox CRS="EPSG:3857" minx="-2115070.325072198" miny="3123471.749104576" maxx="556597.4539663679" maxy="5465442.183322753"/>
+				<BoundingBox CRS="EPSG:4081" minx="-90.0" miny="-180.0" maxx="90.0" maxy="180.0"/>
+				<BoundingBox CRS="EPSG:4080" minx="-90.0" miny="-180.0" maxx="90.0" maxy="180.0"/>
+				<BoundingBox CRS="EPSG:4082" minx="-1.8240005281965184E8" miny="-1.2158937910363802E8" maxx="4.081872876443419E7" maxy="1.2158937910363802E8"/>
+				<BoundingBox CRS="EPSG:4083" minx="-2.237679047670823E8" miny="-1.5102999309586868E8" maxx="5.425414857933458E7" maxy="1.5102999309586868E8"/>
+				<Fees>no conditions apply</Fees>
+				<AccessConstraints>CC BY 4.0 scne.es</AccessConstraints>
+				<AuthorityURL name="IGN">
+				<OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:type="simple" xlink:href="http://www.ign.es"/>
+				</AuthorityURL>	
+					<Layer queryable="0">
+						<Name>OrtoimagenExpedita</Name>
+						<Title>Ortofotos Expeditas (2026)</Title>
+						<Abstract>A partir del vuelo PNOA más actual, se generan estos mosaicos de ortofotos utilizando la orientación directa con los datos proporcionados por el Sistema GNSS/IMU-INS. Sobre las ortofotos no se han aplicado ajustes radiométricos, ni se han realizado cálculos de aerotriangulación, obteniendo por tanto menor precisión de la que se espera de una ortofoto definitiva.</Abstract>
+						<KeywordList>
+							<Keyword>Ortofotografías</Keyword>
+							<Keyword>Ortofotos</Keyword>
+							<Keyword>PNOA</Keyword>
+							<Keyword>España</Keyword>
+						</KeywordList>
+						<CRS>EPSG:4258</CRS>
+						<CRS>CRS:84</CRS>
+						<EX_GeographicBoundingBox>
+							<westBoundLongitude>-19.00</westBoundLongitude>
+							<eastBoundLongitude>5.0</eastBoundLongitude>
+							<southBoundLatitude>27.0</southBoundLatitude>
+							<northBoundLatitude>44.0</northBoundLatitude>
+						</EX_GeographicBoundingBox>
+						<BoundingBox CRS="CRS:84" minx="-19.0" miny="27.0" maxx="5.0" maxy="44.0"/>
+						<BoundingBox CRS="EPSG:25830" minx="-1099673.713793886" miny="2986435.242554414" maxx="1295248.9457834428" maxy="4998012.359900884"/>			
+						<BoundingBox CRS="EPSG:32630" minx="-1099673.7137993197" miny="2986435.2425578996" maxx="1295248.9457861297" maxy="4998012.359913771"/>																				 																												  
+						<BoundingBox CRS="EPSG:4258" minx="27.0" miny="-19.0" maxx="44" maxy="5.0"/>
+						<BoundingBox CRS="EPSG:4326" minx="27.0" miny="-19.0" maxx="44.0" maxy="5.0"/>
+						<BoundingBox CRS="EPSG:4230" minx="36.17" miny="-9.52" maxx="44.00" maxy="5.00"/>
+						<BoundingBox CRS="EPSG:25828" minx="102948.37120930111" miny="2986435.242554414" maxx="2508202.7078586714" maxy="5070480.910938781"/>
+						<BoundingBox CRS="EPSG:25829" minx="-495135.75545113813" miny="2988008.138364256" maxx="1897204.2192702503" maxy="4968139.496965927"/>
+						<BoundingBox CRS="EPSG:25831" minx="-1714549.1480570585" miny="2988008.138364256" maxx="698454.234216212" maxy="5113259.329838102"/>
+						<BoundingBox CRS="EPSG:32628" minx="102948.37120796047" miny="2986435.2425578996" maxx="2508202.7078655367" maxy="5070480.910951035"/>
+						<BoundingBox CRS="EPSG:32629" minx="-495135.75545450323" miny="2988008.1383677055" maxx="1897204.2192749865" maxy="4968139.496979078"/>
+						<BoundingBox CRS="EPSG:32631" minx="-1714549.148064664" miny="2988008.1383677055" maxx="698454.2342168819" maxy="5113259.329849991"/>
+						<BoundingBox CRS="EPSG:3857" minx="-2115070.325072198" miny="3123471.749104576" maxx="556597.4539663679" maxy="5465442.183322753"/>																																
+						<BoundingBox CRS="EPSG:4081" minx="-90.0" miny="-180.0" maxx="90.0" maxy="180.0"/>
+						<BoundingBox CRS="EPSG:4080" minx="-90.0" miny="-180.0" maxx="90.0" maxy="180.0"/>
+						<BoundingBox CRS="EPSG:4082" minx="-1.8240005281965184E8" miny="-1.2158937910363802E8" maxx="4.081872876443419E7" maxy="1.2158937910363802E8"/>
+						<BoundingBox CRS="EPSG:4083" minx="-2.237679047670823E8" miny="-1.5102999309586868E8" maxx="5.425414857933458E7" maxy="1.5102999309586868E8"/>
+						<Attribution>
+							<Title>Sistema Cartográfico Nacional</Title>
+							<OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:type="simple" xlink:href="http://www.scne.es"/>
+						</Attribution>
+						<Identifier authority="SCNE">Capa_OrtoimagenExpedita_WMS_IGN</Identifier>
+						<MetadataURL type="ISO19115:2003">
+							<Format>text/plain</Format>
+							<OnlineResource xlink:type="simple" xlink:href="https://www.idee.es/csw-inspire-idee/srv/spa/csw?SERVICE=CSW&amp;VERSION=2.0.2&amp;REQUEST=GetRecordById&amp;outputSchema=http://www.isotc211.org/2005/gmd&amp;ElementSetName=full&amp;ID=spaignPNOA_Expeditas"/>
+						</MetadataURL>
+						<Style>
+							<Name>OrtofotoExpedita.Default</Name>
+							<Title>Estilo por defecto de la ortoimagen</Title>
+							<Abstract>La cobertura de ortoimágenes se renderizan como datos raster</Abstract>
+							<LegendURL width="125" height="21">
+								<Format>image/png</Format>
+								<OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:type="simple" xlink:href="https://wms-pnoa.idee.es/pnoa-provisionales/leyendas/image.png"/>
+							</LegendURL>
+						</Style>
+					</Layer>
+					<Layer queryable="0">
+						<Name>OrtoimagenRapida</Name>
+						<Title>Ortofotos Rápidas (2025-2026)</Title>
+						<Abstract>Obtenida a partir de cálculos de aerotriangulación y con la aplicación un filtro radiométrico.</Abstract>
+						<KeywordList>
+							<Keyword>Ortofotografías</Keyword>
+							<Keyword>Ortofotos</Keyword>
+							<Keyword>PNOA</Keyword>
+							<Keyword>España</Keyword>
+						</KeywordList>
+							<CRS>EPSG:4258</CRS>
+							<CRS>CRS:84</CRS>
+						<EX_GeographicBoundingBox>
+							<westBoundLongitude>-19.00</westBoundLongitude>
+							<eastBoundLongitude>5.00</eastBoundLongitude>
+							<southBoundLatitude>27.00</southBoundLatitude>
+							<northBoundLatitude>44.00</northBoundLatitude>
+						</EX_GeographicBoundingBox>
+						<BoundingBox CRS="CRS:84" minx="-19.0" miny="27.0" maxx="5.0" maxy="44.0"/>
+						<BoundingBox CRS="EPSG:25830" minx="-1099673.713793886" miny="2986435.242554414" maxx="1295248.9457834428" maxy="4998012.359900884"/>			
+						<BoundingBox CRS="EPSG:32630" minx="-1099673.7137993197" miny="2986435.2425578996" maxx="1295248.9457861297" maxy="4998012.359913771"/>	
+						<BoundingBox CRS="EPSG:4258" minx="27.0" miny="-19.0" maxx="44" maxy="5.0"/>
+						<BoundingBox CRS="EPSG:4326" minx="27.0" miny="-19.0" maxx="44.0" maxy="5.0"/>
+						<BoundingBox CRS="EPSG:4230" minx="36.17" miny="-9.52" maxx="44.00" maxy="5.00"/>
+						<BoundingBox CRS="EPSG:25828" minx="102948.37120930111" miny="2986435.242554414" maxx="2508202.7078586714" maxy="5070480.910938781"/>
+						<BoundingBox CRS="EPSG:25829" minx="-495135.75545113813" miny="2988008.138364256" maxx="1897204.2192702503" maxy="4968139.496965927"/>
+						<BoundingBox CRS="EPSG:25831" minx="-1714549.1480570585" miny="2988008.138364256" maxx="698454.234216212" maxy="5113259.329838102"/>
+						<BoundingBox CRS="EPSG:32628" minx="102948.37120796047" miny="2986435.2425578996" maxx="2508202.7078655367" maxy="5070480.910951035"/>
+						<BoundingBox CRS="EPSG:32629" minx="-495135.75545450323" miny="2988008.1383677055" maxx="1897204.2192749865" maxy="4968139.496979078"/>
+						<BoundingBox CRS="EPSG:32631" minx="-1714549.148064664" miny="2988008.1383677055" maxx="698454.2342168819" maxy="5113259.329849991"/>
+						<BoundingBox CRS="EPSG:3857" minx="-2115070.325072198" miny="3123471.749104576" maxx="556597.4539663679" maxy="5465442.183322753"/>
+						<BoundingBox CRS="EPSG:4081" minx="-90.0" miny="-180.0" maxx="90.0" maxy="180.0"/>
+						<BoundingBox CRS="EPSG:4080" minx="-90.0" miny="-180.0" maxx="90.0" maxy="180.0"/>
+						<BoundingBox CRS="EPSG:4082" minx="-1.8240005281965184E8" miny="-1.2158937910363802E8" maxx="4.081872876443419E7" maxy="1.2158937910363802E8"/>
+						<BoundingBox CRS="EPSG:4083" minx="-2.237679047670823E8" miny="-1.5102999309586868E8" maxx="5.425414857933458E7" maxy="1.5102999309586868E8"/>
+						<Attribution>
+							<Title>Sistema Cartográfico Nacional</Title>
+							<OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:type="simple" xlink:href="http://www.scne.es"/>
+						</Attribution>
+						<Identifier authority="SCNE">Capa_PNOA_WMS_IGN</Identifier> 
+						<MetadataURL type="ISO19115:2003">
+							<Format>text/plain</Format> 
+							<OnlineResource xlink:type="simple" xlink:href="https://www.idee.es/csw-inspire-idee/srv/spa/csw?SERVICE=CSW&amp;VERSION=2.0.2&amp;REQUEST=GetRecordById&amp;outputSchema=http://www.isotc211.org/2005/gmd&amp;ElementSetName=full&amp;ID=spaignPNOARapidas"/>
+						</MetadataURL>				
+						<Style>
+							<Name>OrtoimagenRapida.Default</Name>
+							<Title>Estilo por defecto de la ortoimagen</Title>
+							<Abstract>La cobertura de ortoimágenes se renderizan como datos raster</Abstract>
+							<LegendURL width="125" height="21">
+								<Format>image/png</Format>
+								<OnlineResource xmlns:xlink="http://www.w3.org/1999/xlink" xlink:type="simple" xlink:href="https://wms-pnoa.idee.es/pnoa-provisionales/leyendas/image.png"/>
+							</LegendURL>
+						</Style>
+					</Layer>
+			</Layer>
+		</Layer>
+	</Capability>
+</WMS_Capabilities>
