@@ -2,6 +2,14 @@
 
 Referencia completa de cada comando (antes en `CLAUDE.md`; se movió aquí el 2026-12-06 para no cargarla en cada sesión). **No se lee entera**: busca el comando que necesites con `grep -n "<comando>" docs/comandos.md` y lee solo su bloque. Cuando una historia añade o cambia un comando, se documenta aquí, con el estilo de las demás entradas.
 
+## Ámbito por tandas: `--ambito`, `--tanda` y qué comandos las admiten (#963, ADR 0166)
+
+El ámbito es la tabla de `src/parcel_intel/domain/scope.py`: tandas (`piloto` publicada; las nuevas, en `preparacion`) y sus municipios. `--ambito` son los municipios de las tandas **publicadas** (hoy los 7 del piloto). `--tanda <id>` (repetible) añade los municipios de esa tanda, también en preparación; una tanda que no existe sale con 2 y lista las válidas. Orden: `--ambito`, `--tanda`, `--municipio`, sin repetir.
+
+- Tienen `--tanda` los subcomandos **internos** con `--ambito`, más `vias-pecuarias-municipios` y `camino-actual-municipios` (sin `--tanda` hacen lo de siempre; con ella, solo esa tanda). Son los de `INTERNAL_COMMANDS` en `cli/main.py`: solo escriben en `data/derived/` o imprimen.
+- **No** tienen `--tanda` los que publican o curan (`PUBLISHING_COMMANDS`: `publicar-*`, `republicar-decisiones`, `cuerpo-pr-*`, `importar-*`, `trasladar-revisiones`, `congelar-validacion`, `armar-backoffice`, el armado del despliegue del backoffice, `datos-privados *`, `avisos *` y los que leen `curated/`). Con `--municipio <INE de una tanda en preparación>` salen con 2 antes de leer o escribir nada, con «municipio X de la tanda Y en preparación: este comando publica o cura y no lo admite (ADR 0166)».
+- Un subcomando nuevo se añade a una de las dos listas (el test `tests/cli/test_scope_options.py` falla si no); en la duda, `PUBLISHING_COMMANDS`.
+
 ```bash
 uv sync --extra dev     # instalar deps (incluye pytest, mypy, ruff, import-linter)
 uv run pytest           # tests
@@ -27,6 +35,7 @@ uv run python -m parcel_intel.cli.main review reject <identifier>
 # Desde #792 (ADR 0083, enmienda 2026-12-12) cada pieza lleva también `anchura_media_via_m` (2·área/perímetro del elemento completo de la IDEM antes del
 # recorte, EPSG:25830, 2 decimales): es la que usa `discrepancias` para no tomar como sujeto las astillas del límite. Regenerar con `--sin-red` (sin red) para añadirla; el resto del fichero no cambia.
 uv run python -m parcel_intel.cli.main vias-pecuarias-municipios             # descarga y cachea en data/raw
+uv run python -m parcel_intel.cli.main vias-pecuarias-municipios --tanda lote-1   # solo los municipios de esa tanda (ADR 0166)
 uv run python -m parcel_intel.cli.main vias-pecuarias-municipios --sin-red   # solo desde la caché
 
 # Anchura legal de las vías pecuarias (historia #283, ADR 0073): lee curated/vias_pecuarias/<ine>/anchuras.json (transcripción de las órdenes
@@ -171,6 +180,7 @@ uv run python -m parcel_intel.cli.main barreras-osm-candidatos --municipio 28043
 # Dos consultas por municipio (unpaved y paved); todo o nada por municipio: si falla una, no escribe ninguno de sus dos ficheros, informa
 # `FALLO <ine> <nombre>: <superficie>: <motivo>` y sale con 1. La primera vez tras #183 necesita red (la caché no tiene las consultas paved).
 uv run python -m parcel_intel.cli.main camino-actual-municipios              # descarga y cachea en data/raw
+uv run python -m parcel_intel.cli.main camino-actual-municipios --tanda lote-1   # solo los de esa tanda (ADR 0166)
 uv run python -m parcel_intel.cli.main camino-actual-municipios --sin-red    # solo desde la caché
 uv run python -m parcel_intel.cli.main camino-actual-municipios --salida data/derived/camino_actual --salida-asfaltado data/derived/camino_asfaltado
 
@@ -222,7 +232,8 @@ uv run python -m parcel_intel.cli.main catastro-shapefile-informe --entrada data
 # `ids_anteriores_cubiertos_por_red_ign` (ids públicos base anteriores), los dos solo si no están vacíos. El resumen termina en `; N indicios cubiertos por la red asfaltada del IGN
 # frente a Catastro (M m)`. Las cabeceras de una franja (½·anchura cada una) nunca las cubre la carretera.
 uv run python -m parcel_intel.cli.main discrepancias --municipio 28043 [--municipio ...]
-uv run python -m parcel_intel.cli.main discrepancias --ambito                # los 7 municipios del primer hito
+uv run python -m parcel_intel.cli.main discrepancias --ambito                # las tandas publicadas del ámbito (hoy el piloto, 7 municipios)
+uv run python -m parcel_intel.cli.main discrepancias --tanda lote-1 [--tanda ...]   # municipios de una tanda del ámbito (ADR 0166)
 
 # Publicar vías pecuarias y camino actual en site/datos/<capa>/<ine>.geojson (historia #84, ADR 0036): EPSG:4326, cada fichero
 # con su .procedencia.json, e índice site/datos/indice.json. Sin red. Todo o nada: sale con 1 y no escribe si una capa falta o no es publicable.
@@ -837,6 +848,14 @@ uv run python -m parcel_intel.cli.main observaciones-candidatos --ambito
 # candidatos no evaluables y su método entra en metodo_candidatos. Un municipio con casos y sin fichero de candidatos deja sus casos en sin_capas. Sale con 1, sin escribir, si casos.json no valida o un fichero de candidatos
 # es ilegible; con la huella distinta de la congelada no falla: avisa en stderr y marca el informe como «conjunto no congelado». Es un fichero de datos, no se publica.
 uv run python -m parcel_intel.cli.main medir-candidatos [--casos docs/validacion/casos.json] [--entrada data/derived/candidatos/interno] [--salida data/derived/validacion/medicion.json]
+
+# Cifras de cierre del piloto (historia #960; interno, solo lectura, sin red ni LLM). Imprime en Markdown, por municipio (los 7 del primer hito si no se pasa --municipio) y por
+# colección (tramos de indicios y candidatos): total, propuestos, aprobados, rechazados, caducados, en disputa y precisión revisada (aprobados / (aprobados + rechazados); `n/d` sin revisados),
+# con los mismos lectores y el mismo recuento (`review_counts`) que las líneas `resumen` de `revision-indicios` y `revision-candidatos`; más el bloque del conjunto de validación vigente leído
+# del informe de `medir-candidatos` (--medicion; avisa si no existe, no se lee o es de otra etiqueta que el último CONGELADO*.md de --casos). Solo agregados: ni ids, ni huellas, ni revisoras,
+# ni vías. Un fichero ilegible o una revisión no vigente (la condición de fallo de los comandos de origen) sale con 1 con un mensaje fijo y sin imprimir la tabla. --salida escribe además el Markdown.
+# La precisión revisada es circular (sale de lo que señaló el propio sistema): no es precisión contra una verdad independiente. Documento: docs/validacion/cierre-piloto.md.
+uv run python -m parcel_intel.cli.main cierre-piloto [--municipio <INE>]... [--ambito] [--curated-indicios curated/indicios] [--curated-candidatos curated/candidatos] [--revisoras curated/candidatos/revisoras.json] [--publicado site/datos] [--entrada data/derived/candidatos/interno] [--medicion data/derived/validacion/medicion.json] [--casos docs/validacion/casos.json] [--salida <fichero.md>]
 
 # Calibrar y medir la señal «parcela en la franja» (historia #444, ADR 0087): lee los ficheros internos de `parcela-en-franja` (--entrada; sin red) y, por
 # municipio, imprime recuentos (indicio, sin_indicio, no_evaluable, sin_datos) y los histogramas por décimas de las fracciones núcleo, no camino, camino, parcela

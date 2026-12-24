@@ -1,4 +1,5 @@
 import argparse
+import functools
 import json
 import math
 import os
@@ -7,7 +8,7 @@ import sys
 import tempfile
 import time
 from collections import Counter
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -740,7 +741,11 @@ from parcel_intel.domain.municipal_livestock_trails import MunicipalLivestockTra
 from parcel_intel.domain.municipal_planning import MunicipalPlanningLayer
 from parcel_intel.domain.municipal_public_utility_forests import MunicipalPublicUtilityForestLayer
 from parcel_intel.domain.municipal_road_layer import MunicipalRoadLayerBatch
-from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES, MunicipalBoundary
+from parcel_intel.domain.municipality import (
+    HITO_MUNICIPALITY_CODES,
+    SCOPE_MUNICIPALITY_CODES,
+    MunicipalBoundary,
+)
 from parcel_intel.domain.named_place import (
     DISCARD_REASONS,
     NAMED_PLACE_NOTICE,
@@ -790,6 +795,13 @@ from parcel_intel.domain.review_import import StalePolicy
 from parcel_intel.domain.road_crossing import MunicipalRoadCrossingReport
 from parcel_intel.domain.road_segment import ROAD_SURFACES, RoadSurface
 from parcel_intel.domain.rule import Rule, WithinDistanceCondition
+from parcel_intel.domain.scope import (
+    UnknownScopeBatchError,
+    batch_codes,
+    published_codes,
+    scope_batch,
+    unpublished_codes,
+)
 from parcel_intel.domain.sentinel_ndvi_signal import Campaign
 from parcel_intel.domain.sigpac_enclosure import MunicipalSigpacEnclosures, SigpacLayerBatch
 from parcel_intel.domain.street_directory import MunicipalStreetRoadLayer
@@ -868,12 +880,244 @@ from parcel_intel.ports.strip_signal_source import StripSignalSource
 _LAYER_CHOICES = ["dph_cauce", "via_pecuaria", "red_natura_plan"]
 
 AMBITO_HITO_INE = HITO_MUNICIPALITY_CODES
-"""Los 7 municipios del primer hito (REGISTRY.md, "Ámbito del hito"): Colmenar de
-Oreja, Aranjuez, Chinchón, Belmonte de Tajo, Villaconejos, Villarejo de Salvanés y
-Valdelaguna. Configuración del hito, no dominio."""
+"""Los municipios de las tandas publicadas del ámbito (hoy el piloto: Colmenar de Oreja,
+Aranjuez, Chinchón, Belmonte de Tajo, Villaconejos, Villarejo de Salvanés y Valdelaguna).
+La tabla es `domain/scope.py` (ADR 0166; REGISTRY.md, "Ámbito del hito")."""
 
 AMBITO_HITO_BBOX_ETRS89 = (39.98, -3.62, 40.22, -3.15)
 """(lat_min, lon_min, lat_max, lon_max) en EPSG:4258 con el que se pide el WFS del IGN."""
+
+PREPARATION_SCOPE_REFUSED = (
+    "municipio {ine} de la tanda {tanda} en preparación: este comando publica o cura y no lo "
+    "admite (ADR 0166)"
+)
+
+INTERNAL_COMMANDS: frozenset[str] = frozenset(
+    {
+        "vias-pecuarias-municipios",
+        "sondear-provisionales",
+        "montes-utilidad-publica-municipios",
+        "planeamiento-municipios",
+        "callejero-caminos-municipios",
+        "sigpac-municipios",
+        "servidumbre-cauces-municipios",
+        "nomenclator-ngbe-municipios",
+        "osm-barreras-municipios",
+        "sentinel-ndvi-municipios",
+        "camino-actual-municipios",
+        "catastro-caminos",
+        "catastro-poligonos",
+        "catastro-shapefile-informe",
+        "discrepancias",
+        "candidatos-corte",
+        "prioridad-red",
+        "barreras-osm-candidatos",
+        "zona-edificada",
+        "planeamiento-trozos",
+        "red-ign-trozos",
+        "tramos-indicio",
+        "estrechamiento-via-pecuaria",
+        "anchuras-legales",
+        "estado-juridico-vias",
+        "ocupacion-franja",
+        "parcela-en-franja",
+        "imagenes-comparacion",
+        "imagenes-comparacion-indicios",
+        "imagenes-serie",
+        "imagenes-serie-indicios",
+        "bocm-historico",
+        "bocm-historico-estado",
+        "bocm-historico-criba",
+        "bocm-historico-validar",
+    }
+)
+"""Subcomandos que solo escriben en `data/derived/` (o solo imprimen): admiten `--tanda`."""
+
+PUBLISHING_COMMANDS: frozenset[str] = frozenset(
+    {
+        "author",
+        "review list",
+        "review approve",
+        "review reject",
+        "revision-candidatos",
+        "revision-franja",
+        "revision-indicios",
+        "cierre-piloto",
+        "trasladar-revisiones",
+        "revision-campo",
+        "casos-campo",
+        "catalogo-archivo",
+        "publicar-franja",
+        "observaciones-candidatos",
+        "anotaciones-catastro-historico",
+        "medir-candidatos",
+        "medir-barreras-osm",
+        "calibrar-parcela-franja",
+        "congelar-validacion",
+        "comprobar-validacion",
+        "publicar-capas",
+        "publicar-vias",
+        "publicar-cobertura",
+        "publicar-inventario",
+        "publicar-solicitud-inventario",
+        "publicar-discrepancias",
+        "publicar-kit-campo",
+        "publicar-kit-campo-qfield",
+        "publicar-candidatos",
+        "paquete-evidencia",
+        "paquete-indicios",
+        "paquete-franjas",
+        "dossier",
+        "informe",
+        "fotogramas-candidatos preparar",
+        "fotogramas-candidatos encaje",
+        "historico ajuste",
+        "historico cargar",
+        "historico evidencia",
+        "historico imagen-pdf",
+        "catastro-historico extraer",
+        "catastro-historico encaje",
+        "importar-decisiones",
+        "importar-decisiones-indicios",
+        "importar-decisiones-franja",
+        "republicar-decisiones",
+        "cuerpo-pr-republicacion",
+        "cuerpo-pr-decisiones",
+        "importar-campo",
+        "armar-backoffice",
+        "preparar-despliegue-backoffice",
+        "datos-privados sincronizar",
+        "datos-privados subir-paquetes",
+        "datos-privados subir-cruces",
+        "datos-privados subir-entrada-publicacion",
+        "avisos listar",
+        "avisos caducidad",
+        "avisos borrar",
+        "avisos verificar",
+        "avisos revisar",
+        "avisos tapar",
+        "avisos aprobar",
+        "avisos rechazar",
+    }
+)
+"""Subcomandos que publican o curan (escriben en `site/`, `curated/`, el repo privado o el
+despliegue del backoffice, o leen `curated/` para validarlo) y en la duda: no tienen `--tanda`
+y rechazan los municipios de una tanda en preparación (ADR 0166)."""
+
+
+def _scope_batch_id(value: str) -> str:
+    try:
+        scope_batch(value)
+    except UnknownScopeBatchError as error:
+        raise argparse.ArgumentTypeError(str(error)) from error
+    return value
+
+
+def _add_scope_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--tanda",
+        type=_scope_batch_id,
+        action="append",
+        default=[],
+        help="Municipios de una tanda del ámbito (ADR 0166); repetible",
+    )
+
+
+def _batch_scope_codes(args: argparse.Namespace) -> list[str]:
+    """Para los comandos sin `--ambito`: las tandas pedidas o, sin ellas, el ámbito publicado."""
+    tandas: list[str] = getattr(args, "tanda", [])
+    if not tandas:
+        return list(AMBITO_HITO_INE)
+    return list(dict.fromkeys(code for tanda in tandas for code in batch_codes(tanda)))
+
+
+def _layer_scope_codes(codes: Iterable[str]) -> list[str]:
+    """El ámbito publicado más los códigos pedidos que están en alguna tanda: los de fuera del
+    ámbito no se piden al WFS (siguen fallando donde fallaban)."""
+    extra = (code for code in codes if code in SCOPE_MUNICIPALITY_CODES)
+    return list(dict.fromkeys([*AMBITO_HITO_INE, *extra]))
+
+
+def _scope_codes(args: argparse.Namespace) -> list[str]:
+    """Municipios de `--ambito` (las tandas publicadas) y de cada `--tanda`, sin repetir."""
+    codes: list[str] = list(published_codes()) if args.ambito else []
+    for tanda in getattr(args, "tanda", []):
+        codes.extend(code for code in batch_codes(tanda) if code not in codes)
+    return codes
+
+
+def _reject_preparation(codes: Iterable[str]) -> int | None:
+    refused = unpublished_codes(codes)
+    if not refused:
+        return None
+    for ine, tanda in refused:
+        print(PREPARATION_SCOPE_REFUSED.format(ine=ine, tanda=tanda), file=sys.stderr)
+    return 2
+
+
+def _municipality_dests(leaf: argparse.ArgumentParser) -> tuple[str, ...]:
+    """Destinos de todas las opciones de municipio de una hoja (`--municipio*` e `--ine`)."""
+    return tuple(
+        action.dest
+        for action in leaf._actions
+        if any(o == "--ine" or o.startswith("--municipio") for o in action.option_strings)
+    )
+
+
+def _municipality_args(args: argparse.Namespace, dests: Iterable[str]) -> list[str]:
+    found: list[str] = []
+    for dest in dests:
+        raw = getattr(args, dest, None)
+        if raw is None:
+            continue
+        found.extend([raw] if isinstance(raw, str) else [str(item) for item in raw])
+    return found
+
+
+def _guard_publishing(
+    func: Callable[[argparse.Namespace], int], dests: tuple[str, ...]
+) -> Callable[[argparse.Namespace], int]:
+    @functools.wraps(func)
+    def guarded(args: argparse.Namespace) -> int:
+        refused = _reject_preparation(_municipality_args(args, dests))
+        return refused if refused is not None else func(args)
+
+    return guarded
+
+
+def _leaf_parsers(
+    parser: argparse.ArgumentParser, prefix: str = ""
+) -> Iterator[tuple[str, argparse.ArgumentParser]]:
+    sub = [a for a in parser._actions if isinstance(a, argparse._SubParsersAction)]
+    if not sub:
+        yield prefix, parser
+        return
+    for name, child in sub[0].choices.items():
+        yield from _leaf_parsers(child, f"{prefix} {name}".strip())
+
+
+def _add_tanda_to_internal(parser: argparse.ArgumentParser) -> None:
+    """`--tanda` en los internos con `--ambito` y en los que ya tienen una lista de municipios
+    por defecto (`vias-pecuarias-municipios`, `camino-actual-municipios`)."""
+    for name, leaf in _leaf_parsers(parser):
+        if name not in INTERNAL_COMMANDS:
+            continue
+        options = {o for a in leaf._actions for o in a.option_strings}
+        if "--ambito" in options or name in _TANDA_WITHOUT_AMBITO:
+            _add_scope_arguments(leaf)
+
+
+_TANDA_WITHOUT_AMBITO = frozenset({"vias-pecuarias-municipios", "camino-actual-municipios"})
+
+
+def _install_scope_guards(parser: argparse.ArgumentParser) -> None:
+    """Envuelve cada subcomando de `PUBLISHING_COMMANDS` con la guarda de tandas en preparación.
+    Un subcomando sin clasificar no se envuelve y lo detecta el test de clasificación."""
+    for name, leaf in _leaf_parsers(parser):
+        func = leaf.get_default("func")
+        if name in PUBLISHING_COMMANDS and func is not None:
+            leaf.set_defaults(func=_guard_publishing(func, _municipality_dests(leaf)))
+
 
 REPOSITORY_URL = "https://github.com/murcialito/paso-comun"
 """Procedencia del índice de capas publicadas (historia #84)."""
@@ -1074,6 +1318,7 @@ def build_municipal_layers(
     idem_http_get: HttpGet = livestock_client.default_http_getter,
     today: Callable[[], date] = _today,
     sleep: Callable[[float], None] = time.sleep,
+    ine_codes: Sequence[str] = AMBITO_HITO_INE,
 ) -> tuple[MunicipalLivestockTrailLayer, ...]:
     """Composition root de la capa de vías pecuarias por municipio (ADR 0032).
 
@@ -1088,12 +1333,14 @@ def build_municipal_layers(
         trails=LivestockTrailAdapter(fetcher=idem_fetcher, today=today),
         clipper=ShapelyPolygonClipper(),
     )
-    return use_case.execute(AMBITO_HITO_INE)
+    return use_case.execute(ine_codes)
 
 
 def _vias_pecuarias_municipios(args: argparse.Namespace) -> int:
     try:
-        layers = build_municipal_layers(args.cache, args.sin_red)
+        layers = build_municipal_layers(
+            args.cache, args.sin_red, ine_codes=_batch_scope_codes(args)
+        )
     except (
         MunicipalBoundaryNotFoundError,
         MunicipalBoundaryUnusableError,
@@ -1165,13 +1412,15 @@ def _format_legal_width_report(report: MunicipalLegalWidthReport) -> str:
 def _anchuras_legales(args: argparse.Namespace) -> int:
     """Historia #283 (ADR 0073): asocia la anchura legal curada con los tramos de la IDEM
     y solo imprime. No escribe nada (ni en `site/` ni en `data/derived/`); sin LLM."""
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
         return 1
     try:
-        layers = build_municipal_layers(args.cache, args.sin_red)
+        layers = build_municipal_layers(
+            args.cache, args.sin_red, ine_codes=_layer_scope_codes(codes)
+        )
     except (
         MunicipalBoundaryNotFoundError,
         MunicipalBoundaryUnusableError,
@@ -1281,13 +1530,15 @@ def _descargas_pendientes(args: argparse.Namespace) -> int:
 def _estado_juridico_vias(args: argparse.Namespace) -> int:
     """Historia #390 (ADR 0082): asocia el estado jurídico curado con los tramos de la IDEM
     y solo imprime. No escribe nada (ni en `site/` ni en `data/derived/`); sin LLM."""
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
         return 1
     try:
-        layers = build_municipal_layers(args.cache, args.sin_red)
+        layers = build_municipal_layers(
+            args.cache, args.sin_red, ine_codes=_layer_scope_codes(codes)
+        )
     except (
         MunicipalBoundaryNotFoundError,
         MunicipalBoundaryUnusableError,
@@ -1390,7 +1641,7 @@ def build_provisionales_probe(
 
 
 def _sondear_provisionales(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         codes = list(AMBITO_HITO_INE)
@@ -1429,7 +1680,7 @@ def _sondear_provisionales(args: argparse.Namespace) -> int:
 
 
 def _montes_utilidad_publica_municipios(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         codes = list(AMBITO_HITO_INE)
@@ -1515,7 +1766,7 @@ def build_municipal_planning_layers(
 
 
 def _planeamiento_municipios(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         codes = list(AMBITO_HITO_INE)
@@ -1603,7 +1854,7 @@ def build_municipal_sigpac_layers(
 
 
 def _sigpac_municipios(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <ine> (repetible) o --ambito", file=sys.stderr)
@@ -1682,7 +1933,7 @@ def _format_street_road_layer(layer: MunicipalStreetRoadLayer) -> str:
 
 
 def _callejero_caminos_municipios(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         codes = list(AMBITO_HITO_INE)
@@ -1764,7 +2015,7 @@ def build_municipal_easement_layers(
 
 
 def _servidumbre_cauces_municipios(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         codes = list(AMBITO_HITO_INE)
@@ -1865,7 +2116,7 @@ def build_municipal_named_place_layers(
 
 
 def _nomenclator_ngbe_municipios(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         codes = list(AMBITO_HITO_INE)
@@ -1961,14 +2212,14 @@ def build_osm_barrier_download(
 
 
 def _osm_barreras_municipios(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         codes = list(AMBITO_HITO_INE)
     if not args.sin_red and any(name in os.environ for name in PRIVATE_DATA_ENV_GUARD):
         print(OSM_BARRIERS_REFUSAL, file=sys.stderr)
         return 1
-    outside = [code for code in codes if code not in AMBITO_HITO_INE]
+    outside = [code for code in codes if code not in SCOPE_MUNICIPALITY_CODES]
     if outside:
         print(
             f"municipio fuera del ámbito del hito: {', '.join(outside)}; no se ha pedido nada",
@@ -2069,14 +2320,14 @@ def build_sentinel_ndvi_download(
 
 
 def _sentinel_ndvi_municipios(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         codes = list(AMBITO_HITO_INE)
     if any(name in os.environ for name in PRIVATE_DATA_ENV_GUARD):
         print(SENTINEL_NDVI_REFUSAL, file=sys.stderr)
         return 1
-    outside = [code for code in codes if code not in AMBITO_HITO_INE]
+    outside = [code for code in codes if code not in SCOPE_MUNICIPALITY_CODES]
     if outside:
         print(
             f"municipio fuera del ámbito del hito: {', '.join(outside)}; no se ha pedido nada",
@@ -2135,7 +2386,7 @@ def build_barrier_signal_use_case(
 
 
 def _barreras_osm_candidatos(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -2248,6 +2499,7 @@ def build_municipal_road_layers(
     today: Callable[[], date] = _today,
     sleep: Callable[[float], None] = time.sleep,
     surface: RoadSurface = "unpaved",
+    ine_codes: Sequence[str] = AMBITO_HITO_INE,
 ) -> MunicipalRoadLayerBatch:
     """Composition root de la capa de camino actual por municipio (historia #27) y,
     con `surface="paved"`, de la red asfaltada que solo sirve de contraparte (#183).
@@ -2266,7 +2518,7 @@ def build_municipal_road_layers(
         clipper=ShapelyLineClipper(),
         surface=surface,
     )
-    return use_case.execute(AMBITO_HITO_INE)
+    return use_case.execute(ine_codes)
 
 
 def _camino_actual_municipios(args: argparse.Namespace) -> int:
@@ -2274,7 +2526,9 @@ def _camino_actual_municipios(args: argparse.Namespace) -> int:
     municipio (CA12 de #183): solo se escriben sus dos ficheros si sale en las dos."""
     try:
         batches = {
-            surface: build_municipal_road_layers(args.cache, args.sin_red, surface=surface)
+            surface: build_municipal_road_layers(
+                args.cache, args.sin_red, surface=surface, ine_codes=_batch_scope_codes(args)
+            )
             for surface in ROAD_SURFACES
         }
     except (
@@ -2554,7 +2808,7 @@ def _municipality_code(value: str) -> str:
 
 
 def _discrepancias(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -2708,7 +2962,7 @@ def build_cut_candidate_use_case(
 
 
 def _candidatos_corte(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -3004,7 +3258,7 @@ def build_network_priority_use_case(
 
 
 def _prioridad_red(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -3103,7 +3357,7 @@ def _format_built_zone_report(
 
 
 def _zona_edificada(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -3175,7 +3429,7 @@ _PLANNING_STRETCH_KNOWN_ERRORS = (
 
 
 def _planeamiento_trozos(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -3240,7 +3494,7 @@ _ROAD_CROSSING_KNOWN_ERRORS = (PavedRoadLayerInvalidError, InternalReportRequire
 
 
 def _red_ign_trozos(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -3372,7 +3626,7 @@ def _format_indicio_stretch_report(
 
 
 def _tramos_indicio(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -3449,7 +3703,7 @@ def _format_width_report(code: str, report: MunicipalWidthReport, output_dir: Pa
 
 
 def _estrechamiento_via_pecuaria(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -3522,7 +3776,7 @@ def _format_occupation_report(report: MunicipalOccupationReport, output_dir: Pat
 
 
 def _ocupacion_franja(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -3604,7 +3858,7 @@ def _format_parcel_strip_report(
 
 
 def _parcela_en_franja(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -3708,7 +3962,7 @@ def _print_review_listing(listing: MunicipalReviewListing) -> None:
         f"municipio {code}: {len(state.candidates)} candidatos, "
         f"{reviewed + len(state.orphans)} revisiones"
     )
-    counts = Counter(item.status for item in state.candidates)
+    counts = review_counts(item.status for item in state.candidates)
     without_images = 0
     without_priority = 0
     for item in listing.ranked_candidates:
@@ -3747,12 +4001,12 @@ def _print_review_listing(listing: MunicipalReviewListing) -> None:
         if orphan.candidate_id not in listed_ids:
             print(f"huérfana {orphan.candidate_id} {_REVIEW_LABEL[orphan.status]}")
     print(
-        f"resumen {code}: propuestos={counts['proposed']} aprobados={counts['approved']} "
-        f"rechazados={counts['rejected']} caducados={counts['stale']} "
+        f"resumen {code}: propuestos={counts.proposed} aprobados={counts.approved} "
+        f"rechazados={counts.rejected} caducados={counts.stale} "
         f"huérfanas={len(state.blocking_orphans())}{listed} "
         f"sin_imagenes={without_images}"
         + (f" sin_prioridad={without_priority}" if listing.priorities else "")
-        + f" en_disputa={counts['en_disputa']}"
+        + f" en_disputa={counts.en_disputa}"
     )
     qualified = [(q, state.count_qualifier(q)) for q in CANDIDATE_QUALIFIERS]
     if any(count for _, count in qualified):  # #839: sin calificativos la salida no cambia
@@ -3762,6 +4016,43 @@ def _print_review_listing(listing: MunicipalReviewListing) -> None:
         print(f"aviso {code}: {without_images} candidatos sin imágenes de comparación")
     _print_agreement(code, listing.agreement)
     _print_inventory(code, listing.inventory)
+
+
+@dataclass(frozen=True)
+class ReviewCounts:
+    """Recuento de estados efectivos de una colección revisada (#960). Lo calculan igual las
+    líneas `resumen` de `revision-indicios` y `revision-candidatos` y `cierre-piloto`, para
+    que sus cifras no puedan divergir."""
+
+    total: int
+    proposed: int
+    approved: int
+    rejected: int
+    stale: int
+    en_disputa: int
+
+    @property
+    def reviewed(self) -> int:
+        return self.approved + self.rejected
+
+    @property
+    def precision(self) -> str:
+        """Aprobados / (aprobados + rechazados) en %; `n/d` si no hay revisados."""
+        if self.reviewed == 0:
+            return "n/d"
+        return f"{self.approved / self.reviewed * 100:.1f} %"
+
+
+def review_counts(statuses: Iterable[str]) -> ReviewCounts:
+    counts = Counter(statuses)
+    return ReviewCounts(
+        total=sum(counts.values()),
+        proposed=counts["proposed"],
+        approved=counts["approved"],
+        rejected=counts["rejected"],
+        stale=counts["stale"],
+        en_disputa=counts["en_disputa"],
+    )
 
 
 def _listed_field(count: int, name: str) -> str:
@@ -3856,7 +4147,7 @@ def _print_inventory(code: str, inventory: CandidateInventoryState | None) -> No
 
 
 def _revision_candidatos(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -3961,7 +4252,7 @@ def _print_strip_review_listing(listing: MunicipalStripReviewListing) -> None:
 
 
 def _revision_franja(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -4054,12 +4345,12 @@ def _print_indicio_review_listing(listing: MunicipalIndicioReviewListing) -> Non
             f"motivo={orphan.reason}{related}"
         )
     _print_listed_orphans(code, listing.listed_by_reason, "revisiones huérfanas")
-    counts = Counter(item.status for item in state.indicios)
+    counts = review_counts(item.status for item in state.indicios)
     listed = _listed_field(len(state.listed_orphans()), "listadas")
     print(
-        f"resumen {code}: tramos={len(state.indicios)} propuestos={counts['proposed']} "
-        f"aprobados={counts['approved']} rechazados={counts['rejected']} "
-        f"en_disputa={counts['en_disputa']} caducados={counts['stale']} "
+        f"resumen {code}: tramos={counts.total} propuestos={counts.proposed} "
+        f"aprobados={counts.approved} rechazados={counts.rejected} "
+        f"en_disputa={counts.en_disputa} caducados={counts.stale} "
         f"huerfanas={len(state.blocking_orphans())}{listed}"
     )
     for qualifier in INDICIO_QUALIFIERS:  # #760, ADR 0134 §7: interno, no se publica
@@ -4098,7 +4389,7 @@ def _print_qualified_indicios(
 
 
 def _revision_indicios(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -4113,6 +4404,133 @@ def _revision_indicios(args: argparse.Namespace) -> int:
         else:
             _print_indicio_review_listing(listing)
     return 1 if any(listing.failed for listing in listings) else 0
+
+
+def _closing_validation_block(casos: Path, medicion: Path) -> list[str]:
+    """Bloque del conjunto de validación vigente de `cierre-piloto` (#960), leído del informe de
+    `medir-candidatos`: etiqueta, casos totales, evaluables, fuera de ámbito, sin trazado y
+    aciertos. Solo agregados. Avisa si el informe no existe, no se lee o es de otro conjunto."""
+    try:
+        current = versiones(casos.parent)
+    except (ErrorCongelacion, OSError):
+        current = []
+    expected = current[-1].etiqueta if current else None
+    try:
+        report = json.loads(medicion.read_text(encoding="utf-8"))
+        reasons = report["no_evaluables"]["por_motivo"]
+        figures = [
+            f"- Casos totales: {int(report['casos_total'])}",
+            f"- Evaluables: {int(report['evaluables']['total'])}",
+            f"- Fuera de ámbito: {int(reasons.get('fuera_del_ambito', 0))}",
+            f"- Sin trazado: {int(reasons.get('sin_geometria', 0))}",
+            f"- Aciertos (candidatos): {int(report['precision']['candidatos_acertados'])}",
+        ]
+        label = report["etiqueta"]
+    except FileNotFoundError:
+        return ["Aviso: no existe el informe de `medir-candidatos`; ejecútalo antes."]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return ["Aviso: el informe de `medir-candidatos` no se puede leer."]
+    lines = [f"- Etiqueta del conjunto: {label if label else 'no congelado'}", *figures]
+    if label != expected:
+        lines.append(
+            "Aviso: el informe es de otro conjunto que el vigente "
+            f"({expected if expected else 'ninguno congelado'}); vuelve a ejecutar "
+            "`medir-candidatos`."
+        )
+    return lines
+
+
+def _closing_row(code: str, collection: str, counts: ReviewCounts) -> str:
+    return (
+        f"| {code} | {collection} | {counts.total} | {counts.proposed} | {counts.approved} | "
+        f"{counts.rejected} | {counts.stale} | {counts.en_disputa} | {counts.precision} |"
+    )
+
+
+def _cierre_piloto(args: argparse.Namespace) -> int:
+    """`cierre-piloto` (historia #960): informe interno de solo lectura, sin red ni LLM, con
+    los agregados de revisión por municipio y colección y el estado de la validación. Las
+    cifras salen de los mismos lectores y del mismo recuento que `revision-indicios` y
+    `revision-candidatos`. Solo agregados: ni ids, ni huellas, ni revisoras, ni vías."""
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito or not args.municipio else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    indicio_listings = build_indicio_review_use_case(
+        args.curated_indicios, args.revisoras, args.publicado, args.revisables
+    ).execute(codes)
+    candidate_listings = build_candidate_review_use_case(
+        args.curated_candidatos,
+        args.entrada,
+        args.comparacion,
+        args.prioridad,
+        _barrier_review_dir(args),
+    ).execute(codes)
+    failed = [listing.municipality_code for listing in indicio_listings if listing.failed]
+    failed += [listing.municipality_code for listing in candidate_listings if listing.failed]
+    if failed:
+        for code in sorted(set(failed)):
+            shown = code if code.isascii() and code.isdigit() and len(code) == 5 else "(no válido)"
+            print(
+                f"FALLO {shown}: revisión ilegible o no vigente; "
+                "ejecuta revision-indicios y revision-candidatos para el detalle",
+                file=sys.stderr,
+            )
+        print("No se ha impreso el informe.", file=sys.stderr)
+        return 1
+    rows: list[str] = []
+    totals: dict[str, list[ReviewCounts]] = {"tramos": [], "candidatos": []}
+    for indicios, candidates in zip(indicio_listings, candidate_listings, strict=True):
+        indicio_state = indicios.state
+        candidate_state = candidates.state
+        indicio_counts = review_counts(
+            item.status for item in (indicio_state.indicios if indicio_state else ())
+        )
+        candidate_counts = review_counts(
+            item.status for item in (candidate_state.candidates if candidate_state else ())
+        )
+        totals["tramos"].append(indicio_counts)
+        totals["candidatos"].append(candidate_counts)
+        rows.append(_closing_row(indicios.municipality_code, "tramos", indicio_counts))
+        rows.append(_closing_row(candidates.municipality_code, "candidatos", candidate_counts))
+    for collection, items in totals.items():
+        rows.append(
+            _closing_row(
+                "total",
+                collection,
+                ReviewCounts(
+                    total=sum(c.total for c in items),
+                    proposed=sum(c.proposed for c in items),
+                    approved=sum(c.approved for c in items),
+                    rejected=sum(c.rejected for c in items),
+                    stale=sum(c.stale for c in items),
+                    en_disputa=sum(c.en_disputa for c in items),
+                ),
+            )
+        )
+    lines = [
+        "# Cierre del piloto: cifras",
+        "",
+        f"Fecha de las cifras: {_today().isoformat()}",
+        "",
+        "## Revisión por municipio y colección",
+        "",
+        "Precisión revisada = aprobados / (aprobados + rechazados); `n/d` sin revisados. "
+        "No es precisión contra una verdad independiente y ningún candidato es dictamen.",
+        "",
+        "| Municipio | Colección | Total | Propuestos | Aprobados | Rechazados | Caducados "
+        "| En disputa | Precisión revisada |",
+        "|---|---|---|---|---|---|---|---|---|",
+        *rows,
+        "",
+        "## Conjunto de validación vigente",
+        "",
+        *_closing_validation_block(args.casos, args.medicion),
+    ]
+    text = "\n".join(lines) + "\n"
+    print(text, end="")
+    if args.salida is not None:
+        args.salida.parent.mkdir(parents=True, exist_ok=True)
+        args.salida.write_text(text, encoding="utf-8")
+    return 0
 
 
 def build_transfer_reviews_use_case(
@@ -4218,7 +4636,7 @@ def _print_transfer_result(result: MunicipalTransferResult, *, list_pending: boo
 
 
 def _trasladar_revisiones(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -4313,7 +4731,7 @@ def _print_field_check_listing(listing: MunicipalFieldCheckListing) -> None:
 
 
 def _revision_campo(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -4400,7 +4818,7 @@ def _casos_campo(args: argparse.Namespace) -> int:
                 file=sys.stderr,
             )
             return 1
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -4439,7 +4857,7 @@ def _print_archive_catalog(code: str, catalog: ArchiveCatalog) -> None:
 def _catalogo_archivo(args: argparse.Namespace) -> int:
     """Composition root de `catalogo-archivo` (historia #623, ADR 0112): solo lee
     `<curated>/<ine>/pares.json`; sin red, LLM ni escritura."""
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -4533,7 +4951,7 @@ def _print_strip_publication(result: StripPublicationResult, output_dir: Path) -
 
 
 def _publicar_franja(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -4648,7 +5066,7 @@ def _print_observation_listing(listing: MunicipalObservationListing) -> None:
 
 
 def _observaciones_candidatos(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -5207,7 +5625,7 @@ def build_parcel_strip_measurement_report(
 def _calibrar_parcela_franja(args: argparse.Namespace) -> int:
     """Composition root de `calibrar-parcela-franja` (historia #444, ADR 0087). Sin red ni
     LLM; solo lee ficheros internos y escribe un informe agregado interno."""
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -5517,7 +5935,7 @@ def build_publish_coverage_use_case(
 
 
 def _publicar_cobertura(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -5560,7 +5978,7 @@ def build_publish_inventory_status_use_case(
 
 
 def _publicar_inventario(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -5815,7 +6233,7 @@ def _publicar_vias(args: argparse.Namespace) -> int:
 
 
 def _publicar_capas(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -6074,7 +6492,7 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
     if is_under_site(args.revisables):
         print(REVISABLES_UNDER_SITE, file=sys.stderr)
         return 1
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -6495,7 +6913,7 @@ def _evidence_livestock_layers(cache_dir: Path) -> tuple[MunicipalLivestockTrail
 def _paquete_evidencia(args: argparse.Namespace) -> int:
     """Historia #393 (ADR 0080): un paquete de evidencia por candidato e índice de la cola, en
     `--salida/<ine>/`. Interno: nunca bajo `site/`. Sin red ni LLM."""
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -6564,7 +6982,7 @@ def build_indicio_packages_use_case(
 def _paquete_indicios(args: argparse.Namespace) -> int:
     """Historia #563: un paquete de evidencia por indicio publicado e índice, en
     `--salida/<ine>/`. Interno: nunca bajo `site/`. Solo lee lo publicado; sin red ni LLM."""
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -6655,7 +7073,7 @@ def _paquete_franjas(args: argparse.Namespace) -> int:
     """Historia #771: un paquete de evidencia por indicio de franja pendiente de revisar
     (confianza alta o media, sin SIGPAC) e índice, en `--salida/<ine>/`. Interno: nunca bajo
     `site/` ni dentro de `infra/`. Solo ficheros internos; sin red ni LLM."""
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -7005,7 +7423,7 @@ def _fotogramas_candidatos_preparar(args: argparse.Namespace) -> int:
     if _private_data_guard_active():
         print(FRAMES_REFUSAL, file=sys.stderr)
         return 1
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -7124,7 +7542,7 @@ def _fotogramas_candidatos_encaje(args: argparse.Namespace) -> int:
     if _private_data_guard_active():
         print(FRAMES_REFUSAL, file=sys.stderr)
         return 1
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -7321,7 +7739,7 @@ def build_field_kit_use_case(input_dir: Path, output_dir: Path) -> PublishFieldK
 
 
 def _publicar_kit_campo(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -7361,7 +7779,7 @@ def build_field_project_use_case(
 
 
 def _publicar_kit_campo_qfield(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -7489,7 +7907,7 @@ def build_indicio_comparison_use_case(
 
 
 def _imagenes_comparacion_indicios(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -7617,7 +8035,7 @@ def _imagenes_serie(args: argparse.Namespace) -> int:
 
 
 def _imagenes_serie_indicios(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
@@ -10102,6 +10520,88 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     revision_indicios_parser.set_defaults(func=_revision_indicios)
 
+    cierre_parser = subparsers.add_parser(
+        "cierre-piloto",
+        help="Cifras de cierre del piloto: revisión por municipio y colección y estado de la "
+        "validación, solo agregados (interno; sin red; no escribe nada salvo --salida)",
+    )
+    cierre_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible); sin ninguno, los 7 del primer hito",
+    )
+    cierre_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito (por defecto)"
+    )
+    cierre_parser.add_argument(
+        "--curated-indicios",
+        type=Path,
+        default=Path("curated/indicios"),
+        help="Como en `revision-indicios --curated`",
+    )
+    cierre_parser.add_argument(
+        "--curated-candidatos",
+        type=Path,
+        default=Path("curated/candidatos"),
+        help="Como en `revision-candidatos --curated`",
+    )
+    cierre_parser.add_argument(
+        "--revisoras",
+        type=Path,
+        default=Path("curated/candidatos/revisoras.json"),
+        help="Revisoras activas: fija el régimen de los indicios",
+    )
+    cierre_parser.add_argument(
+        "--publicado", type=Path, default=Path("site/datos"), help="Capas publicadas (lectura)"
+    )
+    cierre_parser.add_argument(
+        "--revisables",
+        type=Path,
+        default=DEFAULT_REVISABLES_DIR,
+        help="Colección revisable interna de los indicios (lectura)",
+    )
+    cierre_parser.add_argument(
+        "--entrada",
+        type=Path,
+        default=Path("data/derived/candidatos/interno"),
+        help="Ficheros internos <codigo_ine>.geojson de candidatos",
+    )
+    cierre_parser.add_argument(
+        "--comparacion",
+        type=Path,
+        default=Path("data/derived/comparacion"),
+        help="Manifiestos de imágenes de comparación (lectura)",
+    )
+    cierre_parser.add_argument(
+        "--prioridad",
+        type=Path,
+        default=Path("data/derived/prioridad_red/interno"),
+        help="Informes internos de `prioridad-red` (lectura)",
+    )
+    cierre_parser.add_argument(
+        "--barreras",
+        type=Path,
+        default=Path("data/derived/barreras_osm/interno"),
+        help="Como en `revision-candidatos --barreras`",
+    )
+    cierre_parser.add_argument(
+        "--casos",
+        type=Path,
+        default=Path("docs/validacion/casos.json"),
+        help="casos.json; los CONGELADO*.md se buscan en su directorio",
+    )
+    cierre_parser.add_argument(
+        "--medicion",
+        type=Path,
+        default=Path("data/derived/validacion/medicion.json"),
+        help="Informe de `medir-candidatos`",
+    )
+    cierre_parser.add_argument(
+        "--salida", type=Path, default=None, help="Escribe también el Markdown en este fichero"
+    )
+    cierre_parser.set_defaults(func=_cierre_piloto)
+
     trasladar_parser = subparsers.add_parser(
         "trasladar-revisiones",
         help="Traslada las revisiones y comprobaciones de campo vigentes al tramo o candidato "
@@ -12394,6 +12894,8 @@ def _build_parser() -> argparse.ArgumentParser:
 
     bocm_historico.register(subparsers)
 
+    _add_tanda_to_internal(parser)
+    _install_scope_guards(parser)
     return parser
 
 

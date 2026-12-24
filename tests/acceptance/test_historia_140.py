@@ -7,6 +7,7 @@ copian a `tmp_path`. La respuesta de PNOA de `T003` es una respuesta PNG real gr
 """
 
 import hashlib
+import inspect
 import json
 import shutil
 import tomllib
@@ -463,7 +464,7 @@ def test_ca11_claude_md_documenta_el_comando_y_no_hay_dependencias_nuevas(setup:
         ["historico", "evidencia", UNIT_ID, "--curated", str(setup.curated)]
         + ["--cache", str(setup.cache), "--cache-pnoa", str(setup.cache_pnoa), "--sin-red"]
     )
-    assert args.func is main._historico_evidencia
+    assert inspect.unwrap(args.func) is main._historico_evidencia
     defaults = main._build_parser().parse_args(["historico", "evidencia", UNIT_ID])
     assert defaults.curated == Path("curated/historico")
     assert defaults.cache == Path("data/raw/ign_planimetrias")
