@@ -325,3 +325,14 @@ Solo trazados derivados, cuando haya una unidad aceptada; las imágenes de los p
   el nombre, el código ni la geometría del vial.
   Literal de la atribución en la procedencia de los indicios:
   `Comunidad de Madrid. Instituto de Estadística, Callejero de la Comunidad de Madrid (CC BY 4.0)`
+
+## Sentinel-2 L2A (señal interna de NDVI, historia #953, ADR 0165)
+
+- Fuente: Sentinel-2 L2A, Copernicus, servido por Earth Search (Element84) sobre el bucket
+  `sentinel-cogs` del Registry of Open Data on AWS.
+- Licencia: acceso y uso «free, full and open» (registro de AWS y aviso legal de la Comisión
+  Europea, citas en `REGISTRY.md`, «Sentinel-2 L2A»).
+- Atribución: «Contains modified Copernicus Sentinel data» y «Sentinel-2 Cloud-Optimized GeoTIFFs
+  was accessed on `DATE` from https://registry.opendata.aws/sentinel-2-l2a-cogs.»
+- Uso: solo interno; nada de Sentinel-2 se publica en `site/` (ADR 0165). Si algún día se publica
+  un derivado, llevará esta atribución.

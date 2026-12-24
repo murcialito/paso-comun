@@ -303,6 +303,16 @@ from parcel_intel.adapters.road_layer_files.watercourse_easement_writer import (
 )
 from parcel_intel.adapters.road_network import client as roadlink_client
 from parcel_intel.adapters.road_network.adapter import RoadNetworkAdapter
+from parcel_intel.adapters.sentinel2.campaign_cache import CampaignCache
+from parcel_intel.adapters.sentinel2.campaign_download import CampaignDownloader
+from parcel_intel.adapters.sentinel2.client import (
+    ContentLengthGetter,
+    JsonPoster,
+    RangedHttpGetter,
+    default_content_length_getter,
+    default_json_poster,
+    default_ranged_http_getter,
+)
 from parcel_intel.adapters.shapely_geometry import (
     ShapelyCorridorSubtractor,
     ShapelyEnclosureCover,
@@ -771,6 +781,7 @@ from parcel_intel.domain.review_import import StalePolicy
 from parcel_intel.domain.road_crossing import MunicipalRoadCrossingReport
 from parcel_intel.domain.road_segment import ROAD_SURFACES, RoadSurface
 from parcel_intel.domain.rule import Rule, WithinDistanceCondition
+from parcel_intel.domain.sentinel_ndvi_signal import Campaign
 from parcel_intel.domain.sigpac_enclosure import MunicipalSigpacEnclosures, SigpacLayerBatch
 from parcel_intel.domain.street_directory import MunicipalStreetRoadLayer
 from parcel_intel.domain.strip_axis import SecondaryAxisSummary, StripAxis
@@ -1926,6 +1937,118 @@ def _osm_barreras_municipios(args: argparse.Namespace) -> int:
         return 1
     for line in lines:
         print(line)
+    return 1 if failed else 0
+
+
+SENTINEL_NDVI_REFUSAL = (
+    "la descarga de Sentinel-2 es solo local: CI y GITHUB_ACTIONS no la permiten"
+)
+"""`sentinel-ndvi-municipios` (historia #953, ADR 0165) se niega a pedir red si `CI` o
+`GITHUB_ACTIONS` están definidas (aunque vacías)."""
+
+
+def build_sentinel_ndvi_download(
+    cache_dir: Path,
+    ine_codes: Sequence[str],
+    campaign: Campaign,
+    cap_gb: float,
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    json_poster: JsonPoster = default_json_poster,
+    ranged_get: RangedHttpGetter = default_ranged_http_getter,
+    content_length: ContentLengthGetter = default_content_length_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+) -> tuple[list[str], list[str], bool]:
+    """Composition root de la descarga de Sentinel-2 (historia #953): el límite del IGN sale de la
+    caché cruda (sin red), las bandas a `<cache_dir>/sentinel2/`. Devuelve las líneas de resumen,
+    las de fallo y si hay que salir con código distinto de 0 (tope de disco, fallos de escena o
+    todos los municipios sin descarga)."""
+    ign_fetcher = CachedRawFetcher(ign_http_get, cache_dir, today, sleep=sleep, offline=True)
+    boundaries = IgnAdministrativeUnitsAdapter(
+        AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
+    ).get_municipal_boundaries(ine_codes)
+    downloader = CampaignDownloader(
+        json_poster,
+        ranged_get,
+        content_length,
+        CampaignCache(cache_dir / "sentinel2"),
+        today,
+        cap_bytes=int(cap_gb * 1024**3),
+        sleep=sleep,
+    )
+    cache = CampaignCache(cache_dir / "sentinel2")
+    lines: list[str] = []
+    errors: list[str] = []
+    failed_municipalities = 0
+    any_failure = False
+    cap_reached = False
+    for boundary in boundaries:
+        result = downloader.download(
+            boundary.ine_code, bbox_with_margin(boundary.geometry, 0.0), campaign
+        )
+        if result.error is not None:
+            failed_municipalities += 1
+            errors.append(f"{boundary.ine_code}: {result.error}")
+            continue
+        lines.append(
+            f"{boundary.ine_code} {boundary.name}: {result.searched} escenas buscadas, "
+            f"{result.count('descargada')} descargadas, "
+            f"{result.count('sin_pixeles_validos')} solo SCL, "
+            f"{result.count('ya_cacheada')} ya cacheadas, {result.failures} fallos, "
+            f"{result.count('omitida_por_tope')} omitidas por el tope"
+        )
+        for outcome in result.outcomes:
+            if outcome.state == "fallo":
+                errors.append(f"FALLO {boundary.ine_code} {outcome.scene_id}: {outcome.detail}")
+        for scene_id, reason in result.rejected:
+            errors.append(f"FALLO {boundary.ine_code} {scene_id}: item no válido ({reason})")
+        any_failure = any_failure or result.failures > 0
+        cap_reached = cap_reached or result.cap_reached
+    if cap_reached:
+        size_gb = cache.size_bytes() / 1024**3
+        errors.append(
+            f"tope de disco alcanzado: la caché de Sentinel-2 pesa {size_gb:.2f} GB "
+            f"(tope {cap_gb:g} GB); no se ha empezado ninguna escena nueva"
+        )
+    all_failed = bool(boundaries) and failed_municipalities == len(boundaries)
+    return lines, errors, cap_reached or any_failure or all_failed
+
+
+def _sentinel_ndvi_municipios(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        codes = list(AMBITO_HITO_INE)
+    if any(name in os.environ for name in PRIVATE_DATA_ENV_GUARD):
+        print(SENTINEL_NDVI_REFUSAL, file=sys.stderr)
+        return 1
+    outside = [code for code in codes if code not in AMBITO_HITO_INE]
+    if outside:
+        print(
+            f"municipio fuera del ámbito del hito: {', '.join(outside)}; no se ha pedido nada",
+            file=sys.stderr,
+        )
+        return 1
+    try:
+        lines, errors, failed = build_sentinel_ndvi_download(
+            args.cache, codes, Campaign(args.campana), args.tope_gb
+        )
+    except (
+        MunicipalBoundaryNotFoundError,
+        MunicipalBoundaryUnusableError,
+        IncompleteWfsResponseError,
+        RawCacheMissError,
+        RawCacheCorruptError,
+    ) as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    except requests.RequestException as error:
+        print(f"Error de red: {type(error).__name__}", file=sys.stderr)
+        return 1
+    for line in lines:
+        print(line)
+    for error_line in errors:
+        print(error_line, file=sys.stderr)
     return 1 if failed else 0
 
 
@@ -9147,6 +9270,40 @@ def _build_parser() -> argparse.ArgumentParser:
         "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
     )
     osm_parser.set_defaults(func=_osm_barreras_municipios)
+
+    sentinel_parser = subparsers.add_parser(
+        "sentinel-ndvi-municipios",
+        help=(
+            "Descarga local de las bandas SCL, red y nir de Sentinel-2 L2A por término y campaña "
+            "agrícola a la caché cruda (señal interna de NDVI, ADR 0165)"
+        ),
+    )
+    sentinel_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    sentinel_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito (por defecto)"
+    )
+    sentinel_parser.add_argument(
+        "--campana",
+        type=int,
+        default=2026,
+        help="Campaña agrícola por el año en que acaba (2026 = 2025-10-01..2026-09-30)",
+    )
+    sentinel_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    sentinel_parser.add_argument(
+        "--tope-gb",
+        type=float,
+        default=10.0,
+        help="Tope de disco de la caché de Sentinel-2 en GB (no empieza escenas nuevas por encima)",
+    )
+    sentinel_parser.set_defaults(func=_sentinel_ndvi_municipios)
 
     camino_parser = subparsers.add_parser(
         "camino-actual-municipios",

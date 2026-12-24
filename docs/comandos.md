@@ -140,6 +140,20 @@ uv run python -m parcel_intel.cli.main nomenclator-ngbe-municipios [--municipio 
 # la señal de #644 lee la caché con el mismo adapter sin red. No se publica nada de OSM.
 uv run python -m parcel_intel.cli.main osm-barreras-municipios [--municipio 28043 ...] [--ambito] [--sin-red] [--cache data/raw]
 
+# Descarga local de Sentinel-2 L2A por municipio y campaña agrícola (historia #953, hija A de #949, ADR 0165). SOLO local: con `CI` o `GITHUB_ACTIONS` definidas se niega (sale con 1) antes de pedir
+# nada. Por municipio: lee el límite del IGN de la caché cruda (sin red; si falta, error con el comando que lo descarga), amplía su caja 200 m y la redondea hacia fuera a múltiplos de 20 m
+# (ventana en EPSG:25830), busca en STAC Earth Search las escenas de la campaña (`--campana 2026` = 2025-10-01..2026-09-30; `limit` 100 y paginación `next` por cuerpo; se omiten las escenas con
+# > 90 % de nubes), valida cada item (L2A, línea base >= 04.00, huso 30, rejillas alineadas, `raster:bands` con nodata/scale/offset y `boa_offset_applied` verdadero), elige la tesela de `grid:code`
+# menor que cubre la ventana entera (sin tesela: «sin tesela que cubra el municipio», no baja nada) y, por fecha, el reprocesado de línea base mayor. Lee SCL primero; con < 2 % de píxeles 4/5 en
+# la ventana cachea solo SCL (`sin_pixeles_validos`); si no, `red` y `nir`. 3 intentos por banda con 10 s de pausa; una escena que no valida o falla no se cachea y cuenta como fallo, nunca como cero.
+# Caché cruda inmutable en `<cache>/sentinel2/`: `busquedas/<ine>/<campaña>/<AAAA-MM-DD>.json` (peticiones y páginas tal cual) y `escenas/<scene_id>/<ine>/{scl,red,nir}.npz` + `escena.json`
+# (sidecar con href, transform, origen, forma, nodata/scale/offset, sha256, fecha de descarga, licencia y atribución; se escribe el último). Repetir el comando no pide ninguna banda de una escena ya
+# cacheada ni cambia ningún fichero (la búsqueda del mismo día se reutiliza); una escena sin `escena.json` se rehace. Tope de disco `--tope-gb` (10): por encima no empieza escenas nuevas, informa del
+# tamaño y sale con 1. Salida: una línea por municipio (buscadas, descargadas, solo SCL, ya cacheadas, fallos, omitidas por el tope); los fallos van a stderr. Sale con 1 si hay fallos de escena o
+# item, tope alcanzado, o ningún municipio descargable. Reflectancia = DN/10 000 sin aplicar el `offset` del item (ver REGISTRY.md «Sentinel-2 L2A»). Nada se publica ni se lee desde `site/`.
+# Peso estimado del ámbito: ~2,5-4 GB de caché y ~5-7 GB de descarga por campaña.
+uv run python -m parcel_intel.cli.main sentinel-ndvi-municipios [--municipio 28043 ...] [--ambito] [--campana 2026] [--cache data/raw] [--tope-gb 10]
+
 # Señal interna `barrera_osm` por candidato a corte (historia #644, hija B1 de #622, ADR 0121): para cada candidato del fichero interno de candidatos, las cancelas (`gate`), vallas (`fence`),
 # `access=private` y `access=no` de OSM a <= 25 m del tramo (a <= 10 m «cerca»; la distancia descuenta la semianchura h de una franja, `max |área|/perímetro`; 0 en líneas) y una `confianza_revision`
 # interna. Peso = el MAYOR de las barreras cercanas (no se suman): `gate`/`fence` 0,30 cerca y 0,15 en banda; `access_*` 0,10 cerca y 0 en banda. `confianza_revision` = min(d, d·(1 − (1 − c/d)·(1 − w))),
