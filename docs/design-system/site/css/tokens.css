@@ -87,8 +87,6 @@
   /* Paleta «hilo roto» del modo Caminos (historia #856, ADR 0154): camino en azul, indicios en ámbar. */
   --capa-hilo-camino: #0072b2; --capa-hilo-camino-halo: #0b1e2c;
   --capa-hilo-indicio: #e69f00; --capa-hilo-indicio-halo: #1b1408;
-  /* Paleta «hebras» del modo Evidencia (historia #866): el Camino actual (IGN) en violeta. */
-  --capa-hebra-camino: #8f33ff; --capa-hebra-camino-halo: #1b1b17;
   /* Cortina del modo Historia (historia #864, ADR 0161): línea clara con halo oscuro y tirador oscuro
      con borde claro, iguales en los dos temas: van sobre fotos aéreas, no sobre la interfaz. */
   --cortina-linea: #ffffff; --cortina-halo: rgb(0 0 0 / .6); --cortina-tirador: #1f2421;
@@ -108,7 +106,6 @@
     --map-mapa-filter: brightness(.88) contrast(.92);
     --capa-cobertura: #7cc290; --capa-cobertura-velo: rgb(0 0 0 / .28);
     --capa-hilo-camino: #56b4e9; --capa-hilo-indicio: #f2b33d;
-    --capa-hebra-camino: #ad33ff;
   }
 }
 :root[data-tema="oscuro"] {
@@ -124,7 +121,6 @@
   --map-mapa-filter: brightness(.88) contrast(.92);
   --capa-cobertura: #7cc290; --capa-cobertura-velo: rgb(0 0 0 / .28);
   --capa-hilo-camino: #56b4e9; --capa-hilo-indicio: #f2b33d;
-  --capa-hebra-camino: #ad33ff;
   color-scheme: dark;
 }
 :root[data-tema="claro"] { color-scheme: light; }

@@ -4,7 +4,7 @@
 // Un modo es una entrada de `MODOS`; la barra de modos se construye solo con lo que hay aquí
 // (decisión del fundador, 21-12-2026: sin botones «próximamente»). Un modo nuevo (Historia, Ruta)
 // añade su entrada y, si hace falta, su paleta en `PALETAS` de estilos-capas.js. Un campo opcional
-// (`confianza` de #866, `cinta` de #865, `cortina` y `apagadas` de #864) lo valida `validarModos` y lo lee la vista o el controlador.
+// (`confianza` de #866 y #980, `fondoMunicipio` de #980, `cinta` de #865, `cortina` y `apagadas` de #864) lo valida `validarModos` y lo lee la vista o el controlador.
 
 export const MODO_POR_DEFECTO = "caminos";
 
@@ -24,31 +24,13 @@ export const MODOS = Object.freeze([
       Object.freeze({ id: "camino", tipo: "capas", texto: "Camino actual", capas: Object.freeze(["camino_actual"]) }),
       Object.freeze({ id: "fondo", tipo: "fondo" }), // Mapa / Ortofoto, rótulos de CONFIG.fondos
     ]),
-    fondo: "mapa", // en España y en un municipio (enmienda del ADR 0051 §3)
+    fondo: "mapa", // en España (enmienda del ADR 0051 §3)
+    // Historia #980: al entrar en un municipio, la ortofoto con rótulos (ADR 0051 §10); opcional.
+    fondoMunicipio: "ortofoto",
     paleta: "hiloRoto",
     etiquetas: Object.freeze(["discrepancias", "candidatos"]), // rótulo en el mapa = capa.nombre
-  }),
-  // Historia #866: «¿en qué se apoya esto?». Las mismas capas que Caminos; cada fuente del mapa (vía
-  // pecuaria oficial, Camino actual del IGN) es una hebra con color propio y el indicio, lo único
-  // ámbar, lleva su confianza en palabras en el rótulo, la leyenda y la tabla de la ficha.
-  Object.freeze({
-    id: "evidencia",
-    nombre: "Evidencia",
-    capas: Object.freeze(["vias_pecuarias", "camino_actual", "discrepancias", "candidatos"]),
-    ajustes: Object.freeze([
-      Object.freeze({ id: "fuentes", tipo: "capas", texto: "Fuentes del mapa", capas: Object.freeze(["vias_pecuarias", "camino_actual"]) }),
-      Object.freeze({
-        id: "indicios",
-        tipo: "capas",
-        texto: "Indicios a verificar",
-        capas: Object.freeze(["discrepancias", "candidatos"]),
-      }),
-      Object.freeze({ id: "fondo", tipo: "fondo" }),
-    ]),
-    fondo: "mapa",
-    paleta: "hebras",
-    etiquetas: Object.freeze(["discrepancias", "candidatos"]),
-    // Campo de #866: el rótulo lleva «· confianza alta|media|baja» y la leyenda, su bloque de confianza.
+    // Campo de #866, pasado a Caminos por #980: el rótulo lleva «· confianza alta|media|baja» y la
+    // leyenda, su bloque de confianza.
     confianza: true,
   }),
   // Historia #865: «¿qué partes de este camino conviene comprobar?». El camino con nombre es la vía
@@ -188,6 +170,9 @@ export function validarModos(modos, capas, fondos, paletas, porDefecto = MODO_PO
       if (modo.ajustes.some((a) => a.tipo === "fondo")) {
         throw new Error(`El modo ${modo.id} tiene cortina y un ajuste de fondo`);
       }
+    }
+    if (modo.fondoMunicipio !== undefined && !idsFondo.has(modo.fondoMunicipio)) {
+      throw new Error(`El modo ${modo.id} usa un fondo de municipio que no existe: ${modo.fondoMunicipio}`);
     }
     if (!idsFondo.has(modo.fondo)) throw new Error(`El modo ${modo.id} usa un fondo que no existe: ${modo.fondo}`);
     if (!Object.hasOwn(paletas ?? {}, modo.paleta)) {

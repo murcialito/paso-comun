@@ -101,21 +101,11 @@ const hiloRoto = (tema) => ({
   indicioAlta: ambar(tema),
   candidato: ambar(tema),
 });
-// «hebras» (modo Evidencia, historia #866): cada fuente que el mapa dibuja es una hebra con color
-// propio, igual en el mapa, la leyenda y la tabla de la ficha: la vía pecuaria en el azul de
-// `hiloRoto` y el Camino actual (IGN) en violeta: lejos del verde de la cobertura y de los montes, del
-// azul de la vía y del ámbar, también simulando deuteranopía, protanopía y tritanopía (decisión del
-// fundador, 22-12-2026: el verde azulado inicial se confundía con la cobertura a poco zoom).
-const hebras = (tema) => ({
-  ...hiloRoto(tema),
-  caminoActual: { color: tema === "claro" ? "#8f33ff" : "#ad33ff" },
-});
 // «hiloFino» (modo Historia, historia #864): los colores de `hiloRoto` (camino azul, indicios en
 // ámbar, sin rojo) sobre una imagen que hay que poder leer. Lo fino lo da `TRAZO`.
 export const PALETAS = congelar({
   base: { claro: {}, oscuro: {} },
   hiloRoto: { claro: hiloRoto("claro"), oscuro: hiloRoto("oscuro") },
-  hebras: { claro: hebras("claro"), oscuro: hebras("oscuro") },
   hiloFino: { claro: hiloRoto("claro"), oscuro: hiloRoto("oscuro") },
 });
 
