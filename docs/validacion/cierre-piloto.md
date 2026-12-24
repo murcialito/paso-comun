@@ -17,15 +17,32 @@ uv run python -m parcel_intel.cli.main cierre-piloto --salida <fichero.md>
 
 - Revisión: aprobados, rechazados, propuestos (sin decisión efectiva), caducados (la huella cambió desde la aprobación) y en disputa (dos revisoras en desacuerdo sin desempate) por municipio y colección (tramos de indicios y candidatos a corte). Precisión revisada = aprobados / (aprobados + rechazados); `n/d` si no hay revisados.
 - Validación: el bloque del conjunto vigente se lee del informe de `medir-candidatos` (`data/derived/validacion/medicion.json`).
-- Fecha y commit de las cifras: pendiente de la pasada con la caché local (CA7 de #960). Se anotan aquí al pasarla.
+- Fecha de las cifras: 2026-12-24, sobre `main` en el commit `1ea0412d`, con la caché local.
 
 ## Precisión por municipio y colección
 
 <!-- cierre-piloto:tabla:inicio -->
-Pendiente de la pasada real de `cierre-piloto` sobre el repo con su caché local (#960, CA7). La tabla que imprime el comando se pega aquí tal cual.
+| Municipio | Colección | Total | Propuestos | Aprobados | Rechazados | Caducados | En disputa | Precisión revisada |
+|---|---|---|---|---|---|---|---|---|
+| 28043 | tramos | 79 | 26 | 44 | 9 | 0 | 0 | 83.0 % |
+| 28043 | candidatos | 19 | 0 | 17 | 2 | 0 | 0 | 89.5 % |
+| 28013 | tramos | 71 | 40 | 20 | 11 | 0 | 0 | 64.5 % |
+| 28013 | candidatos | 12 | 0 | 12 | 0 | 0 | 0 | 100.0 % |
+| 28052 | tramos | 58 | 22 | 34 | 2 | 0 | 0 | 94.4 % |
+| 28052 | candidatos | 34 | 1 | 32 | 1 | 0 | 0 | 97.0 % |
+| 28019 | tramos | 0 | 0 | 0 | 0 | 0 | 0 | n/d |
+| 28019 | candidatos | 0 | 0 | 0 | 0 | 0 | 0 | n/d |
+| 28170 | tramos | 6 | 5 | 0 | 1 | 0 | 0 | 0.0 % |
+| 28170 | candidatos | 8 | 0 | 5 | 3 | 0 | 0 | 62.5 % |
+| 28180 | tramos | 8 | 6 | 2 | 0 | 0 | 0 | 100.0 % |
+| 28180 | candidatos | 0 | 0 | 0 | 0 | 0 | 0 | n/d |
+| 28157 | tramos | 0 | 0 | 0 | 0 | 0 | 0 | n/d |
+| 28157 | candidatos | 0 | 0 | 0 | 0 | 0 | 0 | n/d |
+| total | tramos | 222 | 99 | 100 | 23 | 0 | 0 | 81.3 % |
+| total | candidatos | 73 | 1 | 66 | 6 | 0 | 0 | 91.7 % |
 <!-- cierre-piloto:tabla:fin -->
 
-Estado de las revisiones al abrir la historia (2026-12-24, con los traslados): indicios, 100 aprobados y 23 rechazados (cerca del 81 %) y unos 99 pendientes; candidatos, 66 aprobados y 6 rechazados (cerca del 92 %). Son órdenes de magnitud previos: manda la tabla de arriba cuando se pegue.
+Lectura (2026-12-24): en tramos de indicios hay 100 aprobados y 23 rechazados sobre 123 revisados (81,3 %), con 99 aún propuestos; en candidatos, 66 aprobados y 6 rechazados sobre 72 (91,7 %), con 1 propuesto. Belmonte de Tajo y Villaconejos no tienen tramos ni candidatos publicados, y en Valdelaguna y Villarejo de Salvanés los revisados son tan pocos que su porcentaje no es representativo.
 
 ## Fuentes por municipio
 
@@ -71,12 +88,17 @@ Belmonte de Tajo (28019) y Valdelaguna (28157) no tienen vías pecuarias en el i
 - #954: señal interna NDVI de Sentinel-2 por tramo de indicio.
 - #955: medir esa señal con el arnés y los casos de campo (y #956, la corrección del cliente NDVI antiguo).
 - #961: elegir y preparar el primer lote de ampliación de municipios, donde se ajustará el método.
-- Pasada real de `cierre-piloto` con la caché local para rellenar la tabla y anotar la fecha y el commit (CA7 de #960).
+- Revisar los 99 tramos de indicios y el candidato aún propuestos.
 
 ## Estado de la validación
 
-El conjunto vigente es `validacion-v1` (congelado el 2026-11-26): seis casos, de los cuales cuatro quedaron fuera del ámbito y dos de Aranjuez sin trazado cuando se midió. Desde entonces se cerró #540 (geometrías curadas de los casos), así que hay que volver a medir con `medir-candidatos` y decir qué dice hoy.
+El conjunto vigente es `validacion-v1` (congelado el 2026-11-26): seis casos, de los cuales cuatro quedaron fuera del ámbito y dos de Aranjuez sin trazado cuando se midió. Medido de nuevo con `medir-candidatos` el 2026-12-24, tras cerrarse #540: el resultado no cambia, porque los dos tramos de Aranjuez siguen sin geometría curada en `curated/validacion/geometrias`. No hay medida independiente de cobertura hasta que se dibujen o entren casos nuevos (validacion-v2).
 
 <!-- cierre-piloto:validacion:inicio -->
-Pendiente de la pasada real: el bloque que imprime `cierre-piloto` (etiqueta, casos totales, evaluables, fuera de ámbito, sin trazado y aciertos) se pega aquí.
+- Etiqueta del conjunto: validacion-v1
+- Casos totales: 6
+- Evaluables: 0
+- Fuera de ámbito: 4
+- Sin trazado: 2
+- Aciertos (candidatos): 0
 <!-- cierre-piloto:validacion:fin -->
