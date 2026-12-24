@@ -98,6 +98,7 @@ FEATURE_KEYS = {
     "tramo",  # #459: el tramo sobre el eje de la vía, o sin eje y su motivo
     "planeamiento",  # #403: contexto de planeamiento del tramo (ADR 0124)
     "union",  # #759: orígenes de un tramo unido por fuente de contraste (ADR 0133)
+    "resto_union",  # #930: origen del resto de una unión por casi igualdad (ADR 0163)
     "recorrido",  # #880: ventana de la serie de vuelos de la ventana de imágenes (ADR 0155)
     "revision",  # ADR 0129: marca pública de la revisión (estado y texto; nunca quién revisó)
     "informativo",  # #825: textos aprobados de la capa informativa (ADR 0145)
@@ -276,7 +277,8 @@ def test_ca2_zona_del_tramo_y_propiedades_de_la_ficha(pipeline: dict[str, Any]) 
         card = build_card(record.discrepancy)
         props = feature["properties"]
         # #403: sin capa de planeamiento; #759: sin tramos unidos; sin revisión ni informativo.
-        assert set(props) == FEATURE_KEYS - {"planeamiento", "union", "revision", "informativo"}
+        sin = {"planeamiento", "union", "resto_union", "revision", "informativo"}
+        assert set(props) == FEATURE_KEYS - sin
         assert props["tipo"] == card.kind
         assert props["etiqueta"] == card.label
         assert props["texto"] == card.text and props["texto"].startswith("Indicio a verificar:")
@@ -746,6 +748,7 @@ def test_ca15_datos_reales_de_colmenar_en_el_repo() -> None:
             "tramo",
             "planeamiento",  # #403: solo si el tramo cruza parcelación catalogada
             "union",  # #759: solo en un tramo unido por fuente de contraste
+            "resto_union",  # #930: solo en el resto de una unión (ADR 0163)
             "revision",  # ADR 0129: solo con una decisión vigente
             "informativo",  # #825: solo con un calificativo informativo vigente
             "recorrido",  # #880: hasta la regeneración local con el lote real

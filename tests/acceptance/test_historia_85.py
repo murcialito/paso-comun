@@ -433,6 +433,7 @@ _INDICIO_PROPS = {
     "tramo",  # #459: tramo sobre el eje de la vía, o sin eje con su motivo
     "planeamiento",  # #403 (ADR 0124): contexto de planeamiento, si cruza parcelación
     "union",  # #759 (ADR 0133): tramo unido por fuente de contraste, con la huella de cada origen
+    "resto_union",  # #930 (ADR 0163): resto de una unión por casi igualdad, con su origen
     "revision",  # ADR 0129: marca pública de la revisión (estado y texto; nunca quién revisó)
     "informativo",  # #825 (ADR 0145): textos aprobados de la capa informativa, sin calificativo
     "recorrido",  # #880 (ADR 0155): serie de vuelos de la ventana, sin estado por vuelo
