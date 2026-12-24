@@ -65,8 +65,8 @@ COMPOSITION_ROOTS = {
 }
 
 # #760: roots que usan el documento o `location` reales pero no piden nada a la red (la portada
-# sale de una tabla estática y `/indicios` solo redirige a ella).
-RAICES_SIN_RED = {"inicio.js", "inicio-indicios.js"}
+# sale de una tabla estática). `/indicios` volvió a pedir a la red con la cola única (#969).
+RAICES_SIN_RED = {"inicio.js"}
 
 # Copias fieles del visor (CA12): destino en public/ → original en site/.
 COPIAS = {
