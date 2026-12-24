@@ -1447,3 +1447,10 @@ uv run python -m parcel_intel.cli.main bocm-historico-criba [--municipio INE ...
 # curated/bocm_historico/ (carpeta hermana de la de vías pecuarias) y publican solo la cita, con un texto que exige su visto bueno (ADR 0141, enmienda de #810).
 uv run python -m parcel_intel.cli.main bocm-historico-validar [--fichero curated/bocm_historico/hallazgos.json] [--revisados curated/bocm_historico/revisados.json] [--solo-formato] [--raiz ...]
 ```
+
+# Lista local de descargas manuales pendientes (historia #962): las que piden captcha, certificado o Cl@ve y ningún agente puede hacer. INTERNO: solo lee `data/raw/`
+# (presencia y fecha de modificación, nunca el contenido) y escribe `data/descargas_pendientes.md` (y lo imprime). Sin red, sin LLM; no escribe en `site/`, `curated/` ni git.
+# Ámbito: el piloto de 7 municipios más el lote de #961 (28040, 28147, 28091), constante en `domain/manual_download.py`; `--municipios` acota. Por fuente da `esta`, `falta` (necesaria)
+# u `opcional-falta`, la fecha de la copia local, el enlace de descarga, la ruta de destino y si bloquea. Shapefile, MDT02 y minutas se listan una vez con los municipios a los que sirven.
+# Las líneas de la lista documental #531 salen como `sin-comprobar`. Orden estable: dos ejecuciones sobre el mismo disco dan el mismo fichero.
+uv run python -m parcel_intel.cli.main descargas-pendientes [--municipios 28043,28013] [--raw data/raw] [--salida data/descargas_pendientes.md]
