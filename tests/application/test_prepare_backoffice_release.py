@@ -90,6 +90,7 @@ class FakeDirectory:
         municipality_codes: tuple[str, ...],
         indicio_codes: tuple[str, ...] = (),
         strip_codes: tuple[str, ...] = (),
+        transfers: Mapping[tuple[str, str], Mapping[str, object]] = {},  # noqa: B006
     ) -> tuple[MunicipalDeployment, ...]:
         raise AssertionError("no se arma aquí")
 

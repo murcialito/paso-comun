@@ -3,8 +3,21 @@
 Valida cada paquete y cada índice con `package_document_problems`, casa el índice con sus
 paquetes y solo entonces pide al port armar el directorio. Sin red ni LLM."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
+from parcel_intel.domain.backoffice_transfers import (
+    UNREADABLE,
+    BackofficeTransfers,
+    InvalidBackofficeTransferError,
+    backoffice_transfers_document,
+    backoffice_transfers_problem,
+    backoffice_transfers_problems,
+    carried_candidate_decisions,
+    carried_field_checks,
+    carried_indicio_decisions,
+    index_fingerprints,
+)
 from parcel_intel.domain.evidence_package import (
     INDEX_FILE_NAME,
     PACKAGE_MAX_BYTES,
@@ -26,6 +39,7 @@ from parcel_intel.domain.indicio_review_texts import (
     IndicioReviewTextsError,
     check_indicio_review_texts,
 )
+from parcel_intel.domain.review_transfer import ReviewTransfer, TransferCollection
 from parcel_intel.domain.strip_package import (
     STRIP_INDEX_FILE_NAME,
     STRIP_PACKAGE_MAX_BYTES,
@@ -41,12 +55,18 @@ from parcel_intel.ports.backoffice_deployment import (
     MunicipalDeployment,
     MunicipalPackageFiles,
 )
+from parcel_intel.ports.candidate_review_source import CandidateReviewSource
 from parcel_intel.ports.errors import (
     BackofficeDeploymentMissingIndicioPackagesError,
     BackofficeDeploymentMissingPackagesError,
     BackofficeDeploymentMissingStripPackagesError,
     BackofficeDeploymentRejectedError,
+    CandidateReviewFileError,
+    FieldCheckFileError,
+    IndicioReviewFileError,
 )
+from parcel_intel.ports.field_check_source import FieldCheckSource
+from parcel_intel.ports.indicio_review_source import IndicioReviewSource
 
 
 @dataclass(frozen=True)
@@ -55,6 +75,19 @@ class AssembleResult:
     total_files: int
     indicio_municipalities: tuple[MunicipalDeployment, ...] = ()
     strip_municipalities: tuple[MunicipalDeployment, ...] = ()
+    transferred_decisions: int = 0
+    transferred_field_checks: int = 0
+    transfer_municipalities: int = 0
+    """Municipios con algún fichero de traslados (#942)."""
+
+
+@dataclass(frozen=True)
+class BackofficeTransferSources:
+    """Los tres lectores de `curated/` con traslados (#942, ADR 0164): sin ports nuevos."""
+
+    indicios: IndicioReviewSource
+    candidates: CandidateReviewSource
+    field_checks: FieldCheckSource
 
 
 def candidate_package_problems(code: str, files: MunicipalPackageFiles) -> list[str]:
@@ -94,8 +127,13 @@ def strip_package_set_problems(files: MunicipalPackageFiles) -> list[str]:
 
 
 class AssembleBackofficeDeploymentUseCase:
-    def __init__(self, directory: BackofficeDeploymentDirectory) -> None:
+    def __init__(
+        self,
+        directory: BackofficeDeploymentDirectory,
+        transfer_sources: BackofficeTransferSources | None = None,
+    ) -> None:
         self._directory = directory
+        self._transfer_sources = transfer_sources
 
     def execute(
         self,
@@ -104,6 +142,7 @@ class AssembleBackofficeDeploymentUseCase:
         strip_codes: tuple[str, ...] = (),
     ) -> AssembleResult:
         problems = list(self._directory.source_problems())
+        transfer_inputs: list[tuple[TransferCollection, str, MunicipalPackageFiles]] = []
         if problems:
             raise BackofficeDeploymentRejectedError(tuple(problems))
         if indicio_codes:
@@ -125,6 +164,7 @@ class AssembleBackofficeDeploymentUseCase:
             if files is None:
                 raise BackofficeDeploymentMissingPackagesError(code)
             problems += candidate_package_problems(code, files)
+            transfer_inputs.append(("candidatos", code, files))
         for code in indicio_codes:
             indicio_files = self._directory.read_indicio_packages(code)
             if indicio_files is None:
@@ -132,18 +172,100 @@ class AssembleBackofficeDeploymentUseCase:
             problems += [
                 f"indicios {code}/{item}" for item in self._indicio_problems(indicio_files)
             ]
+            transfer_inputs.append(("indicios", code, indicio_files))
         for code in strip_codes:
             strip_files = self._directory.read_strip_packages(code)
             if strip_files is None:
                 raise BackofficeDeploymentMissingStripPackagesError(code)
             problems += [f"franjas {code}/{item}" for item in self._strip_problems(strip_files)]
+        transfers: dict[tuple[str, str], Mapping[str, object]] = {}
+        decisions = checks = 0
+        if self._transfer_sources is not None and not problems:
+            for collection, code, files in transfer_inputs:
+                built, found = self._transfers(collection, code, files)
+                problems += found
+                if built is not None:
+                    transfers[(collection, code)] = backoffice_transfers_document(built)
+                    decisions += len(built.decisions)
+                    checks += len(built.field_checks)
         if problems:
             raise BackofficeDeploymentRejectedError(tuple(problems))
-        deployed = self._directory.assemble(municipality_codes, indicio_codes, strip_codes)
+        deployed = self._directory.assemble(
+            municipality_codes, indicio_codes, strip_codes, transfers
+        )
         candidates = tuple(item for item in deployed if item.kind == "candidatos")
         indicios = tuple(item for item in deployed if item.kind == "indicios")
         strips = tuple(item for item in deployed if item.kind == "franjas")
-        return AssembleResult(candidates, sum(item.files for item in deployed), indicios, strips)
+        return AssembleResult(
+            candidates,
+            sum(item.files for item in deployed),
+            indicios,
+            strips,
+            decisions,
+            checks,
+            len({code for _, code in transfers}),
+        )
+
+    def _transfers(
+        self, collection: TransferCollection, code: str, files: MunicipalPackageFiles
+    ) -> tuple[BackofficeTransfers | None, list[str]]:
+        """Copias que `curated/` lleva a los elementos del índice (ADR 0164 §1) y los problemas
+        de CA3 y CA4, con prefijo `traslados <ine>/` y mensajes fijos."""
+        sources = self._transfer_sources
+        assert sources is not None and files.index is not None
+        prefix = f"traslados {code}/{collection}: "
+        present = index_fingerprints(files.index, collection)
+        try:
+            built = self._carried(sources, collection, code, present)
+        except (IndicioReviewFileError, CandidateReviewFileError, FieldCheckFileError):
+            return None, [prefix + UNREADABLE]
+        except InvalidBackofficeTransferError as error:
+            return None, [prefix + str(error)]
+        if isinstance(built, str):
+            return None, [prefix + built]
+        if built is None or built.is_empty():
+            return None, []
+        found = [
+            prefix + item
+            for item in backoffice_transfers_problems(backoffice_transfers_document(built))
+        ]
+        return (None, found) if found else (built, [])
+
+    @staticmethod
+    def _carried(
+        sources: BackofficeTransferSources,
+        collection: TransferCollection,
+        code: str,
+        present: Mapping[str, tuple[str, str | None]],
+    ) -> BackofficeTransfers | str | None:
+        """Las copias, un motivo fijo si los traslados no valen ante el índice, o `None`."""
+        checks = sources.field_checks.checks(code)
+        transfers: tuple[ReviewTransfer, ...]
+        if collection == "indicios":
+            indicio_set = sources.indicios.reviews(code)
+            transfers = indicio_set.transfers
+            origins = {r.tramo_id for r in indicio_set.reviews}
+        else:
+            candidate_set = sources.candidates.reviews(code)
+            transfers = candidate_set.transfers
+            origins = {r.candidate_id for r in candidate_set.reviews if r.status != "proposed"}
+        scoped = tuple(t for t in transfers or checks.transfers if t.collection == collection)
+        if not scoped:
+            return None
+        origins |= {c.element_id for c in checks.checks if c.collection == collection}
+        motive = backoffice_transfers_problem(
+            scoped, {key: value[1] for key, value in present.items()}, origins
+        )
+        if motive is not None:
+            return motive
+        ids = set(present)
+        if collection == "indicios":
+            decisions = carried_indicio_decisions(indicio_set, ids)
+        else:
+            decisions = carried_candidate_decisions(candidate_set, ids)
+        return BackofficeTransfers(
+            collection, code, decisions, carried_field_checks(checks, collection, ids)
+        )
 
     @staticmethod
     def _strip_problems(files: MunicipalPackageFiles) -> list[str]:
