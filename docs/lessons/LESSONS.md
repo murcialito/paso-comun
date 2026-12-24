@@ -3053,6 +3053,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Un tramo rechazado exige `review_note` y su tramo debe llevar el id de indicio que le corresponde en la fixture publicada (`ID_D` con `INDICIO_D`, no `ID_C`).
   - **Aplica a**: `cli/main.py` (`cierre-piloto`), `tests/cli/test_cierre_piloto.py`, `tests/acceptance/test_historia_960.py`, `docs/validacion/cierre-piloto.md`.
 
+## [2026-12-24] Historia #965 — Preparar una tanda: un resumen que distingue «no hay» de «no se pudo leer»
+
+- Un resumen de cobertura por fuente tiene tres estados (`cubre`, `no_cubre`, `no_legible`) y un recuento ausente es «sin dato», no 0: sin manifiesto, sin búsqueda de Sentinel-2 en caché o sin informe, la fila es `no_legible` con el motivo. Un fichero que existe y no se lee es un fallo del municipio (el comando sigue con el resto y sale con 1), no un `no_legible` silencioso.
+- Los lectores de ficheros lanzan errores de formato propios de cada adapter que `application` no puede importar; el caso de uso los captura con `Exception` y lo dice en su docstring, en vez de dejar que un municipio roto pare el lote o se convierta en «sin dato».
+- Subir una tanda a la tabla de ámbito rompe los tests que fijaban «solo el piloto» (`test_scope`, CA1 y la lista de preparación de #963): se actualizan para el comportamiento nuevo sin tocar sus fixtures.
+- El feed ATOM de Catastro viene en ISO-8859-1 (`TAJUÑA` llega como el byte `0xD1`): léelo como latin-1. El código de Catastro de los tres municipios del lote coincide con el INE, pero se leyó del feed y se comprobó contra el WFS y `Consulta_DNPPP`, no se supuso.
+- Un `ruff format` sobre todo `src tests` reformatea ficheros ajenos a la historia: formatea solo los tuyos.
+  - **Aplica a**: `domain/scope.py`, `domain/batch_summary.py`, `application/summarize_batch.py`, `cli/main.py` (`resumen-tanda`), `tests/acceptance/test_historia_965.py`.
+
 ## [2026-12-24] Historia #954 — Señal de NDVI por tramo: huella por shapely y casos de borde a mano
 - Los bordes numéricos de una serie (amplitud 0,25, diferencia 0,10, correlación 0,7) no se prueban solo con series sintéticas: la aritmética en coma flotante hace que `0,6 - 0,5` no sea `0,1` exacto. Se separó la decisión en `signature_status(amplitud, diferencia, correlación)` y los bordes se prueban sobre ella; la serie sintética se reserva para el comportamiento (con 11 medianas, p10 y p90 inclusive son las posiciones 1 y 9, así que la amplitud es `x[9] - x[1]` exacta si se eligen valores binarios como 0,25 y 0,5).
 - Una rejilla sintética de píxeles se diseña para que cada recuento salga a mano (franja 500 x 20 m = 50 x 2 = 100 píxeles; parcela y ∈ [-100, 0] menos la exclusión de 10 m = 50 x 9 = 450) y la franja de las colindantes recorta en la región, no en el recuento: una segunda vía sobre la parcela deja dos bandas separadas (3 filas y 2 filas), no una.

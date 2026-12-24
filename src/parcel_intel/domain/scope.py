@@ -114,6 +114,39 @@ _PILOT_CADASTRE: tuple[CadastreMunicipality, ...] = (
 )
 
 
+_EVIDENCE_BATCH_1 = (
+    "feed ATOM INSPIRE de Catastro (Madrid), consulta 2026-12-24; WFS y Consulta_DNPPP, "
+    "comprobación local 2026-12-24 con el método de #511 (historia #965)"
+)
+
+_BATCH_1_CADASTRE: tuple[CadastreMunicipality, ...] = (
+    CadastreMunicipality(
+        ine_code="28040",
+        cadastre_code="28040",
+        name="Ciempozuelos",
+        cadastre_name="CIEMPOZUELOS",
+        status=CadastreCodeStatus.VERIFIED,
+        evidence=_EVIDENCE_BATCH_1,
+    ),
+    CadastreMunicipality(
+        ine_code="28147",
+        cadastre_code="28147",
+        name="Titulcia",
+        cadastre_name="TITULCIA",
+        status=CadastreCodeStatus.VERIFIED,
+        evidence=_EVIDENCE_BATCH_1,
+    ),
+    CadastreMunicipality(
+        ine_code="28091",
+        cadastre_code="28091",
+        name="Morata de Tajuña",
+        cadastre_name="MORATA DE TAJUÑA",
+        status=CadastreCodeStatus.VERIFIED,
+        evidence=_EVIDENCE_BATCH_1,
+    ),
+)
+
+
 class ScopeStage(Enum):
     PREPARATION = "preparacion"  # solo tubería interna en data/derived/
     PUBLISHED = "publicada"  # entra en lo publicado y en curated/
@@ -148,10 +181,19 @@ class ScopeMunicipality:
 
 SCOPE_BATCHES: tuple[ScopeBatch, ...] = (
     ScopeBatch("piloto", ScopeStage.PUBLISHED, date(2026, 11, 25), "historia 0021, ADR 0021"),
+    ScopeBatch(
+        "lote-1",
+        ScopeStage.PREPARATION,
+        date(2026, 12, 24),
+        "decisión del fundador en #961, 2026-12-24 (historia #965)",
+    ),
 )
 
 SCOPE_MUNICIPALITIES: tuple[ScopeMunicipality, ...] = tuple(
-    ScopeMunicipality("piloto", entry) for entry in _PILOT_CADASTRE
+    [
+        *(ScopeMunicipality("piloto", entry) for entry in _PILOT_CADASTRE),
+        *(ScopeMunicipality("lote-1", entry) for entry in _BATCH_1_CADASTRE),
+    ]
 )
 
 
