@@ -932,6 +932,7 @@ PUBLISHING_COMMANDS: frozenset[str] = frozenset(
         "revision-candidatos",
         "revision-franja",
         "revision-indicios",
+        "cierre-piloto",
         "trasladar-revisiones",
         "revision-campo",
         "casos-campo",
