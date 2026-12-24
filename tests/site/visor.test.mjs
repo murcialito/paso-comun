@@ -12211,3 +12211,47 @@ test("H974 CA5: el texto del rótulo entra con textContent y un atenuado no tien
   m.eventos.zoomend();
   assert.equal(sub.tooltips.length, 0);
 });
+
+// ---------- H973: conservar el indicio al cambiar de modo ----------
+async function conIndicioAbierto(modo) {
+  const r = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
+  assert.equal(r.ctl.abrirIndicioDeRuta(`${R_A.ine}:${ID1}`), true);
+  r.ctl.elegirModo(modo);
+  await esperar();
+  await esperar();
+  return r;
+}
+
+test("H973 CA1: de Caminos a Ruta con un indicio abierto, queda la vía del indicio, el indicio y el enlace", async () => {
+  const r = await conIndicioAbierto("caminos");
+  assert.equal(r.enlaces.at(-1).via, undefined, "en Caminos no hay vía");
+  r.ctl.elegirModo("ruta");
+  for (let i = 0; i < 5; i++) await esperar();
+  assert.deepEqual(r.mapa.r.selecciones.at(-1), ["discrepancias", `${R_A.ine}:${ID1}`]);
+  assert.notEqual(r.vista.ficha, null);
+  assert.deepEqual(r.enlaces.at(-1), { municipio: R_A.ine, tramo: ID1, modo: "ruta", via: VIA_EJE });
+});
+
+test("H973 CA2: un indicio sin vía conocida no rompe el paso a Ruta", async () => {
+  const r = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
+  const f = r.mapa.r.anadidas.filter((a) => a.id === "discrepancias").at(-1).geojson.features.find((x) => x.id === `${R_A.ine}:${ID1}`);
+  delete f.properties.tramo.via;
+  r.ctl.abrirIndicioDeRuta(`${R_A.ine}:${ID1}`);
+  r.ctl.elegirModo("caminos");
+  r.ctl.elegirModo("ruta");
+  for (let i = 0; i < 5; i++) await esperar();
+  assert.equal(r.enlaces.at(-1).via, undefined);
+});
+
+test("H973 CA3: al pasar a Historia con un indicio abierto, su capa se enciende y sigue seleccionado", async () => {
+  const r = await conIndicioAbierto("historia");
+  assert.equal(r.vista.marcadas.discrepancias, true);
+  assert.notEqual(r.vista.ficha, null);
+  assert.deepEqual(r.enlaces.at(-1), { municipio: R_A.ine, tramo: ID1, modo: "historia" });
+});
+
+test("H973 CA4: sin indicio seleccionado, Historia mantiene los indicios apagados", async () => {
+  const r = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
+  r.ctl.elegirModo("historia");
+  assert.notEqual(r.vista.marcadas.discrepancias, true);
+});
