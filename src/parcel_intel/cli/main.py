@@ -3905,7 +3905,7 @@ def _print_review_listing(listing: MunicipalReviewListing) -> None:
         f"municipio {code}: {len(state.candidates)} candidatos, "
         f"{reviewed + len(state.orphans)} revisiones"
     )
-    counts = Counter(item.status for item in state.candidates)
+    counts = review_counts(item.status for item in state.candidates)
     without_images = 0
     without_priority = 0
     for item in listing.ranked_candidates:
@@ -3944,12 +3944,12 @@ def _print_review_listing(listing: MunicipalReviewListing) -> None:
         if orphan.candidate_id not in listed_ids:
             print(f"huérfana {orphan.candidate_id} {_REVIEW_LABEL[orphan.status]}")
     print(
-        f"resumen {code}: propuestos={counts['proposed']} aprobados={counts['approved']} "
-        f"rechazados={counts['rejected']} caducados={counts['stale']} "
+        f"resumen {code}: propuestos={counts.proposed} aprobados={counts.approved} "
+        f"rechazados={counts.rejected} caducados={counts.stale} "
         f"huérfanas={len(state.blocking_orphans())}{listed} "
         f"sin_imagenes={without_images}"
         + (f" sin_prioridad={without_priority}" if listing.priorities else "")
-        + f" en_disputa={counts['en_disputa']}"
+        + f" en_disputa={counts.en_disputa}"
     )
     qualified = [(q, state.count_qualifier(q)) for q in CANDIDATE_QUALIFIERS]
     if any(count for _, count in qualified):  # #839: sin calificativos la salida no cambia
@@ -3959,6 +3959,43 @@ def _print_review_listing(listing: MunicipalReviewListing) -> None:
         print(f"aviso {code}: {without_images} candidatos sin imágenes de comparación")
     _print_agreement(code, listing.agreement)
     _print_inventory(code, listing.inventory)
+
+
+@dataclass(frozen=True)
+class ReviewCounts:
+    """Recuento de estados efectivos de una colección revisada (#960). Lo calculan igual las
+    líneas `resumen` de `revision-indicios` y `revision-candidatos` y `cierre-piloto`, para
+    que sus cifras no puedan divergir."""
+
+    total: int
+    proposed: int
+    approved: int
+    rejected: int
+    stale: int
+    en_disputa: int
+
+    @property
+    def reviewed(self) -> int:
+        return self.approved + self.rejected
+
+    @property
+    def precision(self) -> str:
+        """Aprobados / (aprobados + rechazados) en %; `n/d` si no hay revisados."""
+        if self.reviewed == 0:
+            return "n/d"
+        return f"{self.approved / self.reviewed * 100:.1f} %"
+
+
+def review_counts(statuses: Iterable[str]) -> ReviewCounts:
+    counts = Counter(statuses)
+    return ReviewCounts(
+        total=sum(counts.values()),
+        proposed=counts["proposed"],
+        approved=counts["approved"],
+        rejected=counts["rejected"],
+        stale=counts["stale"],
+        en_disputa=counts["en_disputa"],
+    )
 
 
 def _listed_field(count: int, name: str) -> str:
@@ -4251,12 +4288,12 @@ def _print_indicio_review_listing(listing: MunicipalIndicioReviewListing) -> Non
             f"motivo={orphan.reason}{related}"
         )
     _print_listed_orphans(code, listing.listed_by_reason, "revisiones huérfanas")
-    counts = Counter(item.status for item in state.indicios)
+    counts = review_counts(item.status for item in state.indicios)
     listed = _listed_field(len(state.listed_orphans()), "listadas")
     print(
-        f"resumen {code}: tramos={len(state.indicios)} propuestos={counts['proposed']} "
-        f"aprobados={counts['approved']} rechazados={counts['rejected']} "
-        f"en_disputa={counts['en_disputa']} caducados={counts['stale']} "
+        f"resumen {code}: tramos={counts.total} propuestos={counts.proposed} "
+        f"aprobados={counts.approved} rechazados={counts.rejected} "
+        f"en_disputa={counts.en_disputa} caducados={counts.stale} "
         f"huerfanas={len(state.blocking_orphans())}{listed}"
     )
     for qualifier in INDICIO_QUALIFIERS:  # #760, ADR 0134 §7: interno, no se publica
@@ -4310,6 +4347,133 @@ def _revision_indicios(args: argparse.Namespace) -> int:
         else:
             _print_indicio_review_listing(listing)
     return 1 if any(listing.failed for listing in listings) else 0
+
+
+def _closing_validation_block(casos: Path, medicion: Path) -> list[str]:
+    """Bloque del conjunto de validación vigente de `cierre-piloto` (#960), leído del informe de
+    `medir-candidatos`: etiqueta, casos totales, evaluables, fuera de ámbito, sin trazado y
+    aciertos. Solo agregados. Avisa si el informe no existe, no se lee o es de otro conjunto."""
+    try:
+        current = versiones(casos.parent)
+    except (ErrorCongelacion, OSError):
+        current = []
+    expected = current[-1].etiqueta if current else None
+    try:
+        report = json.loads(medicion.read_text(encoding="utf-8"))
+        reasons = report["no_evaluables"]["por_motivo"]
+        figures = [
+            f"- Casos totales: {int(report['casos_total'])}",
+            f"- Evaluables: {int(report['evaluables']['total'])}",
+            f"- Fuera de ámbito: {int(reasons.get('fuera_del_ambito', 0))}",
+            f"- Sin trazado: {int(reasons.get('sin_geometria', 0))}",
+            f"- Aciertos (candidatos): {int(report['precision']['candidatos_acertados'])}",
+        ]
+        label = report["etiqueta"]
+    except FileNotFoundError:
+        return ["Aviso: no existe el informe de `medir-candidatos`; ejecútalo antes."]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return ["Aviso: el informe de `medir-candidatos` no se puede leer."]
+    lines = [f"- Etiqueta del conjunto: {label if label else 'no congelado'}", *figures]
+    if label != expected:
+        lines.append(
+            "Aviso: el informe es de otro conjunto que el vigente "
+            f"({expected if expected else 'ninguno congelado'}); vuelve a ejecutar "
+            "`medir-candidatos`."
+        )
+    return lines
+
+
+def _closing_row(code: str, collection: str, counts: ReviewCounts) -> str:
+    return (
+        f"| {code} | {collection} | {counts.total} | {counts.proposed} | {counts.approved} | "
+        f"{counts.rejected} | {counts.stale} | {counts.en_disputa} | {counts.precision} |"
+    )
+
+
+def _cierre_piloto(args: argparse.Namespace) -> int:
+    """`cierre-piloto` (historia #960): informe interno de solo lectura, sin red ni LLM, con
+    los agregados de revisión por municipio y colección y el estado de la validación. Las
+    cifras salen de los mismos lectores y del mismo recuento que `revision-indicios` y
+    `revision-candidatos`. Solo agregados: ni ids, ni huellas, ni revisoras, ni vías."""
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito or not args.municipio else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    indicio_listings = build_indicio_review_use_case(
+        args.curated_indicios, args.revisoras, args.publicado, args.revisables
+    ).execute(codes)
+    candidate_listings = build_candidate_review_use_case(
+        args.curated_candidatos,
+        args.entrada,
+        args.comparacion,
+        args.prioridad,
+        _barrier_review_dir(args),
+    ).execute(codes)
+    failed = [listing.municipality_code for listing in indicio_listings if listing.failed]
+    failed += [listing.municipality_code for listing in candidate_listings if listing.failed]
+    if failed:
+        for code in sorted(set(failed)):
+            shown = code if code.isascii() and code.isdigit() and len(code) == 5 else "(no válido)"
+            print(
+                f"FALLO {shown}: revisión ilegible o no vigente; "
+                "ejecuta revision-indicios y revision-candidatos para el detalle",
+                file=sys.stderr,
+            )
+        print("No se ha impreso el informe.", file=sys.stderr)
+        return 1
+    rows: list[str] = []
+    totals: dict[str, list[ReviewCounts]] = {"tramos": [], "candidatos": []}
+    for indicios, candidates in zip(indicio_listings, candidate_listings, strict=True):
+        indicio_state = indicios.state
+        candidate_state = candidates.state
+        indicio_counts = review_counts(
+            item.status for item in (indicio_state.indicios if indicio_state else ())
+        )
+        candidate_counts = review_counts(
+            item.status for item in (candidate_state.candidates if candidate_state else ())
+        )
+        totals["tramos"].append(indicio_counts)
+        totals["candidatos"].append(candidate_counts)
+        rows.append(_closing_row(indicios.municipality_code, "tramos", indicio_counts))
+        rows.append(_closing_row(candidates.municipality_code, "candidatos", candidate_counts))
+    for collection, items in totals.items():
+        rows.append(
+            _closing_row(
+                "total",
+                collection,
+                ReviewCounts(
+                    total=sum(c.total for c in items),
+                    proposed=sum(c.proposed for c in items),
+                    approved=sum(c.approved for c in items),
+                    rejected=sum(c.rejected for c in items),
+                    stale=sum(c.stale for c in items),
+                    en_disputa=sum(c.en_disputa for c in items),
+                ),
+            )
+        )
+    lines = [
+        "# Cierre del piloto: cifras",
+        "",
+        f"Fecha de las cifras: {_today().isoformat()}",
+        "",
+        "## Revisión por municipio y colección",
+        "",
+        "Precisión revisada = aprobados / (aprobados + rechazados); `n/d` sin revisados. "
+        "No es precisión contra una verdad independiente y ningún candidato es dictamen.",
+        "",
+        "| Municipio | Colección | Total | Propuestos | Aprobados | Rechazados | Caducados "
+        "| En disputa | Precisión revisada |",
+        "|---|---|---|---|---|---|---|---|---|",
+        *rows,
+        "",
+        "## Conjunto de validación vigente",
+        "",
+        *_closing_validation_block(args.casos, args.medicion),
+    ]
+    text = "\n".join(lines) + "\n"
+    print(text, end="")
+    if args.salida is not None:
+        args.salida.parent.mkdir(parents=True, exist_ok=True)
+        args.salida.write_text(text, encoding="utf-8")
+    return 0
 
 
 def build_transfer_reviews_use_case(
@@ -10285,6 +10449,88 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Lista solo los tramos aprobados con ese calificativo vigente (interno; #760)",
     )
     revision_indicios_parser.set_defaults(func=_revision_indicios)
+
+    cierre_parser = subparsers.add_parser(
+        "cierre-piloto",
+        help="Cifras de cierre del piloto: revisión por municipio y colección y estado de la "
+        "validación, solo agregados (interno; sin red; no escribe nada salvo --salida)",
+    )
+    cierre_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible); sin ninguno, los 7 del primer hito",
+    )
+    cierre_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito (por defecto)"
+    )
+    cierre_parser.add_argument(
+        "--curated-indicios",
+        type=Path,
+        default=Path("curated/indicios"),
+        help="Como en `revision-indicios --curated`",
+    )
+    cierre_parser.add_argument(
+        "--curated-candidatos",
+        type=Path,
+        default=Path("curated/candidatos"),
+        help="Como en `revision-candidatos --curated`",
+    )
+    cierre_parser.add_argument(
+        "--revisoras",
+        type=Path,
+        default=Path("curated/candidatos/revisoras.json"),
+        help="Revisoras activas: fija el régimen de los indicios",
+    )
+    cierre_parser.add_argument(
+        "--publicado", type=Path, default=Path("site/datos"), help="Capas publicadas (lectura)"
+    )
+    cierre_parser.add_argument(
+        "--revisables",
+        type=Path,
+        default=DEFAULT_REVISABLES_DIR,
+        help="Colección revisable interna de los indicios (lectura)",
+    )
+    cierre_parser.add_argument(
+        "--entrada",
+        type=Path,
+        default=Path("data/derived/candidatos/interno"),
+        help="Ficheros internos <codigo_ine>.geojson de candidatos",
+    )
+    cierre_parser.add_argument(
+        "--comparacion",
+        type=Path,
+        default=Path("data/derived/comparacion"),
+        help="Manifiestos de imágenes de comparación (lectura)",
+    )
+    cierre_parser.add_argument(
+        "--prioridad",
+        type=Path,
+        default=Path("data/derived/prioridad_red/interno"),
+        help="Informes internos de `prioridad-red` (lectura)",
+    )
+    cierre_parser.add_argument(
+        "--barreras",
+        type=Path,
+        default=Path("data/derived/barreras_osm/interno"),
+        help="Como en `revision-candidatos --barreras`",
+    )
+    cierre_parser.add_argument(
+        "--casos",
+        type=Path,
+        default=Path("docs/validacion/casos.json"),
+        help="casos.json; los CONGELADO*.md se buscan en su directorio",
+    )
+    cierre_parser.add_argument(
+        "--medicion",
+        type=Path,
+        default=Path("data/derived/validacion/medicion.json"),
+        help="Informe de `medir-candidatos`",
+    )
+    cierre_parser.add_argument(
+        "--salida", type=Path, default=None, help="Escribe también el Markdown en este fichero"
+    )
+    cierre_parser.set_defaults(func=_cierre_piloto)
 
     trasladar_parser = subparsers.add_parser(
         "trasladar-revisiones",
