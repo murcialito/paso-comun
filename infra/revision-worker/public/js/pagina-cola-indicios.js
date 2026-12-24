@@ -5,12 +5,13 @@
 // romper los demás.
 
 import { modeloColaIndicios, validarMisDecisionesIndicios } from "./cola-indicios.js";
-import { CONFIG, MUNICIPIOS_INDICIOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_CRUCES, TEXTOS_INDICIOS } from "./config.js";
+import { filasDelAmbito, parametrosMuestra } from "./cola-ambito-indicios.js";
+import { AMBITO_TANDAS, CONFIG, MUNICIPIOS_INDICIOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_COLA_AMBITO, TEXTOS_CRUCES, TEXTOS_INDICIOS } from "./config.js";
 import { rutaMisDecisionesIndicios } from "./pagina-decision.js";
 import { pedirJson } from "./pagina-ficha.js";
 import { rutaIndiceIndicios, validarIndiceIndicios } from "./paquete-indicio.js";
 import { almacenNavegador } from "./filtro-pendientes.js";
-import { crearVistaColaIndicios } from "./vista-cola-indicios.js";
+import { crearVistaColaAmbitoIndicios, crearVistaColaIndicios } from "./vista-cola-indicios.js";
 
 // Índice y decisiones propias de un municipio (también lo usa la página del municipio, #760).
 export async function cargarColaIndiciosMunicipio(pedir, municipio) {
@@ -29,4 +30,26 @@ export async function arrancarInicioIndicios({ documento, pedir, municipios = MU
   const resultados = await Promise.all(municipios.map((municipio) => cargarColaIndiciosMunicipio(pedir, municipio)));
   vista.pintarCola(raiz, resultados);
   return resultados;
+}
+
+// Cola única del ámbito (historia #969): todos los municipios de `tandas` en paralelo (un índice y,
+// si el índice vale, una respuesta de decisiones por municipio) y una sola lista por confianza con
+// filtros, contadores y, con `?muestra=<n>&semilla=<texto>`, una muestra al azar repetible.
+export async function arrancarColaAmbitoIndicios({
+  documento,
+  pedir,
+  busqueda = "",
+  tandas = AMBITO_TANDAS,
+  almacen = almacenNavegador(),
+  generarSemilla,
+}) {
+  const raiz = documento.getElementById("lista");
+  const vista = crearVistaColaAmbitoIndicios(documento, TEXTOS, TEXTOS_INDICIOS, TEXTOS_COLA_AMBITO, almacen);
+  vista.pintarCargando(raiz);
+  const municipios = tandas.flatMap((t) => t.municipios.map((m) => m.ine));
+  const resultados = await Promise.all(municipios.map((ine) => cargarColaIndiciosMunicipio(pedir, ine)));
+  const datos = { tandas, ...filasDelAmbito(tandas, resultados) };
+  const muestra = parametrosMuestra(busqueda, generarSemilla);
+  vista.pintarColaAmbito(raiz, datos, muestra);
+  return { ...datos, muestra, resultados };
 }

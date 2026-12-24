@@ -247,17 +247,33 @@ export const CORTES_CONFIANZA = Object.freeze({ media: 0.25, alta: 0.5 });
 
 // --- Historia #567 (ADR 0107 §8): cola y ficha de los indicios publicados ------------------------
 
-// Los siete municipios del ámbito. ⚑ Un municipio sin paquetes desplegados sale «sin paquetes
-// desplegados» sin romper los demás.
-export const MUNICIPIOS_INDICIOS = Object.freeze([
-  "28043",
-  "28013",
-  "28052",
-  "28019",
-  "28170",
-  "28180",
-  "28157",
-]);
+// Tandas del ámbito y sus municipios, el único dato del front para la cola única de indicios
+// (historia #969). Hoy, la tanda `piloto` con los siete municipios de `MUNICIPIOS_AMBITO` (un test
+// los compara). ⚑ De dónde sale este dato y cómo llega una tanda nueva al despliegue es la historia
+// #970; mientras tanto, una tanda nueva exige su fila aquí. Un municipio sin paquetes desplegados
+// sale «sin paquetes desplegados» sin romper los demás.
+export const AMBITO_TANDAS = Object.freeze(
+  [
+    [
+      "piloto",
+      "en_revision",
+      [
+        ["28043", "Colmenar de Oreja"],
+        ["28013", "Aranjuez"],
+        ["28052", "Chinchón"],
+        ["28019", "Belmonte de Tajo"],
+        ["28170", "Villaconejos"],
+        ["28180", "Villarejo de Salvanés"],
+        ["28157", "Valdelaguna"],
+      ],
+    ],
+  ].map(([tanda, estado, municipios]) =>
+    Object.freeze({ tanda, estado, municipios: Object.freeze(municipios.map(([ine, nombre]) => Object.freeze({ ine, nombre }))) }),
+  ),
+);
+
+// Los municipios de todas las tandas, en el orden de la tabla del ámbito.
+export const MUNICIPIOS_INDICIOS = Object.freeze(AMBITO_TANDAS.flatMap((t) => t.municipios.map((m) => m.ine)));
 
 // Ruta de los paquetes de indicios en el despliegue (los coloca el armado de #563).
 export const RUTA_PAQUETES_INDICIOS = "/paquetes-indicios/";
@@ -398,6 +414,32 @@ export const TEXTOS_CRUCES_ORIGEN = Object.freeze({
   origen_red_ign: "Cruce con infraestructura (red del IGN)",
   nota_red_ign: "Parte del indicio dentro de una glorieta o en un cruce corto con una carretera de la red de transporte del IGN. Se retiró del visor y solo se ve aquí: revisar si hay paso habilitado.",
   origen_planeamiento: "Suelo de infraestructuras del planeamiento",
+});
+
+// Rótulos de interfaz de la cola única de indicios del ámbito (historia #969). Sin marca del
+// fundador; pasan el veto de palabras y no nombran a nadie.
+export const TEXTOS_COLA_AMBITO = Object.freeze({
+  titulo: "Indicios del ámbito por confianza",
+  nota: "Todos los indicios publicados, de menor a mayor confianza y, dentro de cada banda, en el orden del fichero publicado. Cada tramo es un indicio a verificar; el estado es el tuyo.",
+  filtro_tanda: "Tanda",
+  filtro_municipio: "Municipio",
+  filtro_estado: "Estado",
+  todas: "Todas",
+  todos: "Todos",
+  solo_pendientes: "Solo pendientes",
+  col_municipio: "Municipio",
+  col_tanda: "Tanda",
+  contador_titulo: "Pendientes por tanda",
+  contador_tanda: "{tanda}: {pendientes} de {total}",
+  contador_total: "Total del ámbito: {pendientes} de {total} pendientes",
+  falta_municipio: "Sin índice desplegado, no entra en la lista ni en el contador: {municipio}",
+  sin_decisiones: "No se pudieron leer tus decisiones de {municipio}: su estado no está disponible.",
+  precision_titulo: "Tus decisiones por tanda",
+  precision_tanda: "{tanda}: {aprobados} aprobados, {rechazados} rechazados",
+  muestra: "Muestra de {n}",
+  muestra_semilla: "Semilla: {semilla}. Con la misma semilla sale la misma muestra.",
+  muestra_salir: "Volver a la lista completa",
+  sin_filas: "Ningún indicio cumple los filtros.",
 });
 
 // --- Historia #760 (ADR 0134): portada por municipio, mapa, nota propia y glosario --------------

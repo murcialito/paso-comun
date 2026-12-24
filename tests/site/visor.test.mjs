@@ -4349,7 +4349,7 @@ test("H407 CA5: la ficha de un indicio de un vecino lleva su id y su municipio d
   assert.equal(z.vista.ficha.municipio, Z(2));
 });
 
-test("H407 CA6: el enlace señala solo el municipio elegido, aunque haya vecinos cargados", async () => {
+test("H407 CA6: el enlace señala un único municipio; con un tramo propio, el elegido", async () => {
   const z = controladorZona();
   await z.ctl.iniciar();
   await z.ctl.elegirMunicipio(Z(1));
@@ -4357,9 +4357,31 @@ test("H407 CA6: el enlace señala solo el municipio elegido, aunque haya vecinos
   const propio = capa.geojson.features.find((f) => f.id === `${Z(1)}:t1`);
   capa.opciones.alPulsar(propio.properties, propio.id);
   assert.deepEqual(ultima(z.enlaces), { municipio: Z(1), tramo: "t1" });
+});
+
+test("H972 CA1: un tramo de un vecino entra en el enlace con el municipio del tramo", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  const capa = z.mapa.r.anadidas.filter((a) => a.id === "discrepancias").at(-1);
   const vecino = capa.geojson.features.find((f) => f.id === `${Z(2)}:t1`);
   capa.opciones.alPulsar(vecino.properties, vecino.id);
-  assert.deepEqual(ultima(z.enlaces), { municipio: Z(1), tramo: null }, "el tramo de un vecino no entra");
+  assert.deepEqual(ultima(z.enlaces), { municipio: Z(2), tramo: "t1" });
+});
+
+test("H972 CA2: el enlace del tramo vecino abre el mismo municipio y el mismo tramo con su ficha", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  const capa = z.mapa.r.anadidas.filter((a) => a.id === "discrepancias").at(-1);
+  const vecino = capa.geojson.features.find((f) => f.id === `${Z(2)}:t1`);
+  capa.opciones.alPulsar(vecino.properties, vecino.id);
+  const { municipio, tramo } = ultima(z.enlaces);
+  const nueva = controladorZona();
+  await nueva.ctl.iniciar({ municipio, tramo });
+  assert.equal(nueva.ctl.estado.actual, Z(2));
+  assert.deepEqual(ultima(nueva.mapa.r.selecciones), ["discrepancias", `${Z(2)}:t1`]);
+  assert.equal(nueva.vista.ficha.municipio, Z(2));
 });
 
 test("H407 CA6: ?municipio=&tramo= abre el municipio y el tramo del elegido, no el homónimo de un vecino", async () => {
@@ -12093,4 +12115,48 @@ test("H912 vista: el aviso es un role=status oculto por defecto, con el texto co
   assert.notEqual(aviso.getAttribute("hidden"), null);
   assert.equal(aviso.textContent, "");
   assert.ok(porId);
+});
+
+// ---------- H973: conservar el indicio al cambiar de modo ----------
+async function conIndicioAbierto(modo) {
+  const r = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
+  assert.equal(r.ctl.abrirIndicioDeRuta(`${R_A.ine}:${ID1}`), true);
+  r.ctl.elegirModo(modo);
+  await esperar();
+  await esperar();
+  return r;
+}
+
+test("H973 CA1: de Caminos a Ruta con un indicio abierto, queda la vía del indicio, el indicio y el enlace", async () => {
+  const r = await conIndicioAbierto("caminos");
+  assert.equal(r.enlaces.at(-1).via, undefined, "en Caminos no hay vía");
+  r.ctl.elegirModo("ruta");
+  for (let i = 0; i < 5; i++) await esperar();
+  assert.deepEqual(r.mapa.r.selecciones.at(-1), ["discrepancias", `${R_A.ine}:${ID1}`]);
+  assert.notEqual(r.vista.ficha, null);
+  assert.deepEqual(r.enlaces.at(-1), { municipio: R_A.ine, tramo: ID1, modo: "ruta", via: VIA_EJE });
+});
+
+test("H973 CA2: un indicio sin vía conocida no rompe el paso a Ruta", async () => {
+  const r = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
+  const f = r.mapa.r.anadidas.filter((a) => a.id === "discrepancias").at(-1).geojson.features.find((x) => x.id === `${R_A.ine}:${ID1}`);
+  delete f.properties.tramo.via;
+  r.ctl.abrirIndicioDeRuta(`${R_A.ine}:${ID1}`);
+  r.ctl.elegirModo("caminos");
+  r.ctl.elegirModo("ruta");
+  for (let i = 0; i < 5; i++) await esperar();
+  assert.equal(r.enlaces.at(-1).via, undefined);
+});
+
+test("H973 CA3: al pasar a Historia con un indicio abierto, su capa se enciende y sigue seleccionado", async () => {
+  const r = await conIndicioAbierto("historia");
+  assert.equal(r.vista.marcadas.discrepancias, true);
+  assert.notEqual(r.vista.ficha, null);
+  assert.deepEqual(r.enlaces.at(-1), { municipio: R_A.ine, tramo: ID1, modo: "historia" });
+});
+
+test("H973 CA4: sin indicio seleccionado, Historia mantiene los indicios apagados", async () => {
+  const r = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
+  r.ctl.elegirModo("historia");
+  assert.notEqual(r.vista.marcadas.discrepancias, true);
 });
