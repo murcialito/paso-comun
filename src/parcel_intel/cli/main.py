@@ -992,6 +992,7 @@ PUBLISHING_COMMANDS: frozenset[str] = frozenset(
         "preparar-despliegue-backoffice",
         "datos-privados sincronizar",
         "datos-privados subir-paquetes",
+        "datos-privados comprobar-fuente",
         "datos-privados subir-cruces",
         "datos-privados subir-entrada-publicacion",
         "avisos listar",
