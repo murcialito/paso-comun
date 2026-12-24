@@ -3052,3 +3052,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - La fixture de doble revisión (`candidatos_doble`) trae una huérfana bloqueante a propósito: el comando de origen sale con 1 con ella. Para probar el caso vigente hay que quitarla de una copia en `tmp_path`.
 - Un tramo rechazado exige `review_note` y su tramo debe llevar el id de indicio que le corresponde en la fixture publicada (`ID_D` con `INDICIO_D`, no `ID_C`).
   - **Aplica a**: `cli/main.py` (`cierre-piloto`), `tests/cli/test_cierre_piloto.py`, `tests/acceptance/test_historia_960.py`, `docs/validacion/cierre-piloto.md`.
+
+## Historia #971: reintentar teselas e imágenes con tope, sin tapar el hueco
+
+- Una tesela WMS de la cortina que falla deja ver la ortofoto actual debajo. El fundador decidió (2026-12-24) reintentar (2 veces, esperas 600 y 1800 ms) y, si sigue fallando, **no tapar** el hueco: solo el aviso discreto de #912. No añadas `errorTileUrl` ni velos.
+- El reintento de una tesela de Leaflet es volver a poner su `src` (los manejadores `load`/`error` de Leaflet siguen conectados); el contador va en `tesela.dataset`. Los temporizadores de una capa se cancelan en su evento `remove`, y el reintento comprueba que la capa siga siendo la activa.
+- El reproductor reintenta con su `reloj` inyectado, así los tests lo controlan sin esperar; un test que daba por asentada una imagen al primer `error` debe agotar los reintentos (`fallarImagen971`).

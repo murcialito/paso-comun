@@ -8,6 +8,8 @@
 // Las imágenes se piden al servidor de cada vuelo desde el navegador; nada se aloja ni se guarda.
 
 const SVG_NS = "http:" + "//www.w3.org/2000/svg";
+// Historia #971: esperas (ms) antes de cada reintento de una imagen del recorrido.
+const ESPERAS_REINTENTO_IMAGEN = [600, 1800];
 const URL_SEGURA = /^https:\/\/\S/;
 
 // Iconos (decorativos: el nombre del botón va en `aria-label`).
@@ -229,6 +231,7 @@ export function crearReproductor({
     const c = cargas.get(url);
     if (!c || c.estado !== "pendiente") return;
     c.cancelada = true;
+    if (c.temporizador !== null) reloj.quitar(c.temporizador);
     c.img.removeAttribute("src");
     cargas.delete(url);
   }
@@ -244,14 +247,26 @@ export function crearReproductor({
     img.className = "pc-recorrido__img";
     img.setAttribute("alt", alt);
     img.setAttribute("decoding", "async");
-    const c = { img, estado: "pendiente", alAsentarse, cancelada: false };
+    const c = { img, estado: "pendiente", alAsentarse, cancelada: false, reintentos: 0, temporizador: null };
     const asentar = (estado) => {
       if (c.cancelada || c.estado !== "pendiente") return;
       c.estado = estado;
       c.alAsentarse?.(c);
     };
     img.addEventListener("load", () => asentar("ok"));
-    img.addEventListener("error", () => asentar("error"));
+    // Historia #971: un fallo se reintenta de forma acotada y con espera creciente antes de darlo
+    // por «no disponible».
+    img.addEventListener("error", () => {
+      if (c.cancelada || c.estado !== "pendiente") return;
+      if (c.reintentos < ESPERAS_REINTENTO_IMAGEN.length) {
+        const espera = ESPERAS_REINTENTO_IMAGEN[c.reintentos++];
+        c.temporizador = reloj.poner(() => {
+          if (!c.cancelada && c.estado === "pendiente") img.setAttribute("src", url);
+        }, espera);
+        return;
+      }
+      asentar("error");
+    });
     cargas.set(url, c);
     if (URL_SEGURA.test(url)) img.setAttribute("src", url);
     else asentar("error");
