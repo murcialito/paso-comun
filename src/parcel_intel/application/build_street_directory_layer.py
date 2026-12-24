@@ -12,7 +12,7 @@ from collections import Counter
 from collections.abc import Sequence
 
 from parcel_intel.domain.geometry import Line, LineGeometry, MultiLineGeometry, multiline_length
-from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES, MunicipalBoundary
+from parcel_intel.domain.municipality import SCOPE_MUNICIPALITY_CODES, MunicipalBoundary
 from parcel_intel.domain.road_name import classify_road
 from parcel_intel.domain.street_directory import (
     MIN_PART_LENGTH_M,
@@ -48,7 +48,7 @@ class BuildStreetDirectoryRoadLayersUseCase:
     def execute(self, ine_codes: Sequence[str]) -> tuple[MunicipalStreetRoadLayer, ...]:
         codes = list(dict.fromkeys(ine_codes))
         for code in codes:
-            if code not in HITO_MUNICIPALITY_CODES:
+            if code not in SCOPE_MUNICIPALITY_CODES:
                 raise MunicipalityOutsideScopeError(code)
         boundaries = self._boundaries.get_municipal_boundaries(codes)
         for boundary in boundaries:

@@ -819,6 +819,8 @@ Conclusión por capa: **publicar** (puede salir en el mapa público), **interno*
 
 ### Ámbito del hito — `confirmado`
 
+**Desde #963 (ADR 0166) el ámbito es la tabla de `src/parcel_intel/domain/scope.py`**: tandas (hoy solo `piloto`, `publicada`) y, por municipio, INE, código y nombre de Catastro. La lista de abajo es la verificación de 2026-11-25 de la tanda `piloto`; una tanda nueva se añade a la tabla y se verifica aquí.
+
 `GetFeature` real al WFS INSPIRE de unidades administrativas del IGN (`https://www.ign.es/wfs-inspire/unidades-administrativas`, `au:AdministrativeUnit`, bbox `39.98,-3.62,40.22,-3.15` en EPSG:4258). Como colindante cuenta todo municipio que comparte vértices exactos con el polígono de Colmenar de Oreja. La respuesta completa (27 MB) está en `data/raw/ign_au/`, fuera de git. El resumen derivado está en `ambito_colindantes_colmenar.json`.
 
 | Municipio | INE | Comunidad | Vértices compartidos |
@@ -3104,3 +3106,7 @@ Consultado el **2026-12-06** (sesión local, a petición del fundador). Pregunta
 Los mapas provinciales de Tomás López (siglo XVIII, ca. 1:240.000-1:380.000) que aparecen en las búsquedas son de otras provincias o están a una escala que no dibuja caminos locales.
 
 **Conclusión**: la Cartoteca no añade fuentes para el piloto más allá de Loup. Aquí vale como **catálogo**: localiza documentos y sus signaturas, pero la imagen hay que pedirla al Centro de Descargas (reCAPTCHA) o tenerla ya, como pasó con Loup. Si se amplía a otros municipios, se repite el barrido: los fondos anteriores a 1870 dependen mucho del sitio (Reales Sitios, batallas, obras hidráulicas).
+
+## Descargas manuales: lista local (historia #962)
+
+Las fuentes que piden captcha, certificado o Cl@ve (hojas de renovación del Catastro, Shapefile provincial, MDT02, originales de minutas MTN50, BOPM) se listan con su estado en disco, enlace, destino y bloqueo con `descargas-pendientes` (`docs/comandos.md`). Genera `data/descargas_pendientes.md`, interno y sin red.

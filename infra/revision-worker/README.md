@@ -51,6 +51,7 @@ Páginas estáticas en `public/`, servidas por el mismo Worker (que no cambia) d
 |---|---|---|
 | `/` | `index.html` + `js/inicio.js` | Portada (#760, ADR 0134 §1): buscador por comunidad, provincia, municipio o INE (sin tildes ni mayúsculas) sobre `MUNICIPIOS_AMBITO` de `config.js`. |
 | `/municipio?municipio=<ine>&pestana=indicios\|candidatos&vista=lista\|mapa&zona=<lat>,<lon>,<z>&caso=<id>` | `municipio.html` + `js/inicio-municipio.js` | Pestañas «Indicios» y «Tramos a verificar» (las colas de #464 y #567, con recuento y filtros) y vista de mapa con un marcador por caso (`centro` del índice) y tarjeta al lado; el estado va en la URL. |
+| `/indicios?muestra=<n>&semilla=<texto>` | `indicios.html` + `js/inicio-indicios.js` | Cola única de indicios del ámbito (#969): todos los municipios de `AMBITO_TANDAS` (`config.js`) en una lista por confianza (baja, media, alta; los de calificativo informativo al final), con filtros de tanda, municipio y estado (por defecto «Solo pendientes»; se recuerdan en el navegador), contador `{pendientes} de {total}` por tanda, recuento propio de aprobados y rechazados por tanda y muestra al azar repetible con `?muestra=<n>&semilla=<texto>`. Peticiones por carga: 2 por municipio del ámbito (índice y decisiones propias), en paralelo; con los 7 de hoy, 14. Un municipio sin índice no pide sus decisiones. Si el ámbito pasa de ~40 peticiones por carga (20 municipios), un endpoint único sería otra historia. |
 | `/indicios` | `indicios.html` | Redirige a la portada (#760). |
 | `/ficha?municipio=<ine>&candidato=<candidate_id>` | `ficha.html` + `js/ficha.js` | La ficha: mapa, serie de ortofotos, parcelario de Catastro por fecha, señales, discrepancias, medición, convergencia, parcelas en la franja, prioridad, intervalo, conexiones, hojas y procedencias. |
 | `/paquetes/<ine>/indice.json`, `/paquetes/<ine>/<candidate_id>.json` | **no están en el repo** | `paquete@2` de `paquete-evidencia` (ADR 0080); los junta el armado del despliegue (#436). |
@@ -61,13 +62,14 @@ Páginas estáticas en `public/`, servidas por el mismo Worker (que no cambia) d
 | `paquete.js` | Puro: valida parámetros, paquete e índice; `HOSTS_IMAGEN` (= `img-src` de la CSP); `SECCIONES`; modelo de la ficha. |
 | `cola.js`, `decision.js` | Puros (#464): estado de cada candidato para quien mira (`mis_decisiones@1` + índice) y validación de la decisión antes de enviar. |
 | `rechazos-provisionales.js` | Puro (#839, ADR 0156 §7): el botón «Buscar mis rechazos provisionales» de la cola de tramos pide `GET /api/mi-nota` por cada rechazo propio sin calificativo (3 a la vez como mucho; 2 operaciones de R2 cada una), marca los de nota con «desplazado» y «transitable» y activa el filtro «Solo rechazos provisionales». No pinta ni guarda la nota. |
+| `cola-ambito-indicios.js` | Puro (#969): une las colas por municipio en la lista única (orden por confianza, filtros, contador por tanda, muestra con semilla y recuento propio de decisiones). Lo pinta `vista-cola-indicios.js` y lo carga `pagina-cola-indicios.js`. |
 | `vista-ficha.js`, `vista-cola.js`, `vista-decision.js` | Pintan el modelo con `createElement` y `textContent` (documento inyectado). |
 | `mapa-ficha.js` | Mapa con Leaflet inyectado; tooltips como nodos y atribuciones escapadas. |
 | `pagina-ficha.js`, `pagina-cola.js`, `pagina-decision.js` | Flujo de cada página y de «Tu decisión», con `pedir(ruta, init)` inyectado. |
 | `campo.js`, `vista-campo.js`, `pagina-campo.js` | «Comprobación de campo» (#657, ADR 0123 §5): validación y cuerpo puros, vista DOM y flujo con `pedir` inyectado. Apagada (`CONFIG.campo.activo = false`) hasta la marca del fundador; ver `docs/diseno/comprobacion-campo-backoffice.md`. |
 | `portada.js`, `municipio.js`, `guia.js` | Puros (#760): búsqueda de municipios, estado de la URL del municipio y enlaces de vuelta, glosario y su interruptor. |
 | `vista-portada.js`, `vista-municipio.js`, `vista-guia.js`, `mapa-municipio.js` | DOM (#760): portada, pestañas y mapa del municipio (marcadores `divIcon` con forma y texto, sin popups), «?» del glosario y plegables. |
-| `ficha.js`, `inicio-municipio.js`, `ficha-indicio.js` | Composition roots con `fetch`. `inicio.js` e `inicio-indicios.js` son raíces sin red (portada y redirección). |
+| `ficha.js`, `inicio-municipio.js`, `ficha-indicio.js` | Composition roots con `fetch`. `inicio.js` es raíz sin red (portada). |
 | `estilos-capas.js` | Copia fiel de `site/estilos-capas.js`. |
 
 `vendor/leaflet/`, `fonts/` y `css/tokens.css` son copias byte a byte de `site/` (un test las
