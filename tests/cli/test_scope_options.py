@@ -125,3 +125,37 @@ def test_la_guarda_no_toca_a_los_municipios_publicados(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     assert cli._reject_preparation(["28043"]) is None
+
+
+def _publishing_municipality_options() -> list[tuple[str, str]]:
+    found: list[tuple[str, str]] = []
+    for name, leaf in cli._leaf_parsers(cli._build_parser()):
+        if name not in cli.PUBLISHING_COMMANDS:
+            continue
+        for action in leaf._actions:
+            for option in action.option_strings:
+                if option == "--ine" or option.startswith("--municipio"):
+                    found.append((name, option))
+    return found
+
+
+@pytest.mark.parametrize(("command", "option"), _publishing_municipality_options())
+def test_cada_opcion_de_municipio_de_un_comando_que_publica_rechaza_la_tanda(
+    synthetic_batch: CadastreMunicipality,
+    capsys: pytest.CaptureFixture[str],
+    command: str,
+    option: str,
+) -> None:
+    parser = cli._build_parser()
+    leaf = dict(cli._leaf_parsers(parser))[command]
+    # Los argumentos obligatorios se rellenan con valores de prueba; el INE de la tanda va en
+    # la opción que se prueba. La guarda corta antes de leer nada.
+    extra: list[str] = []
+    for action in leaf._actions:
+        if action.required and action.option_strings and option not in action.option_strings:
+            extra += [action.option_strings[0], *([] if action.nargs == 0 else ["x"])]
+    args = parser.parse_args([*command.split(), *extra, option, INE])
+    assert leaf.get_default("func")(args) == 2
+    assert capsys.readouterr().err.strip() == cli.PREPARATION_SCOPE_REFUSED.format(
+        ine=INE, tanda=BATCH
+    )

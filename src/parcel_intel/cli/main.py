@@ -1044,18 +1044,30 @@ def _reject_preparation(codes: Iterable[str]) -> int | None:
     return 2
 
 
-def _municipality_args(args: argparse.Namespace) -> list[str]:
-    raw = getattr(args, "municipio", None)
-    if raw is None:
-        return []
-    return [raw] if isinstance(raw, str) else list(raw)
+def _municipality_dests(leaf: argparse.ArgumentParser) -> tuple[str, ...]:
+    """Destinos de todas las opciones de municipio de una hoja (`--municipio*` e `--ine`)."""
+    return tuple(
+        action.dest
+        for action in leaf._actions
+        if any(o == "--ine" or o.startswith("--municipio") for o in action.option_strings)
+    )
+
+
+def _municipality_args(args: argparse.Namespace, dests: Iterable[str]) -> list[str]:
+    found: list[str] = []
+    for dest in dests:
+        raw = getattr(args, dest, None)
+        if raw is None:
+            continue
+        found.extend([raw] if isinstance(raw, str) else [str(item) for item in raw])
+    return found
 
 
 def _guard_publishing(
-    func: Callable[[argparse.Namespace], int],
+    func: Callable[[argparse.Namespace], int], dests: tuple[str, ...]
 ) -> Callable[[argparse.Namespace], int]:
     def guarded(args: argparse.Namespace) -> int:
-        refused = _reject_preparation(_municipality_args(args))
+        refused = _reject_preparation(_municipality_args(args, dests))
         return refused if refused is not None else func(args)
 
     return guarded
@@ -1092,7 +1104,7 @@ def _install_scope_guards(parser: argparse.ArgumentParser) -> None:
     for name, leaf in _leaf_parsers(parser):
         func = leaf.get_default("func")
         if name in PUBLISHING_COMMANDS and func is not None:
-            leaf.set_defaults(func=_guard_publishing(func))
+            leaf.set_defaults(func=_guard_publishing(func, _municipality_dests(leaf)))
 
 
 REPOSITORY_URL = "https://github.com/murcialito/paso-comun"
