@@ -26,7 +26,7 @@
   "metodo": "cita_callejero@1",
   "recuento": {
    "tramos_con_cita": 0,
-   "tramos_sin_cita": 5
+   "tramos_sin_cita": 6
   },
   "textos": {
    "huella": "4bffef13bdcdcad590829535d97e7b4041f164999e55d3646864683035c7237f",
@@ -436,7 +436,7 @@
    "comprobados_en_campo": 0,
    "retirados_por_revision": 1,
    "revisados": 0,
-   "sin_marca": 4
+   "sin_marca": 5
   },
   "textos": null
  },
@@ -453,7 +453,7 @@
   "muy_cortos": 0,
   "regla_ids_anteriores": "ids públicos del indicio con ADR 0044 §3 y, si los hay, los del mismo indicio (misma fuente A, trazado A y fuente B) con los criterios anteriores (ADR 0102, ADR 0126); los trozos nunca tuvieron id público",
   "sin_tramos_significativos": 0,
-  "tramos": 5,
+  "tramos": 6,
   "umbrales": {
    "distancia_eje_minima_m": 10.0,
    "espolon_minimo_m": 10.0,
@@ -477,15 +477,17 @@
   "simplificacion": null
  },
  "union_fuentes_contraste": {
-  "metodo": "union_contraste@2",
+  "metodo": "union_contraste@3",
   "recuento": {
    "pares_casi_iguales_no_unidos": 0,
    "pares_no_unidos": 0,
+   "restos_no_publicados": 0,
+   "restos_publicados": 1,
    "tramos_absorbidos": 2,
    "tramos_unidos": 2,
    "tramos_unidos_casi_iguales": 1
   },
-  "regla": "Se unen en una feature los tramos AUSENTE_EN_FUENTE o SOLAPE del mismo criterio, geometría, tramo, trazado A y procedencia que solo difieren en la fuente de contraste (catastro_vt, ign_red_transporte), si coinciden el estado jurídico, la cita del callejero, el planeamiento, los textos fijos de la ficha y las filas de capa de la convergencia. Conserva el id del origen cuya contraparte va primero en ese orden; los demás pasan a ids_anteriores. Confianza: la mayor de los orígenes. Imágenes y filas de ortofoto: las del primer origen con ventana. DESPLAZAMIENTO no se une (ADR 0133). Casi igualdad (ADR 0140): dos tramos AUSENTE_EN_FUENTE o SOLAPE de línea con la misma vía conocida, criterio, trazado A y procedencia y distinta fuente de contraste son candidatos si su solape mutuo con 10 m de tolerancia es >= 0,8 (EPSG:25830, muestreo a 1 m); se unen si además su distancia de Hausdorff es <= 100 m y coinciden los mismos campos. Un grupo de candidatos solo se une si todos sus pares cumplen y no repiten fuente; si no, ninguno se une y se cuenta. La feature unida conserva la geometría, el tramo y el id del origen cuya contraparte va primero.",
+  "regla": "Se unen en una feature los tramos AUSENTE_EN_FUENTE o SOLAPE del mismo criterio, geometría, tramo, trazado A y procedencia que solo difieren en la fuente de contraste (catastro_vt, ign_red_transporte), si coinciden el estado jurídico, la cita del callejero, el planeamiento, los textos fijos de la ficha y las filas de capa de la convergencia. Conserva el id del origen cuya contraparte va primero en ese orden; los demás pasan a ids_anteriores. Confianza: la mayor de los orígenes. Imágenes y filas de ortofoto: las del primer origen con ventana. DESPLAZAMIENTO no se une (ADR 0133). Casi igualdad (ADR 0140): dos tramos AUSENTE_EN_FUENTE o SOLAPE de línea con la misma vía conocida, criterio, trazado A y procedencia y distinta fuente de contraste son candidatos si su solape mutuo con 10 m de tolerancia es >= 0,8 (EPSG:25830, muestreo a 1 m); se unen si además su distancia de Hausdorff es <= 100 m y coinciden los mismos campos. Un grupo de candidatos solo se une si todos sus pares cumplen y no repiten fuente; si no, ninguno se une y se cuenta. La feature unida conserva la geometría, el tramo y el id del origen cuya contraparte va primero. Resto (ADR 0163): en una unión casi igual de tramos sobre el eje, el trozo de km de un origen absorbido que sobresale de la feature unida es un resto; si algún punto suyo queda a más de 10 m de lo publicado y mide 50 m o más, se publica como tramo propio con la ficha de su origen y un id tramo_resto@1; si mide menos, se cuenta. Un grupo casi igual sin eje no se une si un origen absorbido deja 50 m o más a más de 10 m de la feature unida.",
   "textos": {
    "huella": "b6cac93b7d2ac1914b883b2075ed54e00d3cf909fb565588e2aac9b017f7047d",
    "url": "https://github.com/murcialito/paso-comun/issues/819#issuecomment-7783163821",

@@ -400,7 +400,9 @@ def test_ca9_la_publicacion_real_pierde_los_pares_duplicados() -> None:
     # fondo: 28013 sale con 60 elementos, 28052 con 4 pares exactos unidos y 64, y 28170 con 5. En
     # 28170 un tramo unido se retira después por un rechazo vigente (revisión trasladada, #847):
     # el recuento de la unión lo cuenta y la capa no lo publica.
-    expected = {"28013": (3, 2, 60), "28052": (4, 4, 64), "28170": (1, 1, 5)}
+    # Tras #930 (ADR 0163, republicación #933) la unión casi igual de 28170 publica además su
+    # resto como tramo propio: 28170 queda en 6 (los 5 de antes y el resto).
+    expected = {"28013": (3, 2, 60), "28052": (4, 4, 64), "28170": (1, 1, 6)}
     for code, (pairs, mergeable, after) in expected.items():
         groups = _real_groups(code)
         if groups["united"]:

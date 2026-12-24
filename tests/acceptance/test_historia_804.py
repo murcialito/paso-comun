@@ -13,6 +13,7 @@ import pytest
 from parcel_intel.adapters.published_layers.discrepancy_sink import (
     UNION_COUNT_KEYS,
     UNION_COUNT_KEYS_V2,
+    UNION_COUNT_KEYS_V3,
     GeoJsonPublishedDiscrepancySink,
 )
 from parcel_intel.cli import main as cli
@@ -406,8 +407,11 @@ def test_ca10_lo_publicado_es_coherente_con_la_regla() -> None:
         retired = sidecar.get("revision_indicios", {}).get("recuento", {})
         retired_by_review = retired.get("retirados_por_revision", 0)
         assert len(methods) <= count["tramos_unidos"] <= len(methods) + retired_by_review, path.name
-        if block["metodo"] == "union_contraste@2":
-            assert set(count) == set(UNION_COUNT_KEYS_V2)
+        if block["metodo"] in ("union_contraste@2", "union_contraste@3"):
+            # #930 (ADR 0163): @3 añade los recuentos de restos al de @2.
+            v2 = block["metodo"] == "union_contraste@2"
+            keys = UNION_COUNT_KEYS_V2 if v2 else UNION_COUNT_KEYS_V3
+            assert set(count) == set(keys)
             near = methods.count(UNION_NEAR_METHOD)
             assert near <= count["tramos_unidos_casi_iguales"] <= near + retired_by_review
             missing = count["tramos_unidos"] - len(methods)
