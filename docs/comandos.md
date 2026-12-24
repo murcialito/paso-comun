@@ -154,6 +154,19 @@ uv run python -m parcel_intel.cli.main osm-barreras-municipios [--municipio 2804
 # Peso estimado del ámbito: ~2,5-4 GB de caché y ~5-7 GB de descarga por campaña.
 uv run python -m parcel_intel.cli.main sentinel-ndvi-municipios [--municipio 28043 ...] [--ambito] [--campana 2026] [--cache data/raw] [--tope-gb 10]
 
+# Señal interna de NDVI de Sentinel-2 por tramo de indicio (historia #954, hija B de #949, ADR 0165). SIEMPRE sin red y sin guarda (solo lee cachés): el fichero de tramos (`tramos-indicio`, solo los
+# indicios con `via`; un tramo en varios indicios sale una vez con sus indicios ordenados), las franjas de las vías pecuarias (cachés crudas del IGN y de IDEM, `--cache`), las teselas de Catastro de la
+# caché y las escenas de `sentinel-ndvi-municipios` (`<cache>/sentinel2/`). Por tramo (`ti-…`): franja = franja de su vía ∩ pasillo plano de 50 m alrededor del tramo; colindantes = parcelas rústicas no
+# camino (`ordinaria`) que tocan la franja a <= 1 m, dentro de 110 m de ella y fuera de la franja de CUALQUIER vía pecuaria del municipio ampliada 10 m; píxel puro = su cuadrado de 10 m entero dentro de
+# la región. Una escena cuenta para el tramo solo si >= 50 % de los píxeles puros de cada grupo son válidos (SCL 4/5, sin nodata); se pide `scene_values` una vez por escena (unión de los píxeles de
+# todos los tramos dentro de la ventana) y nunca dos escenas a la vez. Estados `firma_como_colindantes`, `firma_distinta`, `no_concluyente`, `sin_datos` (motivos: `sin_capa_vias`, `tramo_sin_via`,
+# `sin_cache_sentinel`, `sin_tesela`, `sin_catastro`, `franja_estrecha`, `pocos_pixeles_puros`, `sin_parcelas_colindantes`, `pocos_pixeles_colindantes`, `pocas_escenas`); umbrales NO validados
+# (`umbral_validado: false`, cada cambio sube `sentinel_ndvi@N`). `--campana 2026` = 2025-10-01..2026-09-30. Escribe `<salida>/<ine>.json` (`sentinel_ndvi@1`, `solo_uso_interno`, bytes reproducibles) con
+# solo los campos de la lista blanca: sin geometría, sin referencias catastrales ni nombres. Sin fichero de tramos: «sin tramos», no escribe, no es fallo. Un fichero roto de la caché de Sentinel-2
+# (sha256 distinto): `FALLO <ine>: …`, el lote sigue y sale con 1. Consola: por municipio solo recuentos por estado y por motivo. No toca `confidence`, `CUT_METHOD` ni la huella de revisión; nada va a `site/`,
+# `curated/`, el kit, QField, los paquetes ni el backoffice. Sin --municipio ni --ambito sale con 1. Sin LLM.
+uv run python -m parcel_intel.cli.main sentinel-ndvi-indicios --municipio 28043 [--municipio ...] [--ambito] [--campana 2026] [--tramos data/derived/tramos_indicio/interno] [--cache data/raw] [--salida data/derived/sentinel_ndvi/interno]
+
 # Señal interna `barrera_osm` por candidato a corte (historia #644, hija B1 de #622, ADR 0121): para cada candidato del fichero interno de candidatos, las cancelas (`gate`), vallas (`fence`),
 # `access=private` y `access=no` de OSM a <= 25 m del tramo (a <= 10 m «cerca»; la distancia descuenta la semianchura h de una franja, `max |área|/perímetro`; 0 en líneas) y una `confianza_revision`
 # interna. Peso = el MAYOR de las barreras cercanas (no se suman): `gate`/`fence` 0,30 cerca y 0,15 en banda; `access_*` 0,10 cerca y 0 en banda. `confianza_revision` = min(d, d·(1 − (1 − c/d)·(1 − w))),
