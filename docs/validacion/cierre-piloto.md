@@ -42,7 +42,7 @@ uv run python -m parcel_intel.cli.main cierre-piloto --salida <fichero.md>
 | total | candidatos | 73 | 1 | 66 | 6 | 0 | 0 | 91.7 % |
 <!-- cierre-piloto:tabla:fin -->
 
-Lectura (2026-12-24): en tramos de indicios hay 100 aprobados y 23 rechazados sobre 123 revisados (81,3 %), con 99 aún propuestos; en candidatos, 66 aprobados y 6 rechazados sobre 72 (91,7 %), con 1 propuesto. Belmonte de Tajo y Villaconejos no tienen tramos ni candidatos publicados, y en Valdelaguna y Villarejo de Salvanés los revisados son tan pocos que su porcentaje no es representativo.
+Lectura (2026-12-24): en tramos de indicios hay 100 aprobados y 23 rechazados sobre 123 revisados (81,3 %), con 99 aún propuestos; en candidatos, 66 aprobados y 6 rechazados sobre 72 (91,7 %), con 1 propuesto. Belmonte de Tajo y Valdelaguna no tienen tramos ni candidatos publicados, y en Villaconejos y Villarejo de Salvanés los revisados son tan pocos que su porcentaje no es representativo.
 
 ## Fuentes por municipio
 
