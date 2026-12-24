@@ -1020,6 +1020,13 @@ def _batch_scope_codes(args: argparse.Namespace) -> list[str]:
     return list(dict.fromkeys(code for tanda in tandas for code in batch_codes(tanda)))
 
 
+def _layer_scope_codes(codes: Iterable[str]) -> list[str]:
+    """El ámbito publicado más los códigos pedidos que están en alguna tanda: los de fuera del
+    ámbito no se piden al WFS (siguen fallando donde fallaban)."""
+    extra = (code for code in codes if code in SCOPE_MUNICIPALITY_CODES)
+    return list(dict.fromkeys([*AMBITO_HITO_INE, *extra]))
+
+
 def _scope_codes(args: argparse.Namespace) -> list[str]:
     """Municipios de `--ambito` (las tandas publicadas) y de cada `--tanda`, sin repetir."""
     codes: list[str] = list(published_codes()) if args.ambito else []
@@ -1387,7 +1394,9 @@ def _anchuras_legales(args: argparse.Namespace) -> int:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
         return 1
     try:
-        layers = build_municipal_layers(args.cache, args.sin_red, ine_codes=codes)
+        layers = build_municipal_layers(
+            args.cache, args.sin_red, ine_codes=_layer_scope_codes(codes)
+        )
     except (
         MunicipalBoundaryNotFoundError,
         MunicipalBoundaryUnusableError,
@@ -1458,7 +1467,9 @@ def _estado_juridico_vias(args: argparse.Namespace) -> int:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
         return 1
     try:
-        layers = build_municipal_layers(args.cache, args.sin_red, ine_codes=codes)
+        layers = build_municipal_layers(
+            args.cache, args.sin_red, ine_codes=_layer_scope_codes(codes)
+        )
     except (
         MunicipalBoundaryNotFoundError,
         MunicipalBoundaryUnusableError,
