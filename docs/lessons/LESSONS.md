@@ -3102,3 +3102,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Un test que fijaba «falla todo o nada» (`cdvial_otra_forma` en #624, el aborto por clasificación desconocida en #415 y su unitario) queda obsoleto cuando el alcance cambia: se actualiza al comportamiento nuevo, no se desactiva.
 - `--tanda` aceptado por el parser no basta: `sentinel-ndvi-indicios` la aceptaba pero solo leía `--ambito` y `--municipio`. Un comando con `--tanda` usa `_scope_codes(args)`.
   - **Aplica a**: `cli/main.py` (`_vias_pecuarias_municipios`, `_sentinel_ndvi_indicios`), `adapters/shapely_geometry/clipping.py`, `adapters/callejero_madrid/shapefile.py`, `domain/planning_stretch.py`.
+## Historia #1000: tramos-indicio y las lecturas internas usan los municipios de la tanda
+
+- Una clase que construye «las capas» con la lista fija del ámbito (`_ScopeLivestockLayers`) falla en cuanto un comando pide un municipio de tanda: el `--tanda` del parser no basta, hay que llevar los códigos pedidos hasta el composition root. `build_indicio_stretches_use_case` recibe `ine_codes` (por defecto el ámbito) y `tramos-indicio` le pasa `_layer_scope_codes(codes)`: sin tanda, la lista es el ámbito exacto y el piloto sale igual.
+- Al buscar lecturas internas con la lista fija, distingue las que ya van por municipio (`_LivestockLayers`, `ine_codes=[code]`: sentinel, estrechamiento, ocupación, parcela en franja) de las que construyen todas las capas de golpe; solo estas últimas fallan con códigos nuevos. Las de publicación (`publicar-vias`, longitudes de eje) siguen con el ámbito a propósito (guarda de #963).
+  - **Aplica a**: `cli/main.py` (`_ScopeLivestockLayers`, `build_indicio_stretches_use_case`, `_tramos_indicio`), `tests/acceptance/test_historia_1000.py`.
