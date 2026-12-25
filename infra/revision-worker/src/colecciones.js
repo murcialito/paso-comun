@@ -31,7 +31,7 @@ export const MOTIVOS_RECHAZO_INDICIOS = Object.freeze([
 // `motivo_obligatorio`. Apagado, el motivo se acepta si viene y no se exige. Solo se enciende con la
 // marca `INDICIO_REJECTION_REASON_TEXT_VALIDATION` del fundador, a la par de `CONFIG.motivoRechazo`
 // de `public/js/config.js`; un test comprueba que las tres cosas van juntas.
-export const EXIGIR_MOTIVO_RECHAZO_INDICIOS = false;
+export const EXIGIR_MOTIVO_RECHAZO_INDICIOS = true;
 
 // Motivos por los que un elemento no sale en la exportación, en este orden.
 export const MOTIVOS = Object.freeze([

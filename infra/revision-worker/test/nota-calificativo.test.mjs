@@ -47,6 +47,8 @@ after(() => restaurar());
 
 async function montar() {
   const e = await escenario({
+    // #1047: estos casos rechazan sin motivo; el motivo obligatorio se prueba en motivo-rechazo.test.mjs.
+    exigirMotivoRechazo: false,
     claves,
     revisoras: await revisorasPara(PERSONAS),
     indices: { [INE]: INDICE_CANDIDATOS },
@@ -130,6 +132,8 @@ test("H760 CA18: sin permiso de decidir, 403; parámetros mal formados, 400; err
 test("H760 CA18: la identidad de servicio no puede leer notas (403)", async () => {
   const CLIENT_ID = "abc123.access-servicio_1";
   const e = await escenario({
+    // #1047: estos casos rechazan sin motivo; el motivo obligatorio se prueba en motivo-rechazo.test.mjs.
+    exigirMotivoRechazo: false,
     claves,
     revisoras: await revisorasPara(PERSONAS),
     indices: { [INE]: INDICE_CANDIDATOS },

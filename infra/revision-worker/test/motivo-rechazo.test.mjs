@@ -122,7 +122,7 @@ test("H1047 CA2: un rechazo de indicio con motivo queda en R2 (cuerpo y metadato
 });
 
 test("H1047 CA2: cada motivo de la lista se acepta y una decisión sin motivo (o una aprobación) no lleva la clave", async () => {
-  const { e, como } = await montar();
+  const { e, como } = await montar({ exigir: false });
   for (const motivo of LISTA) assert.equal((await como("pc-1").decidir(cuerpoDe(T1, "rechazado", { motivo }))).status, 201, motivo);
   assert.equal((await como("pc-1").decidir(cuerpoDe(T2, "rechazado"))).status, 201);
   assert.equal((await como("pc-1").decidir(cuerpoDe(T2, "aprobado"))).status, 201);
@@ -189,9 +189,8 @@ test("H1047 CA4: con el interruptor del Worker, rechazar un indicio sin motivo d
   assert.notEqual((await como("pc-1").decidir(c, "/api/decisiones")).status, 422);
 });
 
-test("H1047 CA4: apagado (como está desplegado hasta la marca) el motivo no se exige y las lecturas de antes siguen valiendo", async () => {
-  assert.equal(EXIGIR_MOTIVO_RECHAZO_INDICIOS, false);
-  const { como } = await montar();
+test("H1047 CA4: con el interruptor del Worker apagado el motivo no se exige y las lecturas de antes siguen valiendo", async () => {
+  const { como } = await montar({ exigir: false });
   assert.equal((await como("pc-1").decidir(cuerpoDe(T1, "rechazado"))).status, 201);
   const propias = await leer(await como("pc-1").get(`/api/indicios/mis-decisiones?municipio=${INE}`));
   assert.equal(Object.hasOwn(propias.decisiones[0], "motivo"), false);
@@ -216,8 +215,7 @@ async function pintarFicha({ activo }) {
   return { documento, raiz: documento.elementos.ficha, posts, resultado };
 }
 
-test("H1047 CA5: con el interruptor apagado la ficha no pinta el grupo ni envía motivo; el interruptor sale apagado", async () => {
-  assert.equal(CONFIG.motivoRechazo.activo, false);
+test("H1047 CA5: con el interruptor apagado la ficha no pinta el grupo ni envía motivo", async () => {
   const { raiz, posts, resultado } = await pintarFicha({ activo: false });
   assert.equal(porAtributo(seccion(raiz, "decision"), "data-motivo-rechazo").length, 0);
   assert.ok(!textoDe(seccion(raiz, "decision")).includes(TEXTOS_MOTIVO_RECHAZO.leyenda));
@@ -269,7 +267,7 @@ test("H1047 CA5: prepararDecision exige un motivo de la lista solo al rechazar y
 
 // --- CA6: textos e interruptores a la par ----------------------------------------------------------
 
-test("H1047 CA6: los textos de la ficha cubren cada motivo de la lista y los interruptores del Worker y del front van a la par (apagados hasta la marca)", () => {
+test("H1047 CA6: los textos de la ficha cubren cada motivo de la lista y los interruptores del Worker y del front van a la par (encendidos con la marca del fundador)", () => {
   const claves = Object.keys(TEXTOS_MOTIVO_RECHAZO).filter((k) => k.startsWith("motivo."));
   assert.deepEqual(claves, LISTA.map((id) => `motivo.${id}`));
   assert.equal(CONFIG.motivoRechazo.activo, EXIGIR_MOTIVO_RECHAZO_INDICIOS);
