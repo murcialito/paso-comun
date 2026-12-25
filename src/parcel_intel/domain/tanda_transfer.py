@@ -370,7 +370,7 @@ def tanda_transfer_index_problems(
             if in_index.get(origin_id) == ref.get("tramo_sha256"):
                 problems.append(f"{_FILE}: {where}: origen con la misma huella que el índice")
     for position, item in enumerate(unmatched if isinstance(unmatched, list) else []):
-        origin_id = _mapping(item).get("tramo_id") if isinstance(item, Mapping) else None
+        origin_id = item.get("tramo_id") if isinstance(item, Mapping) else None
         if isinstance(origin_id, str):
             if origin_id in origins:
                 problems.append(f"{_FILE}: sin_traslado[{position}]: origen repetido")

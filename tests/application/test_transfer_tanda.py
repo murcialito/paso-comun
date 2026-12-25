@@ -2,6 +2,7 @@
 
 import copy
 from collections.abc import Mapping
+from typing import Any
 
 from parcel_intel.application.transfer_tanda import (
     NO_CROSSINGS_FILE,
@@ -39,13 +40,13 @@ def _use_case(
     old: MunicipalPackageFiles | None,
     new: MunicipalPackageFiles | None,
     sink: Sink | None,
-    **collaborators: object,
+    **collaborators: Any,
 ) -> TransferTandaReviewsUseCase:
     return TransferTandaReviewsUseCase(
         previous=lambda code: old,
         current=lambda code: new,
         sink=sink,
-        **collaborators,  # type: ignore[arg-type]
+        **collaborators,
     )
 
 
@@ -73,14 +74,14 @@ def test_escenario_completo_pares_y_motivos() -> None:
         "tipo_distinto": 1,
         "via_distinta": 1,
     }
-    document = sink.written[fx.INE]
-    pairs = {p["destino"]["tramo_id"]: p for p in document["pares"]}  # type: ignore[attr-defined,index]
+    document: Any = sink.written[fx.INE]
+    pairs = {p["destino"]["tramo_id"]: p for p in document["pares"]}
     assert set(pairs) == set(fx.EXPECTED_PAIRS)
     for target, origin in fx.EXPECTED_PAIRS.items():
         assert [o["tramo_id"] for o in pairs[target]["origenes"]] == [origin]
     same = pairs[fx.tramo_id("B")]
     assert same["origenes"][0]["tramo_sha256"] != same["destino"]["tramo_sha256"]
-    listed = {n["tramo_id"]: n["motivo"] for n in document["sin_traslado"]}  # type: ignore[attr-defined,index]
+    listed = {n["tramo_id"]: n["motivo"] for n in document["sin_traslado"]}
     assert listed == fx.EXPECTED_NOT_TRANSFERRED
     assert fx.tramo_id("A") not in str(document)
     assert document["criterio_origen"] == fx.OLD_CRITERION

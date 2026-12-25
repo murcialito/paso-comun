@@ -141,7 +141,7 @@ class TransferTandaReviewsUseCase:
             document, current.index
         ):
             raise _Failed(INVALID_DOCUMENT)
-        counts = Counter(n.reason for n in no_transfers)
+        counts: Counter[str] = Counter(n.reason for n in no_transfers)
         by_reason = {r: counts[r] for r in NO_TRANSFER_REASONS if counts[r]}
         written = self._sink.write(code, document) if self._sink is not None else None
         return TandaTransferOutcome(

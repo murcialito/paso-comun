@@ -3,6 +3,7 @@
 import copy
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -34,7 +35,7 @@ from tests.fixtures.backoffice_indicios.generar import (
     write_published,
 )
 
-Document = dict[str, object]
+Document = dict[str, Any]
 
 T_OLD = fx.tramo_id("T-old")
 T_NEW = fx.tramo_id("T-new")
@@ -86,9 +87,7 @@ def test_el_documento_valido_pasa_las_dos_barreras() -> None:
     document = _document()
     assert tanda_transfer_problems(document) == ()
     assert tanda_transfer_index_problems(document, INDEX) == ()
-    assert [p["destino"]["tramo_id"] for p in document["pares"]] == sorted(  # type: ignore[index, attr-defined]
-        [T_NEW, U_NEW]
-    )
+    assert [p["destino"]["tramo_id"] for p in document["pares"]] == sorted([T_NEW, U_NEW])
 
 
 def test_serializacion_determinista_y_sin_texto_libre() -> None:
@@ -132,7 +131,7 @@ def test_via_con_eje_secundario_y_tramo_sin_eje() -> None:
 def test_paquetes_incompletos_fallan_con_mensaje_fijo(broken: str) -> None:
     package = fx.files(fx.new_tramos(), fx.NEW_CRITERION)
     assert package.index is not None
-    index = copy.deepcopy(dict(package.index))
+    index: dict[str, Any] = copy.deepcopy(dict(package.index))
     documents = dict(package.documents)
     first = fx.new_tramos()[0]
     if broken == "sin_documento":
@@ -142,7 +141,7 @@ def test_paquetes_incompletos_fallan_con_mensaje_fijo(broken: str) -> None:
     elif broken == "sin_propiedades":
         documents[f"{first.id}.json"] = {"esquema": "paquete_indicio@1"}
     elif broken == "huella_mala":
-        index["indicios"][0]["tramo_sha256"] = "no-es-una-huella"  # type: ignore[index]
+        index["indicios"][0]["tramo_sha256"] = "no-es-una-huella"
     else:
         index["indicios"] = {}
     with pytest.raises(InvalidTandaTransferError) as raised:
@@ -153,9 +152,9 @@ def test_paquetes_incompletos_fallan_con_mensaje_fijo(broken: str) -> None:
 def test_ca2_elementos_de_paquetes_iguales_a_los_del_revisable(tmp_path: Path) -> None:
     """Los paquetes construidos desde un fichero revisable con un eje secundario y un tramo sin
     eje dan los mismos `TransferElement` que `indicio_element` sobre ese fichero."""
-    document = discrepancias_document()
+    document: Any = discrepancias_document()
     features = document["features"]
-    block = features[1]["properties"]["tramo"]  # type: ignore[index]
+    block = features[1]["properties"]["tramo"]
     block["eje"] = {"n": 1, "tipo": "ramal", "sale_de": 0, "km_empalme_m": 12.0}
     write_published(tmp_path, document)
     file = PublishedIndicioFileReader(tmp_path).read(INE)
@@ -167,7 +166,7 @@ def test_ca2_elementos_de_paquetes_iguales_a_los_del_revisable(tmp_path: Path) -
     from_revisable = tuple(indicio_element(i) for i in items)
     assert from_packages == from_revisable
     routes = {e.element_id: e.route for e in from_packages}
-    assert routes[ID_B].endswith("~1")  # type: ignore[union-attr]
+    assert str(routes[ID_B]).endswith("~1")
     assert any(e.interval_km is None for e in from_packages)  # el tramo sin eje
     assert any(e.previous_ids for e in from_packages)  # un `ids_anteriores`
 
@@ -188,7 +187,8 @@ def _mutated(change: Callable[[Document], None]) -> Document:
 
 
 def _first_pair(document: Document) -> Document:
-    return document["pares"][0]  # type: ignore[index, no-any-return]
+    pair: Document = document["pares"][0]
+    return pair
 
 
 FORMAT_CASES: list[tuple[str, Callable[[Document], None]]] = [
@@ -201,20 +201,20 @@ FORMAT_CASES: list[tuple[str, Callable[[Document], None]]] = [
     ("tanda_mal", lambda d: d.update({"tanda": "Lote 1"})),
     ("criterio_con_texto_libre", lambda d: d.update({"criterio_origen": "x" * 200})),
     ("umbral_fuera", lambda d: d.update({"umbral": 3})),
-    ("id_mal_formado", lambda d: _first_pair(d)["destino"].update({"tramo_id": "XYZ"})),  # type: ignore[attr-defined]
+    ("id_mal_formado", lambda d: _first_pair(d)["destino"].update({"tramo_id": "XYZ"})),
     (
         "id_de_origen_mal_formado",
-        lambda d: _first_pair(d)["origenes"][0].update({"tramo_id": "12"}),  # type: ignore[index]
+        lambda d: _first_pair(d)["origenes"][0].update({"tramo_id": "12"}),
     ),
-    ("huella_mal_formada", lambda d: _first_pair(d)["destino"].update({"tramo_sha256": "ab"})),  # type: ignore[attr-defined]
-    ("motivo_no_vigente", lambda d: d["sin_traslado"][0].update({"motivo": "no_vigente"})),  # type: ignore[index]
-    ("motivo_desconocido", lambda d: d["sin_traslado"][0].update({"motivo": "raro"})),  # type: ignore[index]
+    ("huella_mal_formada", lambda d: _first_pair(d)["destino"].update({"tramo_sha256": "ab"})),
+    ("motivo_no_vigente", lambda d: d["sin_traslado"][0].update({"motivo": "no_vigente"})),
+    ("motivo_desconocido", lambda d: d["sin_traslado"][0].update({"motivo": "raro"})),
     ("solape_fuera", lambda d: _first_pair(d).update({"solape": 1.5})),
     ("solape_booleano", lambda d: _first_pair(d).update({"solape": True})),
     ("pares_no_lista", lambda d: d.update({"pares": {}})),
     (
         "cadena_de_mas",
-        lambda d: _first_pair(d)["origenes"].extend(  # type: ignore[attr-defined]
+        lambda d: _first_pair(d)["origenes"].extend(
             [{"tramo_id": fx.tramo_id("Z"), "tramo_sha256": fx.sha("Z")}]
             * (TANDA_TRANSFER_MAX_CHAIN)
         ),
@@ -262,28 +262,28 @@ INDEX_CASES: list[tuple[str, Callable[[Document], None]]] = [
     (
         "destino_fuera_del_indice",
         lambda d: _first_pair(d)["destino"].update({"tramo_id": fx.tramo_id("W")}),
-    ),  # type: ignore[attr-defined]
+    ),
     (
         "destino_con_otra_huella",
         lambda d: _first_pair(d)["destino"].update({"tramo_sha256": fx.sha("otra")}),
-    ),  # type: ignore[attr-defined]
+    ),
     (
         "destino_repetido",
-        lambda d: d["pares"].__setitem__(1, copy.deepcopy(_first_pair(d))),  # type: ignore[attr-defined]
+        lambda d: d["pares"].__setitem__(1, copy.deepcopy(_first_pair(d))),
     ),
     (
         "origen_repetido_entre_pares_y_sin_traslado",
-        lambda d: d["sin_traslado"][0].update({"tramo_id": T_OLD}),  # type: ignore[index]
+        lambda d: d["sin_traslado"][0].update({"tramo_id": T_OLD}),
     ),
     (
         "origen_en_el_indice_sin_ser_su_destino",
-        lambda d: _first_pair(d)["origenes"][0].update(  # type: ignore[index]
+        lambda d: _first_pair(d)["origenes"][0].update(
             {"tramo_id": U_NEW, "tramo_sha256": fx.sha("U-vieja")}
         ),
     ),
     (
         "origen_con_la_huella_del_indice",
-        lambda d: d["pares"][1]["origenes"][0].update({"tramo_sha256": fx.sha("U-new")}),  # type: ignore[index]
+        lambda d: d["pares"][1]["origenes"][0].update({"tramo_sha256": fx.sha("U-new")}),
     ),
 ]
 
@@ -303,5 +303,5 @@ def test_ca4_cada_regla_de_coherencia_con_el_indice(
 
 
 def test_origen_repetido_dentro_de_los_pares() -> None:
-    document = _mutated(lambda d: d["pares"][1]["origenes"][0].update({"tramo_id": T_OLD}))  # type: ignore[index]
+    document = _mutated(lambda d: d["pares"][1]["origenes"][0].update({"tramo_id": T_OLD}))
     assert any("origen repetido" in p for p in tanda_transfer_index_problems(document, INDEX))

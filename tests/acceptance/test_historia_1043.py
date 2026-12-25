@@ -12,6 +12,7 @@ import os
 import re
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -23,7 +24,7 @@ from parcel_intel.domain.indicio_package import (
     build_indicio_package,
     reviewable_indicios,
 )
-from parcel_intel.domain.review_transfer import match_elements
+from parcel_intel.domain.review_transfer import TransferElement, match_elements
 from parcel_intel.domain.review_transfer_elements import indicio_element
 from parcel_intel.domain.scope import ScopeBatch, ScopeMunicipality, ScopeStage
 from parcel_intel.domain.tanda_transfer import (
@@ -114,8 +115,9 @@ def _run(
     return int(args.func(args))
 
 
-def _map(new: Path) -> dict[str, object]:
-    return json.loads((new / fx.INE / MAP_PATH).read_text(encoding="utf-8"))  # type: ignore[no-any-return]
+def _map(new: Path) -> dict[str, Any]:
+    document: dict[str, Any] = json.loads((new / fx.INE / MAP_PATH).read_text(encoding="utf-8"))
+    return document
 
 
 def test_ca1_pares_y_sin_traslado_con_motivo_cerrado(
@@ -127,14 +129,14 @@ def test_ca1_pares_y_sin_traslado_con_motivo_cerrado(
     capsys.readouterr()
     assert _run(old, new, tmp_path=tmp_path) == 0
     document = _map(new)
-    pairs = {p["destino"]["tramo_id"]: p for p in document["pares"]}  # type: ignore[attr-defined,index]
+    pairs = {p["destino"]["tramo_id"]: p for p in document["pares"]}
     assert set(pairs) == set(fx.EXPECTED_PAIRS)
     for target, origin in fx.EXPECTED_PAIRS.items():
         assert [o["tramo_id"] for o in pairs[target]["origenes"]] == [origin]
     same = pairs[fx.tramo_id("B")]
     assert same["origenes"][0]["tramo_id"] == same["destino"]["tramo_id"]
     assert same["origenes"][0]["tramo_sha256"] != same["destino"]["tramo_sha256"]
-    listed = {n["tramo_id"]: n["motivo"] for n in document["sin_traslado"]}  # type: ignore[attr-defined,index]
+    listed = {n["tramo_id"]: n["motivo"] for n in document["sin_traslado"]}
     assert listed == fx.EXPECTED_NOT_TRANSFERRED
     assert fx.tramo_id("A") not in json.dumps(document)
     assert (document["esquema"], document["tanda"], document["municipio"]) == (
@@ -149,8 +151,8 @@ def test_ca1_pares_y_sin_traslado_con_motivo_cerrado(
 
 def test_ca2_elementos_de_los_paquetes_iguales_a_los_del_revisable(tmp_path: Path) -> None:
     """CA2. `package_transfer_elements` sobre los paquetes construidos desde un fichero revisable da los mismos `TransferElement` que `indicio_element` sobre ese fichero (vía con eje secundario incluida, ADR 0160 §7). Un test lo comprueba sobre una fixture con eje secundario y un tramo sin eje."""
-    document = discrepancias_document()
-    document["features"][1]["properties"]["tramo"]["eje"] = {  # type: ignore[index]
+    document: Any = discrepancias_document()
+    document["features"][1]["properties"]["tramo"]["eje"] = {
         "n": 1,
         "tipo": "ramal",
         "sale_de": 0,
@@ -164,7 +166,7 @@ def test_ca2_elementos_de_los_paquetes_iguales_a_los_del_revisable(tmp_path: Pat
     packages = {f"{i.tramo_id}.json": build_indicio_package(file, i, {}) for i in items}
     elements = package_transfer_elements(index, packages)
     assert elements == tuple(indicio_element(i) for i in items)
-    assert {e.element_id: e.route for e in elements}[ID_B].endswith("~1")  # type: ignore[union-attr]
+    assert str({e.element_id: e.route for e in elements}[ID_B]).endswith("~1")
     assert any(e.interval_km is None for e in elements)
 
 
@@ -431,7 +433,7 @@ def _real_call(old_dir: Path, new_dir: Path) -> int:
     return int(args.func(args))
 
 
-def _elements_of(directory: Path) -> tuple[object, ...]:
+def _elements_of(directory: Path) -> tuple[TransferElement, ...]:
     index = json.loads((directory / "indice.json").read_text(encoding="utf-8"))
     documents = {
         entry["fichero"]: json.loads((directory / entry["fichero"]).read_text(encoding="utf-8"))
