@@ -353,7 +353,13 @@ export const CONFIG = Object.freeze({
   // encendido porque `WATERCOURSE_CROSSING_REVIEW_TEXT_VALIDATION` tiene la marca del fundador
   // (2026-12-25) con la huella de los textos de hoy; un test exige que las dos cosas vayan a la
   // par. Apagado, no se pide `cauces.json` y la cola y la ficha salen como antes.
-  cauces: Object.freeze({ activo: true }),
+  cauces: Object.freeze({
+    activo: true,
+    // Cruce de cauce transversal (historia #1022, hija de #1017): encendido con la marca
+    // `WATERCOURSE_TRAVERSAL_REVIEW_TEXT_VALIDATION` del fundador (2026-12-25); un test exige que
+    // vayan a la par. Apagado, los tramos `transversal` de `cauces.json` se descartan al cargar.
+    transversal: Object.freeze({ activo: true }),
+  }),
   // Motivo de rechazo de lista cerrada en la ficha de un indicio (historia #1047, parte de #1040):
   // apagado hasta que `INDICIO_REJECTION_REASON_TEXT_VALIDATION` tenga la marca del fundador con la
   // huella de los textos de hoy; a la par de `EXIGIR_MOTIVO_RECHAZO_INDICIOS` del Worker (un test
@@ -475,6 +481,15 @@ export const TEXTOS_MOTIVO_RECHAZO = Object.freeze({
   "motivo.zona_edificada_o_urbana": "Zona edificada o urbana",
   "motivo.trazado_no_coincide": "El trazado real no coincide con la vía y no sé por qué (para revisar a mano)",
   "motivo.otro": "Otro",
+});
+
+// Cruce de cauce transversal (#1022): copia exacta de `WATERCOURSE_TRAVERSAL_REVIEW_TEXTS` de
+// `domain/watercourse_crossing_review_texts.py` (marca `WATERCOURSE_TRAVERSAL_REVIEW_TEXT_VALIDATION`).
+// `{cauce}` lleva el nombre del cauce; `motivo_sin_nombre` es el mismo texto sin él.
+export const TEXTOS_CRUCE_CAUCE_TRANSVERSAL = Object.freeze({
+  rotulo_cola: "Cruce de cauce (transversal)",
+  motivo: "La vía cruza el río o arroyo {cauce} de lado a lado sin que haya un camino cartografiado en la orilla. Es lo normal donde no hay puente ni vado: compruébalo antes de darlo por corte.",
+  motivo_sin_nombre: "La vía cruza el río o arroyo de lado a lado sin que haya un camino cartografiado en la orilla. Es lo normal donde no hay puente ni vado: compruébalo antes de darlo por corte.",
 });
 
 // Rótulos de interfaz de la cola única de indicios del ámbito (historia #969). Sin marca del
