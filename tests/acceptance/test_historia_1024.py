@@ -388,6 +388,8 @@ def test_ca6_sobre_lo_publicado_del_piloto_salen_grupos_validos(
     codes = sorted(p.name.removesuffix(".geojson") for p in published.glob("*.geojson"))
     if not codes:
         pytest.skip("no hay lo publicado del piloto en site/datos")
+    if not (ROOT / "data" / "derived").is_dir():
+        pytest.skip("sin data/derived (los indicios revisables) en esta máquina")
     args = ["paquete-indicios", "--publicado", str(ROOT / "site" / "datos")]
     for code in codes:
         args += ["--municipio", code]
