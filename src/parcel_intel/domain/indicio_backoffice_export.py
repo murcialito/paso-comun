@@ -26,9 +26,11 @@ from parcel_intel.domain.candidate_review import is_sha256
 from parcel_intel.domain.human_review import github_user_key, is_github_user
 from parcel_intel.domain.indicio_review import (
     IndicioQualifier,
+    IndicioRejectionReason,
     IndicioReview,
     is_tramo_id,
     qualifiers_problem,
+    rejection_reason_problem,
 )
 from parcel_intel.domain.review_import import (
     ImportOutcome,
@@ -72,6 +74,8 @@ class ExportedIndicioDecision:
     mode: ReviewMode
     # Calificativos de la aprobación (#760, ADR 0134 §7): solo con `aprobado`.
     qualifiers: tuple[IndicioQualifier, ...] = ()
+    # Motivo de lista cerrada del rechazo (#1047): clave opcional, solo con `rechazado`.
+    rejection_reason: IndicioRejectionReason | None = None
 
     def __post_init__(self) -> None:
         if not is_tramo_id(self.tramo_id):
@@ -92,6 +96,9 @@ class ExportedIndicioDecision:
         if self.mode not in get_args(ReviewMode):
             raise InvalidIndicioExportError(f"{where}: modalidad no reconocida")
         problem = qualifiers_problem(self.qualifiers, self.decision == "aprobado")
+        if problem is not None:
+            raise InvalidIndicioExportError(f"{where}: {problem}")
+        problem = rejection_reason_problem(self.rejection_reason, self.decision == "rechazado")
         if problem is not None:
             raise InvalidIndicioExportError(f"{where}: {problem}")
 
@@ -204,6 +211,7 @@ def to_indicio_review(decision: ExportedIndicioDecision, indicio: str) -> Indici
         indicio_sha256=decision.tramo_sha256,
         review_note=note,
         qualifiers=decision.qualifiers,
+        rejection_reason=decision.rejection_reason,
     )
 
 
@@ -243,6 +251,7 @@ def _same(a: IndicioReview, b: IndicioReview) -> bool:
         and a.indicio_sha256 == b.indicio_sha256
         and a.review_note == b.review_note
         and a.qualifiers == b.qualifiers
+        and a.rejection_reason == b.rejection_reason
     )
 
 

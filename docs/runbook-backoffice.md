@@ -758,3 +758,12 @@ ninguna decisión registrada**, porque las decisiones están en R2. Una decisió
 registró y la página lo dice; al volver, recargar y comprobar el estado antes de repetirla. No se toca
 la configuración de Access ni se redespliega. Si el fundador anota una prueba en un partido, va como
 fila en el §10.
+
+### Motivo de rechazo de un indicio (historia #1047, patrón del ADR 0156)
+
+Al rechazar un indicio la revisora elige un motivo de una lista cerrada (cruce de río o arroyo; va por carretera o vial; camino desplazado; tramos solapados o duplicados; trozo corto o artefacto del método; zona edificada o urbana; el trazado real no coincide con la vía y no sé por qué; otro). Nunca texto libre. El motivo viaja con la decisión: R2 (`decision_indicio@1`, clave `motivo`), `exportacion_indicios@1` y `curated/indicios/<ine>/revisiones/<alias>.json` con `importar-decisiones-indicios`.
+
+- **Interruptor.** Mientras `INDICIO_REJECTION_REASON_TEXT_VALIDATION` no tenga la marca del fundador, `CONFIG.motivoRechazo.activo` (`config.js`) y `EXIGIR_MOTIVO_RECHAZO_INDICIOS` (`colecciones.js`) están en `false`: la ficha no pinta la lista y el Worker no exige motivo (lo acepta si llega). Para encenderlos: marca con la huella de los textos de hoy y las dos constantes en `true`, en la misma PR; un test exige que vayan a la par.
+- **Rechazos anteriores.** No se reescriben: quedan sin motivo y cuentan aparte. Para etiquetarlos, la revisora los vuelve a rechazar desde la ficha (decisión nueva, ADR 0156 §4); nada se toca a mano en `curated/`.
+- **Alcance.** Solo indicios. Los tramos a verificar mantienen sus calificativos informativos (ADR 0156) y las franjas no se rechazan con motivo.
+

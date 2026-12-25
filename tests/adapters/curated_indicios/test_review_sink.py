@@ -159,3 +159,18 @@ def test_se_niega_bajo_candidatos(tmp_path: Path) -> None:
             INE, [IndicioReviewerFile("ana", (_review(ID1, "ana"),))]
         )
     assert not root.exists()
+
+
+def test_1047_el_motivo_se_escribe_solo_si_lo_hay_y_el_lector_lo_devuelve(tmp_path: Path) -> None:
+    from dataclasses import replace
+
+    con = replace(_review(ID1, "ana", "rejected"), rejection_reason="zona_edificada_o_urbana")
+    sin = _review(ID2, "ana", "rejected")
+    file = IndicioReviewerFile("ana", (con, sin))
+    document = json.loads(serialize_reviewer_file(INE, file))
+    with_reason, without = document["revisiones"]
+    assert with_reason["motivo"] == "zona_edificada_o_urbana"
+    assert "motivo" not in without
+    CuratedIndicioReviewerFilesWriter(tmp_path).write_reviewer_files(INE, [file])
+    reviews = CuratedIndicioReviewFiles(tmp_path, tmp_path / "revisoras.json").reviews(INE)
+    assert reviews.reviews == file.reviews

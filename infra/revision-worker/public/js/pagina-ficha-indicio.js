@@ -6,7 +6,7 @@
 // blanca y huella contra el índice → pintar. Cualquier fallo: mensaje fijo, nada más. Es ciega:
 // solo pide `GET /api/indicios/mis-decisiones` (CA3).
 
-import { CONFIG, ENLACES_EXTERNOS_VALIDADOS, CAPAS_TESELAS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_CRUCE_CAUCE, TEXTOS_CRUCES, TEXTOS_CRUCES_ORIGEN, TEXTOS_ENLACES_EXTERNOS, TEXTOS_INDICIOS, TEXTOS_NAVEGACION, CALIFICATIVOS_INDICIOS, MOTIVOS_RAPIDOS } from "./config.js";
+import { CONFIG, ENLACES_EXTERNOS_VALIDADOS, CAPAS_TESELAS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_CRUCE_CAUCE, TEXTOS_CRUCES, TEXTOS_CRUCES_ORIGEN, TEXTOS_ENLACES_EXTERNOS, TEXTOS_INDICIOS, TEXTOS_NAVEGACION, CALIFICATIVOS_INDICIOS, MOTIVOS_RAPIDOS, MOTIVOS_RECHAZO_INDICIOS, TEXTOS_MOTIVO_RECHAZO } from "./config.js";
 import { validarMisDecisionesIndicios } from "./cola-indicios.js";
 import { cargarCauces } from "./cauces.js";
 import { crucesDelIndicio, rutaCruces, validarCruces } from "./cruces.js";
@@ -41,7 +41,7 @@ export const COLECCION_INDICIOS = Object.freeze({
   esquemaNota: "mi_nota_indicio@1",
 });
 
-export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = null, abiertas = true, tema = "claro", campoActivo = CONFIG.campo.activo, crucesActivo = CONFIG.cruces.activo, redIgnActivo = CONFIG.cruces.redIgn.activo, caucesActivo = CONFIG.cauces.activo, guia = guiaDeLaFicha(), ahora }) {
+export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = null, abiertas = true, tema = "claro", campoActivo = CONFIG.campo.activo, crucesActivo = CONFIG.cruces.activo, redIgnActivo = CONFIG.cruces.redIgn.activo, caucesActivo = CONFIG.cauces.activo, motivoRechazoActivo = CONFIG.motivoRechazo.activo, guia = guiaDeLaFicha(), ahora }) {
   const raiz = documento.getElementById("ficha");
   const vista = crearVistaFichaIndicio(documento, TEXTOS, TEXTOS_INDICIOS, ENLACES_EXTERNOS_VALIDADOS ? TEXTOS_ENLACES_EXTERNOS : null, { guia, nav: TEXTOS_NAVEGACION });
   const error = () => {
@@ -79,6 +79,8 @@ export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = nul
     motivosRapidos: MOTIVOS_RAPIDOS,
     calificativos: CALIFICATIVOS_INDICIOS,
     ayuda: crearGuia(documento, guia).ayuda,
+    // Motivo del rechazo (#1047): con el interruptor apagado no se pinta el grupo ni se envía nada.
+    ...(motivoRechazoActivo ? { motivosRechazo: MOTIVOS_RECHAZO_INDICIOS, textosMotivo: TEXTOS_MOTIVO_RECHAZO } : {}),
   });
   const decision = crearControlDecision({
     vista: vistaDecision,
@@ -87,7 +89,9 @@ export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = nul
     candidato: tramo,
     huella: paquete.paquete.tramo_sha256,
     mis: validarMisDecisionesIndicios(jsonMis, municipio),
-    coleccion: COLECCION_INDICIOS,
+    coleccion: motivoRechazoActivo
+      ? { ...COLECCION_INDICIOS, motivosRechazo: MOTIVOS_RECHAZO_INDICIOS, textosMotivoRechazo: TEXTOS_MOTIVO_RECHAZO }
+      : COLECCION_INDICIOS,
   });
   // Comprobación de campo (#657): con el interruptor apagado no se pinta ni se pide nada.
   const campo = campoActivo
