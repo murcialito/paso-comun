@@ -502,8 +502,9 @@ def test_ca7_sin_credenciales_y_sin_workflows(builds: list[Path]) -> None:
                 assert "paso-comun-datos" not in text, path
     assert scanned > 5
     adapters = sorted((ROOT / "src/parcel_intel/adapters/private_data").glob("*.py"))
-    # + gh_publisher y package_archive (historia #652); + publication_input_files (historia #830)
-    assert len(adapters) == 6
+    # + gh_publisher y package_archive (historia #652); + publication_input_files (historia #830);
+    # + raw_source_directory (historia #981)
+    assert len(adapters) == 7
     for path in adapters:
         text = path.read_text("utf-8")
         assert "token" not in text.lower(), path
