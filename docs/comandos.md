@@ -809,7 +809,7 @@ uv run python -m parcel_intel.cli.main trasladar-revisiones --municipio 28043 [-
 
 # Historia #1043 (hija A de #1037, ADR 0171): traslado de las decisiones de una TANDA EN REVISIÓN al regenerarla con un criterio nuevo (p. ej. `discrepancia_trazados@5`). Interno y local; sin red ni LLM; no lee decisiones (están
 # en R2) ni `curated/`. Clase `REVIEW_DEPLOYMENT_COMMANDS`: `--tanda` solo admite una tanda en `revision` (otra sale con 2 y `REVIEW_SCOPE_REFUSED`). Por municipio compara los paquetes de indicios DESPLEGADOS (`--anterior`, por
-# defecto `data/derived/backoffice/paquetes_indicios_revision`, lo que deja `datos-privados sincronizar`) con los NUEVOS (`--paquetes`, por defecto `data/derived/revision/paquetes_indicios`, lo que deja `revision-tanda`), con la
+# defecto `data/derived/backoffice/paquetes_indicios_revision`, lo que deja la sincronización de datos privados) con los NUEVOS (`--paquetes`, por defecto `data/derived/revision/paquetes_indicios`, lo que deja `revision-tanda`), con la
 # regla de `trasladar-revisiones` (`match_elements`, ADR 0148 §1 y §4) y escribe `<--paquetes>/<ine>/traslados_tanda.json` (`traslados_tanda@1`: tanda, criterios, método, umbral, `pares` {destino, origenes[1], solape} y
 # `sin_traslado` {tramo_id, motivo}; sin personas, decisiones ni texto libre; lista blanca, tope de 2.000.000 bytes y coherencia con `indice.json` comprobadas ANTES de escribir). Como no conoce las decisiones, todo tramo anterior cuyo
 # (id, huella) cambia cuenta como revisado: un n→1 sale siempre `ambiguo_varios_origenes` aunque en R2 solo uno tenga decisión. Mismo id con otra huella es un par con origen = destino. Los motivos son los de ADR 0148 sin

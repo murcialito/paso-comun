@@ -257,7 +257,10 @@ def _call_with_municipality(command: str, option: str, ine: str) -> int:
     extra: list[str] = []
     for action in leaf._actions:
         if action.required and action.option_strings and option not in action.option_strings:
-            extra += [action.option_strings[0], *([] if action.nargs == 0 else ["x"])]
+            value = (
+                BATCH if action.option_strings[0] == "--tanda" else "x"
+            )  # #1043: `--tanda` obligatoria
+            extra += [action.option_strings[0], *([] if action.nargs == 0 else [value])]
     args = parser.parse_args([*command.split(), *extra, option, ine])
     return int(leaf.get_default("func")(args))
 
