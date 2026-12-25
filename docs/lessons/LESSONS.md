@@ -3156,3 +3156,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - La respuesta de una consulta de viales solo admite `way`: se valida con `validate_roads_response` (reutiliza `validate_response` y añade el rechazo de `node`) y no se toca la validación de barreras.
 - Los reintentos del adapter de viales reutilizan las constantes del de barreras (`MAX_ATTEMPTS`, `RETRY_PAUSE_S`, `RETRYABLE_STATUSES`), no una copia; el motivo offline es propio («sin caché de viales de OSM; ejecuta osm-viales-municipios en local»).
   - **Aplica a**: `adapters/osm/roads.py`, `adapters/osm/query.py` (`build_road_query`), `adapters/osm/parsing.py` (`parse_roads`), `application/download_osm_roads.py`, `cli/main.py` (`osm-viales-municipios`), `tests/acceptance/test_historia_1028.py`.
+
+## Historia #1029: señal interna `vial_osm@1`
+
+- Una señal por umbral absoluto de metros falla en los tramos cortos: el caso del fundador en Titulcia mide 34 m y va entero por el vial (fracción 1,00), pero los 50 m mínimos lo dejan en `no`. Al elegir un mínimo de metros hay que mirar la distribución de longitudes de los tramos reales y los casos que el fundador ya conoce, no solo el cruce teórico de 20 m.
+- «Cerca del vial» a 10 m no recoge un trazado que va paralelo a más distancia (Ciempozuelos: 0,25 a 10 m, 0,42 a 25 m): la geometría de OSM y la del indicio no coinciden al metro. La tabla de sensibilidad se saca con un script fuera del repo sobre el caso de uso, parametrizando las constantes del dominio, y el comando solo usa las constantes.
+- Descargas parciales: si falta cualquiera de las nueve clases el municipio entero es `sin_datos/sin_cache`, nunca `no`; el motivo de un tramo sin línea medible se decide antes que el del municipio.
+- `OsmRoadDownload` ganó `content_sha256` (sha256 del cuerpo cacheado) para dejar la procedencia de cada descarga en el fichero interno sin releer la caché.
+  - **Aplica a**: `domain/osm_road_overlap.py`, `application/assess_osm_road_overlaps.py`, `adapters/osm_road_overlap_files/`, `adapters/osm/roads.py`, `cli/main.py` (`viales-osm`), `tests/acceptance/test_historia_1029.py`.

@@ -200,6 +200,7 @@ from parcel_intel.adapters.osm import client as osm_client
 from parcel_intel.adapters.osm.adapter import MIN_INTERVAL_S as OSM_MIN_INTERVAL_S
 from parcel_intel.adapters.osm.adapter import OverpassBarrierAdapter
 from parcel_intel.adapters.osm.roads import OverpassRoadAdapter
+from parcel_intel.adapters.osm_road_overlap_files import JsonOsmRoadOverlapWriter
 from parcel_intel.adapters.parcel_strip_files import (
     GeoJsonParcelStripCalibrationReader,
     GeoJsonParcelStripReader,
@@ -408,6 +409,11 @@ from parcel_intel.application.assemble_backoffice_deployment import (
     strip_package_set_problems,
 )
 from parcel_intel.application.assess_built_zones import AssessBuiltZonesUseCase
+from parcel_intel.application.assess_osm_road_overlaps import (
+    AssessOsmRoadOverlapsUseCase,
+    MunicipalRoadOverlapOutcome,
+    RecordOsmRoadOverlapsUseCase,
+)
 from parcel_intel.application.assess_planning_stretches import AssessPlanningStretchesUseCase
 from parcel_intel.application.assess_road_crossings import AssessRoadCrossingsUseCase
 from parcel_intel.application.assess_watercourse_crossings import (
@@ -877,6 +883,7 @@ from parcel_intel.ports.errors import (
     NamedPlaceDownloadError,
     NamedPlaceLicenseMissingError,
     NamedPlaceTextsNotApprovedError,
+    OsmRoadOverlapWriteError,
     PavedRoadLayerInvalidError,
     PlanningLayerInvalidError,
     PrivateDataStoreError,
@@ -940,6 +947,7 @@ INTERNAL_COMMANDS: frozenset[str] = frozenset(
         "nomenclator-ngbe-municipios",
         "osm-barreras-municipios",
         "osm-viales-municipios",
+        "viales-osm",
         "sentinel-ndvi-municipios",
         "resumen-tanda",
         "camino-actual-municipios",
@@ -2370,6 +2378,84 @@ def _osm_viales_municipios(args: argparse.Namespace) -> int:
         return 1
     for line in lines:
         print(line)
+    return 1 if failed else 0
+
+
+def build_osm_road_overlap_use_case(
+    published_dir: Path,
+    revisables_dir: Path | None,
+    output_dir: Path,
+    cache_dir: Path,
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    osm_http_get: HttpGet = osm_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+) -> RecordOsmRoadOverlapsUseCase:
+    """Composition root de `viales-osm` (historia #1029, ADR 0171). Siempre sin red: el límite
+    del IGN y los viales de OSM salen de la caché cruda (`osm-viales-municipios` los descargó en
+    local). Escribe un fichero INTERNO por municipio; no toca nada publicado."""
+    ign_fetcher = CachedRawFetcher(ign_http_get, cache_dir, today, sleep=sleep, offline=True)
+    osm_fetcher = CachedRawFetcher(
+        osm_http_get, cache_dir / OSM_ROADS_CACHE_DIR, today, sleep=sleep, offline=True
+    )
+    projection = PyprojMetricProjection()
+    return RecordOsmRoadOverlapsUseCase(
+        source=build_indicio_source(published_dir, revisables_dir),
+        assessor=AssessOsmRoadOverlapsUseCase(
+            roads=OverpassRoadAdapter(osm_fetcher, sleep),
+            boundaries=_OfflineBoundaries(
+                IgnAdministrativeUnitsAdapter(
+                    AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
+                )
+            ),
+            projection=projection,
+            proximity=ShapelyLineProximityCover(),
+        ),
+        store=JsonOsmRoadOverlapWriter(output_dir),
+        today=today,
+    )
+
+
+def _print_osm_road_overlap_outcome(outcome: MunicipalRoadOverlapOutcome, output_dir: Path) -> None:
+    code = outcome.municipality_code
+    if outcome.outcome == "fallo":
+        print(f"FALLO {code}: {outcome.error}", file=sys.stderr)
+        return
+    if outcome.assessment is None:
+        print(f"{code}: sin indicios publicados; no se escribe fichero")
+        return
+    counts = outcome.assessment.counts()
+    by_class = " ".join(f"{name}={n}" for name, n in counts.by_class.items() if n)
+    print(
+        f"{code}: vial={counts.vial} (alta={counts.vial_high}) no={counts.no} "
+        f"sin_datos={counts.no_data}; por clase: {by_class or 'ninguna'} "
+        f"-> {output_dir / f'{code}.json'}"
+    )
+    if outcome.warning is not None:
+        print(f"AVISO {code}: {outcome.warning}", file=sys.stderr)
+
+
+def _viales_osm(args: argparse.Namespace) -> int:
+    codes: list[str] = _scope_codes(args)
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible), --tanda o --ambito.", file=sys.stderr)
+        return 1
+    use_case = build_osm_road_overlap_use_case(
+        args.publicado, args.revisables, args.salida, args.cache
+    )
+    try:
+        outcomes = use_case.execute(codes)
+    except OsmRoadOverlapWriteError as error:
+        print(f"FALLO: {error.detail}", file=sys.stderr)
+        return 1
+    failed = any(outcome.outcome == "fallo" for outcome in outcomes)
+    for outcome in outcomes:
+        if failed and outcome.outcome == "evaluado":
+            continue  # todo o nada: nada se ha escrito
+        _print_osm_road_overlap_outcome(outcome, args.salida)
+    if failed:
+        print("No se ha escrito ningún fichero (todo o nada).", file=sys.stderr)
     return 1 if failed else 0
 
 
@@ -10403,6 +10489,49 @@ def _build_parser() -> argparse.ArgumentParser:
         "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
     )
     osm_roads_parser.set_defaults(func=_osm_viales_municipios)
+
+    viales_osm_parser = subparsers.add_parser(
+        "viales-osm",
+        help=(
+            "Señal interna vial_osm@1: tramos cuyo eje va en su mayor parte pegado a un vial "
+            "motorizable de OSM, con la caché de osm-viales-municipios (no se publica; ODbL)"
+        ),
+    )
+    viales_osm_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    viales_osm_parser.add_argument(
+        "--ambito", action="store_true", help="Los municipios de las tandas publicadas"
+    )
+    viales_osm_parser.add_argument(
+        "--publicado",
+        type=Path,
+        default=Path("site/datos"),
+        help="Capas publicadas (solo lectura): discrepancias/<ine>.geojson; una tanda en "
+        "revisión: data/derived/revision/datos",
+    )
+    viales_osm_parser.add_argument(
+        "--revisables",
+        type=Path,
+        default=DEFAULT_REVISABLES_DIR,
+        help="Colección revisable interna de los indicios (solo lectura; #870). Sin fichero, "
+        "solo lo publicado",
+    )
+    viales_osm_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    viales_osm_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/viales_osm/interno"),
+        help="Directorio de salida de los ficheros internos <codigo_ine>.json (nunca bajo site/ "
+        "ni curated/)",
+    )
+    viales_osm_parser.set_defaults(func=_viales_osm)
 
     sentinel_parser = subparsers.add_parser(
         "sentinel-ndvi-municipios",
