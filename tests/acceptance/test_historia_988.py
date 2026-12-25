@@ -55,11 +55,15 @@ def _table(
     extra: tuple[tuple[str, ScopeStage, str], ...] = (),
 ) -> None:
     """Piloto publicado + `lote-prueba` en `stage` con `ine` (+ tandas extra)."""
+    # Sin el `lote-1` real (en revisión desde #990): estos tests fijan su propia tabla.
     batches = [
-        *scope.SCOPE_BATCHES,
+        *(b for b in scope.SCOPE_BATCHES if b.batch_id != "lote-1"),
         ScopeBatch(BATCH, stage, date(2026, 12, 25), "prueba"),
     ]
-    entries = [*scope.SCOPE_MUNICIPALITIES, ScopeMunicipality(BATCH, _entry(ine, "Sintético"))]
+    entries = [
+        *(e for e in scope.SCOPE_MUNICIPALITIES if e.batch_id != "lote-1"),
+        ScopeMunicipality(BATCH, _entry(ine, "Sintético")),
+    ]
     for batch_id, extra_stage, extra_ine in extra:
         batches.append(ScopeBatch(batch_id, extra_stage, date(2026, 12, 25), "prueba"))
         entries.append(ScopeMunicipality(batch_id, _entry(extra_ine, "Otro")))
@@ -296,7 +300,7 @@ def test_ca3_municipio_de_una_tanda_sin_publicar_por_municipio_sale_con_2(
     _table(monkeypatch, stage)
     capsys.readouterr()
     assert _call_with_municipality(command, option, INE_REVIEW) == 2
-    assert capsys.readouterr().err.strip() == cli.PREPARATION_SCOPE_REFUSED.format(
+    assert capsys.readouterr().err.strip() == cli.UNPUBLISHED_SCOPE_REFUSED.format(
         ine=INE_REVIEW, tanda=BATCH
     )
 
@@ -313,7 +317,7 @@ def test_ca4_una_tanda_en_revision_sigue_rechazada_por_los_comandos_que_publican
     assert scope.unpublished_codes([INE_REVIEW]) == ((INE_REVIEW, BATCH),)
     capsys.readouterr()
     assert _call_with_municipality(command, option, INE_REVIEW) == 2
-    assert capsys.readouterr().err.strip() == cli.PREPARATION_SCOPE_REFUSED.format(
+    assert capsys.readouterr().err.strip() == cli.UNPUBLISHED_SCOPE_REFUSED.format(
         ine=INE_REVIEW, tanda=BATCH
     )
 

@@ -121,21 +121,29 @@ def test_cadastre_codes_reexporta_las_entidades() -> None:
 
 
 def _with_review_batch(monkeypatch: pytest.MonkeyPatch, stage: ScopeStage) -> None:
+    # Sin el `lote-1` real (en revisión desde #990): el test fija su propia tabla.
     monkeypatch.setattr(
         scope,
         "SCOPE_BATCHES",
-        (*scope.SCOPE_BATCHES, ScopeBatch("lote-r", stage, date(2026, 12, 25), "x")),
+        (
+            *(b for b in scope.SCOPE_BATCHES if b.batch_id != "lote-1"),
+            ScopeBatch("lote-r", stage, date(2026, 12, 25), "x"),
+        ),
     )
     monkeypatch.setattr(
         scope,
         "SCOPE_MUNICIPALITIES",
-        (*scope.SCOPE_MUNICIPALITIES, ScopeMunicipality("lote-r", _cadastre("28900"))),
+        (
+            *(e for e in scope.SCOPE_MUNICIPALITIES if e.batch_id != "lote-1"),
+            ScopeMunicipality("lote-r", _cadastre("28900")),
+        ),
     )
 
 
-def test_fase_revision_en_la_tabla_real_es_ninguna() -> None:
+def test_fase_revision_en_la_tabla_real_es_el_lote_1() -> None:
     assert ScopeStage.REVIEW.value == "revision"
-    assert scope.review_batch_ids() == ()
+    assert scope.review_batch_ids() == ("lote-1",)
+    assert scope.review_batch_codes("lote-1") == ("28040", "28147", "28091")
 
 
 def test_review_batch_codes_y_ids_solo_de_tandas_en_revision(
