@@ -180,11 +180,14 @@ uv run python -m parcel_intel.cli.main sentinel-ndvi-municipios [--municipio 280
 uv run python -m parcel_intel.cli.main sentinel-ndvi-indicios --municipio 28043 [--municipio ...] [--ambito] [--campana 2026] [--tramos data/derived/tramos_indicio/interno] [--cache data/raw] [--salida data/derived/sentinel_ndvi/interno]
 # Acepta `--tanda` como `sentinel-ndvi-municipios` (historia #997). Los huecos del recorte de la capa de vías se parten, como en `vias-pecuarias-municipios`.
 
-# Señal interna `cruce_cauce@1` por tramo publicado (historia #1009, hija A de #1006, ADR 0169): marca «cruce de cauce» un tramo cuyo eje va en su mayor parte dentro de la zona de servidumbre de un cauce
+# Señal interna `cruce_cauce@2` por tramo publicado (historias #1009 y #1021, ADR 0169 y 0170): marca «cruce de cauce» un tramo cuyo eje va en su mayor parte dentro de la zona de servidumbre de un cauce
 # (una vía pecuaria que cruza un río por donde no hay ni puede haber camino). Unidad: cada feature de la colección revisable (lo publicado más lo retirado por revisión, `--revisables`), por `tramo_id`
 # público; lee la capa PUBLICADA `<publicado>/servidumbre_cauces/<ine>.geojson` (EPSG:4326, lector estricto) y mide en EPSG:25830. `cruce_cauce` si lo de dentro de la unión de las zonas es >= 0,5 de la
 # longitud Y >= 50 m (valores iniciales NO validados; lo solapado cuenta una vez); si no, `no`; `sin_datos` con motivo `sin_capa` (el municipio no tiene capa: `AVISO` y sale con 0) o `sin_linea`.
-# El cauce dominante es el de más metros (empate: nombre menor; sin nombre después). Escribe `<salida>/<ine>.json` (`cruce_cauce@1`, interno, fuera de git, bytes reproducibles) con lista cerrada de
+# Desde `@2` hay un segundo tipo, `transversal` (ADR 0170): el eje tiene metros dentro, empieza y acaba fuera de la unión (ni en el borde), con al menos dos trozos fuera, mide de 100 a 1000 m y >= 0,9 de su
+# longitud cae en la banda de 150 m alrededor de la unión (validado el 2026-12-25); si cumple también «a lo largo», gana este. Cada registro lleva `tipo` y `metros_banda`; `umbrales` añade `banda_m`,
+# `fraccion_banda_minima`, `longitud_minima_m` y `longitud_maxima_m`. `cauces.json` sigue dando solo los `a_lo_largo` hasta #1023.
+# El cauce dominante es el de más metros (empate: nombre menor; sin nombre después). Escribe `<salida>/<ine>.json` (`cruce_cauce@2`, interno, fuera de git, bytes reproducibles) con lista cerrada de
 # claves: umbrales, procedencia y sha256 de la capa, `huella_indicios`, `calculado_en`, `recuento` y por tramo estado, motivo, `longitud_m`, `metros_dentro`, `fraccion` y `cauce`; sin geometría ni ids `ti-…`.
 # Todo o nada: una capa publicada que no vale (otra clave, otro municipio, ids con hueco, huecos en un polígono, no redistribuible) hace `FALLO <ine>` con la pista de regenerarla, sale con 1 y no
 # escribe nada; una `--salida` bajo `site/` sale con 1. Un municipio sin indicios publicados no escribe fichero y no falla. No toca `confidence`, `huella_indicio@1` ni `site/`. Sin red ni LLM.

@@ -60,6 +60,8 @@ def _stretch(
         inside,
         inside / 380.4,
         name if status == "cruce_cauce" else None,
+        "a_lo_largo" if status == "cruce_cauce" else None,
+        inside,
     )
 
 

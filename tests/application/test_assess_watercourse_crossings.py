@@ -11,6 +11,7 @@ from parcel_intel.adapters.published_indicios.reader import PublishedIndicioFile
 from parcel_intel.adapters.published_layers.projection import PyprojMetricProjection
 from parcel_intel.adapters.published_layers.watercourse_zones import PublishedWatercourseZoneReader
 from parcel_intel.adapters.shapely_geometry.line_area_length import ShapelyLineAreaLength
+from parcel_intel.adapters.shapely_geometry.line_area_traversal import ShapelyLineAreaTraversal
 from parcel_intel.adapters.watercourse_crossing_files import JsonWatercourseCrossingWriter
 from parcel_intel.application.assess_watercourse_crossings import (
     INVALID_LAYER_REASON,
@@ -42,7 +43,10 @@ from tests.watercourse_crossing_support import (
 def _assessor(root: Path) -> AssessWatercourseCrossingsUseCase:
     projection = PyprojMetricProjection()
     return AssessWatercourseCrossingsUseCase(
-        PublishedWatercourseZoneReader(root, projection), projection, ShapelyLineAreaLength()
+        PublishedWatercourseZoneReader(root, projection),
+        projection,
+        ShapelyLineAreaLength(),
+        ShapelyLineAreaTraversal(),
     )
 
 

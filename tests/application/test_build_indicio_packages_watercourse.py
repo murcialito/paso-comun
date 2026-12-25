@@ -9,6 +9,7 @@ from parcel_intel.adapters.published_indicios.reader import PublishedIndicioFile
 from parcel_intel.adapters.published_layers.projection import PyprojMetricProjection
 from parcel_intel.adapters.published_layers.watercourse_zones import PublishedWatercourseZoneReader
 from parcel_intel.adapters.shapely_geometry.line_area_length import ShapelyLineAreaLength
+from parcel_intel.adapters.shapely_geometry.line_area_traversal import ShapelyLineAreaTraversal
 from parcel_intel.application.assess_watercourse_crossings import AssessWatercourseCrossingsUseCase
 from parcel_intel.application.build_indicio_packages import (
     WATERCOURSE_INVALID_LAYER,
@@ -34,6 +35,7 @@ def _use_case(published: Path, out: Path, with_signal: bool = True) -> BuildIndi
             PublishedWatercourseZoneReader(published, projection),
             projection,
             ShapelyLineAreaLength(),
+            ShapelyLineAreaTraversal(),
         )
         if with_signal
         else None,
