@@ -1,4 +1,4 @@
-"""Escritor del fichero INTERNO `cruce_cauce@1` (historia #1009, ADR 0169 §3).
+"""Escritor del fichero INTERNO `cruce_cauce@2` (historias #1009 y #1021, ADR 0169 §3 y ADR 0170).
 
 `<directorio>/<ine>.json`: UTF-8, claves ordenadas, `indent=1`, `\\n` final; escribir dos veces con
 la misma entrada y la misma fecha da los mismos bytes. La lista de claves es cerrada: nada de
@@ -24,6 +24,10 @@ from parcel_intel.domain.watercourse_crossing import (
     MIN_INSIDE_M,
     THRESHOLDS_NOTE,
     THRESHOLDS_VALIDATED,
+    TRANSVERSAL_BAND_M,
+    TRANSVERSAL_MAX_LENGTH_M,
+    TRANSVERSAL_MIN_BAND_FRACTION,
+    TRANSVERSAL_MIN_LENGTH_M,
     WATERCOURSE_CROSSING_FORMAT,
     WATERCOURSE_CROSSING_METHOD,
     StretchWatercourseCrossing,
@@ -61,6 +65,8 @@ def _stretch(stretch: StretchWatercourseCrossing) -> dict[str, object]:
         "longitud_m": _number(stretch.length_m, 2),
         "metros_dentro": None if stretch.inside_m is None else _number(stretch.inside_m, 2),
         "fraccion": None if stretch.fraction is None else _number(stretch.fraction, 4),
+        "tipo": stretch.kind,
+        "metros_banda": None if stretch.band_m is None else _number(stretch.band_m, 2),
     }
     if stretch.status == "cruce_cauce":
         name = stretch.watercourse
@@ -99,6 +105,10 @@ def crossing_to_json_text(assessment: WatercourseCrossingAssessment, computed_on
         "umbrales": {
             "fraccion_minima": MIN_INSIDE_FRACTION,
             "metros_minimos": MIN_INSIDE_M,
+            "banda_m": TRANSVERSAL_BAND_M,
+            "fraccion_banda_minima": TRANSVERSAL_MIN_BAND_FRACTION,
+            "longitud_minima_m": TRANSVERSAL_MIN_LENGTH_M,
+            "longitud_maxima_m": TRANSVERSAL_MAX_LENGTH_M,
             "validados": THRESHOLDS_VALIDATED,
             "nota": THRESHOLDS_NOTE,
         },

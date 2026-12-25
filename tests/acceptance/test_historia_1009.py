@@ -45,7 +45,10 @@ pytestmark = pytest.mark.acceptance
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "src" / "parcel_intel"
-TRAMO_KEYS = {"tramo_id", "estado", "motivo", "longitud_m", "metros_dentro", "fraccion", "cauce"}
+TRAMO_KEYS = {
+    "tramo_id", "estado", "motivo", "longitud_m", "metros_dentro", "fraccion", "cauce", "tipo",
+    "metros_banda",
+}  # fmt: skip
 TOP_KEYS = {
     "formato", "metodo", "municipio", "calculado_en", "umbrales", "capa", "huella_indicios",
     "recuento", "tramos",
@@ -214,12 +217,16 @@ def test_ca4_escribe_el_fichero_interno_con_lista_blanca(tmp_path: Path) -> None
     assert _run(published, out) == 0
     document = _doc(out)
     assert set(document) == TOP_KEYS
-    assert document["formato"] == document["metodo"] == "cruce_cauce@1"
+    assert document["formato"] == document["metodo"] == "cruce_cauce@2"
     assert document["umbrales"] == {
         "fraccion_minima": 0.5,
         "metros_minimos": 50.0,
+        "banda_m": 150.0,
+        "fraccion_banda_minima": 0.9,
+        "longitud_minima_m": 100.0,
+        "longitud_maxima_m": 1000.0,
         "validados": True,
-        "nota": "valores validados por el fundador el 2026-12-25",
+        "nota": "valores validados por el fundador el 2026-12-25 (#1017)",
     }
     layer_bytes = (published / "servidumbre_cauces" / f"{INE}.geojson").read_bytes()
     capa = document["capa"]
