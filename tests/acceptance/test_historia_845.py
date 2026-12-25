@@ -39,6 +39,7 @@ from parcel_intel.adapters.discrepancy_files.geojson_reader import (
 )
 from parcel_intel.adapters.discrepancy_files.geojson_writer import report_to_geojson_text
 from parcel_intel.domain import convergence
+from parcel_intel.domain import discrepancy as discrepancy_module
 from parcel_intel.domain.discrepancy import (
     ComparableTrail,
     Discrepancy,
@@ -123,6 +124,12 @@ def _compare(cover: Sequence[ComparableTrail] = ()) -> TrailComparison:
     return compare_trail_versions(_subject(), CATASTRO, _catastro_first_half(), cover_trails=cover)
 
 
+def _compare_v4(cover: Sequence[ComparableTrail] = ()) -> TrailComparison:
+    """El cálculo @4, donde entra la carretera (#845). Desde #1033 (ADR 0176) el @5 no cambia la
+    cobertura y deja `road_covered_m` a 0: los metros de la carretera se miran aquí."""
+    return discrepancy_module._compare_v4(_subject(), CATASTRO, _catastro_first_half(), cover)
+
+
 def _second_half_uncovered(discrepancy: Discrepancy | None) -> bool:
     if discrepancy is None or discrepancy.kind != "SOLAPE":
         return False
@@ -147,8 +154,10 @@ def test_ca1_carretera_dentro_cubre_la_segunda_mitad() -> None:
     # Lo que queda sin cubrir (la cabecera lejana, 0,5 × 19 m) pesa menos que la tolerancia.
     assert 0.5 * WIDTH < pair_tolerance_m("via_pecuaria_oficial", "catastro_vt")
     assert STRIP_SECTION_MAX_M == 150.0
-    assert with_road.road_covered_m > 0.0
-    assert with_road.road_from_kind == "SOLAPE"
+    assert with_road.road_covered_m == 0.0  # #1033: el @5 no cubre nada que no cubra el @4
+    road_v4 = _compare_v4([_road((60.0, AXIS_Y), (LENGTH, AXIS_Y))])
+    assert road_v4.road_covered_m > 0.0
+    assert road_v4.road_from_kind == "SOLAPE"
     # Los anteriores a @4 no cambian: la carretera solo entra desde @4 (desde #1033, el @4 es
     # `previous` y la ve; el @3 es `ancestors[0]`).
     assert with_road.previous is None
@@ -163,7 +172,7 @@ def test_ca2_carretera_en_diagonal_cubre_y_a_20_m_no() -> None:
     assert third_party_cover_margin_m() == 5.0
     diagonal = _compare([_road((60.0, AXIS_Y + 12.0), (LENGTH, AXIS_Y + 1.0))])
     assert diagonal.current is None
-    assert diagonal.road_covered_m > 0.0
+    assert _compare_v4([_road((60.0, AXIS_Y + 12.0), (LENGTH, AXIS_Y + 1.0))]).road_covered_m > 0.0
 
     far = _compare([_road((60.0, AXIS_Y + 20.0), (LENGTH, AXIS_Y + 20.0))])
     assert far == _compare()
@@ -452,21 +461,18 @@ def test_ca9_ausencia_solo_desaparece_si_la_carretera_cubre_todo() -> None:
     )
     assert compare_trail_versions(_subject(narrow), CATASTRO, far_catastro).current is not None
     assert with_full.current is None
-    assert with_full.road_from_kind == "AUSENTE_EN_FUENTE"
+    full_v4 = discrepancy_module._compare_v4(_subject(narrow), CATASTRO, far_catastro, full_narrow)
+    assert full_v4.current is None and full_v4.road_from_kind == "AUSENTE_EN_FUENTE"
+    assert with_full.road_from_kind is None  # #1033: el @5 no cubre nada que no cubra el @4
 
     report = _detect([_ign([(0.0, 5.0), (LENGTH, 5.0)])], catastro=[], via=narrow)
     assert _vs_catastro(report) == []
     change = report.criterion_change
     assert change is not None
-    [row] = change.road_covered
-    assert (row.source_a, row.source_b, row.kind, row.count) == (
-        "via_pecuaria_oficial",
-        "catastro_vt",
-        "AUSENTE_EN_FUENTE",
-        1,
-    )
-    assert row.metres > 0.0
-    assert change.road_covered_previous_ids  # el id @3 publicado (y la cadena)
+    # Con #845 el bloque (@3 → @4) contaba aquí 1 AUSENTE_EN_FUENTE cubierto por la red del IGN y
+    # su id @3. Desde #1033 compara @4 con @5, que ya llevan la carretera: no cuenta nada.
+    assert change.road_covered == ()
+    assert change.road_covered_previous_ids == ()
 
 
 # --- CA10 ----------------------------------------------------------------------------------

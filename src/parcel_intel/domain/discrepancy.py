@@ -862,13 +862,15 @@ def compare_trail_versions(
     franja y los dos pseudo-ejes). El @5 es el @4 con dos reglas, solo en `current`: en los
     sujetos de `COVER_ANGLE_SUBJECTS` una muestra no cuenta como cubierta si el segmento más
     cercano de la contraparte forma más de `COVER_MAX_ANGLE_DEG` con su eje (historia #1039; se
-    calcula con `_compare_v4(angle_rule=True)`, y de ahí salen también `road_covered_m`,
-    `road_from_kind` y `unpaved_strip_m`), y `significant_displacement` (historia #1033). En
+    calcula con `_compare_v4(angle_rule=True)`, y de ahí sale
+    también `unpaved_strip_m`), y `significant_displacement` (historia #1033). En
     cualquier otro sujeto, todo lo que no es DESPLAZAMIENTO es el @4 con otra etiqueta, por
     construcción. Con `displacement_floor=False` (la convergencia, ADR 0176 §5) no se aplica
     `significant_displacement`, pero sí la regla del ángulo (ADR 0177 §4). La cobertura por
-    franja no cambia, así que `newly_covered_bbox` es None; `unpaved_strip_m` es 0 si el @5 no
-    ve indicio."""
+    franja no cambia, así que `newly_covered_bbox` es None, y `road_covered_m` es 0
+    (`road_from_kind` None): ningún cambio de @4 a @5 se debe a la carretera, y `cambio_criterio`
+    no los cuenta en `cubierto_por_red_ign`. `unpaved_strip_m` es el del cálculo del @5, o 0 si
+    no ve indicio."""
     v4 = _compare_v4(subject, counterpart_source, counterpart_trails, cover_trails)
     previous = v4.current
     v5 = v4
@@ -889,8 +891,6 @@ def compare_trail_versions(
         newly_covered_bbox=None,
         unpaved_strip_m=v5.unpaved_strip_m if current is not None else 0.0,
         ancestors=(v4.previous, *v4.ancestors) if v4.ancestors else (),
-        road_covered_m=v5.road_covered_m,
-        road_from_kind=v5.road_from_kind,
     )
 
 
