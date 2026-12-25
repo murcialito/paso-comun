@@ -23,6 +23,7 @@ import {
   resolverExportacion,
   ultimasPorPersona,
   validarCuerpo,
+  validarCuerpoGrupo,
   validarTraslados,
   enDisputa,
   esDesempatadora,
@@ -38,6 +39,7 @@ import {
   ultimosPorPersonaYElemento,
   validarCuerpoCampo,
 } from "./campo.js";
+import { MAX_GRUPOS, conflictosDeGrupo, validarGrupos } from "./grupos.js";
 import { json, vacia } from "./respuestas.js";
 import { tieneRol } from "./revisoras.js";
 
@@ -149,6 +151,24 @@ export function crearApi({ ahoraMs, aleatorio, exigirMotivoRechazo = EXIGIR_MOTI
       return validarTraslados(doc, col, ine) ?? SIN_TRASLADOS;
     }
 
+    // Historia #1025: `grupos.json` del municipio, validado contra el índice (`huellas`). Un `gastar()`
+    // y un `ASSETS.fetch`. `null` si no hay fichero o no vale entero (como sin grupos).
+    async function grupos(col, ine, huellas) {
+      if (col.rutaGrupos === undefined) return null;
+      gastar();
+      const r = await env.ASSETS.fetch(new Request(url.origin + col.rutaGrupos(ine)));
+      if (r.status !== 200) return null;
+      const texto = await r.text();
+      if (texto.length > MAX_GRUPOS || new TextEncoder().encode(texto).length > MAX_GRUPOS) return null;
+      let doc;
+      try {
+        doc = JSON.parse(texto);
+      } catch {
+        return null;
+      }
+      return validarGrupos(doc, ine, huellas);
+    }
+
     // Todas las decisiones bajo un prefijo, por páginas de R2 (con los metadatos, sin `get`).
     async function listar(col, prefijo) {
       const entradas = [];
@@ -246,6 +266,92 @@ export function crearApi({ ahoraMs, aleatorio, exigirMotivoRechazo = EXIGIR_MOTI
       return json(201, { decision_id: decisionId, decidido_en: iso });
     }
 
+    // --- POST /api/indicios/decisiones-grupo (historia #1025, ADR de #1018 §3) -------------------
+    // Una decisión sobre un grupo de dos tramos se guarda como dos decisiones ordinarias, una por
+    // tramo. Todo se comprueba antes del primer `put`: grupo desplegado, las dos huellas y la puerta
+    // de cada tramo. Un tramo cerrado para quien decide se salta. Si el segundo `put` falla, el
+    // primero queda y la cola enseña el grupo «en 1 de 2» para repetirlo (503).
+    async function decidirGrupo(col) {
+      if (!puedeDecidir(revisora)) return error(403, "sin_permiso");
+      if (!tipoJson(request)) return error(415, "tipo_no_admitido");
+      if (request.headers.get("Origin") !== url.origin) return error(403, "origen_no_admitido");
+      const bytes = await leerCuerpo(request, MAX_CUERPO);
+      if (bytes === null) return error(413, "cuerpo_demasiado_grande");
+      let obj;
+      try {
+        obj = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+      } catch {
+        return error(400, "peticion_no_valida");
+      }
+      const v = validarCuerpoGrupo(obj, col);
+      if (v === null) return error(400, "peticion_no_valida");
+
+      const tieneNota = v.nota !== undefined;
+      if (tieneNota && notaProblema(v.nota) !== null) return error(422, "nota_no_valida");
+      if (v.decision === "rechazado" && !tieneNota) return error(422, "nota_no_valida");
+
+      const huellas = await indice(col, v.municipio);
+      if (huellas === null) return error(404, "municipio_desconocido");
+      const g = await grupos(col, v.municipio, huellas);
+      const [a, b] = v.tramos;
+      if (g === null || g.get(a.id)?.otro !== b.id) return error(409, "grupo_desconocido");
+      if (huellas.get(a.id) !== a.sha || huellas.get(b.id) !== b.sha) return error(409, "huella_caducada");
+
+      const tr = await traslados(col, v.municipio);
+      const abiertos = [];
+      const saltados = [];
+      let desempate = false;
+      for (const t of v.tramos) {
+        const previas = await listar(col, `${col.prefijo}/${v.municipio}/${t.id}/`);
+        const personas = conTraslados(ultimasPorPersona(previas).get(t.id), tr.decisiones.get(t.id), t.sha);
+        const p = puerta(otrasVigentes(personas, revisora, t.sha), revisora);
+        if (p.cerrado) saltados.push(t.id);
+        else {
+          abiertos.push(t);
+          desempate = desempate || p.desempate;
+        }
+      }
+      if (abiertos.length === 0) return error(409, "revision_completa");
+      if (desempate && v.decision !== "dudoso" && !tieneNota) return error(422, "nota_no_valida");
+
+      const { iso, compacto } = momento(ahoraMs());
+      const metadatos = { decision: v.decision, sha: "", nota: tieneNota ? "1" : "0" };
+      if (v.calificativos !== undefined) metadatos.calificativos = v.calificativos.join(",");
+      const escritos = [];
+      for (const t of abiertos) {
+        const decisionId = hex(aleatorio(8));
+        const documento = {
+          esquema: col.esquemaDecision,
+          decision_id: decisionId,
+          municipio: v.municipio,
+          [col.campoId]: t.id,
+          [col.campoHuella]: t.sha,
+          decision: v.decision,
+          revisora: revisora.alias,
+          decidido_en: iso,
+        };
+        if (tieneNota) documento.nota = v.nota;
+        if (v.calificativos !== undefined) documento.calificativos = v.calificativos;
+        gastar();
+        const guardado = await env.DECISIONES.put(
+          claveDecision({ municipio: v.municipio, candidato: t.id, alias: revisora.alias, compacto, decisionId }, col),
+          JSON.stringify(documento),
+          {
+            onlyIf: { etagDoesNotMatch: "*" },
+            httpMetadata: { contentType: "application/json" },
+            customMetadata: { ...metadatos, sha: t.sha },
+          },
+        );
+        if (guardado === null || guardado === undefined) {
+          // Nada escrito aún: es un conflicto de clave como en `decidir`. Con algo ya escrito, 503.
+          if (escritos.length === 0) return error(409, "conflicto");
+          throw new Error("escritura a medias");
+        }
+        escritos.push(t.id);
+      }
+      return json(201, { decidido_en: iso, tramos: escritos, saltados });
+    }
+
     function municipioDe() {
       const claves = [...url.searchParams.keys()];
       const ine = url.searchParams.get("municipio");
@@ -307,6 +413,16 @@ export function crearApi({ ahoraMs, aleatorio, exigirMotivoRechazo = EXIGIR_MOTI
       }
       const cuerpo = { esquema: col.esquemaMis, municipio: ine, decisiones: propias, cerrados };
       if (desempatadora) cuerpo.disputas = disputas;
+      if (desempatadora) {
+        // Historia #1025: grupos de dos tramos con decisiones vigentes que se contradicen. Solo para
+        // quien desempata y solo con un `grupos.json` válido; para el resto, la respuesta no cambia.
+        const g = await grupos(col, ine, huellas);
+        if (g !== null) {
+          cuerpo.conflictos_grupo = conflictosDeGrupo(g, huellas, (id) =>
+            conTraslados(porCandidato.get(id), tr.decisiones.get(id), huellas.get(id)),
+          );
+        }
+      }
       return json(200, cuerpo);
     }
 
@@ -638,6 +754,7 @@ export function crearApi({ ahoraMs, aleatorio, exigirMotivoRechazo = EXIGIR_MOTI
       if (ruta === "/api/mis-decisiones" && metodo === "GET") return await misDecisiones(CANDIDATOS);
       if (ruta === "/api/exportar" && metodo === "GET") return await exportar(CANDIDATOS);
       if (ruta === "/api/indicios/decisiones" && metodo === "POST") return await decidir(INDICIOS);
+      if (ruta === "/api/indicios/decisiones-grupo" && metodo === "POST") return await decidirGrupo(INDICIOS);
       if (ruta === "/api/indicios/mis-decisiones" && metodo === "GET") return await misDecisiones(INDICIOS);
       if (ruta === "/api/indicios/exportar" && metodo === "GET") return await exportar(INDICIOS);
       if (ruta === "/api/mi-nota" && metodo === "GET") return await miNota(CANDIDATOS);

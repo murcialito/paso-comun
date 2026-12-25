@@ -115,6 +115,10 @@ export const INDICIOS = Object.freeze({
   ),
   rutaIndice: (ine) => `/paquetes-indicios/${ine}/indice.json`,
   rutaTraslados: (ine) => `/traslados/indicios/${ine}.json`,
+  // Historia #1025 (ADR de #1018): `grupos.json` junto al índice (pares de tramos que se revisan
+  // juntos) y el cuerpo de `POST /api/indicios/decisiones-grupo`.
+  rutaGrupos: (ine) => `/paquetes-indicios/${ine}/grupos.json`,
+  clavesCuerpoGrupo: Object.freeze(["calificativos", "decision", "municipio", "nota", "tramos"]),
   esquemaIndice: "indice_paquetes_indicios@1",
   listaIndice: "indicios",
   campoId: "tramo_id",

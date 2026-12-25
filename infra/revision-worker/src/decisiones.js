@@ -27,7 +27,7 @@ export { ALIAS_RE } from "./revisoras.js";
 // `CANDIDATE_TIEBREAKERS` de `domain/candidate_review.py`, en minúsculas.
 export const DESEMPATADORES = Object.freeze(["murcialito"]);
 
-import { CANDIDATOS, DECISIONES_CANDIDATOS, MOTIVOS } from "./colecciones.js";
+import { CANDIDATOS, DECISIONES_CANDIDATOS, INDICIOS, MOTIVOS } from "./colecciones.js";
 import { ALIAS_RE } from "./revisoras.js";
 
 export const DECISIONES = DECISIONES_CANDIDATOS;
@@ -103,6 +103,44 @@ export function motivoRechazoValido(motivo, decision, coleccion = CANDIDATOS) {
   const cerrada = coleccion.motivosRechazo;
   if (!Array.isArray(cerrada) || decision !== "rechazado") return null;
   return typeof motivo === "string" && cerrada.includes(motivo) ? motivo : null;
+}
+
+// Cuerpo de `POST /api/indicios/decisiones-grupo` (historia #1025): como `validarCuerpo`, con
+// `tramos` = lista de exactamente dos `{tramo_id, tramo_sha256}` distintos en lugar de un solo
+// tramo. Devuelve `{municipio, decision, nota, calificativos, tramos: [{id, sha}, {id, sha}]}` o `null`.
+export function validarCuerpoGrupo(obj, coleccion = INDICIOS) {
+  if (obj === null || typeof obj !== "object" || Array.isArray(obj)) return null;
+  const permitidas = coleccion.clavesCuerpoGrupo;
+  if (permitidas === undefined || !Object.keys(obj).every((c) => permitidas.includes(c))) return null;
+  for (const c of ["municipio", "decision", "tramos"]) {
+    if (!Object.hasOwn(obj, c)) return null;
+  }
+  if (!esIne(obj.municipio)) return null;
+  if (typeof obj.decision !== "string" || !coleccion.decisiones.includes(obj.decision)) return null;
+  if (Object.hasOwn(obj, "nota") && typeof obj.nota !== "string") return null;
+  const { campoId, campoHuella } = coleccion;
+  if (!Array.isArray(obj.tramos) || obj.tramos.length !== 2) return null;
+  const tramos = [];
+  for (const t of obj.tramos) {
+    if (t === null || typeof t !== "object" || Array.isArray(t)) return null;
+    const k = Object.keys(t);
+    if (k.length !== 2 || !k.includes(campoId) || !k.includes(campoHuella)) return null;
+    if (typeof t[campoId] !== "string" || !coleccion.idRe.test(t[campoId]) || !esHuella(t[campoHuella])) return null;
+    tramos.push({ id: t[campoId], sha: t[campoHuella] });
+  }
+  if (tramos[0].id === tramos[1].id) return null;
+  let calificativos;
+  if (Object.hasOwn(obj, "calificativos")) {
+    calificativos = calificativosValidos(obj.calificativos, obj.decision, coleccion);
+    if (calificativos === null) return null;
+  }
+  return {
+    municipio: obj.municipio,
+    decision: obj.decision,
+    nota: Object.hasOwn(obj, "nota") ? obj.nota : undefined,
+    calificativos,
+    tramos,
+  };
 }
 
 // Calificativos de una decisión (historia #760, ADR 0134 §7; #839, ADR 0156): lista de 1 a
