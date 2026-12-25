@@ -604,9 +604,9 @@
   "metodo": "marca_revision_indicio@2",
   "recuento": {
    "comprobados_en_campo": 0,
-   "retirados_por_revision": 11,
+   "retirados_por_revision": 12,
    "revisados": 20,
-   "sin_marca": 40
+   "sin_marca": 39
   },
   "textos": {
    "huella": "327c4da6b2c6e48cd6a26a283e305473c5f0d30e42cb1a06056302033cf297ea",
