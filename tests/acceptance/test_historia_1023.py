@@ -7,6 +7,7 @@ import copy
 import json
 import shutil
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
@@ -134,7 +135,7 @@ def test_ca1_cauces_json_v2_con_transversales(
         "longitud_minima_m": 100,
         "validados": True,
     }
-    (stretch,) = document["tramos"]  # type: ignore[misc]
+    (stretch,) = cast(list[dict[str, Any]], document["tramos"])
     assert stretch["tramo_id"] == ID_A and stretch["tipo"] == "transversal"
     assert stretch["metros_dentro"] <= stretch["metros_banda"] <= stretch["longitud_m"]
     assert watercourse_crossings_problems(document) == []
