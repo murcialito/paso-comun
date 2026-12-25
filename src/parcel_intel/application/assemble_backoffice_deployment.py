@@ -48,6 +48,7 @@ from parcel_intel.domain.indicio_review_texts import (
     check_indicio_review_texts,
 )
 from parcel_intel.domain.review_transfer import ReviewTransfer, TransferCollection
+from parcel_intel.domain.scope import review_batch_codes
 from parcel_intel.domain.strip_package import (
     STRIP_INDEX_FILE_NAME,
     STRIP_PACKAGE_MAX_BYTES,
@@ -87,6 +88,11 @@ class AssembleResult:
     transferred_field_checks: int = 0
     transfer_municipalities: int = 0
     """Municipios con algún fichero de traslados (#942)."""
+    review_indicio_municipalities: tuple[MunicipalDeployment, ...] = ()
+    """Paquetes de indicios de las tandas en revisión armadas (#988, ADR 0168)."""
+    ignored_review_codes: tuple[str, ...] = ()
+    """INE con paquetes en el directorio de revisión que no son de una tanda en revisión pedida:
+    no se copian (#988)."""
 
 
 @dataclass(frozen=True)
@@ -148,13 +154,19 @@ class AssembleBackofficeDeploymentUseCase:
         municipality_codes: tuple[str, ...],
         indicio_codes: tuple[str, ...] = (),
         strip_codes: tuple[str, ...] = (),
+        review_batches: tuple[str, ...] = (),
     ) -> AssembleResult:
         problems = list(self._directory.source_problems())
         transfer_inputs: list[tuple[TransferCollection, str, MunicipalPackageFiles]] = []
         if problems:
             raise BackofficeDeploymentRejectedError(tuple(problems))
-        scope_document = self._scope_document(municipality_codes, indicio_codes, strip_codes)
-        if indicio_codes:
+        review_codes = tuple(
+            dict.fromkeys(code for batch in review_batches for code in review_batch_codes(batch))
+        )
+        scope_document = self._scope_document(
+            municipality_codes, indicio_codes, strip_codes, review_batches, review_codes
+        )
+        if indicio_codes or review_codes:
             # Historia #567 (ADR 0107 §8): sin la marca vigente de los textos nuevos no se
             # arma nada de indicios (ni nada más: todo o nada).
             try:
@@ -182,6 +194,11 @@ class AssembleBackofficeDeploymentUseCase:
                 f"indicios {code}/{item}" for item in self._indicio_problems(indicio_files)
             ]
             transfer_inputs.append(("indicios", code, indicio_files))
+        for code in review_codes:
+            review_files = self._directory.read_review_indicio_packages(code)
+            if review_files is None:
+                raise BackofficeDeploymentMissingIndicioPackagesError(code)
+            problems += [f"indicios {code}/{item}" for item in self._indicio_problems(review_files)]
         for code in strip_codes:
             strip_files = self._directory.read_strip_packages(code)
             if strip_files is None:
@@ -205,9 +222,24 @@ class AssembleBackofficeDeploymentUseCase:
             strip_codes,
             transfers,
             scope_document=scope_document,
+            review_indicio_codes=review_codes,
         )
         candidates = tuple(item for item in deployed if item.kind == "candidatos")
-        indicios = tuple(item for item in deployed if item.kind == "indicios")
+        indicios = tuple(
+            item
+            for item in deployed
+            if item.kind == "indicios" and item.municipality_code not in review_codes
+        )
+        reviews = tuple(
+            item
+            for item in deployed
+            if item.kind == "indicios" and item.municipality_code in review_codes
+        )
+        ignored = tuple(
+            code
+            for code in self._directory.review_indicio_package_municipalities()
+            if code not in review_codes
+        )
         strips = tuple(item for item in deployed if item.kind == "franjas")
         return AssembleResult(
             candidates,
@@ -217,6 +249,8 @@ class AssembleBackofficeDeploymentUseCase:
             decisions,
             checks,
             len({code for _, code in transfers}),
+            reviews,
+            ignored,
         )
 
     @staticmethod
@@ -224,19 +258,25 @@ class AssembleBackofficeDeploymentUseCase:
         candidate_codes: tuple[str, ...],
         indicio_codes: tuple[str, ...],
         strip_codes: tuple[str, ...],
+        review_batches: tuple[str, ...] = (),
+        review_codes: tuple[str, ...] = (),
     ) -> dict[str, object]:
         """El `ambito@1` del despliegue (#987, ADR 0168). Todo o nada: un municipio fuera de las
-        tandas incluidas, o un documento que no pasa la lista blanca, rechaza el armado."""
+        tandas incluidas, o un documento que no pasa la lista blanca, rechaza el armado. Las
+        tandas en `revision` de `review_batches` entran con sus paquetes de indicios (#988)."""
         collections: dict[str, set[DeployedCollection]] = {}
         for collection, codes in (
             ("candidatos", candidate_codes),
             ("indicios", indicio_codes),
             ("franjas", strip_codes),
+            ("indicios", review_codes),
         ):
             for code in codes:
                 collections.setdefault(code, set()).add(collection)  # type: ignore[arg-type]
         try:
-            scope = backoffice_scope((), {c: frozenset(v) for c, v in collections.items()})
+            scope = backoffice_scope(
+                review_batches, {c: frozenset(v) for c, v in collections.items()}
+            )
         except OutOfBackofficeScopeError as error:
             raise BackofficeDeploymentRejectedError(
                 (f"{error}: {', '.join(error.codes)}",)

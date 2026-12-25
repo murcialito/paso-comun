@@ -244,7 +244,5 @@ class CampaignDownloader:
             tiff.close()
         if origin != (col0, row0) or array.shape != (n_rows, n_cols):
             raise ValueError("la ventana cae fuera del raster")
-        dtype = (
-            np.uint8 if spec.offset is None else np.uint16
-        )
+        dtype = np.uint8 if spec.offset is None else np.uint16
         return array.astype(dtype), origin

@@ -149,6 +149,7 @@ _BATCH_1_CADASTRE: tuple[CadastreMunicipality, ...] = (
 
 class ScopeStage(Enum):
     PREPARATION = "preparacion"  # solo tubería interna en data/derived/
+    REVIEW = "revision"  # además, indicios al backoffice (ADR 0168); nada a site/ ni curated/
     PUBLISHED = "publicada"  # entra en lo publicado y en curated/
 
 
@@ -204,6 +205,15 @@ class UnknownScopeBatchError(ValueError):
         self.batch_id = batch_id
         valid = ", ".join(batch.batch_id for batch in SCOPE_BATCHES)
         super().__init__(f"tanda {batch_id!r} desconocida; tandas válidas: {valid}")
+
+
+class ScopeBatchNotInReviewError(ValueError):
+    """La tanda existe pero no está en `revision` (ADR 0168)."""
+
+    def __init__(self, batch_id: str, stage: ScopeStage) -> None:
+        self.batch_id = batch_id
+        self.stage = stage
+        super().__init__(f"tanda {batch_id!r} en {stage.value}: no está en revisión")
 
 
 def check_scope(batches: Sequence[ScopeBatch], entries: Sequence[ScopeMunicipality]) -> None:
@@ -271,3 +281,16 @@ def unpublished_codes(codes: Iterable[str]) -> tuple[tuple[str, str], ...]:
         if entry is not None and entry.batch_id in preparation:
             found.setdefault(code, entry.batch_id)
     return tuple(found.items())
+
+
+def review_batch_codes(batch_id: str) -> tuple[str, ...]:
+    """INE de una tanda en `revision`; `UnknownScopeBatchError` o `ScopeBatchNotInReviewError`."""
+    batch = scope_batch(batch_id)
+    if batch.stage is not ScopeStage.REVIEW:
+        raise ScopeBatchNotInReviewError(batch_id, batch.stage)
+    return batch_codes(batch_id)
+
+
+def review_batch_ids() -> tuple[str, ...]:
+    """Tandas en `revision`, en el orden de `SCOPE_BATCHES`."""
+    return tuple(b.batch_id for b in SCOPE_BATCHES if b.stage is ScopeStage.REVIEW)

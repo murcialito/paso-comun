@@ -51,7 +51,11 @@ def synthetic_batch(monkeypatch: pytest.MonkeyPatch) -> CadastreMunicipality:
 def test_cada_subcomando_esta_clasificado_una_sola_vez() -> None:
     leaves = {name for name, _ in cli._leaf_parsers(cli._build_parser())}
     assert not cli.INTERNAL_COMMANDS & cli.PUBLISHING_COMMANDS
-    assert leaves == cli.INTERNAL_COMMANDS | cli.PUBLISHING_COMMANDS
+    assert not cli.INTERNAL_COMMANDS & cli.REVIEW_DEPLOYMENT_COMMANDS
+    assert not cli.PUBLISHING_COMMANDS & cli.REVIEW_DEPLOYMENT_COMMANDS
+    assert (
+        leaves == cli.INTERNAL_COMMANDS | cli.PUBLISHING_COMMANDS | cli.REVIEW_DEPLOYMENT_COMMANDS
+    )
 
 
 def test_solo_los_internos_tienen_tanda() -> None:

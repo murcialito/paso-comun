@@ -26,6 +26,7 @@ from parcel_intel.domain.backoffice_scope import (
     OutOfBackofficeScopeError,
     backoffice_scope,
 )
+from parcel_intel.domain.scope import review_batch_codes
 from parcel_intel.ports.backoffice_deployment import (
     BackofficeDeploymentDirectory,
     MunicipalDeployment,
@@ -75,6 +76,7 @@ class PreparationResult:
     transferred_decisions: int = 0
     transferred_field_checks: int = 0
     transfer_municipalities: int = 0
+    review_indicios: tuple[MunicipalDeployment, ...] = ()
 
 
 def _arming_failures(problems: tuple[str, ...]) -> tuple[ArmingFailure, ...]:
@@ -109,9 +111,17 @@ class PrepareBackofficeReleaseUseCase:
         self,
         candidate_codes: tuple[str, ...] | None,
         indicio_codes: tuple[str, ...],
+        review_batches: tuple[str, ...] = (),
+        report_review: bool = False,
     ) -> PreparationResult:
-        """`candidate_codes` es `None` para todos los municipios con paquetes de candidatos."""
-        outside = self._outside_scope(candidate_codes, indicio_codes)
+        """`candidate_codes` es `None` para todos los municipios con paquetes de candidatos.
+        `review_batches` (#988, ADR 0168): tandas en `revision` cuyos paquetes de indicios (ya
+        generados en local) se arman junto a los demás; sin ellas, nada cambia. Con
+        `report_review` el resumen lleva `municipios_revision` aunque no haya tandas en revisión."""
+        review_codes = tuple(
+            dict.fromkeys(code for batch in review_batches for code in review_batch_codes(batch))
+        )
+        outside = self._outside_scope(candidate_codes, indicio_codes, review_batches, review_codes)
         if outside:
             return PreparationResult("armado", arming_failures=(ArmingFailure(SCOPE, "", 1),))
         indicios: list[str] = []
@@ -128,14 +138,14 @@ class PrepareBackofficeReleaseUseCase:
         )
         # Historia #776: las franjas no dependen de lo publicado; todos los municipios con índice.
         strips = self._directory.strip_package_municipalities()
-        if not candidates and not indicios and not strips:
+        if not candidates and not indicios and not strips and not review_codes:
             return PreparationResult(
                 "armado",
                 arming_failures=(ArmingFailure(GENERAL, "", 1),),
                 without_indicios=tuple(without),
             )
         try:
-            armed = self._assembler.execute(candidates, tuple(indicios), strips)
+            armed = self._assembler.execute(candidates, tuple(indicios), strips, review_batches)
         except BackofficeDeploymentMissingPackagesError as error:
             return self._missing("candidatos", error.municipality_code, without)
         except BackofficeDeploymentMissingIndicioPackagesError as error:
@@ -163,7 +173,16 @@ class PrepareBackofficeReleaseUseCase:
             ficheros=armed.total_files,
             bytes=sum(item.size_bytes for item in armed.municipalities)
             + sum(item.size_bytes for item in armed.indicio_municipalities)
-            + sum(item.size_bytes for item in armed.strip_municipalities),
+            + sum(item.size_bytes for item in armed.strip_municipalities)
+            + sum(item.size_bytes for item in armed.review_indicio_municipalities),
+            municipios_revision=(
+                tuple(
+                    sorted(item.municipality_code for item in armed.review_indicio_municipalities)
+                )
+                if review_batches or report_review
+                else None
+            ),
+            ignorados_revision=len(armed.ignored_review_codes),
         )
         return PreparationResult(
             "ok",
@@ -177,11 +196,15 @@ class PrepareBackofficeReleaseUseCase:
             transferred_decisions=armed.transferred_decisions,
             transferred_field_checks=armed.transferred_field_checks,
             transfer_municipalities=armed.transfer_municipalities,
+            review_indicios=armed.review_indicio_municipalities,
         )
 
     @staticmethod
     def _outside_scope(
-        candidate_codes: tuple[str, ...] | None, indicio_codes: tuple[str, ...]
+        candidate_codes: tuple[str, ...] | None,
+        indicio_codes: tuple[str, ...],
+        review_batches: tuple[str, ...] = (),
+        review_codes: tuple[str, ...] = (),
     ) -> tuple[str, ...]:
         """Los códigos pedidos que no están en ninguna tanda incluida (#987): se rechazan antes de
         generar nada. Los candidatos `None` (todos los que hay) los valida el armado."""
@@ -190,8 +213,10 @@ class PrepareBackofficeReleaseUseCase:
         }
         for code in candidate_codes or ():
             requested[code] = requested.get(code, frozenset()) | {"candidatos"}
+        for code in review_codes:
+            requested[code] = requested.get(code, frozenset()) | {"indicios"}
         try:
-            backoffice_scope((), requested)
+            backoffice_scope(review_batches, requested)
         except OutOfBackofficeScopeError as error:
             return error.codes
         return ()

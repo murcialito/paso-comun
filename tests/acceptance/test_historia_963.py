@@ -164,7 +164,12 @@ def test_ca5_cada_subcomando_esta_clasificado() -> None:
     clasificar hace fallar el test."""
     leaves = [name for name, _ in cli._leaf_parsers(cli._build_parser())]
     for name in leaves:
-        assert (name in cli.INTERNAL_COMMANDS) != (name in cli.PUBLISHING_COMMANDS), name
+        # Desde #988 (ADR 0168) hay una tercera clase: los del despliegue de revisión.
+        assert [
+            name in cli.INTERNAL_COMMANDS,
+            name in cli.PUBLISHING_COMMANDS,
+            name in cli.REVIEW_DEPLOYMENT_COMMANDS,
+        ].count(True) == 1, name
 
 
 def test_ca6_la_tabla_incoherente_falla_al_importar() -> None:

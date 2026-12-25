@@ -128,7 +128,10 @@ from parcel_intel.adapters.evidence_packages import (
     FileBackofficeDeploymentDirectory,
     JsonEvidencePackageSink,
 )
-from parcel_intel.adapters.evidence_packages.deployment_directory import is_forbidden_output
+from parcel_intel.adapters.evidence_packages.deployment_directory import (
+    is_forbidden_output,
+    is_forbidden_review_output,
+)
 from parcel_intel.adapters.evidence_packages.indicio_json_sink import JsonIndicioPackageSink
 from parcel_intel.adapters.evidence_packages.json_sink import is_under_site
 from parcel_intel.adapters.evidence_packages.review_imagery import WmsReviewImageryPlanner
@@ -565,6 +568,7 @@ from parcel_intel.application.prepare_backoffice_release import (
     PreparationResult,
     PrepareBackofficeReleaseUseCase,
 )
+from parcel_intel.application.prepare_batch_review import PrepareBatchReviewUseCase
 from parcel_intel.application.prepare_historic_frames import (
     HistoricFramePrepareError,
     PrepareHistoricFramesUseCase,
@@ -805,9 +809,11 @@ from parcel_intel.domain.road_crossing import MunicipalRoadCrossingReport
 from parcel_intel.domain.road_segment import ROAD_SURFACES, RoadSurface
 from parcel_intel.domain.rule import Rule, WithinDistanceCondition
 from parcel_intel.domain.scope import (
+    ScopeStage,
     UnknownScopeBatchError,
     batch_codes,
     published_codes,
+    review_batch_ids,
     scope_batch,
     unpublished_codes,
 )
@@ -997,8 +1003,6 @@ PUBLISHING_COMMANDS: frozenset[str] = frozenset(
         "cuerpo-pr-republicacion",
         "cuerpo-pr-decisiones",
         "importar-campo",
-        "armar-backoffice",
-        "preparar-despliegue-backoffice",
         "datos-privados sincronizar",
         "datos-privados subir-paquetes",
         "datos-privados comprobar-fuente",
@@ -1014,9 +1018,37 @@ PUBLISHING_COMMANDS: frozenset[str] = frozenset(
         "avisos rechazar",
     }
 )
-"""Subcomandos que publican o curan (escriben en `site/`, `curated/`, el repo privado o el
-despliegue del backoffice, o leen `curated/` para validarlo) y en la duda: no tienen `--tanda`
-y rechazan los municipios de una tanda en preparación (ADR 0166)."""
+"""Subcomandos que publican o curan (escriben en `site/`, `curated/`, el repo privado o leen
+`curated/` para validarlo) y en la duda: no tienen `--tanda` y rechazan los municipios de una
+tanda no publicada (ADR 0166 y 0168)."""
+
+REVIEW_DEPLOYMENT_COMMANDS: frozenset[str] = frozenset(
+    {
+        "armar-backoffice",
+        "preparar-despliegue-backoffice",
+        "revision-tanda",
+    }
+)
+"""Subcomandos que llevan los paquetes de indicios de una tanda en `revision` al despliegue del
+backoffice (historia #988, ADR 0168): `--tanda` solo admite tandas en `revision` (hace falta la
+fase en la tabla y además la opción explícita) y mantienen la guarda de `--municipio*`. Nada
+de esto escribe en `site/` ni en `curated/`."""
+
+REVIEW_SCOPE_REFUSED = (
+    "tanda {tanda} en {estado}: solo una tanda en revisión entra en el despliegue del "
+    "backoffice (ADR 0168)"
+)
+
+
+def _reject_not_in_review(batches: Iterable[str]) -> int | None:
+    """Salida 2 con `REVIEW_SCOPE_REFUSED` si alguna tanda no está en `revision`."""
+    refused = False
+    for batch_id in dict.fromkeys(batches):
+        stage = scope_batch(batch_id).stage
+        if stage is not ScopeStage.REVIEW:
+            refused = True
+            print(REVIEW_SCOPE_REFUSED.format(tanda=batch_id, estado=stage.value), file=sys.stderr)
+    return 2 if refused else None
 
 
 def _scope_batch_id(value: str) -> str:
@@ -1129,7 +1161,7 @@ def _install_scope_guards(parser: argparse.ArgumentParser) -> None:
     Un subcomando sin clasificar no se envuelve y lo detecta el test de clasificación."""
     for name, leaf in _leaf_parsers(parser):
         func = leaf.get_default("func")
-        if name in PUBLISHING_COMMANDS and func is not None:
+        if name in PUBLISHING_COMMANDS | REVIEW_DEPLOYMENT_COMMANDS and func is not None:
             leaf.set_defaults(func=_guard_publishing(func, _municipality_dests(leaf)))
 
 
@@ -6609,6 +6641,12 @@ DEFAULT_REVISABLES_DIR = Path("data/derived/discrepancias/revisables")
 módulo: los tests la apuntan a un directorio temporal."""
 DEFAULT_BACKOFFICE_CROSSINGS_DIR = Path("data/derived/backoffice/cruces_infraestructura")
 DEFAULT_BACKOFFICE_STRIP_PACKAGES_DIR = Path("data/derived/backoffice/paquetes_franjas")
+DEFAULT_REVIEW_OUTPUT_DIR = Path("data/derived/revision")
+"""Salida por defecto de `revision-tanda` (#988, ADR 0168)."""
+DEFAULT_REVIEW_PACKAGES_DIR = DEFAULT_REVIEW_OUTPUT_DIR / "paquetes_indicios"
+"""Paquetes de indicios de `revision-tanda`: lo que lee `armar-backoffice --tanda`."""
+DEFAULT_BACKOFFICE_REVIEW_PACKAGES_DIR = Path("data/derived/backoffice/paquetes_indicios_revision")
+"""Donde `datos-privados sincronizar` deja los paquetes en revisión para `preparar-despliegue`."""
 """Destino por defecto de `publicar-discrepancias --cruces` (#745). Constante de módulo: los
 tests la apuntan a un directorio temporal para no escribir en `data/`."""
 
@@ -7284,14 +7322,46 @@ def _paquete_franjas(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def _add_review_tanda_arguments(
+    parser: argparse.ArgumentParser,
+    *,
+    repeatable: bool,
+    default_packages: Path = DEFAULT_REVIEW_PACKAGES_DIR,
+) -> None:
+    """`--tanda` de los comandos de `REVIEW_DEPLOYMENT_COMMANDS` (#988, ADR 0168): solo admite
+    tandas en `revision`; lo comprueba el manejador, con salida 2 y `REVIEW_SCOPE_REFUSED`."""
+    parser.add_argument(
+        "--tanda",
+        type=_scope_batch_id,
+        action="append",
+        default=[],
+        help="Tanda en `revision` cuyos paquetes de indicios entran en el despliegue; repetible. "
+        "Una tanda en preparación o publicada sale con 2 (ADR 0168)",
+    )
+    parser.add_argument(
+        "--paquetes-indicios-revision",
+        type=Path,
+        default=default_packages,
+        help="Paquetes de indicios de las tandas en revisión (<ine>/ por municipio)",
+    )
+
+
 def _armar_backoffice(args: argparse.Namespace) -> int:
     """Historia #436 (ADR 0078 §6): arma `--salida` con el Worker, sus activos y los paquetes
     de evidencia de los municipios pedidos. Interno: nunca bajo `site/` ni dentro de `infra/`.
     Sin red ni LLM; ningún workflow lo ejecuta."""
-    if not args.municipio and not args.municipio_indicios and not args.municipio_franjas:
+    refused = _reject_not_in_review(args.tanda)
+    if refused is not None:
+        return refused
+    if (
+        not args.municipio
+        and not args.municipio_indicios
+        and not args.municipio_franjas
+        and not args.tanda
+    ):
         print(
-            "Indica --municipio <INE>, --municipio-indicios <INE> o --municipio-franjas <INE> "
-            "(repetibles).",
+            "Indica --municipio <INE>, --municipio-indicios <INE>, --municipio-franjas <INE> "
+            "o --tanda <id> (repetibles).",
             file=sys.stderr,
         )
         return 1
@@ -7320,11 +7390,14 @@ def _armar_backoffice(args: argparse.Namespace) -> int:
             args.salida,
             args.paquetes_indicios,
             args.paquetes_franjas,
+            review_indicio_packages_dir=args.paquetes_indicios_revision,
         ),
         _backoffice_transfer_sources(args.curated),
     )
     try:
-        result = use_case.execute(codes, indicio_codes, strip_codes)
+        result = use_case.execute(
+            codes, indicio_codes, strip_codes, tuple(dict.fromkeys(args.tanda))
+        )
     except (
         BackofficeDeploymentMissingPackagesError,
         BackofficeDeploymentMissingIndicioPackagesError,
@@ -7341,6 +7414,8 @@ def _armar_backoffice(args: argparse.Namespace) -> int:
         print(f"{item.municipality_code}: {item.files} ficheros, {item.size_bytes} bytes")
     for item in result.indicio_municipalities:
         print(f"indicios {item.municipality_code}: {item.files} ficheros, {item.size_bytes} bytes")
+    for item in result.review_indicio_municipalities:
+        print(f"revision {item.municipality_code}: {item.files} ficheros, {item.size_bytes} bytes")
     for item in result.strip_municipalities:
         print(f"franjas {item.municipality_code}: {item.files} ficheros, {item.size_bytes} bytes")
     if result.transfer_municipalities:
@@ -7385,6 +7460,7 @@ def build_prepare_backoffice_release(
     strip_packages_dir: Path = DEFAULT_BACKOFFICE_STRIP_PACKAGES_DIR,
     revisables_dir: Path | None = None,
     curated_dir: Path | None = None,
+    review_indicio_packages_dir: Path | None = None,
 ) -> PrepareBackofficeReleaseUseCase:
     """Composition root de `preparar-despliegue-backoffice` (historia #651, ADR de #649). Solo
     ficheros: sin red, Wrangler, Cloudflare ni LLM; nunca despliega."""
@@ -7394,6 +7470,7 @@ def build_prepare_backoffice_release(
         output_dir,
         indicio_packages_dir,
         strip_packages_dir=strip_packages_dir,
+        review_indicio_packages_dir=review_indicio_packages_dir,
     )
     return PrepareBackofficeReleaseUseCase(
         indicio_packages=build_indicio_packages_use_case(
@@ -7414,11 +7491,16 @@ def _prepare_usage_problem(args: argparse.Namespace) -> str | None:
     if args.indicios_ambito and args.municipio_indicios:
         return "--indicios-ambito no se combina con --municipio-indicios"
     if not (
-        args.todos_los_paquetes or args.municipio or args.indicios_ambito or args.municipio_indicios
+        args.todos_los_paquetes
+        or args.municipio
+        or args.indicios_ambito
+        or args.municipio_indicios
+        or args.tandas_revision
+        or args.tanda
     ):
         return (
             "Indica un tipo de paquete: --municipio o --todos-los-paquetes, "
-            "--municipio-indicios o --indicios-ambito."
+            "--municipio-indicios o --indicios-ambito, o --tandas-revision."
         )
     if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio):
         return "--municipio: código INE de 5 dígitos esperado"
@@ -7440,6 +7522,13 @@ def _preparar_despliegue_backoffice(args: argparse.Namespace) -> int:
     if problem is not None:
         print(problem, file=sys.stderr)
         return 1
+    refused = _reject_not_in_review(args.tanda)
+    if refused is not None:
+        return refused
+    review_batches = tuple(
+        dict.fromkeys([*(review_batch_ids() if args.tandas_revision else ()), *args.tanda])
+    )
+    review_requested = bool(args.tandas_revision or args.tanda)
     indicio_codes = (
         tuple(AMBITO_HITO_INE)
         if args.indicios_ambito
@@ -7457,8 +7546,11 @@ def _preparar_despliegue_backoffice(args: argparse.Namespace) -> int:
         args.paquetes_franjas,
         revisables_dir=args.revisables,
         curated_dir=args.curated,
+        review_indicio_packages_dir=args.paquetes_indicios_revision if review_requested else None,
     )
-    result = use_case.execute(candidate_codes, indicio_codes)
+    result = use_case.execute(
+        candidate_codes, indicio_codes, review_batches, report_review=review_requested
+    )
     if result.phase == "generacion":
         print(f"FALLO generacion {result.failed_municipality}", file=sys.stderr)
         return PREPARE_EXIT_GENERATION
@@ -7496,6 +7588,12 @@ def _preparar_despliegue_backoffice(args: argparse.Namespace) -> int:
     indicios = ",".join(summary.municipios_indicios) or "ninguno"
     print(f"candidatos: {candidates} ({sum(i.files for i in result.candidates)} ficheros)")
     print(f"indicios: {indicios} ({sum(i.files for i in result.indicios)} ficheros)")
+    if summary.municipios_revision is not None:
+        shown = ",".join(summary.municipios_revision) or "ninguno"
+        print(
+            f"revision: {shown} ({sum(i.files for i in result.review_indicios)} ficheros; "
+            f"{summary.ignorados_revision} ignorados)"
+        )
     if result.strips:
         strip_codes = ",".join(i.municipality_code for i in result.strips)
         print(f"franjas: {strip_codes} ({sum(i.files for i in result.strips)} ficheros)")
@@ -7510,6 +7608,67 @@ def _preparar_despliegue_backoffice(args: argparse.Namespace) -> int:
         print(_transfers_line(result))
     print(f"total: {summary.ficheros} ficheros, {summary.bytes} bytes")
     return 0
+
+
+def build_prepare_batch_review(args: argparse.Namespace) -> PrepareBatchReviewUseCase:
+    """Composition root de `revision-tanda` (historia #988, ADR 0168): los casos de uso de
+    `publicar-capas`, `publicar-discrepancias` y `paquete-indicios` con TODAS las salidas bajo
+    `--salida` (nunca `site/`, `curated/` ni `infra/`). Lee `curated/` solo (revisiones, campo,
+    estado jurídico). Sin red ni LLM."""
+    out: Path = args.salida
+    published = out / "datos"
+    historic = build_historic_coverage_source(args.curated_historico, args.cache_historico)
+    return PrepareBatchReviewUseCase(
+        layers=build_publish_use_case(args.capas, published),
+        discrepancies=build_publish_discrepancies_use_case(
+            args.entrada,
+            args.interno,
+            args.comparacion,
+            published,
+            args.capas,
+            historic,
+            args.curated_vias,
+            stretches_dir=args.tramos,
+            built_zone_dir=args.zona_edificada,
+            planning_stretches_dir=args.planeamiento_trozos,
+            road_crossings_dir=args.red_ign_trozos,
+            indicio_reviews_dir=args.revisiones_indicios,
+            roster_path=args.revisoras,
+            field_dir=args.campo,
+            crossings_dir=out / "cruces",
+            withdrawn_dir=out / "trozos_retirados",
+            revisables_dir=out / "revisables",
+            series_dir=args.serie,
+        ),
+        packages=build_indicio_packages_use_case(
+            published, out / "paquetes_indicios", out / "cruces", out / "revisables"
+        ),
+    )
+
+
+def _revision_tanda(args: argparse.Namespace) -> int:
+    """Historia #988 (ADR 0168): produce en local los paquetes de indicios de una tanda en
+    `revision` bajo `--salida`, sin `publicar-*` ni `site/` ni `curated/`. Salidas: 0 bien, 1
+    fallo, 2 tanda que no está en `revision`."""
+    refused = _reject_not_in_review([args.tanda])
+    if refused is not None:
+        return refused
+    if is_forbidden_review_output(args.salida):
+        print(
+            "ERROR --salida: la revisión de tanda es interna; nunca bajo site/, curated/ ni "
+            "infra/. No se ha escrito nada.",
+            file=sys.stderr,
+        )
+        return 1
+    result = build_prepare_batch_review(args).execute(args.tanda, batch_codes(args.tanda))
+    for code in result.municipalities:
+        if code in result.indicios:
+            print(
+                f"{code}: {result.indicios[code]} paquetes -> {args.salida / 'paquetes_indicios'}/"
+            )
+    for code, reason in result.failures:
+        print(f"FALLO {code}: {reason}", file=sys.stderr)
+    return 1 if result.failures else 0
 
 
 DOSSIER_REMINDER = (
@@ -12928,6 +13087,7 @@ def _build_parser() -> argparse.ArgumentParser:
         default=Path("data/derived/backoffice/paquetes"),
         help="Salida de paquete-evidencia",
     )
+    _add_review_tanda_arguments(armar_parser, repeatable=True)
     armar_parser.add_argument(
         "--worker",
         type=Path,
@@ -12982,6 +13142,18 @@ def _build_parser() -> argparse.ArgumentParser:
     preparar_parser.add_argument(
         "--paquetes", type=Path, default=Path("data/derived/backoffice/paquetes")
     )
+    _add_review_tanda_arguments(
+        preparar_parser,
+        repeatable=True,
+        default_packages=DEFAULT_BACKOFFICE_REVIEW_PACKAGES_DIR,
+    )
+    preparar_parser.add_argument(
+        "--tandas-revision",
+        action="store_true",
+        help="Todas las tandas en `revision` de la tabla del ámbito: sus paquetes de indicios "
+        "(de --paquetes-indicios-revision) entran en el despliegue; los INE que no son de una "
+        "tanda en revisión se ignoran (historia #988, ADR 0168)",
+    )
     preparar_parser.add_argument(
         "--paquetes-indicios",
         type=Path,
@@ -13027,6 +13199,50 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Escribe preparacion_backoffice@1 (nunca bajo site/)",
     )
     preparar_parser.set_defaults(func=_preparar_despliegue_backoffice)
+
+    revision_tanda_parser = subparsers.add_parser(
+        "revision-tanda",
+        help="Producir en local los paquetes de indicios de una tanda en revisión, sin publicar "
+        "ni curar (historia #988, ADR 0168). Interno; todo bajo --salida; sin red ni LLM",
+    )
+    revision_tanda_parser.add_argument(
+        "--tanda",
+        type=_scope_batch_id,
+        required=True,
+        help="Tanda en `revision` de la tabla del ámbito (si no, sale con 2)",
+    )
+    revision_tanda_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=DEFAULT_REVIEW_OUTPUT_DIR,
+        help="Directorio de salida: datos/, revisables/, cruces/, retirados/ y "
+        "paquetes_indicios/ (nunca bajo site/, curated/ ni infra/)",
+    )
+    for review_option, review_default in (
+        ("--entrada", Path("data/derived/discrepancias/publicable")),
+        ("--interno", Path("data/derived/discrepancias/interno")),
+        ("--comparacion", Path("data/derived/comparacion_indicios")),
+        ("--serie", Path("data/derived/comparacion_serie_indicios")),
+        ("--capas", Path("data/derived")),
+        ("--curated-historico", Path("curated/historico")),
+        ("--cache-historico", Path("data/raw/ign_planimetrias")),
+        ("--curated-vias", Path("curated/vias_pecuarias")),
+        ("--tramos", Path("data/derived/tramos_indicio/interno")),
+        ("--zona-edificada", Path("data/derived/zona_edificada/interno")),
+        ("--planeamiento-trozos", Path("data/derived/planeamiento_trozos/interno")),
+        ("--red-ign-trozos", DEFAULT_ROAD_CROSSING_DIR),
+        ("--revisiones-indicios", Path("curated/indicios")),
+        ("--revisoras", Path("curated/candidatos/revisoras.json")),
+        ("--campo", Path("curated/campo")),
+    ):
+        revision_tanda_parser.add_argument(
+            review_option,
+            type=Path,
+            default=review_default,
+            help="Entrada, con el mismo valor por defecto que publicar-discrepancias "
+            "(solo lectura)",
+        )
+    revision_tanda_parser.set_defaults(func=_revision_tanda)
 
     privados_parser = subparsers.add_parser(
         "datos-privados",

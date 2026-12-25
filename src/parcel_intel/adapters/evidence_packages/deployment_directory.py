@@ -45,6 +45,11 @@ def is_forbidden_output(output: Path) -> bool:
     return _under(output, Path("site")) or _under(output, Path("infra"))
 
 
+def is_forbidden_review_output(output: Path) -> bool:
+    """`revision-tanda` (#988, ADR 0168): `site/`, `curated/` o `infra/`, o algo dentro."""
+    return any(_under(output, Path(name)) for name in ("site", "curated", "infra"))
+
+
 def _files(root: Path) -> list[Path]:
     return sorted(p for p in root.rglob("*") if p.is_file() and not p.is_symlink())
 
@@ -67,12 +72,14 @@ class FileBackofficeDeploymentDirectory:
         output_dir: Path,
         indicio_packages_dir: Path = Path("data/derived/backoffice/paquetes_indicios"),
         strip_packages_dir: Path = Path("data/derived/backoffice/paquetes_franjas"),
+        review_indicio_packages_dir: Path | None = None,
     ) -> None:
         if is_forbidden_output(output_dir):
             raise ValueError("el despliegue no puede ir bajo site/ ni dentro de infra/")
         self._packages = packages_dir
         self._indicio_packages = indicio_packages_dir
         self._strip_packages = strip_packages_dir
+        self._review_indicio_packages = review_indicio_packages_dir
         self._worker = worker_dir
         self._output = output_dir
 
@@ -116,6 +123,16 @@ class FileBackofficeDeploymentDirectory:
 
     def read_indicio_packages(self, municipality_code: str) -> MunicipalPackageFiles | None:
         return self._read(self._indicio_packages / municipality_code, crossings=True)
+
+    def read_review_indicio_packages(self, municipality_code: str) -> MunicipalPackageFiles | None:
+        if self._review_indicio_packages is None:
+            return None
+        return self._read(self._review_indicio_packages / municipality_code, crossings=True)
+
+    def review_indicio_package_municipalities(self) -> tuple[str, ...]:
+        if self._review_indicio_packages is None:
+            return ()
+        return self._municipalities_with_index(self._review_indicio_packages)
 
     def read_strip_packages(self, municipality_code: str) -> MunicipalPackageFiles | None:
         """Paquetes de franjas (#774): `indice.json` y `<señal>/<pieza>.json`, un nivel de
@@ -205,7 +222,13 @@ class FileBackofficeDeploymentDirectory:
         transfers: Mapping[tuple[str, str], Mapping[str, object]] = {},  # noqa: B006
         *,
         scope_document: Mapping[str, object],
+        review_indicio_codes: tuple[str, ...] = (),
     ) -> tuple[MunicipalDeployment, ...]:
+        overlap = sorted(set(indicio_codes) & set(review_indicio_codes))
+        if overlap or (review_indicio_codes and self._review_indicio_packages is None):
+            raise BackofficeDeploymentRejectedError(
+                ("paquetes de indicios en revisión: municipio repetido o sin directorio",)
+            )
         staging = self._output.parent / STAGING_NAME
         previous = self._output.parent / f"{STAGING_NAME}.anterior"
         try:
@@ -222,11 +245,21 @@ class FileBackofficeDeploymentDirectory:
                     target.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(source, target)
             deployed: list[MunicipalDeployment] = []
-            for kind, directory, base, codes in (
+            sources: list[tuple[str, str, Path, tuple[str, ...]]] = [
                 ("candidatos", PACKAGES_DIRECTORY, self._packages, municipality_codes),
                 ("indicios", INDICIO_PACKAGES_DIRECTORY, self._indicio_packages, indicio_codes),
-                ("franjas", STRIP_PACKAGES_DIRECTORY, self._strip_packages, strip_codes),
-            ):
+            ]
+            if review_indicio_codes and self._review_indicio_packages is not None:
+                sources.append(
+                    (
+                        "indicios",
+                        INDICIO_PACKAGES_DIRECTORY,
+                        self._review_indicio_packages,
+                        review_indicio_codes,
+                    )
+                )
+            sources.append(("franjas", STRIP_PACKAGES_DIRECTORY, self._strip_packages, strip_codes))
+            for kind, directory, base, codes in sources:
                 for code in codes:
                     copied = _files(base / code)
                     for source in copied:

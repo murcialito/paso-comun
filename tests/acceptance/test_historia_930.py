@@ -421,9 +421,8 @@ def test_ca3_barrido_del_piloto(
         assert published_rests == rests, code
         sidecar = json.loads((after / f"{code}.geojson.procedencia.json").read_text("utf-8"))
         block = sidecar["union_fuentes_contraste"]
-        assert (
-            block["metodo"] == "union_contraste@3"
-            and set(block["recuento"]) == set(UNION_COUNT_KEYS_V3)
+        assert block["metodo"] == "union_contraste@3" and set(block["recuento"]) == set(
+            UNION_COUNT_KEYS_V3
         )
         assert block["recuento"]["restos_publicados"] == rests
         # CA4: las uniones de antes, byte a byte (la feature entera).
