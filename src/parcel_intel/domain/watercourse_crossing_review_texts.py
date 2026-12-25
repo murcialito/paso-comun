@@ -12,6 +12,11 @@ un vado, un puente o un cauce que ha cambiado de sitio.
 (lección de #567): `CONFIG.cauces.activo` es `true` solo si hay marca y su huella es la de los
 textos de hoy (un test lo comprueba). El armado del backoffice no consulta esta marca (lección
 «sin bloqueo», #682). Solo stdlib.
+
+Cruce transversal (historia #1022, hija de #1017): `WATERCOURSE_TRAVERSAL_REVIEW_TEXTS` y su marca
+`WATERCOURSE_TRAVERSAL_REVIEW_TEXT_VALIDATION` son aparte, para que la marca del cruce «a lo largo»
+no se invalide. `TEXTOS_CRUCE_CAUCE_TRANSVERSAL` de `config.js` es su copia exacta, con `{cauce}`
+en lugar de `[cauce]`, y `CONFIG.cauces.transversal.activo` va a la par con su marca.
 """
 
 import hashlib
@@ -43,6 +48,32 @@ WATERCOURSE_CROSSING_REVIEW_TEXT_VALIDATION: TextValidation | None = TextValidat
 """Marca de aprobación del fundador de `WATERCOURSE_CROSSING_REVIEW_TEXTS`: la dio el 2026-12-25
 en una sesión local, con los textos y los umbrales (0,5 y 50 m, `THRESHOLDS_VALIDATED`) a la
 vista. Encender `CONFIG.cauces.activo` exige que su huella sea la de los textos de hoy."""
+
+WATERCOURSE_TRAVERSAL_REVIEW_TEXTS: Final[dict[str, str]] = {
+    "rotulo_cola": "Cruce de cauce (transversal)",
+    "motivo": (
+        "La vía cruza el río o arroyo {cauce} de lado a lado sin que haya un camino "
+        "cartografiado en la orilla. Es lo normal donde no hay puente ni vado: "
+        "compruébalo antes de darlo por corte."
+    ),
+    "motivo_sin_nombre": (
+        "La vía cruza el río o arroyo de lado a lado sin que haya un camino "
+        "cartografiado en la orilla. Es lo normal donde no hay puente ni vado: "
+        "compruébalo antes de darlo por corte."
+    ),
+}
+"""Textos del cruce transversal, por clave; todos entran en su huella. `{cauce}` es el nombre del
+cauce; `motivo_sin_nombre` es el mismo texto sin él, para el cauce sin nombre."""
+
+WATERCOURSE_TRAVERSAL_REVIEW_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 12, 25),
+    validation_url="sesión local del fundador (2026-12-25); constancia en #1017",
+    text_hash="fbaf50e9edaae59b46e3ab4ec26715a4f772a716f19983fe8cb487e1c5fb5e13",
+)
+"""Marca de aprobación del fundador de `WATERCOURSE_TRAVERSAL_REVIEW_TEXTS`: dio el rótulo y el
+motivo con nombre el 2026-12-25 en una sesión local (último comentario de #1017). La variante sin
+nombre es el mismo texto sin «{cauce}», entra en la huella y se le enseña en la PR de #1022.
+Encender `CONFIG.cauces.transversal.activo` exige que su huella sea la de los textos de hoy."""
 
 
 class WatercourseCrossingReviewTextsError(ValueError):
@@ -104,4 +135,49 @@ def check_watercourse_crossing_review_texts(
     if mark.text_hash != compute_watercourse_crossing_review_text_hash():
         raise WatercourseCrossingReviewTextsError(
             "textos del cruce de cauce distintos de los aprobados: pide un visto bueno nuevo"
+        )
+
+
+def watercourse_traversal_review_text_fingerprint() -> str:
+    """Texto canónico de los textos del transversal: líneas `clave|texto` ordenadas por clave."""
+    return "\n".join(
+        f"{key}|{WATERCOURSE_TRAVERSAL_REVIEW_TEXTS[key]}"
+        for key in sorted(WATERCOURSE_TRAVERSAL_REVIEW_TEXTS)
+    )
+
+
+def compute_watercourse_traversal_review_text_hash() -> str:
+    return hashlib.sha256(
+        watercourse_traversal_review_text_fingerprint().encode("utf-8")
+    ).hexdigest()
+
+
+def watercourse_traversal_review_text_problems() -> tuple[str, ...]:
+    """Claves de los textos del transversal con una palabra vetada; nunca el texto."""
+    return tuple(
+        f"{key}: texto con una palabra vetada"
+        for key in sorted(WATERCOURSE_TRAVERSAL_REVIEW_TEXTS)
+        if banned_words_in(WATERCOURSE_TRAVERSAL_REVIEW_TEXTS[key])
+    )
+
+
+def check_watercourse_traversal_review_texts(
+    validation: TextValidation | None | _Current = _CURRENT,
+) -> None:
+    """Como `check_watercourse_crossing_review_texts`, para los textos del transversal."""
+    problems = watercourse_traversal_review_text_problems()
+    if problems:
+        raise WatercourseCrossingReviewTextsError(problems[0])
+    mark = (
+        WATERCOURSE_TRAVERSAL_REVIEW_TEXT_VALIDATION
+        if isinstance(validation, _Current)
+        else validation
+    )
+    if mark is None:
+        raise WatercourseCrossingReviewTextsError(
+            "textos del cruce transversal sin marca de validación del fundador"
+        )
+    if mark.text_hash != compute_watercourse_traversal_review_text_hash():
+        raise WatercourseCrossingReviewTextsError(
+            "textos del cruce transversal distintos de los aprobados: pide un visto bueno nuevo"
         )

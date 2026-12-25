@@ -1,4 +1,4 @@
-"""Tests unitarios de la señal `cruce_cauce@1` (historia #1009, ADR 0169)."""
+"""Tests unitarios de la señal `cruce_cauce@2` (historias #1009 y #1021, ADR 0169 y 0170)."""
 
 from datetime import date
 
@@ -6,10 +6,15 @@ import pytest
 
 from parcel_intel.domain.geometry import PolygonPart
 from parcel_intel.domain.indicio_planning_context import LineAreaLengths
+from parcel_intel.domain.line_area_traversal import LineAreaTraversal
 from parcel_intel.domain.watercourse_crossing import (
     MIN_INSIDE_FRACTION,
     MIN_INSIDE_M,
     THRESHOLDS_VALIDATED,
+    TRANSVERSAL_BAND_M,
+    TRANSVERSAL_MAX_LENGTH_M,
+    TRANSVERSAL_MIN_BAND_FRACTION,
+    TRANSVERSAL_MIN_LENGTH_M,
     WATERCOURSE_CROSSING_METHOD,
     InvalidWatercourseCrossingError,
     StretchWatercourseCrossing,
@@ -18,6 +23,7 @@ from parcel_intel.domain.watercourse_crossing import (
     WatercourseZones,
     classify_stretch,
     dominant_watercourse,
+    is_transversal_crossing,
     is_watercourse_crossing,
 )
 
@@ -41,7 +47,7 @@ def _lengths(union: float, *per_zone: float) -> LineAreaLengths:
 
 
 def test_metodo_y_umbrales_validados_por_el_fundador() -> None:
-    assert WATERCOURSE_CROSSING_METHOD == "cruce_cauce@1"
+    assert WATERCOURSE_CROSSING_METHOD == "cruce_cauce@2"
     assert (MIN_INSIDE_FRACTION, MIN_INSIDE_M) == (0.5, 50.0)
     assert THRESHOLDS_VALIDATED is True  # los validó el fundador el 2026-12-25 (#1011)
 
@@ -127,11 +133,11 @@ def test_las_zonas_van_ordenadas_y_sin_repetir() -> None:
 
 def test_invariantes_del_registro() -> None:
     with pytest.raises(InvalidWatercourseCrossingError):
-        StretchWatercourseCrossing("t1", "no", "sin_capa", 10.0, 1.0, 0.1, None)
+        StretchWatercourseCrossing("t1", "no", "sin_capa", 10.0, 1.0, 0.1, None, None, 1.0)
     with pytest.raises(InvalidWatercourseCrossingError):
-        StretchWatercourseCrossing("t1", "sin_datos", "sin_capa", 10.0, 1.0, 0.1, None)
+        StretchWatercourseCrossing("t1", "sin_datos", "sin_capa", 10.0, 1.0, 0.1, None, None, None)
     with pytest.raises(InvalidWatercourseCrossingError):
-        StretchWatercourseCrossing("t1", "no", None, 10.0, 1.0, 0.1, "Río A")
+        StretchWatercourseCrossing("t1", "no", None, 10.0, 1.0, 0.1, "Río A", None, 1.0)
 
 
 def test_recuento_con_las_tres_claves() -> None:
@@ -143,3 +149,77 @@ def test_recuento_con_las_tres_claves() -> None:
     assert assessment.counts() == {"cruce_cauce": 1, "no": 1, "sin_datos": 0}
     with pytest.raises(InvalidWatercourseCrossingError):
         WatercourseCrossingAssessment("28001", _zones("Río A"), SHA, stretches)
+
+
+def test_umbrales_transversales_del_fundador() -> None:
+    assert (TRANSVERSAL_BAND_M, TRANSVERSAL_MIN_BAND_FRACTION) == (150.0, 0.9)
+    assert (TRANSVERSAL_MIN_LENGTH_M, TRANSVERSAL_MAX_LENGTH_M) == (100.0, 1000.0)
+
+
+@pytest.mark.parametrize(
+    ("length", "band", "crosses", "expected"),
+    [
+        (100.0, 100.0, True, True),  # 100 m y fracción 1
+        (99.9, 99.9, True, False),  # por debajo de 100 m
+        (1000.0, 900.0, True, True),  # 1 km y 0,9 exactos
+        (1000.1, 1000.1, True, False),  # por encima de 1 km
+        (500.0, 449.9, True, False),  # por debajo de 0,9
+        (500.0, 500.0, False, False),  # no cruza
+    ],
+)
+def test_is_transversal_crossing_bordes_inclusivos(
+    length: float, band: float, crosses: bool, expected: bool
+) -> None:
+    assert is_transversal_crossing(length, band, crosses) is expected
+
+
+def test_classify_transversal_con_cauce_dominante_y_metros_de_banda() -> None:
+    zones = _zones("Río A", "Río B")
+    result = classify_stretch(
+        "t1", 260.0, _lengths(30.0, 10.0, 20.0), zones, LineAreaTraversal(260.0, True)
+    )
+    assert (result.status, result.kind, result.watercourse) == (
+        "cruce_cauce",
+        "transversal",
+        "Río B",
+    )
+    assert result.band_m == 260.0 and result.inside_m == 30.0
+
+
+def test_classify_gana_a_lo_largo_sobre_transversal() -> None:
+    result = classify_stretch(
+        "t1", 100.0, _lengths(60.0, 60.0), _zones("Río A"), LineAreaTraversal(100.0, True)
+    )
+    assert (result.kind, result.inside_m, result.fraction) == ("a_lo_largo", 60.0, 0.6)
+
+
+def test_classify_sin_cruce_o_sin_traversal_es_no() -> None:
+    zones = _zones("Río A")
+    no_cross = classify_stretch(
+        "t1", 260.0, _lengths(30.0, 30.0), zones, LineAreaTraversal(260.0, False)
+    )
+    assert (no_cross.status, no_cross.kind, no_cross.band_m) == ("no", None, 260.0)
+    assert classify_stretch("t1", 260.0, _lengths(30.0, 30.0), zones).kind is None
+
+
+def test_classify_recorta_banda_a_los_limites() -> None:
+    zones = _zones("Río A")
+    over = classify_stretch(
+        "t1", 200.0, _lengths(30.0, 30.0), zones, LineAreaTraversal(250.0, True)
+    )
+    assert over.band_m == 200.0
+    under = classify_stretch("t1", 200.0, _lengths(30.0, 30.0), zones, LineAreaTraversal(5.0, True))
+    assert under.band_m == 30.0 and under.kind is None
+
+
+def test_invariantes_de_tipo_y_banda() -> None:
+    with pytest.raises(InvalidWatercourseCrossingError):
+        StretchWatercourseCrossing("t1", "no", None, 10.0, 1.0, 0.1, None, "transversal", 1.0)
+    with pytest.raises(InvalidWatercourseCrossingError):
+        StretchWatercourseCrossing("t1", "cruce_cauce", None, 10.0, 1.0, 0.1, None, None, 1.0)
+    with pytest.raises(InvalidWatercourseCrossingError):
+        StretchWatercourseCrossing("t1", "no", None, 10.0, 5.0, 0.5, None, None, 4.0)
+    with pytest.raises(InvalidWatercourseCrossingError):
+        StretchWatercourseCrossing("t1", "no", None, 10.0, 5.0, 0.5, None, None, 11.0)
+    with pytest.raises(ValueError):
+        LineAreaTraversal(-1.0, False)

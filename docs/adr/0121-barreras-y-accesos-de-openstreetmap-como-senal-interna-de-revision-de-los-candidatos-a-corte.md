@@ -3,6 +3,7 @@
 - Estado: aceptada
 - Fecha: 2026-12-05
 - Historia: #622 (hijas #643, #644, #645). Verificación de fuente: #589. H6 del ADR 0039.
+- Ampliado por el ADR 0171 (viales de OSM como señal interna por tramo, descarga local por clase en `data/raw/osm_viales/`).
 - Amplía el ADR 0039 sin cambiarlo. Respeta los ADR 0035 (ODbL fuera del mapa), 0047 (huella de revisión), 0062 (corroboración) y 0065 (prioridad aparte de la confianza).
 
 ## Contexto
