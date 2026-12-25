@@ -3163,6 +3163,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `domain/watercourse_crossing.py`, `adapters/shapely_geometry/line_area_traversal.py`.
 - Un test de integración sobre la caché real (`data/` fuera de git) no puede asumir `ROOT/data` en un worktree: lee `PASO_COMUN_DATA` (por defecto `ROOT/data`) y se salta si falta; se pasa en solo lectura con la salida en un temporal.
 
+## Historia #1023: `cauces.json` `@2` con el tipo de cruce
+
+- La regla de emisión (`@2` solo si hay algún `transversal`, `@1` en los demás) mantiene intactos los bytes y la `huella_despliegue@1` de lo ya desplegado: el dorado `@1` (`tests/fixtures/cauces_dorado/`) se generó con el código anterior al cambio, no con el nuevo. Un test de otra historia que fijaba «el documento no lleva transversales» (#1021 CA4) pasa a esperar el `@2`.
+- Con un esquema desconocido la barrera devuelve solo el motivo del esquema: validar las claves de un `@3` contra la lista de un `@1` llena el mensaje de ruido que no ayuda a la revisora.
+- La banda del documento se recorta con `min(max(round(banda), metros_dentro), longitud_m)`, como la barrera exige; el fichero interno guarda los 2 decimales.
+  - **Aplica a**: `domain/watercourse_crossing_document.py`, `tests/acceptance/test_historia_1023.py`, `tests/fixtures/cauces_dorado/`.
+
 ## Historia #1028: descarga local de viales de OSM por clase
 
 - Una descarga nueva de OSM no puede compartir directorio de caché con la de barreras: la clave de la caché es la URL canónica y los dos comandos validan distinto (los viales rechazan un `node`; las barreras lo admiten). `osm_viales/` aparte garantiza que `build_query` y la caché de barreras no cambian (CA4: la consulta de barreras de los 7 límites del piloto va fijada byte a byte en un test).
@@ -3170,9 +3177,25 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - La respuesta de una consulta de viales solo admite `way`: se valida con `validate_roads_response` (reutiliza `validate_response` y añade el rechazo de `node`) y no se toca la validación de barreras.
 - Los reintentos del adapter de viales reutilizan las constantes del de barreras (`MAX_ATTEMPTS`, `RETRY_PAUSE_S`, `RETRYABLE_STATUSES`), no una copia; el motivo offline es propio («sin caché de viales de OSM; ejecuta osm-viales-municipios en local»).
   - **Aplica a**: `adapters/osm/roads.py`, `adapters/osm/query.py` (`build_road_query`), `adapters/osm/parsing.py` (`parse_roads`), `application/download_osm_roads.py`, `cli/main.py` (`osm-viales-municipios`), `tests/acceptance/test_historia_1028.py`.
+## Historia #1053: capa de IA con visión enchufable y apagable
+
+- Un interruptor de IA falla cerrado: fichero ausente, clave de más o valor inválido es «apagada», con un motivo fijo y sin leer la clave del proveedor ni escribir el registro. Se comprueba antes que la caché y que el tope.
+- El tope se mira ANTES de cada llamada con una estimación máxima a precio de hora punta (1024 tokens por imagen, bytes del texto y `max_tokens`); una respuesta inválida también se registra con su coste, porque se pagó. El registro guarda solo recuentos y huellas, nunca imágenes ni textos.
+- Lo que sale hacia un tercero se limita con una lista blanca (vuelos CC BY 4.0 del IGN) y una barrera de texto en el dominio, no confiando en quien arma la petición; un test exige que cada vuelo de la lista tenga la fuente y la atribución esperadas.
+- Un error que lanza el dominio al construir una entidad (`InvalidVisionReviewRequestError`) vive en el dominio: `ports/errors.py` no se puede importar desde ahí.
+- `review propose` de la historia es el comando `author`; el test de «ningún otro comando lee el fichero» busca `ia.json` en `src/`.
+  - **Aplica a**: `domain/vision_review.py`, `domain/llm_budget.py`, `application/guarded_vision_review.py`, `adapters/deepseek/vision.py`, `config/ia.json`.
 
 ## 2026-12-25 — estado del backoffice con `municipios_revision`
 
 - Una clave nueva que escribe la plantilla de un workflow del privado en un fichero de formato cerrado (`estado/backoffice.json`) tiene que entrar en el lector de ese formato en la misma historia. #989 añadió `municipios_revision` a la plantilla, pero `parse_release_state` seguía exigiendo las claves exactas. Los despliegues forzados no leen el estado y salían bien; los programados fallaban con «claves: faltan o sobran claves». Ahora la clave es opcional (un estado anterior a #989 también se lee) y se valida como las otras listas de municipios.
 - Para comprobar un cambio de la plantilla que escribe estado, no basta con un despliegue forzado: hay que pasar también uno sin `forzar`, o un test que lea el estado tal y como lo escribe la plantilla.
   - **Aplica a**: `domain/backoffice_release.py` (`parse_release_state`), `docs/plantillas/paso-comun-datos/desplegar-backoffice.yml`, `tests/domain/test_backoffice_release.py`.
+## Historia #1026: una fila por grupo de tramos contenidos en la cola de indicios
+
+- `grupos.json` solo se puede validar contra el índice (ids presentes, ningún tramo en dos grupos), así que `cargarGrupos` recibe el índice (o su promesa) y la petición sale en paralelo con la del índice: encender el interruptor no añade una vuelta de red. Apagado no se pide y las rutas pedidas son las de siempre (un test compara las rutas y el árbol del DOM).
+- Un grupo es una sola fila en la posición del largo, no una fila más: el corto desaparece del modelo, el recuento del resumen es por fila y los campos nuevos (`grupo`, `incompleto`) solo existen en las filas de grupo, para no cambiar ni un `deepEqual` de los tests de antes. La partición estable no se toca: el grupo es de cruce de cauce o informativo si lo es cualquiera de sus tramos.
+- El estado de grupo sigue una precedencia con casos que se confunden: una decisión vigente en un solo tramo gana a «caducada» de la otra (sale con la decisión y «en 1 de 2 tramos»), y «completo» exige los dos cerrados. «Pendiente» pasa a incluir `conflicto` e `incompleto` en `esPendiente`; sin grupos esos estados no existen y nada cambia.
+- `conflictos_grupo` de `mis-decisiones` (#1025) solo llega a quien desempata; el front lo guarda como conjunto de pares sin orden (`claveGrupo`) y solo añade la clave al resultado si el JSON la trae, para no alterar lo que ya se compara.
+- Los textos nuevos de la fila (`incompleto_fila`, `estado_conflicto`, `estado_conflicto_corto`) entran en la huella de `INDICIO_GROUP_REVIEW_TEXTS` junto a los propuestos en la madre: la marca queda `None` y `CONFIG.grupos.activo` en `false` hasta que el fundador los vea en la PR de la hija D.
+  - **Aplica a**: `domain/indicio_group_review_texts.py`, `infra/revision-worker/public/js/grupos.js`, `infra/revision-worker/public/js/cola-indicios.js`, `infra/revision-worker/public/js/pagina-cola-indicios.js`, `infra/revision-worker/public/js/filtro-pendientes.js`.

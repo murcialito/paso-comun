@@ -1,6 +1,7 @@
 from collections.abc import Sequence
 
 from parcel_intel.domain.orthophoto import HistoricalVintage
+from parcel_intel.domain.rule import LlmUsage
 
 
 class RoadNetworkError(Exception):
@@ -1455,3 +1456,30 @@ class WatercourseCrossingWriteError(Exception):
     def __init__(self, detail: str) -> None:
         super().__init__(detail)
         self.detail = detail
+
+
+class AiSwitchedOffError(Exception):
+    """La capa de IA está apagada (`config/ia.json`, ADR 0174). Motivo fijo: `apagada`,
+    `sin_fichero` o `fichero_invalido`. No se llamó al proveedor ni se escribió en el registro."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"La IA está apagada ({reason})")
+        self.reason = reason
+
+
+class AiSpendingCapReachedError(Exception):
+    """La petición habría superado un tope de gasto (`pasada` o `total`, ADR 0174). No se llamó
+    al proveedor."""
+
+    def __init__(self, cap: str) -> None:
+        super().__init__(f"Tope de gasto de la IA alcanzado ({cap})")
+        self.cap = cap
+
+
+class InvalidLlmVisionReviewError(Exception):
+    """La respuesta del modelo con visión no cumple el formato cerrado (ADR 0174). Texto fijo,
+    sin la respuesta. Lleva el `LlmUsage` de la llamada, porque se pagó igualmente."""
+
+    def __init__(self, usage: LlmUsage) -> None:
+        super().__init__("La respuesta del modelo con visión no es válida")
+        self.usage = usage
