@@ -130,7 +130,9 @@ function leerDe(base, ruta) {
 // directorio con `<ine>/…json`), los paquetes en `/paquetes/…`, como el armado de #436.
 //
 // Historia #943: `traslados` = { "<colección>/<ine>": objeto | texto } sirve `/traslados/<colección>/<ine>.json`.
-export function assetsFalso({ paquetes = null, indices = {}, indicesIndicios = {}, indicesFranjas = {}, traslados = {} } = {}) {
+//
+// Historia #1025: `gruposIndicios` = { "<ine>": objeto | texto } sirve `/paquetes-indicios/<ine>/grupos.json`.
+export function assetsFalso({ paquetes = null, indices = {}, indicesIndicios = {}, indicesFranjas = {}, traslados = {}, gruposIndicios = {} } = {}) {
   const llamadas = [];
   return {
     llamadas,
@@ -159,6 +161,11 @@ export function assetsFalso({ paquetes = null, indices = {}, indicesIndicios = {
       const mx = /^\/paquetes-indicios\/([0-9]{5})\/indice\.json$/.exec(ruta);
       if (mx && Object.hasOwn(indicesIndicios, mx[1])) {
         return new Response(JSON.stringify(indicesIndicios[mx[1]]), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      const mg = /^\/paquetes-indicios\/([0-9]{5})\/grupos\.json$/.exec(ruta);
+      if (mg && Object.hasOwn(gruposIndicios, mg[1])) {
+        const t = gruposIndicios[mg[1]];
+        return new Response(typeof t === "string" ? t : JSON.stringify(t), { status: 200, headers: { "Content-Type": "application/json" } });
       }
       const mf = /^\/paquetes-franjas\/([0-9]{5})\/indice\.json$/.exec(ruta);
       if (mf && Object.hasOwn(indicesFranjas, mf[1])) {
@@ -248,10 +255,10 @@ export function reloj(inicio = INICIO_MS) {
 }
 
 // Escenario completo: manejador con dobles, entorno y ASSETS falsos.
-export async function escenario({ claves, env = {}, pedir, revisoras, paquetes = null, indices = {}, indicesIndicios = {}, indicesFranjas = {}, traslados = {} } = {}) {
+export async function escenario({ claves, env = {}, pedir, revisoras, paquetes = null, indices = {}, indicesIndicios = {}, indicesFranjas = {}, traslados = {}, gruposIndicios = {} } = {}) {
   const tiempo = reloj();
   const certs = pedir ?? pedirCertsFalso({ claves: [claves] });
-  const assets = assetsFalso({ paquetes, indices, indicesIndicios, indicesFranjas, traslados });
+  const assets = assetsFalso({ paquetes, indices, indicesIndicios, indicesFranjas, traslados, gruposIndicios });
   const decisiones = bucketFalso();
   const textoRevisoras =
     revisoras !== undefined
