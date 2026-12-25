@@ -33,7 +33,7 @@ def _deployed() -> dict[str, frozenset[DeployedCollection]]:
 
 def _with_table(monkeypatch: pytest.MonkeyPatch, stage: scope.ScopeStage) -> None:
     other = scope.ScopeMunicipality(
-        "lote-1",
+        "lote-prueba",
         scope.CadastreMunicipality(
             "28999",
             "28999",
@@ -46,7 +46,10 @@ def _with_table(monkeypatch: pytest.MonkeyPatch, stage: scope.ScopeStage) -> Non
     monkeypatch.setattr(
         scope,
         "SCOPE_BATCHES",
-        (*scope.SCOPE_BATCHES, scope.ScopeBatch("lote-1", stage, date(2026, 12, 24), "prueba")),
+        (
+            *scope.SCOPE_BATCHES,
+            scope.ScopeBatch("lote-prueba", stage, date(2026, 12, 24), "prueba"),
+        ),
     )
     monkeypatch.setattr(scope, "SCOPE_MUNICIPALITIES", (*scope.SCOPE_MUNICIPALITIES, other))
 
@@ -59,7 +62,7 @@ def test_el_documento_del_piloto_es_la_fixture_byte_a_byte() -> None:
 
 def test_las_tandas_y_municipios_siguen_el_orden_de_la_tabla() -> None:
     result = backoffice_scope((), {})
-    # Solo las tandas publicadas, en el orden de la tabla: una en preparación (lote-1, #965)
+    # Solo las tandas publicadas, en el orden de la tabla: una en revisión (lote-1, #990)
     # no llega al backoffice sin que se pida.
     publicadas = [b.batch_id for b in scope.SCOPE_BATCHES if b.stage is scope.ScopeStage.PUBLISHED]
     assert [b.batch_id for b in result.batches] == publicadas
@@ -89,7 +92,7 @@ def test_una_tanda_en_preparacion_nunca_entra_ni_sus_nombres(
     assert error.value.codes == ("28999",)
     assert OUT_OF_SCOPE_MESSAGE in str(error.value)
     with pytest.raises(ValueError, match="no está en revisión"):
-        backoffice_scope(("lote-1",), {})
+        backoffice_scope(("lote-prueba",), {})
     with pytest.raises(scope.UnknownScopeBatchError):
         backoffice_scope(("no-existe",), {})
 

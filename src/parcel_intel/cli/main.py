@@ -907,8 +907,8 @@ La tabla es `domain/scope.py` (ADR 0166; REGISTRY.md, "Ámbito del hito")."""
 AMBITO_HITO_BBOX_ETRS89 = (39.98, -3.62, 40.22, -3.15)
 """(lat_min, lon_min, lat_max, lon_max) en EPSG:4258 con el que se pide el WFS del IGN."""
 
-PREPARATION_SCOPE_REFUSED = (
-    "municipio {ine} de la tanda {tanda} en preparación: este comando publica o cura y no lo "
+UNPUBLISHED_SCOPE_REFUSED = (
+    "municipio {ine} de la tanda {tanda} no publicada: este comando publica o cura y no lo "
     "admite (ADR 0166)"
 )
 
@@ -1102,7 +1102,7 @@ def _reject_preparation(codes: Iterable[str]) -> int | None:
     if not refused:
         return None
     for ine, tanda in refused:
-        print(PREPARATION_SCOPE_REFUSED.format(ine=ine, tanda=tanda), file=sys.stderr)
+        print(UNPUBLISHED_SCOPE_REFUSED.format(ine=ine, tanda=tanda), file=sys.stderr)
     return 2
 
 
@@ -1162,7 +1162,7 @@ _TANDA_WITHOUT_AMBITO = frozenset({"vias-pecuarias-municipios", "camino-actual-m
 
 
 def _install_scope_guards(parser: argparse.ArgumentParser) -> None:
-    """Envuelve cada subcomando de `PUBLISHING_COMMANDS` con la guarda de tandas en preparación.
+    """Envuelve cada subcomando de `PUBLISHING_COMMANDS` con la guarda de tandas no publicadas.
     Un subcomando sin clasificar no se envuelve y lo detecta el test de clasificación."""
     for name, leaf in _leaf_parsers(parser):
         func = leaf.get_default("func")

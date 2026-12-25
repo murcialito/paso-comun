@@ -136,14 +136,15 @@ def _document(tmp_path: Path, tanda: str = "lote-1") -> dict[str, list[dict[str,
 
 def test_ca1_el_lote_1_esta_en_la_tabla_en_preparacion() -> None:
     """Dado el lote, cuando se revisa el ámbito, entonces `SCOPE_BATCHES` tiene la tanda `lote-1`
-    en `preparacion` (fecha 2026-12-24, decisión «#961, comentario del fundador»), y
+    en `preparacion` (fecha 2026-12-24, decisión «#961, comentario del fundador»; desde #990 pasa
+    a `revision` el 2026-12-25, y este test comprueba la tabla de entonces), y
     `SCOPE_MUNICIPALITIES` los tres municipios, cada uno con el código leído en el feed ATOM; un
     código pasa a `verificado` solo tras la comprobación local, y hasta entonces es
     `pendiente_local`, y `docs/informes/lote-1.md` y `REGISTRY.md` lo recogen."""
     batch = scope.scope_batch("lote-1")
-    assert batch.stage is ScopeStage.PREPARATION
-    assert batch.decided_on == date(2026, 12, 24)
-    assert "#961" in batch.decision
+    assert batch.stage is ScopeStage.REVIEW  # #990; la tanda nació en preparación (#961, #965)
+    assert batch.decided_on == date(2026, 12, 25)
+    assert "#990" in batch.decision
     assert scope.batch_codes("lote-1") == BATCH_INES
     names = {"28040": "Ciempozuelos", "28147": "Titulcia", "28091": "Morata de Tajuña"}
     for ine in BATCH_INES:

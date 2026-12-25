@@ -122,7 +122,7 @@ def test_los_comandos_que_publican_rechazan_una_tanda_en_preparacion(
 ) -> None:
     args = cli._build_parser().parse_args(argv)
     assert args.func(args) == 2
-    assert capsys.readouterr().err.strip() == cli.PREPARATION_SCOPE_REFUSED.format(
+    assert capsys.readouterr().err.strip() == cli.UNPUBLISHED_SCOPE_REFUSED.format(
         ine=INE, tanda=BATCH
     )
 
@@ -162,6 +162,6 @@ def test_cada_opcion_de_municipio_de_un_comando_que_publica_rechaza_la_tanda(
             extra += [action.option_strings[0], *([] if action.nargs == 0 else ["x"])]
     args = parser.parse_args([*command.split(), *extra, option, INE])
     assert leaf.get_default("func")(args) == 2
-    assert capsys.readouterr().err.strip() == cli.PREPARATION_SCOPE_REFUSED.format(
+    assert capsys.readouterr().err.strip() == cli.UNPUBLISHED_SCOPE_REFUSED.format(
         ine=INE, tanda=BATCH
     )

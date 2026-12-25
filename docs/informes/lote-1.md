@@ -5,6 +5,9 @@ interna escribe en `data/derived/` y no se publica ni se cura nada. Este documen
 recuentos, estados, fechas y URL de servicio: ni ids de indicio, ni referencias catastrales, ni
 coordenadas, ni nombres de propietarios.
 
+Desde el 2026-12-25 la tanda está en `revision` (decisión del fundador en sesión local, historia
+#990, ADR 0168): sus indicios van al backoffice y siguen sin publicarse ni curarse.
+
 Estado: **pasada interna hecha el 2026-12-25 (§3 a §5); sin publicar.** Quedan la consulta manual
 de canales (CA2) y el umbral por tanda (§6).
 
@@ -172,3 +175,12 @@ indicios que la revisora confirma (circular, no contra una verdad independiente:
 muestra de 44 indicios son unos 26 minutos. El umbral por debajo del cual conviene priorizar
 revisar una tanda se propone con las precisiones del piloto y del lote 1 ya revisadas: pendiente de
 esas revisiones (hoy el lote 1 no tiene ninguna).
+
+## 7. Despliegue en el backoffice (historia #990)
+
+Pendiente de anotar (lo hace la sesión principal tras ejecutar CA2): sin ids de indicio ni
+referencias catastrales, solo fecha y recuentos.
+
+| Fecha | Qué se hizo | Indicios por municipio (28040, 28147, 28091) | Indicios del piloto | Total en la cola | Subido al privado |
+| --- | --- | --- | --- | --- | --- |
+| _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ |

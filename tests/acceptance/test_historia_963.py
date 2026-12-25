@@ -150,7 +150,7 @@ def test_ca4_los_comandos_que_publican_rechazan_la_tanda(
     for command in ("publicar-capas", "publicar-candidatos", "importar-decisiones"):
         args = cli._build_parser().parse_args([command, "--municipio", INE])
         assert args.func(args) == 2
-        assert capsys.readouterr().err.strip() == cli.PREPARATION_SCOPE_REFUSED.format(
+        assert capsys.readouterr().err.strip() == cli.UNPUBLISHED_SCOPE_REFUSED.format(
             ine=INE, tanda=BATCH
         )
     for name, leaf in cli._leaf_parsers(cli._build_parser()):
