@@ -15,15 +15,17 @@ import {
 } from "./cola-ambito-indicios.js";
 import { ESTADOS_INDICIOS } from "./cola-indicios.js";
 import { crearFiltros } from "./filtro-pendientes.js";
+import { marcaGrupo } from "./vista-grupos.js";
 
 // `nav` (#760): `TEXTOS_NAVEGACION`, para el calificativo (recuento, filtro y texto del estado).
 // `caucesTextos` (#1010): `TEXTOS_CRUCE_CAUCE` o `null` (apagado: el HTML de siempre).
+// `gruposTextos` (#1026): `TEXTOS_GRUPOS` o `null` (apagado: el HTML de siempre).
 // Rótulo de la fila de cruce de cauce: el del transversal (#1022) si el tramo lo es.
 function rotuloDeCauce(caucesTextos, f) {
   return f.tipoCauce === "transversal" ? TEXTOS_CRUCE_CAUCE_TRANSVERSAL.rotulo_cola : caucesTextos.rotulo_cola;
 }
 
-export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos = null, nav = null, almacen = null, caucesTextos = null) {
+export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos = null, nav = null, almacen = null, caucesTextos = null, gruposTextos = null) {
   function el(tag, clase = null, texto = null) {
     const nodo = documento.createElement(tag);
     if (clase) nodo.className = clase;
@@ -38,7 +40,7 @@ export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos =
       const li = el("li", `pc-cola-resumen__estado pc-estado pc-estado--${r.estado}`);
       li.setAttribute("data-estado", r.estado);
       li.appendChild(el("strong", null, String(r.n)));
-      li.appendChild(el("span", null, ` ${textos.estadosCortos[r.estado]}`));
+      li.appendChild(el("span", null, ` ${r.corto ?? textos.estadosCortos[r.estado]}`));
       lista.appendChild(li);
     }
     if (nav) {
@@ -91,6 +93,7 @@ export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos =
     th.appendChild(enlace);
     th.appendChild(el("span", "pc-ficha-mono pc-cola__id", ` ${f.tramo}`));
     if (caucesTextos && f.cruceCauce) th.appendChild(rotuloCauce(f));
+    if (gruposTextos && f.grupo) th.appendChild(marcaGrupo(documento, gruposTextos));
     tr.appendChild(th);
     tr.appendChild(celda(el("td", null, f.tipo), rotulos, 2));
     tr.appendChild(celda(el("td", null, f.confianza), rotulos, 3));
@@ -136,7 +139,7 @@ export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos =
     }
     cabeza.appendChild(fila);
     const cuerpo = el("tbody");
-    const filas = modelo.filas.map((f) => ({ nodo: filaDe(f, columnas), estado: f.estado, calificativo: (f.calificativos ?? []).length > 0 }));
+    const filas = modelo.filas.map((f) => ({ nodo: filaDe(f, columnas), estado: f.estado, incompleto: f.incompleto === true, calificativo: (f.calificativos ?? []).length > 0 }));
     for (const f of filas) cuerpo.appendChild(f.nodo);
     tabla.appendChild(cabeza);
     tabla.appendChild(cuerpo);
@@ -212,7 +215,7 @@ function guardarFiltros(almacen, filtro) {
 
 // `ambito`: textos de `TEXTOS_COLA_AMBITO`. Solo createElement y textContent; `almacen` guarda
 // únicamente los tres filtros (nunca datos de un caso).
-export function crearVistaColaAmbitoIndicios(documento, textos, nuevos, ambito, almacen = null, caucesTextos = null) {
+export function crearVistaColaAmbitoIndicios(documento, textos, nuevos, ambito, almacen = null, caucesTextos = null, gruposTextos = null) {
   const el = (tag, clase = null, texto = null) => {
     const nodo = documento.createElement(tag);
     if (clase) nodo.className = clase;
@@ -243,7 +246,8 @@ export function crearVistaColaAmbitoIndicios(documento, textos, nuevos, ambito, 
   function pintarColaAmbito(raiz, { tandas, filas, sinIndice, sinDecisiones, caucesError = false }, muestra = null) {
     const nombres = new Map(tandas.flatMap((t) => t.municipios.map((m) => [m.ine, m.nombre])));
     const guardado = leerFiltros(almacen);
-    const estados = estadosOfrecidos(ESTADOS_INDICIOS, filas);
+    // «En conflicto» (#1026) solo se ofrece si alguna fila lo trae.
+    const estados = estadosOfrecidos(filas.some((f) => f.estado === "conflicto") ? [...ESTADOS_INDICIOS, "conflicto"] : ESTADOS_INDICIOS, filas);
     const tanda = desplegable("filtro-tanda", ambito.filtro_tanda, [["", ambito.todas], ...tandas.map((t) => [t.tanda, t.tanda])], guardado?.tanda);
     const muni = desplegable(
       "filtro-municipio",
@@ -254,7 +258,7 @@ export function crearVistaColaAmbitoIndicios(documento, textos, nuevos, ambito, 
     const estado = desplegable(
       "filtro-estado",
       ambito.filtro_estado,
-      [["", ambito.todos], [ESTADO_SOLO_PENDIENTES, ambito.solo_pendientes], ...estados.map((e) => [e, textos.estadosCortos[e]])],
+      [["", ambito.todos], [ESTADO_SOLO_PENDIENTES, ambito.solo_pendientes], ...estados.map((e) => [e, textos.estadosCortos[e] ?? gruposTextos?.estado_conflicto_corto ?? e])],
       guardado?.estado ?? ESTADO_SOLO_PENDIENTES,
     );
     const columnas = [textos.posicion, nuevos.col_tramo, ambito.col_municipio, ambito.col_tanda, nuevos.col_tipo, textos.confianza, textos.longitud, textos.estadoRotulo];
@@ -283,6 +287,7 @@ export function crearVistaColaAmbitoIndicios(documento, textos, nuevos, ambito, 
         r.setAttribute("data-cruce-cauce", "si");
         th.appendChild(r);
       }
+      if (gruposTextos && f.grupo) th.appendChild(marcaGrupo(documento, gruposTextos));
       tr.appendChild(th);
       tr.appendChild(celda(el("td", null, f.nombreMunicipio), 2));
       tr.appendChild(celda(el("td", null, f.tanda), 3));
