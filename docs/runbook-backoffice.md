@@ -578,6 +578,10 @@ Cómo llega al despliegue horario una tanda en `revision`, sin credenciales nuev
    data/derived/backoffice/paquetes_indicios_revision` a `preparar-despliegue-backoffice`;
    `estado/backoffice.json` gana `municipios_revision`.
 
+- **Cruces de cauce (#1011, ADR 0169).** `revision-tanda` también publica `servidumbre_cauces` bajo
+  `data/derived/revision/datos/` (si hay capa derivada) y deja `paquetes_indicios/<ine>/cauces.json` en los municipios con
+  algún tramo marcado. `subir-paquetes-revision` y `armar-backoffice` lo validan con la misma barrera; no hace falta tocar
+  las plantillas del privado: el despliegue horario genera su propio `cauces.json` desde `site/datos/servidumbre_cauces/`.
 - Ni secretos, ni variables, ni permisos, ni jobs nuevos respecto a antes de #989.
 - `exportar-decisiones` no lee `municipios_revision`: las decisiones de una tanda en revisión se
   quedan en el Worker hasta que pase a `publicada` (otra historia).

@@ -40,10 +40,10 @@ def _lengths(union: float, *per_zone: float) -> LineAreaLengths:
     return LineAreaLengths(per_zone=tuple(per_zone), union=union)
 
 
-def test_metodo_y_umbrales_iniciales_no_validados() -> None:
+def test_metodo_y_umbrales_validados_por_el_fundador() -> None:
     assert WATERCOURSE_CROSSING_METHOD == "cruce_cauce@1"
     assert (MIN_INSIDE_FRACTION, MIN_INSIDE_M) == (0.5, 50.0)
-    assert THRESHOLDS_VALIDATED is False
+    assert THRESHOLDS_VALIDATED is True  # los validó el fundador el 2026-12-25 (#1011)
 
 
 @pytest.mark.parametrize(

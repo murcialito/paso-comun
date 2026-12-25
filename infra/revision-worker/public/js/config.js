@@ -349,10 +349,11 @@ export const CONFIG = Object.freeze({
     // par. Apagado, los cruces `red_ign` ni se pintan ni se cuentan.
     redIgn: Object.freeze({ activo: true }),
   }),
-  // Cruces de cauce en la cola y la ficha de indicios (historia #1010, hija C de #1006): apagado hasta
-  // que el fundador ponga su marca a `WATERCOURSE_CROSSING_REVIEW_TEXT_VALIDATION`. Apagado, no se
-  // pide `cauces.json` y la cola y la ficha salen como antes.
-  cauces: Object.freeze({ activo: false }),
+  // Cruces de cauce en la cola y la ficha de indicios (historias #1010 y #1011, hijas de #1006):
+  // encendido porque `WATERCOURSE_CROSSING_REVIEW_TEXT_VALIDATION` tiene la marca del fundador
+  // (2026-12-25) con la huella de los textos de hoy; un test exige que las dos cosas vayan a la
+  // par. Apagado, no se pide `cauces.json` y la cola y la ficha salen como antes.
+  cauces: Object.freeze({ activo: true }),
 });
 
 // Copia de `FIELD_CHECK_REVIEW_TEXTS` de `domain/field_check_review_texts.py`; un test compara las dos.

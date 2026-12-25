@@ -59,6 +59,12 @@ from parcel_intel.domain.strip_review_texts import (
     StripReviewTextsError,
     check_strip_review_texts,
 )
+from parcel_intel.domain.watercourse_crossing_document import (
+    WATERCOURSE_CROSSINGS_FILE_NAME,
+    WATERCOURSE_CROSSINGS_MAX_BYTES,
+    watercourse_crossings_index_problems,
+    watercourse_crossings_problems,
+)
 from parcel_intel.ports.backoffice_deployment import (
     BackofficeDeploymentDirectory,
     MunicipalDeployment,
@@ -367,6 +373,27 @@ class AssembleBackofficeDeploymentUseCase:
             if size > INDICIO_PACKAGE_MAX_BYTES
         ]
         found += AssembleBackofficeDeploymentUseCase._crossings_problems(files)
+        found += AssembleBackofficeDeploymentUseCase._watercourse_problems(files)
+        return found
+
+    @staticmethod
+    def _watercourse_problems(files: MunicipalPackageFiles) -> list[str]:
+        """Barrera, tope y casación con el índice de `cauces.json` (#1011, ADR 0169 §4)."""
+        name = WATERCOURSE_CROSSINGS_FILE_NAME
+        if files.watercourse_crossings_state == "ausente":
+            return []
+        if files.watercourse_crossings is None:
+            return [f"{name}: no es un JSON legible"]
+        found = [
+            f"{name}: {p}" for p in watercourse_crossings_problems(files.watercourse_crossings)
+        ]
+        if files.watercourse_crossings_size > WATERCOURSE_CROSSINGS_MAX_BYTES:
+            found.append(
+                f"{name}: pesa {files.watercourse_crossings_size} bytes, por encima del tope de "
+                f"{WATERCOURSE_CROSSINGS_MAX_BYTES}"
+            )
+        if files.index is not None:
+            found += watercourse_crossings_index_problems(files.watercourse_crossings, files.index)
         return found
 
     @staticmethod

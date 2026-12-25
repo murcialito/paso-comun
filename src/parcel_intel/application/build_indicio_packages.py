@@ -10,6 +10,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
+from parcel_intel.application.assess_watercourse_crossings import AssessWatercourseCrossingsUseCase
 from parcel_intel.domain.indicio_crossings_document import (
     INDICIO_CROSSINGS_FILE_NAME,
     build_indicio_crossings,
@@ -33,11 +34,16 @@ from parcel_intel.domain.infrastructure_crossing import (
 )
 from parcel_intel.domain.published_stretches import PUBLISHED_FORMAT
 from parcel_intel.domain.review_imagery import ReviewImagery
+from parcel_intel.domain.watercourse_crossing_document import (
+    WATERCOURSE_CROSSINGS_FILE_NAME,
+    build_watercourse_crossings,
+)
 from parcel_intel.ports.errors import (
     IndicioPackageRejectedError,
     IndicioPackageWriteError,
     InfrastructureCrossingFileError,
     PublishedIndicioFileError,
+    WatercourseZonesInvalidError,
 )
 from parcel_intel.ports.evidence_package_sink import WrittenPackages
 from parcel_intel.ports.indicio_package_sink import IndicioPackageSink
@@ -50,6 +56,9 @@ REPUBLISH_HINT = "vuelve a publicar con publicar-discrepancias"
 CROSSINGS_MISSING = "sin fichero de cruces"
 CROSSINGS_OTHER_PUBLICATION = f"cruces de otra publicación; {REPUBLISH_HINT}"
 CROSSINGS_UNREADABLE = f"fichero de cruces no legible; {REPUBLISH_HINT}"
+WATERCOURSE_INVALID_LAYER = (
+    "capa de servidumbre de cauces no válida; sin cruces de cauce en el backoffice"
+)
 
 
 @dataclass(frozen=True)
@@ -61,6 +70,12 @@ class IndicioPackagesResult:
     reason: str | None = None
     crossings: int = 0
     crossings_warning: str | None = None
+    watercourse_crossings: int = 0
+    """Tramos con `cruce_cauce` del `cauces.json` escrito (#1011); 0 si no hay documento."""
+    watercourse_warning: str | None = None
+    """Aviso fijo si la capa de servidumbre publicada no vale (ADR 0169 §4)."""
+    watercourse_without_layer: bool = False
+    """El municipio no tiene capa de servidumbre publicada: no hay señal ni aviso."""
 
 
 class BuildIndicioPackagesUseCase:
@@ -71,12 +86,14 @@ class BuildIndicioPackagesUseCase:
         sink: IndicioPackageSink,
         crossings: InfrastructureCrossingSource | None = None,
         imagery: ReviewImageryPlanner | None = None,
+        watercourse: AssessWatercourseCrossingsUseCase | None = None,
     ) -> None:
         self._source = source
         self._layers = layers
         self._sink = sink
         self._crossings = crossings
         self._imagery = imagery
+        self._watercourse = watercourse
 
     def execute(self, municipality_codes: Iterable[str]) -> tuple[IndicioPackagesResult, ...]:
         return tuple(self._one(code) for code in municipality_codes)
@@ -123,6 +140,11 @@ class BuildIndicioPackagesUseCase:
         if crossings is not None:
             documents[INDICIO_CROSSINGS_FILE_NAME] = crossings
             count = len(crossings["cruces"])  # type: ignore[arg-type]
+        watercourse, watercourse_warning, without_layer = self._watercourse_document(file, items)
+        watercourse_count = 0
+        if watercourse is not None:
+            documents[WATERCOURSE_CROSSINGS_FILE_NAME] = watercourse
+            watercourse_count = len(watercourse["tramos"])  # type: ignore[arg-type]
         written = self._sink.write(code, documents)
         return IndicioPackagesResult(
             code,
@@ -131,6 +153,26 @@ class BuildIndicioPackagesUseCase:
             written=written,
             crossings=count,
             crossings_warning=warning,
+            watercourse_crossings=watercourse_count,
+            watercourse_warning=watercourse_warning,
+            watercourse_without_layer=without_layer,
+        )
+
+    def _watercourse_document(
+        self, file: PublishedIndicioFile, items: Sequence[ReviewableIndicio]
+    ) -> tuple[dict[str, object] | None, str | None, bool]:
+        """`cauces.json` (#1011, ADR 0169 §4), calculado sobre el mismo fichero del que salen los
+        paquetes. Nunca es un fallo: una capa que no vale da un aviso fijo y no hay documento."""
+        if self._watercourse is None:
+            return None, None, False
+        try:
+            assessment = self._watercourse.assess(file)
+        except WatercourseZonesInvalidError:
+            return None, WATERCOURSE_INVALID_LAYER, False
+        return (
+            build_watercourse_crossings(assessment, items),
+            None,
+            assessment.layer is None,
         )
 
     def _review_imagery(self, item: ReviewableIndicio) -> ReviewImagery | None:

@@ -73,6 +73,11 @@ class PreparationResult:
     without_indicios: tuple[str, ...] = ()
     crossings: int = 0
     crossings_warnings: int = 0
+    watercourse_crossings: int = 0
+    """Tramos con cruce de cauce de los `cauces.json` escritos (#1011)."""
+    watercourse_municipalities: int = 0
+    watercourse_warnings: int = 0
+    watercourse_without_layer: int = 0
     transferred_decisions: int = 0
     transferred_field_checks: int = 0
     transfer_municipalities: int = 0
@@ -127,12 +132,17 @@ class PrepareBackofficeReleaseUseCase:
         indicios: list[str] = []
         without: list[str] = []
         crossings = warnings = 0
+        watercourse = watercourse_towns = watercourse_warnings = without_layer = 0
         for result in self._indicio_packages.execute(indicio_codes):
             if result.outcome == "fallo":
                 return PreparationResult("generacion", failed_municipality=result.municipality_code)
             (indicios if result.outcome == "escrito" else without).append(result.municipality_code)
             crossings += result.crossings
             warnings += result.crossings_warning is not None
+            watercourse += result.watercourse_crossings
+            watercourse_towns += result.watercourse_crossings > 0
+            watercourse_warnings += result.watercourse_warning is not None
+            without_layer += result.watercourse_without_layer
         candidates = (
             self._directory.package_municipalities() if candidate_codes is None else candidate_codes
         )
@@ -193,6 +203,10 @@ class PrepareBackofficeReleaseUseCase:
             without_indicios=tuple(without),
             crossings=crossings,
             crossings_warnings=warnings,
+            watercourse_crossings=watercourse,
+            watercourse_municipalities=watercourse_towns,
+            watercourse_warnings=watercourse_warnings,
+            watercourse_without_layer=without_layer,
             transferred_decisions=armed.transferred_decisions,
             transferred_field_checks=armed.transferred_field_checks,
             transfer_municipalities=armed.transfer_municipalities,

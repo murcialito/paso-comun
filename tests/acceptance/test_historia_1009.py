@@ -204,8 +204,9 @@ def test_ca3_corto_dentro_y_margen_son_no(tmp_path: Path) -> None:
 def test_ca4_escribe_el_fichero_interno_con_lista_blanca(tmp_path: Path) -> None:
     """CA4. Dado el comando `cruces-cauce`, cuando termina bien, entonces escribe
     `data/derived/cruces_cauce/interno/<ine>.json` (`cruce_cauce@1`) con la lista cerrada de
-    claves del ADR 0169 §3: umbrales con `validados: false` y la nota «valores iniciales no
-    validados», `capa` con sha256 de los bytes, fuente, `fecha_descarga` y licencia,
+    claves del ADR 0169 §3: umbrales con `validados: true` (los validó el fundador el
+    2026-12-25, #1011) y la nota «valores validados por el fundador el 2026-12-25», `capa` con
+    sha256 de los bytes, fuente, `fecha_descarga` y licencia,
     `huella_indicios`, `calculado_en` (reloj inyectado) y `recuento`. No lleva geometría, ids
     `ti-…`, ids de franja, referencias catastrales ni ningún nombre que no sea el del cauce. Un
     test lo comprueba con una lista blanca."""
@@ -217,8 +218,8 @@ def test_ca4_escribe_el_fichero_interno_con_lista_blanca(tmp_path: Path) -> None
     assert document["umbrales"] == {
         "fraccion_minima": 0.5,
         "metros_minimos": 50.0,
-        "validados": False,
-        "nota": "valores iniciales no validados",
+        "validados": True,
+        "nota": "valores validados por el fundador el 2026-12-25",
     }
     layer_bytes = (published / "servidumbre_cauces" / f"{INE}.geojson").read_bytes()
     capa = document["capa"]

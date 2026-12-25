@@ -8,7 +8,7 @@
 // reescribe con `replaceState` (CA5, CA1).
 
 import { arrancarConAmbito, municipiosDe } from "./ambito.js";
-import { CONFIG, FONDOS, TEXTOS, TEXTOS_CRUCES, TEXTOS_FRANJAS, TEXTOS_INDICIOS, TEXTOS_NAVEGACION } from "./config.js";
+import { CONFIG, FONDOS, TEXTOS, TEXTOS_CRUCE_CAUCE, TEXTOS_CRUCES, TEXTOS_FRANJAS, TEXTOS_INDICIOS, TEXTOS_NAVEGACION } from "./config.js";
 import { ESTADOS } from "./cola.js";
 import { crearMapaMunicipio } from "./mapa-municipio.js";
 import { centroDe, parametrosDeVuelta, urlMunicipio, validarEstadoMunicipio } from "./municipio.js";
@@ -51,6 +51,7 @@ export async function arrancarMunicipio({
   L = null,
   municipios,
   crucesActivo = CONFIG.cruces.activo,
+  caucesActivo = CONFIG.cauces.activo,
   almacen = almacenNavegador(),
 }) {
   const raiz = documento.getElementById("municipio");
@@ -65,7 +66,7 @@ export async function arrancarMunicipio({
   vista.pintarCargando(raiz, ficha);
 
   const [indicios, candidatos, franjas] = await Promise.all([
-    cargarColaIndiciosMunicipio(pedir, estado.ine),
+    cargarColaIndiciosMunicipio(pedir, estado.ine, { caucesActivo }),
     cargarColaMunicipio(pedir, estado.ine),
     cargarColaFranjasMunicipio(pedir, estado.ine),
   ]);
@@ -83,7 +84,7 @@ export async function arrancarMunicipio({
     indicios: modelos.indicios?.filas.length ?? null,
     candidatos: modelos.candidatos?.filas.length ?? null,
   };
-  const vistaIndicios = crearVistaColaIndicios(documento, TEXTOS, TEXTOS_INDICIOS, crucesActivo ? TEXTOS_CRUCES : null, TEXTOS_NAVEGACION, almacen);
+  const vistaIndicios = crearVistaColaIndicios(documento, TEXTOS, TEXTOS_INDICIOS, crucesActivo ? TEXTOS_CRUCES : null, TEXTOS_NAVEGACION, almacen, caucesActivo ? TEXTOS_CRUCE_CAUCE : null);
   const vistaCandidatos = crearVistaCola(documento, TEXTOS, almacen, TEXTOS_NAVEGACION);
 
   const escribirUrl = () => historial?.replaceState(null, "", urlMunicipio(estado));
@@ -179,12 +180,12 @@ export async function arrancarMunicipio({
 
 // Con el ámbito del despliegue (historia #987): los municipios salen de `/ambito.json`, que se pide
 // antes que nada.
-export function iniciarMunicipio({ documento, pedir, busqueda, historial = null, L = null, crucesActivo, almacen }) {
+export function iniciarMunicipio({ documento, pedir, busqueda, historial = null, L = null, crucesActivo, caucesActivo, almacen }) {
   return arrancarConAmbito({
     documento,
     pedir,
     idRaiz: "municipio",
     arrancar: (ambito) =>
-      arrancarMunicipio({ documento, pedir, busqueda, historial, L, municipios: municipiosDe(ambito), crucesActivo, almacen }),
+      arrancarMunicipio({ documento, pedir, busqueda, historial, L, municipios: municipiosDe(ambito), crucesActivo, caucesActivo, almacen }),
   });
 }
