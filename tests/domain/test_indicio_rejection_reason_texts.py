@@ -24,7 +24,9 @@ def test_ningun_texto_lleva_palabras_vetadas_y_cada_motivo_tiene_el_suyo() -> No
     assert keys == [f"motivo.{reason}" for reason in INDICIO_REJECTION_REASONS]
 
 
-def test_un_motivo_sin_texto_o_un_texto_de_mas_es_un_problema(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_un_motivo_sin_texto_o_un_texto_de_mas_es_un_problema(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     sin = {k: v for k, v in INDICIO_REJECTION_REASON_TEXTS.items() if k != "motivo.otro"}
     monkeypatch.setattr(texts, "INDICIO_REJECTION_REASON_TEXTS", sin)
     assert texts.indicio_rejection_reason_text_problems() == ("motivo.otro: motivo sin texto",)

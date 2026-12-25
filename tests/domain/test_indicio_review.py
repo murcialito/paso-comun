@@ -418,7 +418,10 @@ def test_huerfana_listada_en_sin_traslado_no_bloquea_pero_la_no_listada_si() -> 
 def test_1047_el_motivo_solo_vale_con_un_rechazo_y_de_la_lista() -> None:
     from dataclasses import replace
 
-    from parcel_intel.domain.indicio_review import INDICIO_REJECTION_REASONS, rejection_reason_problem
+    from parcel_intel.domain.indicio_review import (
+        INDICIO_REJECTION_REASONS,
+        rejection_reason_problem,
+    )
 
     rechazo = _review(ID_A, INDICIO_AB, "ana", status="rejected", sha=None, note="Motivo.")
     assert rechazo.rejection_reason is None  # los rechazos de antes siguen valiendo

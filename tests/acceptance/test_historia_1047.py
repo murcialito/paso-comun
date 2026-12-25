@@ -20,7 +20,6 @@ from typing import Any
 import pytest
 
 from parcel_intel.adapters.backoffice_export.indicio_json_file import IndicioExportFiles
-from parcel_intel.cli import main as cli
 from parcel_intel.domain import indicio_rejection_reason_texts as texts
 from parcel_intel.domain.indicio_review import (
     INDICIO_REJECTION_REASONS,
@@ -31,7 +30,12 @@ from parcel_intel.domain.public_card import TextValidation
 from parcel_intel.ports.errors import IndicioExportFileError
 from tests.acceptance.test_historia_760 import _export, _import, _json, _roster, _sin_guarda  # noqa: F401
 from tests.fixtures.indicios_revision import ID_A, fingerprint_of
-from tests.infra.nodo_revision import WORKER, assert_node_tests_pass, node_eval_json, written_case_names
+from tests.infra.nodo_revision import (
+    WORKER,
+    assert_node_tests_pass,
+    node_eval_json,
+    written_case_names,
+)
 
 pytestmark = pytest.mark.acceptance
 

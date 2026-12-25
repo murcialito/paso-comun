@@ -160,4 +160,8 @@ def test_1047_motivo_fuera_de_la_lista_o_con_una_aprobacion_se_rechaza(tmp_path:
             parse_indicio_reviews(text(motivo=malo), "28043", "ana")
         assert "CENTINELA1047" not in str(error.value)
     with pytest.raises(Exception, match="solo con una revisión rechazado"):  # noqa: PT011
-        parse_indicio_reviews(text(review="aprobado", huella_sha256="a" * 64, review_note=None, motivo="otro"), "28043", "ana")
+        parse_indicio_reviews(
+            text(review="aprobado", huella_sha256="a" * 64, review_note=None, motivo="otro"),
+            "28043",
+            "ana",
+        )
