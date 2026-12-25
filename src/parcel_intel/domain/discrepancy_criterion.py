@@ -103,14 +103,16 @@ class CriterionRef:
 CRITERION = CriterionRef(identifier="discrepancia_trazados", version=5)
 """@5 (historia #1033, ADR 0171): el @4 con el paso 11 (`significant_displacement`): un
 DESPLAZAMIENTO cuyo sujeto mide menos de `DISPLACEMENT_MIN_LENGTH_M` no es indicio y el resto
-multiplica su confianza por `min(1, L / MIN_SIGNIFICANT_LENGTH_M)`; todo lo demás es el @4 con
-otra etiqueta. @4 (historia #846, ADR 0147): el @3 con el pseudo-eje de franja con holgura al
-borde opuesto (`strip_pseudo_axis.py`), más la cobertura de un tercero de la historia #845 (ADR
-0151): en los pares de `THIRD_PARTY_COVER_PAIRS`, una carretera asfaltada del IGN que recorre la
-franja por dentro la cubre. @3 (historia #703, ADR 0126): en las vías pecuarias, también un
-camino sin asfaltar del IGN que recorre la franja por dentro la cubre. @2 (historia #542, ADR
-0102): una carretera asfaltada que recorre la franja por dentro la cubre. @1: solo la distancia
-al pseudo-eje (ADR 0025)."""
+multiplica su confianza por `min(1, L / MIN_SIGNIFICANT_LENGTH_M)`; en los sujetos de
+`COVER_ANGLE_SUBJECTS` (historia #1039), una muestra solo cubre si el segmento más cercano forma
+como mucho `COVER_MAX_ANGLE_DEG` con su eje; todo lo demás es el @4 con otra etiqueta. @4
+(historia #846, ADR 0147): el @3 con el pseudo-eje de franja con holgura al borde opuesto
+(`strip_pseudo_axis.py`), más la cobertura de un tercero de la historia #845 (ADR 0151): en los
+pares de `THIRD_PARTY_COVER_PAIRS`, una carretera asfaltada del IGN que recorre la franja por
+dentro la cubre. @3 (historia #703, ADR 0126): en las vías pecuarias, también un camino sin
+asfaltar del IGN que recorre la franja por dentro la cubre. @2 (historia #542, ADR 0102): una
+carretera asfaltada que recorre la franja por dentro la cubre. @1: solo la distancia al pseudo-eje
+(ADR 0025)."""
 
 PREVIOUS_CRITERION = CriterionRef(identifier="discrepancia_trazados", version=4)
 """Solo para calcular el predecesor de cada indicio y el bloque `cambio_criterio` (ADR 0102,
@@ -130,6 +132,21 @@ publicada seguía en @1 al pasar a @3). Solo se usan para `predecesores_anterior
 # fundador, 2026-12-25, #1020; historia #1033, ADR 0171). Inclusiva: 50 m se conserva. Razonada
 # con la medición del piloto y el lote 1, no calibrada.
 DISPLACEMENT_MIN_LENGTH_M = 50.0
+
+# Ángulo máximo entre el eje de un sujeto de `COVER_ANGLE_SUBJECTS` y el segmento de la
+# contraparte que lo cubre (paso 6 del @5; decisión del fundador, 2026-12-25, #1039; ADR 0171).
+# Como línea: va de 0° (paralelo) a 90° (perpendicular). Más de 60° no cubre: el segmento cruza
+# el eje, no lo recorre. Razonado con la medición del piloto y el lote 1 (75° apenas toca nada
+# más que los cruces claros; 45° trata como no cubiertos caminos que siguen la vía en una curva).
+COVER_MAX_ANGLE_DEG = 60.0
+# Una pieza de franja es una cabecera (su borde cruza el eje, así que no da su dirección) si la
+# sección transversal por su punto medio supera este múltiplo de la anchura estimada `2·h`: en
+# un lado, la sección es la anchura; en una cabecera, el largo de la franja. Razonado, no calibrado.
+COVER_HEAD_SECTION_FACTOR = 2.5
+COVER_ANGLE_SUBJECTS: frozenset[SourceKind] = frozenset({"via_pecuaria_oficial"})
+"""Sujetos cuya muestra solo cuenta como cubierta si el segmento más cercano de la contraparte
+forma como mucho `COVER_MAX_ANGLE_DEG` con su eje (historia #1039, ADR 0171). Solo el criterio
+actual; el anterior y los antecesores no lo aplican. La cobertura por franja ya exige su ángulo."""
 
 # --- Cubrimiento por franja (historia #542, ADR 0102; #703, ADR 0126). Razonados, no calibrados.
 STRIP_COVER_COUNTERPARTS: frozenset[SourceKind] = frozenset({"ign_red_transporte"})

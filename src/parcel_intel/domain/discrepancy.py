@@ -28,6 +28,9 @@ from typing import Literal
 from parcel_intel.domain.discrepancy_criterion import (
     ANCESTOR_CRITERIA,
     CONFIDENCE_SCALE_M,
+    COVER_ANGLE_SUBJECTS,
+    COVER_HEAD_SECTION_FACTOR,
+    COVER_MAX_ANGLE_DEG,
     CRITERION,
     DECIMALS,
     DISPLACEMENT_MIN_LENGTH_M,
@@ -55,6 +58,7 @@ from parcel_intel.domain.geometry import (
     Point,
     TrailShape,
     distance_point_to_shape,
+    nearest_segment,
     ring_perimeter,
     ring_signed_area,
     shape_bbox,
@@ -371,6 +375,35 @@ def _context(
     )
 
 
+def _is_head(piece: AxisPiece) -> bool:
+    section = piece.mid_section_m
+    return section is None or section > COVER_HEAD_SECTION_FACTOR * 2.0 * piece.half_width_m
+
+
+def _misaligned(ctx: _Context, pieces: Sequence[AxisPiece]) -> list[bool]:
+    """Por muestra, ¿el segmento más cercano de la contraparte cruza el eje con más de
+    `COVER_MAX_ANGLE_DEG`? (historia #1039, ADR 0172). Ángulo entre rectas (0° a 90°). Sin
+    candidato o con una muestra sin dirección, no (no hay nada que descartar). En una franja
+    (`pieces`, una por muestra) las cabeceras (borde que cruza el eje: su sección transversal es
+    None o supera `COVER_HEAD_SECTION_FACTOR` anchuras `2·h`) no tienen dirección de eje y no se
+    descartan."""
+    min_cos = math.cos(math.radians(COVER_MAX_ANGLE_DEG))
+    result: list[bool] = []
+    for i, (sample, index) in enumerate(zip(ctx.samples, ctx.nearest, strict=True)):
+        if index is None or (pieces and _is_head(pieces[i])):
+            result.append(False)
+            continue
+        segment = nearest_segment(sample.point, ctx.candidates[index].shape)
+        ux, uy = sample.end[0] - sample.start[0], sample.end[1] - sample.start[1]
+        if segment is None or (ux == 0.0 and uy == 0.0):
+            result.append(False)
+            continue
+        vx, vy = segment[1][0] - segment[0][0], segment[1][1] - segment[0][1]
+        norm = math.hypot(ux, uy) * math.hypot(vx, vy)
+        result.append(norm > 0.0 and abs(ux * vx + uy * vy) / norm < min_cos)
+    return result
+
+
 @dataclass(frozen=True)
 class _StripExtra:
     """Lo que @2 o @3 añaden a @1 cuando la franja cubre algo (ADR 0102 §3)."""
@@ -657,6 +690,8 @@ def _compare_v4(
     counterpart_source: SourceRef,
     counterpart_trails: Sequence[ComparableTrail],
     cover_trails: Sequence[ComparableTrail],
+    *,
+    angle_rule: bool = False,
 ) -> TrailComparison:
     """El @4 (en `current`, con la etiqueta `PREVIOUS_CRITERION`), el @3 (en `previous`) y el @2 y
     el @1 (en `ancestors`) con las mismas secciones (ADR 0102 §4, ADR 0126 §3, ADR 0147 §4):
@@ -677,7 +712,11 @@ def _compare_v4(
     mueve (o el sujeto es una línea) los dos pseudo-ejes coinciden y las distancias se calculan
     una sola vez. Las secciones y el cubrimiento por franja dependen del borde, no del eje:
     se calculan una vez. Si @1 no ve discrepancia con ninguno de los dos pseudo-ejes, ninguno
-    la ve (la cobertura solo crece) y no se calculan secciones."""
+    la ve (la cobertura solo crece) y no se calculan secciones.
+
+    Con `angle_rule` (solo el cálculo del @5, historia #1039), la cobertura del par en `current`
+    (`v1_new`) excluye las muestras de `_misaligned`; solo `current` y lo que se deriva de él
+    son válidos entonces, el resto es un subproducto."""
     _check_inputs(subject, counterpart_source, counterpart_trails)
     _check_cover(cover_trails)
     with_cover = bool(cover_trails) and third_party_cover_applies(subject, counterpart_source)
@@ -698,10 +737,16 @@ def _compare_v4(
     assert old is not None  # mismo número de muestras que `ctx`
 
     v1_new = [d <= ctx.tolerance for d in ctx.distances]
-    v1_old = v1_new if old is ctx else [d <= old.tolerance for d in old.distances]
+    if angle_rule:
+        v1_new = [c and not m for c, m in zip(v1_new, _misaligned(ctx, pieces), strict=True)]
+    v1_old = (
+        v1_new if old is ctx and not angle_rule else [d <= old.tolerance for d in old.distances]
+    )
     v3_criterion, v2_criterion, v1_criterion = ANCESTOR_CRITERIA
     base = _classify(old, v1_old, v1_criterion, None)
-    if base is None and (old is ctx or _classify(ctx, v1_new, v1_criterion, None) is None):
+    if base is None and (
+        (old is ctx and not angle_rule) or _classify(ctx, v1_new, v1_criterion, None) is None
+    ):
         return TrailComparison(current=None, previous=None)
 
     def ancestors_of(v2: Discrepancy | None) -> tuple[Discrepancy | None, ...]:
@@ -814,29 +859,38 @@ def compare_trail_versions(
     ADR 0126 §3, ADR 0147 §4, ADR 0171 §6).
 
     El @4, el @3, el @2 y el @1 se calculan como en `_compare_v4` (ver allí `cover_trails`, la
-    franja y los dos pseudo-ejes). El @5 es `significant_displacement` aplicado al @4: todo lo que
-    no es DESPLAZAMIENTO es el @4 con otra etiqueta, por construcción. Con
-    `displacement_floor=False` (la convergencia, ADR 0171 §5) el @5 es el @4 con la etiqueta
-    `CRITERION` y nada más. La cobertura no cambia entre @4 y @5, así que `newly_covered_bbox`
-    es None; `road_covered_m` y `road_from_kind` son los del @4 y `unpaved_strip_m` es 0 si el @5
-    no ve indicio."""
+    franja y los dos pseudo-ejes). El @5 es el @4 con dos reglas, solo en `current`: en los
+    sujetos de `COVER_ANGLE_SUBJECTS` una muestra no cuenta como cubierta si el segmento más
+    cercano de la contraparte forma más de `COVER_MAX_ANGLE_DEG` con su eje (historia #1039; se
+    calcula con `_compare_v4(angle_rule=True)`, y de ahí salen también `road_covered_m`,
+    `road_from_kind` y `unpaved_strip_m`), y `significant_displacement` (historia #1033). En
+    cualquier otro sujeto, todo lo que no es DESPLAZAMIENTO es el @4 con otra etiqueta, por
+    construcción. Con `displacement_floor=False` (la convergencia, ADR 0171 §5) no se aplica
+    `significant_displacement`, pero sí la regla del ángulo (ADR 0171 §5 bis). La cobertura por
+    franja no cambia, así que `newly_covered_bbox` es None; `unpaved_strip_m` es 0 si el @5 no
+    ve indicio."""
     v4 = _compare_v4(subject, counterpart_source, counterpart_trails, cover_trails)
     previous = v4.current
+    v5 = v4
+    if subject.ref.source.kind in COVER_ANGLE_SUBJECTS:
+        v5 = _compare_v4(
+            subject, counterpart_source, counterpart_trails, cover_trails, angle_rule=True
+        )
     current: Discrepancy | None = None
-    if previous is not None:
+    if v5.current is not None:
         current = (
-            significant_displacement(previous)
+            significant_displacement(v5.current)
             if displacement_floor
-            else replace(previous, criterion=CRITERION)
+            else replace(v5.current, criterion=CRITERION)
         )
     return TrailComparison(
         current=current,
         previous=previous,
         newly_covered_bbox=None,
-        unpaved_strip_m=v4.unpaved_strip_m if current is not None else 0.0,
+        unpaved_strip_m=v5.unpaved_strip_m if current is not None else 0.0,
         ancestors=(v4.previous, *v4.ancestors) if v4.ancestors else (),
-        road_covered_m=v4.road_covered_m,
-        road_from_kind=v4.road_from_kind,
+        road_covered_m=v5.road_covered_m,
+        road_from_kind=v5.road_from_kind,
     )
 
 

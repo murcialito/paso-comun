@@ -407,6 +407,18 @@ def distance_point_to_shape(point: Point, shape: TrailShape) -> float:
     return min(_point_segment_distance(point, a, b) for a, b in segments)
 
 
+def nearest_segment(point: Point, shape: TrailShape) -> tuple[Point, Point] | None:
+    """El segmento de `shape` más cercano a `point` (el primero si hay empate); `None` si no
+    tiene ningún segmento medible. Mismos segmentos que `distance_point_to_shape`."""
+    best: tuple[Point, Point] | None = None
+    best_distance = math.inf
+    for a, b in shape_segments(shape):
+        distance = _point_segment_distance(point, a, b)
+        if distance < best_distance:
+            best, best_distance = (a, b), distance
+    return best
+
+
 def tile_bbox(bbox: BBox, side_m: float) -> tuple[BBox, ...]:
     """Teselas contiguas (sin solape) de lado `side_m` que cubren `bbox`, en orden
     fila a fila desde (minx, miny). Las de la última fila y columna se recortan al

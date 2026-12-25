@@ -3136,3 +3136,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Un documento que va junto a los paquetes (`cruces.json`, `cauces.json`) se separa de ellos en el lector del despliegue (`MunicipalPackageFiles`), no en la casación: si no, sale «sobra: no está en el índice» (lecciones de #746 y #989). Un campo nuevo por documento en `MunicipalPackageFiles` (`…_state`, `…_size`) es el patrón.
 - Los umbrales validados cambian el fichero interno de #1009 (`umbrales.validados` y su nota) pero no el método: validar no es cambiar la regla, así que `cruce_cauce@1` sigue.
   - **Aplica a**: `domain/watercourse_crossing_document.py`, `application/build_indicio_packages.py`, `application/prepare_batch_review.py`, `adapters/evidence_packages/deployment_directory.py`, `infra/revision-worker/public/js/pagina-municipio.js`, `infra/revision-worker/test/`.
+
+## Lección #1039: una regla de ángulo sobre el eje de una franja necesita excluir las cabeceras
+- El «eje» de una franja de vía pecuaria (pseudo-eje, ADR 0147) lleva también las piezas de las cabeceras, cuyo borde cruza la vía. Medir el ángulo entre un camino que recorre la vía y esas piezas lo daría como perpendicular y cada camino que entra por la cabecera dejaría 30 m sin cubrir, creando un SOLAPE donde el @4 no veía nada. La cabecera se reconoce por la sección transversal (`mid_section_m` nula o mayor que 2,5 veces la anchura `2·h`); en un lado la sección es la anchura aunque las aristas sean cortas.
+- Probar una regla nueva de cobertura con un sujeto franja corto y un camino que lo recorre entero, no solo con cruces: `tests/acceptance/test_historia_1033.py` (CA4) lo cazó.
+  - **Aplica a**: `domain/discrepancy.py` (`_misaligned`, `_is_head`), `domain/discrepancy_criterion.py`.
