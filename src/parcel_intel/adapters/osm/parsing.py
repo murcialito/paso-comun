@@ -10,6 +10,7 @@ from typing import TypedDict
 from pyproj import Transformer
 
 from parcel_intel.domain.geometry import Point
+from parcel_intel.domain.osm_road import OsmRoad, OsmRoadClass
 from parcel_intel.domain.physical_barrier import BarrierKind, PhysicalBarrier
 
 
@@ -106,3 +107,28 @@ def parse_barriers(body: bytes, kind: BarrierKind) -> tuple[PhysicalBarrier, ...
             points.append((float(x), float(y)))
         barriers.append(PhysicalBarrier(kind=kind, points=tuple(points)))
     return tuple(barriers)
+
+
+def validate_roads_response(body: bytes) -> str:
+    """Como `validate_response` y, además, solo admite `way`: un `node` en una respuesta de
+    viales la invalida (historia #1028)."""
+    stamp = validate_response(body)
+    if any(element["type"] != "way" for element in _elements(_load(body))):
+        raise OverpassResponseError("la respuesta de viales trae un elemento que no es una vía")
+    return stamp
+
+
+def parse_roads(body: bytes, road_class: OsmRoadClass) -> tuple[OsmRoad, ...]:
+    """Viales de una respuesta, en EPSG:25830, ordenados por id y sin él. Solo `way`."""
+    elements = sorted(_elements(_load(body)), key=lambda e: (e["type"], e["id"]))
+    transformer = Transformer.from_crs(4326, 25830, always_xy=True)
+    roads = []
+    for element in elements:
+        if element["type"] != "way":
+            raise OverpassResponseError("la respuesta de viales trae un elemento que no es una vía")
+        points: list[Point] = []
+        for lon, lat in element["points"]:
+            x, y = transformer.transform(lon, lat)
+            points.append((float(x), float(y)))
+        roads.append(OsmRoad(road_class=road_class, points=tuple(points)))
+    return tuple(roads)

@@ -69,57 +69,73 @@ Cada señal devuelve **un veredicto por muestra**: `apoya`, `no_apoya` o `sin_da
 `domain/cut_candidate.py`: solo stdlib, dataclasses congeladas.
 
 ```python
-CutCondition = Literal["no_se_distingue", "dentro_de_cierre"]   # (i), (ii)
+CutCondition = Literal["no_se_distingue", "dentro_de_cierre"]  # (i), (ii)
 SignalVerdict = Literal["apoya", "no_apoya", "sin_dato"]
+
 
 @dataclass(frozen=True)
 class SignalRef:
-    identifier: str          # "parcela_no_camino", "visibilidad_ortofoto", ...
+    identifier: str  # "parcela_no_camino", "visibilidad_ortofoto", ...
     version: int
     condition: CutCondition
 
-@dataclass(frozen=True)
-class SignalReading:         # lo que devuelve una señal para un trazado A
-    signal: SignalRef
-    verdicts: tuple[SignalVerdict, ...]   # una por muestra de trail_samples(A), mismo orden
-    evidence: tuple[Measurement, ...]     # parámetros aplicados (p. ej. margen_borde_parcela_m)
-    provenance: tuple[Provenance, ...]    # datos usados, ordenados, con su marca de redistribución
 
 @dataclass(frozen=True)
-class SignalSupport:         # una señal que concurre en un candidato
+class SignalReading:  # lo que devuelve una señal para un trazado A
+    signal: SignalRef
+    verdicts: tuple[SignalVerdict, ...]  # una por muestra de trail_samples(A), mismo orden
+    evidence: tuple[Measurement, ...]  # parámetros aplicados (p. ej. margen_borde_parcela_m)
+    provenance: tuple[Provenance, ...]  # datos usados, ordenados, con su marca de redistribución
+
+
+@dataclass(frozen=True)
+class SignalSupport:  # una señal que concurre en un candidato
     signal: SignalRef
     support_fraction: float  # f_s, 3 decimales
     no_data_fraction: float  # n_s, 3 decimales
     provenance: tuple[Provenance, ...]
 
-@dataclass(frozen=True)
-class CutCandidate:
-    candidate_id: str                  # 16 hex de sha256: método+versión, municipio, fuente y trazado A, tramo a 0,01 m
-    municipality_code: str             # INE
-    subject: TrailRef                  # trazado que debería ser público (lado A del Discrepancy)
-    discrepancy_ids: tuple[str, ...]   # record_id de los DiscrepancyRecord base que toca, ordenados; nunca vacío
-    stretch: MultiLineGeometry         # tramo, EPSG:25830, nunca vacío
-    conditions: tuple[CutCondition, ...]  # orden fijo ("no_se_distingue", "dentro_de_cierre"); nunca vacío
-    signals: tuple[SignalSupport, ...]    # solo las que concurren (f_s > 0), por identificador
-    confidence: float                  # [0, 1], 3 decimales; orden relativo, no probabilidad
-    evidence: tuple[Measurement, ...]  # orden fijo: longitud_tramo_m, longitud_base_m, confianza_base, …
-    method: CriterionRef               # CUT_METHOD = CriterionRef("candidato_corte", 1)
 
 @dataclass(frozen=True)
-class SignalRunSummary:      # por municipio y señal: qué se ejecutó y qué faltó
+class CutCandidate:
+    candidate_id: (
+        str  # 16 hex de sha256: método+versión, municipio, fuente y trazado A, tramo a 0,01 m
+    )
+    municipality_code: str  # INE
+    subject: TrailRef  # trazado que debería ser público (lado A del Discrepancy)
+    discrepancy_ids: tuple[
+        str, ...
+    ]  # record_id de los DiscrepancyRecord base que toca, ordenados; nunca vacío
+    stretch: MultiLineGeometry  # tramo, EPSG:25830, nunca vacío
+    conditions: tuple[
+        CutCondition, ...
+    ]  # orden fijo ("no_se_distingue", "dentro_de_cierre"); nunca vacío
+    signals: tuple[SignalSupport, ...]  # solo las que concurren (f_s > 0), por identificador
+    confidence: float  # [0, 1], 3 decimales; orden relativo, no probabilidad
+    evidence: tuple[
+        Measurement, ...
+    ]  # orden fijo: longitud_tramo_m, longitud_base_m, confianza_base, …
+    method: CriterionRef  # CUT_METHOD = CriterionRef("candidato_corte", 1)
+
+
+@dataclass(frozen=True)
+class SignalRunSummary:  # por municipio y señal: qué se ejecutó y qué faltó
     signal: SignalRef
     status: Literal["ejecutada", "sin_datos"]
     reason: str | None
     provenance: tuple[Provenance, ...]
 
+
 @dataclass(frozen=True)
 class MunicipalCutCandidateReport:
     municipality_code: str
     method: CriterionRef
-    discrepancy_criterion_id: str      # criterion_id del informe base
-    base_record_ids: tuple[str, ...]   # registros base considerados, ordenados
+    discrepancy_criterion_id: str  # criterion_id del informe base
+    base_record_ids: tuple[str, ...]  # registros base considerados, ordenados
     signals: tuple[SignalRunSummary, ...]
-    candidates: tuple[CutCandidate, ...]  # orden canónico: fuente A, trazado A, primera muestra, candidate_id
+    candidates: tuple[
+        CutCandidate, ...
+    ]  # orden canónico: fuente A, trazado A, primera muestra, candidate_id
 ```
 
 - `__post_init__` de `CutCandidate` rechaza un `srid` distinto de 25830, un tramo vacío, una confianza fuera de [0, 1], `conditions` o `discrepancy_ids` vacíos y una condición sin ninguna señal de esa condición en `signals`.
