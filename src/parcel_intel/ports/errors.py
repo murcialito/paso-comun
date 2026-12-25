@@ -1455,3 +1455,12 @@ class WatercourseCrossingWriteError(Exception):
     def __init__(self, detail: str) -> None:
         super().__init__(detail)
         self.detail = detail
+
+
+class RuleCandidateReportWriteError(Exception):
+    """No se pudo escribir el informe interno de reglas candidatas -- historia #1048.
+    Texto fijo, sin rutas ni valores."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
