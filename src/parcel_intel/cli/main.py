@@ -3687,10 +3687,17 @@ class _ScopeLivestockLayers:
     los 7 municipios desde la caché cruda de #36, SIEMPRE sin red, construidas una vez por
     ejecución. Traduce los errores de la caché a `LivestockTrailCacheUnavailableError`."""
 
-    def __init__(self, cache_dir: Path, ign_http_get: HttpGet, idem_http_get: HttpGet) -> None:
+    def __init__(
+        self,
+        cache_dir: Path,
+        ign_http_get: HttpGet,
+        idem_http_get: HttpGet,
+        ine_codes: Sequence[str] = AMBITO_HITO_INE,
+    ) -> None:
         self._cache_dir = cache_dir
         self._ign_http_get = ign_http_get
         self._idem_http_get = idem_http_get
+        self._ine_codes = tuple(ine_codes)
         self._layers: dict[str, MunicipalLivestockTrailLayer] | None = None
 
     def get_layer(self, municipality_code: str) -> MunicipalLivestockTrailLayer:
@@ -3701,6 +3708,7 @@ class _ScopeLivestockLayers:
                     offline=True,
                     ign_http_get=self._ign_http_get,
                     idem_http_get=self._idem_http_get,
+                    ine_codes=self._ine_codes,
                 )
             except (RawCacheMissError, RawCacheCorruptError) as error:
                 raise LivestockTrailCacheUnavailableError(
@@ -3721,16 +3729,17 @@ def build_indicio_stretches_use_case(
     cache_dir: Path,
     ign_http_get: HttpGet = ign_client.default_http_getter,
     idem_http_get: HttpGet = livestock_client.default_http_getter,
+    ine_codes: Sequence[str] = AMBITO_HITO_INE,
 ) -> ComputeIndicioStretchesUseCase:
     """Composition root de `tramos-indicio` (historia #458, ADR 0091). Lee el informe INTERNO
     de discrepancias de `entrada` y la caché cruda de vías pecuarias y límites del IGN (#36)
     con `offline=True`, fijo; escribe el informe INTERNO en `salida`. Sin red ni LLM."""
     return ComputeIndicioStretchesUseCase(
         reports=GeoJsonDiscrepancyReportReader(entrada),
-        layers=_ScopeLivestockLayers(cache_dir, ign_http_get, idem_http_get),
+        layers=_ScopeLivestockLayers(cache_dir, ign_http_get, idem_http_get, ine_codes),
         skeleton=ShapelyStripSkeleton(),
         sink=JsonIndicioStretchWriter(salida),
-        scope=AMBITO_HITO_INE,
+        scope=tuple(ine_codes),
     )
 
 
@@ -3794,7 +3803,9 @@ def _tramos_indicio(args: argparse.Namespace) -> int:
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
         return 1
-    use_case = build_indicio_stretches_use_case(args.entrada, args.salida, args.cache)
+    use_case = build_indicio_stretches_use_case(
+        args.entrada, args.salida, args.cache, ine_codes=_layer_scope_codes(codes)
+    )
     failed = False
     for code in codes:
         try:
