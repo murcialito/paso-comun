@@ -80,4 +80,5 @@ class CallejeroMadridAdapter:
             source_sha256=hashlib.sha256(archive.content).hexdigest(),
             data_date=updated,
             deleted_records=raw.deleted_records,
+            omitted_by_ine=raw.omitted_by_ine,
         )

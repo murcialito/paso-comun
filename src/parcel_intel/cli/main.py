@@ -323,6 +323,7 @@ from parcel_intel.adapters.sentinel_ndvi_files import JsonSentinelNdviSignalWrit
 from parcel_intel.adapters.shapely_geometry import (
     ShapelyCorridorSubtractor,
     ShapelyEnclosureCover,
+    ShapelyHolePartitioningClipper,
     ShapelyLineBuffer,
     ShapelyLineClipper,
     ShapelyParcelStripCover,
@@ -783,6 +784,7 @@ from parcel_intel.domain.piece_withdrawal import WITHDRAWAL_REASONS, WithdrawalN
 from parcel_intel.domain.planning_polygon import UnknownPlanningClassificationError
 from parcel_intel.domain.planning_stretch import (
     CATEGORY_ORDER,
+    UNCLASSIFIABLE_REASON,
     MunicipalPlanningStretchReport,
     PlanningCoverInconsistentError,
 )
@@ -1377,43 +1379,46 @@ def build_municipal_layers(
             AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
         ),
         trails=LivestockTrailAdapter(fetcher=idem_fetcher, today=today),
-        clipper=ShapelyPolygonClipper(),
+        clipper=ShapelyHolePartitioningClipper(),
     )
     return use_case.execute(ine_codes)
 
 
 def _vias_pecuarias_municipios(args: argparse.Namespace) -> int:
-    try:
-        layers = build_municipal_layers(
-            args.cache, args.sin_red, ine_codes=_batch_scope_codes(args)
-        )
-    except (
-        MunicipalBoundaryNotFoundError,
-        MunicipalBoundaryUnusableError,
-        IncompleteWfsResponseError,
-        ClippedGeometryHasHolesError,
-        RawCacheMissError,
-        RawCacheCorruptError,
-    ) as error:
-        print(str(error), file=sys.stderr)
-        return 1
-    except requests.RequestException as error:
-        print(f"Error de red: {error}", file=sys.stderr)
-        return 1
+    """Una capa por municipio. Un municipio que falla no impide escribir los demás (historia
+    #997): se anota `FALLO <ine>: <motivo>` y el comando sale con 1 al final."""
     writer = GeoJsonLivestockTrailLayerWriter(args.salida)
     failed = False
-    for layer in layers:
+    for code in _batch_scope_codes(args):
         try:
-            path = writer.write(layer)
-        except (OSError, LivestockTrailLayerFileError) as error:
-            print(
-                f"FALLO {layer.municipality.ine_code} {layer.municipality.name}: {error}",
-                file=sys.stderr,
-            )
+            layers = build_municipal_layers(args.cache, args.sin_red, ine_codes=[code])
+        except (
+            MunicipalBoundaryNotFoundError,
+            MunicipalBoundaryUnusableError,
+            IncompleteWfsResponseError,
+            ClippedGeometryHasHolesError,
+            RawCacheMissError,
+            RawCacheCorruptError,
+        ) as error:
+            print(f"FALLO {code}: {error}", file=sys.stderr)
             failed = True
             continue
-        print(_format_layer(layer))
-        print(f"  fichero: {path}")
+        except requests.RequestException as error:
+            print(f"FALLO {code}: Error de red: {error}", file=sys.stderr)
+            failed = True
+            continue
+        for layer in layers:
+            try:
+                path = writer.write(layer)
+            except (OSError, LivestockTrailLayerFileError) as error:
+                print(
+                    f"FALLO {layer.municipality.ine_code} {layer.municipality.name}: {error}",
+                    file=sys.stderr,
+                )
+                failed = True
+                continue
+            print(_format_layer(layer))
+            print(f"  fichero: {path}")
     return 1 if failed else 0
 
 
@@ -1955,6 +1960,10 @@ def build_street_directory_road_layers(
     return use_case.execute(ine_codes)
 
 
+OMITTED_CDVIAL_REASON = "CDVIAL sin la forma esperada"
+"""Motivo fijo de un registro del callejero omitido (historia #997); nunca el valor."""
+
+
 def _format_street_road_layer(layer: MunicipalStreetRoadLayer) -> str:
     """Resumen por stdout (historia #624): solo recuentos, nunca un nombre ni un CDVIAL."""
     provenance = layer.provenance
@@ -1964,6 +1973,10 @@ def _format_street_road_layer(layer: MunicipalStreetRoadLayer) -> str:
         f"  procedencia: {_format_provenance(provenance)} "
         f"redistribucion={provenance.redistribution.value}",
     ]
+    if layer.omitted_records:
+        lines.append(
+            f"  registros_omitidos: {layer.omitted_records} (motivo: {OMITTED_CDVIAL_REASON})"
+        )
     if not layer.roads:
         lines.append("  sin caminos en el callejero")
     else:
@@ -2475,7 +2488,7 @@ def build_sentinel_ndvi_signal_use_case(
             AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
         ),
         trails=LivestockTrailAdapter(fetcher=idem_fetcher, today=today),
-        clipper=ShapelyPolygonClipper(),
+        clipper=ShapelyHolePartitioningClipper(),
     )
     return ComputeSentinelNdviSignalUseCase(
         stretches=JsonIndicioStretchReader(stretches_dir),
@@ -2491,10 +2504,10 @@ def build_sentinel_ndvi_signal_use_case(
 
 
 def _sentinel_ndvi_indicios(args: argparse.Namespace) -> int:
-    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
-        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        print("Indica --municipio <INE> (repetible), --tanda o --ambito.", file=sys.stderr)
         return 1
     use_case = build_sentinel_ndvi_signal_use_case(args.tramos, args.salida, args.cache)
     campaign = Campaign(args.campana)
@@ -3557,6 +3570,12 @@ def _format_planning_stretch_report(
         f"{_infrastructure_metres(report)} m -> {output_dir / f'{code}.json'}"
     )
     if report.layer_reason is None:
+        if report.layer_unclassifiable_polygon_count:
+            return line, (
+                f"AVISO {code}: {report.layer_unclassifiable_polygon_count} polígonos "
+                f"no clasificables ({UNCLASSIFIABLE_REASON}); sus metros cuentan como "
+                "sin_clasificar"
+            )
         return line, None
     return line, f"AVISO {code}: {report.layer_reason}"
 
@@ -3822,7 +3841,7 @@ def build_width_narrowing_use_case(
             AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
         ),
         trails=LivestockTrailAdapter(fetcher=idem_fetcher, today=today),
-        clipper=ShapelyPolygonClipper(),
+        clipper=ShapelyHolePartitioningClipper(),
     )
     return DetectWidthNarrowingUseCase(
         layers=_LivestockLayers(layers),
@@ -3885,7 +3904,7 @@ def build_strip_occupation_use_case(
             AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
         ),
         trails=LivestockTrailAdapter(fetcher=idem_fetcher, today=today),
-        clipper=ShapelyPolygonClipper(),
+        clipper=ShapelyHolePartitioningClipper(),
     )
     return DetectStripOccupationUseCase(
         layers=_LivestockLayers(layers),
@@ -3961,7 +3980,7 @@ def build_parcel_strip_use_case(
             AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
         ),
         trails=LivestockTrailAdapter(fetcher=idem_fetcher, today=today),
-        clipper=ShapelyPolygonClipper(),
+        clipper=ShapelyHolePartitioningClipper(),
     )
     return DetectParcelInStripUseCase(
         layers=_LivestockLayers(layers),

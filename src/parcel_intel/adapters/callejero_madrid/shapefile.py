@@ -16,6 +16,7 @@ Ningún mensaje de error repite un valor del DBF.
 import io
 import struct
 import zipfile
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -58,6 +59,8 @@ class RawStreet:
 class RawStreetDirectory:
     streets: tuple[RawStreet, ...]
     deleted_records: int
+    omitted_by_ine: tuple[tuple[str, int], ...] = ()
+    """Registros omitidos por municipio por tener un CDVIAL de forma inesperada (#997)."""
 
 
 def _basename(name: str) -> str:
@@ -244,6 +247,7 @@ def read_callejero_zip(content: bytes, ine_codes: Sequence[str]) -> RawStreetDir
         )
     streets: list[RawStreet] = []
     deleted = 0
+    omitted: Counter[str] = Counter()
     for index, (start, end) in enumerate(records):
         record_number = index + 1
         record_start = layout.header_length + index * layout.record_length
@@ -259,9 +263,8 @@ def read_callejero_zip(content: bytes, ine_codes: Sequence[str]) -> RawStreetDir
             continue
         cdvial = _field(dbf, record_start, layout, "CDVIAL")
         if not CDVIAL_RE.match(cdvial):
-            raise StreetDirectoryFormatError(
-                f"CDVIAL sin la forma esperada en el registro {record_number}"
-            )
+            omitted[wanted[municipality]] += 1  # registro omitido, se cuenta (#997)
+            continue
         parts = _read_polyline(shp, start, end, record_number)
         if not parts:
             raise StreetDirectoryFormatError(
@@ -277,4 +280,8 @@ def read_callejero_zip(content: bytes, ine_codes: Sequence[str]) -> RawStreetDir
                 parts=parts,
             )
         )
-    return RawStreetDirectory(streets=tuple(streets), deleted_records=deleted)
+    return RawStreetDirectory(
+        streets=tuple(streets),
+        deleted_records=deleted,
+        omitted_by_ine=tuple(sorted(omitted.items())),
+    )
