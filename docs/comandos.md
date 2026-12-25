@@ -163,6 +163,19 @@ uv run python -m parcel_intel.cli.main osm-barreras-municipios [--municipio 2804
 # Peso estimado del ámbito: ~2,5-4 GB de caché y ~5-7 GB de descarga por campaña.
 uv run python -m parcel_intel.cli.main sentinel-ndvi-municipios [--municipio 28043 ...] [--ambito] [--campana 2026] [--cache data/raw] [--tope-gb 10]
 
+# Señal interna de NDVI de Sentinel-2 por tramo de indicio (historia #954, hija B de #949, ADR 0165). SIEMPRE sin red y sin guarda (solo lee cachés): el fichero de tramos (`tramos-indicio`, solo los
+# indicios con `via`; un tramo en varios indicios sale una vez con sus indicios ordenados), las franjas de las vías pecuarias (cachés crudas del IGN y de IDEM, `--cache`), las teselas de Catastro de la
+# caché y las escenas de `sentinel-ndvi-municipios` (`<cache>/sentinel2/`). Por tramo (`ti-…`): franja = franja de su vía ∩ pasillo plano de 50 m alrededor del tramo; colindantes = parcelas rústicas no
+# camino (`ordinaria`) que tocan la franja a <= 1 m, dentro de 110 m de ella y fuera de la franja de CUALQUIER vía pecuaria del municipio ampliada 10 m; píxel puro = su cuadrado de 10 m entero dentro de
+# la región. Una escena cuenta para el tramo solo si >= 50 % de los píxeles puros de cada grupo son válidos (SCL 4/5, sin nodata); se pide `scene_values` una vez por escena (unión de los píxeles de
+# todos los tramos dentro de la ventana) y nunca dos escenas a la vez. Estados `firma_como_colindantes`, `firma_distinta`, `no_concluyente`, `sin_datos` (motivos: `sin_capa_vias`, `tramo_sin_via`,
+# `sin_cache_sentinel`, `sin_tesela`, `sin_catastro`, `franja_estrecha`, `pocos_pixeles_puros`, `sin_parcelas_colindantes`, `pocos_pixeles_colindantes`, `pocas_escenas`); umbrales NO validados
+# (`umbral_validado: false`, cada cambio sube `sentinel_ndvi@N`). `--campana 2026` = 2025-10-01..2026-09-30. Escribe `<salida>/<ine>.json` (`sentinel_ndvi@1`, `solo_uso_interno`, bytes reproducibles) con
+# solo los campos de la lista blanca: sin geometría, sin referencias catastrales ni nombres. Sin fichero de tramos: «sin tramos», no escribe, no es fallo. Un fichero roto de la caché de Sentinel-2
+# (sha256 distinto): `FALLO <ine>: …`, el lote sigue y sale con 1. Consola: por municipio solo recuentos por estado y por motivo. No toca `confidence`, `CUT_METHOD` ni la huella de revisión; nada va a `site/`,
+# `curated/`, el kit, QField, los paquetes ni el backoffice. Sin --municipio ni --ambito sale con 1. Sin LLM.
+uv run python -m parcel_intel.cli.main sentinel-ndvi-indicios --municipio 28043 [--municipio ...] [--ambito] [--campana 2026] [--tramos data/derived/tramos_indicio/interno] [--cache data/raw] [--salida data/derived/sentinel_ndvi/interno]
+
 # Señal interna `barrera_osm` por candidato a corte (historia #644, hija B1 de #622, ADR 0121): para cada candidato del fichero interno de candidatos, las cancelas (`gate`), vallas (`fence`),
 # `access=private` y `access=no` de OSM a <= 25 m del tramo (a <= 10 m «cerca»; la distancia descuenta la semianchura h de una franja, `max |área|/perímetro`; 0 en líneas) y una `confianza_revision`
 # interna. Peso = el MAYOR de las barreras cercanas (no se suman): `gate`/`fence` 0,30 cerca y 0,15 en banda; `access_*` 0,10 cerca y 0 en banda. `confianza_revision` = min(d, d·(1 − (1 − c/d)·(1 − w))),
@@ -857,6 +870,15 @@ uv run python -m parcel_intel.cli.main medir-candidatos [--casos docs/validacion
 # La precisión revisada es circular (sale de lo que señaló el propio sistema): no es precisión contra una verdad independiente. Documento: docs/validacion/cierre-piloto.md.
 uv run python -m parcel_intel.cli.main cierre-piloto [--municipio <INE>]... [--ambito] [--curated-indicios curated/indicios] [--curated-candidatos curated/candidatos] [--revisoras curated/candidatos/revisoras.json] [--publicado site/datos] [--entrada data/derived/candidatos/interno] [--medicion data/derived/validacion/medicion.json] [--casos docs/validacion/casos.json] [--salida <fichero.md>]
 
+# Resumen interno de una tanda del ámbito (historia #965, ADR 0166): por municipio de `--tanda` (obligatoria, una sola; también `piloto`) dice qué fuentes la cubren y cuánta revisión pide.
+# Sin red ni LLM: solo lee lo que dejó la tubería (--entrada: vias_pecuarias/, discrepancias/{interno,publicable}/, tramos_indicio/interno/, candidatos/interno/, comparacion_serie_indicios/) y la caché de
+# Sentinel-2 de --cache. Fuentes: vías de la IDEM (vías propias y, aparte, las de la capa recortada), cada vuelo de la serie v3 (`N de M ventanas con imagen`) y Sentinel-2 de --campana. Estado `cubre`,
+# `no_cubre` o `no_legible` con fecha y URL del servicio; un canal ausente o ilegible es `no_legible`, nunca `no_cubre`, y un fichero ausente es «sin dato», nunca 0. Un fichero ilegible sale con 1
+# (stderr lo dice) y el resto sigue. Carga: discrepancias (informe interno), indicios (los que entrarían en la colección revisable, del informe publicable), tramos de indicio y candidatos. Horas: con
+# --minutos-por-tramo (exige --fuente-ritmo; sale con 2 sin ella) tramos × minutos / 60, y con --indicios-por-hora (ritmo declarado por el fundador, no medido) indicios / ritmo, ambas a la media hora.
+# Escribe <salida>/<tanda>/resumen.json y resumen.md (bytes estables) e imprime el .md. Interno: nada va a site/ ni a curated/; sin ids, referencias ni coordenadas.
+uv run python -m parcel_intel.cli.main resumen-tanda --tanda <id> [--entrada data/derived] [--cache data/raw] [--campana 2026] [--minutos-por-tramo N --fuente-ritmo "<cita>"] [--indicios-por-hora N] [--salida data/derived/tandas]
+
 # Calibrar y medir la señal «parcela en la franja» (historia #444, ADR 0087): lee los ficheros internos de `parcela-en-franja` (--entrada; sin red) y, por
 # municipio, imprime recuentos (indicio, sin_indicio, no_evaluable, sin_datos) y los histogramas por décimas de las fracciones núcleo, no camino, camino, parcela
 # «otra» y sin parcela; después mide con el arnés de #110 (`MATCH_CRITERION_V1`, mismo conjunto y misma congelación que `medir-candidatos`; no congelado = aviso en stderr
@@ -1154,6 +1176,16 @@ uv run python -m parcel_intel.cli.main datos-privados subir-cruces --municipio 2
 # aparte del fundador ni de ningún workflow (ADR 0146, ADR 0055 §4 y §5). Con `CI` o `GITHUB_ACTIONS` definidas se niega y sale con 1 sin excepción por `GITHUB_REPOSITORY` y sin llamar a `gh`; sin acceso:
 # «sin acceso al repo de datos privados». Ninguna salida lleva ids de candidato, referencias catastrales ni rutas. La subida real es de la sesión local cuando el fundador lo pida (`pendiente-local`).
 uv run python -m parcel_intel.cli.main datos-privados subir-entrada-publicacion --municipio 28043 [--municipio ...] [--historico] [--derivados data/derived] [--publicado site/datos] [--cache-historico data/raw/ign_planimetrias]
+
+# Comprobar sin red que un lote de descarga manual es apto para copiarlo al repo privado (historia #981, hija A de #967, ADR 0167): solo lee `--crudos` (no usa red,
+# `gh` ni el repo privado: funciona igual con `CI` definida). `--fuente` es `catastro_shapefile` (lote = cada subdirectorio de `data/raw/catastro_shapefile/`) o
+# `lidar_mdt02` (lote único `data/raw/lidar/originales/`, sin `--lote`); sin `--lote` revisa todos, ordenados por nombre. Lista blanca todo o nada: extensiones
+# (`.csv`, `.cat`, `.xlsx` fuera, también dentro de un ZIP), enlaces simbólicos, capas y campos de cada `.dbf` a cualquier profundidad (solo cabeceras, nunca valores),
+# juegos de volúmenes `.z01` cubiertos por un ZIP unido (nombre, CRC-32 y tamaño del directorio central), procedencia con `url` y `fecha_descarga`, y tar por debajo de
+# 4 GiB (FAT32). Los ficheros ocultos se excluyen y se cuentan. Salida: `<fuente>/<lote>: apto (N ficheros, B bytes, K tablas DBF revisadas, V juegos de volúmenes
+# cubiertos, H ocultos excluidos)` o líneas `NO APTO <fuente>/<lote>: <ruta>: <motivo>` (rutas, capas y nombres de campo; una ruta con forma de referencia catastral sale
+# como `<ruta>`); sale con 1 si algún lote no es apto o no hay lotes, con 2 si `--lote` no es válido.
+uv run python -m parcel_intel.cli.main datos-privados comprobar-fuente --fuente catastro_shapefile [--lote 28_14082026 ...] [--crudos data/raw]
 
 # Importar las decisiones del backoffice (historia #418, ADR 0094, que desarrolla el §5 del ADR 0078): lee ficheros `exportacion@1` (ADR 0089 §5) que el
 # fundador descarga de /api/exportar a data/raw/backoffice/ y escribe SOLO curated/candidatos/<ine>/revisiones/<alias>.json (formato de la doble revisión, que

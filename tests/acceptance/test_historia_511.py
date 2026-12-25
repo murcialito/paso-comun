@@ -172,7 +172,11 @@ def test_ca3_pendiente_usa_la_tabla_y_avisa(
     http.calls.clear()
     cache = tmp_path / "c2"
     for codigo, message in (
-        ("28002", "municipio 28002 fuera de la tabla de códigos de Catastro del ámbito (28013)"),
+        (
+            "28002",
+            "municipio 28002 fuera de la tabla de códigos de Catastro del ámbito (28013, "
+            "28040, 28147, 28091)",
+        ),
         ("28013", "código de Catastro de 28013 desconocido; ver REGISTRY.md"),
     ):
         argv = ["catastro-caminos", "--codigo", codigo, "--cache-dir", str(cache)]

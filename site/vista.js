@@ -748,24 +748,15 @@ export function crearVista(documento, textos) {
 
   // Tabla de convergencia (historia #248): `<table>` con `<caption>`, una fila por fuente con su
   // rótulo como `th scope="row"`; todo con textContent y los enlaces solo si pasan ENLACE_SEGURO.
-  // Historia #866: `hebras` (alineada con `tabla.filas`) pone delante del rótulo la muestra de la capa
-  // que dibuja esa fuente; decorativa (el rótulo escrito la nombra) y visible solo en el modo
-  // Evidencia (`body[data-paleta="hebras"]` en estilo.css). Filas, textos y orden no cambian.
-  function nodoConvergencia(tabla, hebras = null) {
+  function nodoConvergencia(tabla) {
     const bloque = crear("div", "pc-convergencia");
     const t = crear("table", "pc-convergencia__tabla");
     t.appendChild(crear("caption", "pc-convergencia__titulo", tabla.titulo));
     const cuerpo = documento.createElement("tbody");
-    for (const [i, fila] of tabla.filas.entries()) {
+    for (const fila of tabla.filas) {
       const tr = documento.createElement("tr");
       const th = crear("th", "pc-convergencia__fuente", fila.rotulo);
       th.setAttribute("scope", "row");
-      const hebra = Array.isArray(hebras) ? hebras[i] : null;
-      if (hebra?.muestra) {
-        const muestra = muestraDe(`${hebra.muestra} pc-convergencia__hebra`);
-        muestra.setAttribute("data-capa", hebra.capa);
-        th.insertBefore?.(muestra, th.firstChild ?? null) ?? th.appendChild(muestra);
-      }
       tr.appendChild(th);
       const td = crear("td", "pc-convergencia__detalle");
       td.appendChild(crear("span", "pc-convergencia__valor", fila.texto));
@@ -937,7 +928,6 @@ export function crearVista(documento, textos) {
     avisable = false,
     tramo = null,
     marcas = null,
-    hebras = null,
     recorrido = false,
   ) {
     const nodo = crear("div", "ficha ficha-indicio");
@@ -976,7 +966,7 @@ export function crearVista(documento, textos) {
       }
     }
     nodo.appendChild(nodoAcciones(avisable));
-    if (convergencia !== null) nodo.appendChild(nodoConvergencia(convergencia, hebras));
+    if (convergencia !== null) nodo.appendChild(nodoConvergencia(convergencia));
     // Historia #862: botón del recorrido, arriba de las imágenes, solo con un recorrido válido.
     if (recorrido === true && typeof textos.recorrido?.boton === "string") nodo.appendChild(nodoBotonRecorrido());
     if (comparacion !== null) {
@@ -1048,7 +1038,6 @@ export function crearVista(documento, textos) {
           campo: modelo.campo ?? null,
           informativo: modelo.informativo ?? null,
         },
-        modelo.hebras ?? null,
         modelo.recorrido === true,
       );
     }

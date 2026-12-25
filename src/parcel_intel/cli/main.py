@@ -229,6 +229,7 @@ from parcel_intel.adapters.private_data import GhCliPrivateDataStore, LocalPriva
 from parcel_intel.adapters.private_data.gh_publisher import GhCliPrivateDataPublisher
 from parcel_intel.adapters.private_data.package_archive import ReproducibleTarArchiver
 from parcel_intel.adapters.private_data.publication_input_files import LocalPublicationInputFiles
+from parcel_intel.adapters.private_data.raw_source_directory import LocalRawSourceDirectory
 from parcel_intel.adapters.public_utility_forests import client as forest_client
 from parcel_intel.adapters.public_utility_forests.adapter import PublicUtilityForestAdapter
 from parcel_intel.adapters.published_indicios.reader import PublishedIndicioFileReader
@@ -314,6 +315,8 @@ from parcel_intel.adapters.sentinel2.client import (
     default_json_poster,
     default_ranged_http_getter,
 )
+from parcel_intel.adapters.sentinel2.scenes_reader import CachedSentinelNdviScenes
+from parcel_intel.adapters.sentinel_ndvi_files import JsonSentinelNdviSignalWriter
 from parcel_intel.adapters.shapely_geometry import (
     ShapelyCorridorSubtractor,
     ShapelyEnclosureCover,
@@ -333,6 +336,7 @@ from parcel_intel.adapters.shapely_geometry.line_zone_cover import (
     ShapelyLineZoneCover,
     ShapelyLineZoneIntervals,
 )
+from parcel_intel.adapters.shapely_geometry.stretch_footprint import ShapelyStretchFootprint
 from parcel_intel.adapters.shapely_geometry.strip_skeleton import ShapelyStripSkeleton
 from parcel_intel.adapters.sigpac import client as sigpac_client
 from parcel_intel.adapters.sigpac.adapter import SigpacEnclosureAdapter
@@ -472,6 +476,7 @@ from parcel_intel.application.calibrate_parcel_in_strip import (
     CalibrateParcelInStripUseCase,
     ParcelStripMeasurement,
 )
+from parcel_intel.application.check_raw_source import CheckRawSourceUseCase
 from parcel_intel.application.compute_indicio_stretches import ComputeIndicioStretchesUseCase
 from parcel_intel.application.compute_inventory_connections import (
     ComputeInventoryConnectionsUseCase,
@@ -582,6 +587,8 @@ from parcel_intel.application.publish_strip_indicios import (
 )
 from parcel_intel.application.read_cadastral_zoning import ReadCadastralZoningUseCase
 from parcel_intel.application.read_strip_parcel_sources import ReadStripParcelSourcesUseCase
+from parcel_intel.application.sentinel_ndvi_signal import ComputeSentinelNdviSignalUseCase
+from parcel_intel.application.summarize_batch import SummarizeBatchUseCase
 from parcel_intel.application.sync_private_data import SyncPrivateDataUseCase
 from parcel_intel.application.transfer_reviews import MunicipalTransferResult, TransferReviews
 from parcel_intel.application.upload_evidence_packages import (
@@ -611,6 +618,7 @@ from parcel_intel.domain.backoffice_export import MUNICIPALITY_RE
 from parcel_intel.domain.backoffice_release import render_preparation_summary
 from parcel_intel.domain.barrier_measurement import BarrierMeasurementReport
 from parcel_intel.domain.barrier_signal import BARRIER_SIGNAL_ACTIVE, BarrierReading
+from parcel_intel.domain.batch_summary import render_summary_json, render_summary_markdown
 from parcel_intel.domain.built_zone import ConstructionsInArea, MunicipalBuiltZoneReport
 from parcel_intel.domain.cadastral_road import CadastralRoadLayer
 from parcel_intel.domain.cadastral_shapefile import (
@@ -787,6 +795,7 @@ from parcel_intel.domain.published_layers import (
 )
 from parcel_intel.domain.published_legal_width import PUBLISHED_WIDTH_OUTCOMES
 from parcel_intel.domain.published_type_text import TYPE_TEXT_CLASSES
+from parcel_intel.domain.raw_source import LOT_NAME_RE, RAW_SOURCES, LotMode, LotVerdict
 from parcel_intel.domain.renovation_sheet import accuracy_profile, other_crs
 from parcel_intel.domain.renovation_sheet_points import PointFitReport
 from parcel_intel.domain.report_document import ReportTextsNotApprovedError
@@ -876,6 +885,7 @@ from parcel_intel.ports.physical_barrier import BarrierDataUnavailableError, Phy
 from parcel_intel.ports.private_data_publisher import PrivateDataPublisher
 from parcel_intel.ports.strip_fingerprint_source import StripFingerprintSource
 from parcel_intel.ports.strip_signal_source import StripSignalSource
+from parcel_intel.ports.width_signal import MunicipalLivestockTrailLayerPort
 
 _LAYER_CHOICES = ["dph_cauce", "via_pecuaria", "red_natura_plan"]
 
@@ -894,6 +904,7 @@ PREPARATION_SCOPE_REFUSED = (
 
 INTERNAL_COMMANDS: frozenset[str] = frozenset(
     {
+        "sentinel-ndvi-indicios",
         "descargas-pendientes",
         "vias-pecuarias-municipios",
         "sondear-provisionales",
@@ -905,6 +916,7 @@ INTERNAL_COMMANDS: frozenset[str] = frozenset(
         "nomenclator-ngbe-municipios",
         "osm-barreras-municipios",
         "sentinel-ndvi-municipios",
+        "resumen-tanda",
         "camino-actual-municipios",
         "catastro-caminos",
         "catastro-poligonos",
@@ -989,6 +1001,7 @@ PUBLISHING_COMMANDS: frozenset[str] = frozenset(
         "preparar-despliegue-backoffice",
         "datos-privados sincronizar",
         "datos-privados subir-paquetes",
+        "datos-privados comprobar-fuente",
         "datos-privados subir-cruces",
         "datos-privados subir-entrada-publicacion",
         "avisos listar",
@@ -2384,6 +2397,101 @@ def build_barrier_signal_use_case(
         barriers=OverpassBarrierAdapter(osm_fetcher, sleep),
         sink=JsonBarrierSignalWriter(output_dir),
     )
+
+
+class _OfflineLivestockLayers:
+    """`MunicipalLivestockTrailLayerPort` sobre las cachés crudas del IGN y de IDEM sin red. Una
+    capa que falta en la caché es «sin capa de vías» (`TrailLayerUnavailableError`): la señal
+    deja los tramos `sin_datos` en vez de abortar el lote."""
+
+    def __init__(self, inner: MunicipalLivestockTrailLayerPort) -> None:
+        self._inner = inner
+
+    def get_layer(self, municipality_code: str) -> MunicipalLivestockTrailLayer:
+        try:
+            return self._inner.get_layer(municipality_code)
+        except (
+            RawCacheMissError,
+            MunicipalBoundaryNotFoundError,
+            MunicipalBoundaryUnusableError,
+        ) as error:
+            raise TrailLayerUnavailableError(
+                "via_pecuaria_oficial", municipality_code, str(error)
+            ) from error
+
+
+def build_sentinel_ndvi_signal_use_case(
+    stretches_dir: Path,
+    output_dir: Path,
+    cache_dir: Path,
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    idem_http_get: HttpGet = livestock_client.default_http_getter,
+    catastro_http_get: HttpGet = catastro_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+) -> ComputeSentinelNdviSignalUseCase:
+    """Composition root de `sentinel-ndvi-indicios` (historia #954, ADR 0165). Siempre sin red:
+    las franjas (IGN + IDEM), Catastro y Sentinel-2 salen de la caché cruda
+    (`sentinel-ndvi-municipios` descargó esta última en local). Escribe un informe INTERNO."""
+    ign_fetcher = CachedRawFetcher(ign_http_get, cache_dir, today, sleep=sleep, offline=True)
+    idem_fetcher = CachedRawFetcher(idem_http_get, cache_dir, today, sleep=sleep, offline=True)
+    catastro_fetcher = CachedRawFetcher(
+        catastro_http_get, cache_dir / "catastro", today, sleep=sleep, offline=True
+    )
+    layers = BuildMunicipalLivestockTrailLayersUseCase(
+        boundaries=IgnAdministrativeUnitsAdapter(
+            AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
+        ),
+        trails=LivestockTrailAdapter(fetcher=idem_fetcher, today=today),
+        clipper=ShapelyPolygonClipper(),
+    )
+    return ComputeSentinelNdviSignalUseCase(
+        stretches=JsonIndicioStretchReader(stretches_dir),
+        layers=_OfflineLivestockLayers(_LivestockLayers(layers)),
+        parcels_for=lambda code: _CachedParcels(
+            CatastroAreaAdapter(CUT_CANDIDATES_PROVINCE, code, catastro_fetcher)
+        ),
+        scenes=CachedSentinelNdviScenes(cache_dir),
+        footprints=ShapelyStretchFootprint(),
+        sink=JsonSentinelNdviSignalWriter(output_dir),
+        tile_side_m=CATASTRO_WFS_TILE_SIDE_M,
+    )
+
+
+def _sentinel_ndvi_indicios(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    use_case = build_sentinel_ndvi_signal_use_case(args.tramos, args.salida, args.cache)
+    campaign = Campaign(args.campana)
+    failed = False
+    for code in codes:
+        try:
+            report = use_case.execute(code, campaign)
+        except Exception as error:  # un municipio roto no frena el lote
+            print(f"FALLO {code}: {type(error).__name__}: {error}", file=sys.stderr)
+            failed = True
+            continue
+        if report is None:
+            print(f"{code}: sin tramos (sin fichero de tramos de indicio); no se escribe fichero")
+            continue
+        counts = Counter(reading.status for reading in report.readings)
+        summary = " ".join(
+            f"{key}={counts[key]}"
+            for key in ("firma_como_colindantes", "firma_distinta", "no_concluyente", "sin_datos")
+        )
+        print(
+            f"{code}: {len(report.readings)} tramos; {summary}; campaña {campaign.year}, "
+            f"{report.scenes_searched} escenas buscadas, {report.scenes_failed} fallidas "
+            f"-> {args.salida}"
+        )
+        reasons = Counter(r.reason for r in report.readings if r.reason is not None)
+        if reasons:
+            detail = " ".join(f"{reason}={count}" for reason, count in sorted(reasons.items()))
+            print(f"{code}: sin_datos por motivo: {detail}")
+    return 1 if failed else 0
 
 
 def _barreras_osm_candidatos(args: argparse.Namespace) -> int:
@@ -4446,6 +4554,62 @@ def _closing_row(code: str, collection: str, counts: ReviewCounts) -> str:
         f"| {code} | {collection} | {counts.total} | {counts.proposed} | {counts.approved} | "
         f"{counts.rejected} | {counts.stale} | {counts.en_disputa} | {counts.precision} |"
     )
+
+
+def build_summarize_batch_use_case(input_dir: Path, cache_dir: Path) -> SummarizeBatchUseCase:
+    """Composition root de `resumen-tanda` (historia #965, ADR 0166): solo lectores de ficheros
+    ya escritos en `input_dir` (`data/derived`) y de la caché de Sentinel-2 en `cache_dir`
+    (`data/raw`). Sin red ni LLM."""
+    pieces_dir = input_dir / "vias_pecuarias"
+
+    def layer_date(ine: str) -> date | None:
+        path = pieces_dir / f"{ine}.geojson"
+        if not path.is_file():
+            return None
+        return datetime.fromtimestamp(path.stat().st_mtime, tz=UTC).date()
+
+    return SummarizeBatchUseCase(
+        pieces=GeoJsonLivestockTrailPiecesReader(pieces_dir),
+        series=JsonComparisonSeriesReader(input_dir / "comparacion_serie_indicios"),
+        scenes=CachedSentinelNdviScenes(cache_dir),
+        internal_reports=GeoJsonDiscrepancyReportReader(input_dir / "discrepancias" / "interno"),
+        publishable_reports=GeoJsonDiscrepancyReportReader(
+            input_dir / "discrepancias" / "publicable"
+        ),
+        stretches=JsonIndicioStretchReader(input_dir / "tramos_indicio" / "interno"),
+        candidates=GeoJsonCutCandidateReader(input_dir / "candidatos" / "interno"),
+        idem_url=livestock_client.WFS_URL,
+        layer_date=layer_date,
+    )
+
+
+def _resumen_tanda(args: argparse.Namespace) -> int:
+    if args.minutos_por_tramo is not None and not (args.fuente_ritmo or "").strip():
+        print("--minutos-por-tramo exige --fuente-ritmo con la cita del ritmo.", file=sys.stderr)
+        return 2
+    if args.minutos_por_tramo is not None and args.minutos_por_tramo <= 0:
+        print("--minutos-por-tramo ha de ser positivo.", file=sys.stderr)
+        return 2
+    if args.indicios_por_hora is not None and args.indicios_por_hora <= 0:
+        print("--indicios-por-hora ha de ser positivo.", file=sys.stderr)
+        return 2
+    use_case = build_summarize_batch_use_case(args.entrada, args.cache)
+    summary = use_case.execute(
+        args.tanda,
+        args.campana,
+        args.minutos_por_tramo,
+        args.fuente_ritmo,
+        args.indicios_por_hora,
+    )
+    output_dir: Path = args.salida / args.tanda
+    output_dir.mkdir(parents=True, exist_ok=True)
+    markdown = render_summary_markdown(summary)
+    (output_dir / "resumen.json").write_text(render_summary_json(summary), encoding="utf-8")
+    (output_dir / "resumen.md").write_text(markdown, encoding="utf-8")
+    print(markdown, end="")
+    for ine, source in summary.failures:
+        print(f"FALLO {ine}: {source}: fichero ilegible", file=sys.stderr)
+    return 1 if summary.failures else 0
 
 
 def _cierre_piloto(args: argparse.Namespace) -> int:
@@ -8503,6 +8667,39 @@ def _print_sync_summary(summary: SyncSummary) -> None:
     )
 
 
+def _print_raw_verdict(verdict: LotVerdict) -> None:
+    if verdict.fit:
+        print(
+            f"{verdict.label}: apto ({verdict.files} ficheros, {verdict.size_bytes} bytes, "
+            f"{verdict.tables} tablas DBF revisadas, {verdict.covered_sets} juegos de "
+            f"volúmenes cubiertos, {verdict.hidden} ocultos excluidos)"
+        )
+    for problem in verdict.problems:
+        print(f"NO APTO {verdict.label}: {problem}")
+
+
+def _datos_privados_comprobar_fuente(args: argparse.Namespace) -> int:
+    """Historia #981 (hija A de #967, ADR 0167): comprueba sin red ni `gh` que un lote de
+    descarga manual no trae titularidad y cabe en el repo privado y en FAT32. Solo lee
+    `--crudos`; funciona igual con `CI` definida porque no toca nada privado."""
+    source = RAW_SOURCES[args.fuente]
+    lots = tuple(args.lote)
+    if lots and source.lot_mode is LotMode.WHOLE:
+        print("--lote: la fuente tiene un lote único", file=sys.stderr)
+        return 2
+    if not all(LOT_NAME_RE.fullmatch(lot) for lot in lots):
+        print("--lote: nombre no válido (^[A-Za-z0-9_-]{1,40}$)", file=sys.stderr)
+        return 2
+    use_case = CheckRawSourceUseCase(LocalRawSourceDirectory(args.crudos))
+    verdicts = use_case.execute(source, lots)
+    if not verdicts:
+        print(f"{source.id}: no hay lotes en {args.crudos / source.root}", file=sys.stderr)
+        return 1
+    for verdict in verdicts:
+        _print_raw_verdict(verdict)
+    return 0 if all(verdict.fit for verdict in verdicts) else 1
+
+
 def _datos_privados_sincronizar(args: argparse.Namespace) -> int:
     if _private_repo_guard_active():
         print(PRIVATE_DATA_REFUSAL, file=sys.stderr)
@@ -9780,6 +9977,49 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     sentinel_parser.set_defaults(func=_sentinel_ndvi_municipios)
 
+    sentinel_signal_parser = subparsers.add_parser(
+        "sentinel-ndvi-indicios",
+        help=(
+            "Señal interna de NDVI de Sentinel-2 por tramo de indicio sobre una vía pecuaria "
+            "(solo cachés; no se publica)"
+        ),
+    )
+    sentinel_signal_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    sentinel_signal_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    sentinel_signal_parser.add_argument(
+        "--campana",
+        type=int,
+        default=2026,
+        help="Campaña agrícola por el año en que acaba (2026 = 2025-10-01..2026-09-30)",
+    )
+    sentinel_signal_parser.add_argument(
+        "--tramos",
+        type=Path,
+        default=Path("data/derived/tramos_indicio/interno"),
+        help="Directorio de los ficheros internos de tramos de indicio <codigo_ine>.json",
+    )
+    sentinel_signal_parser.add_argument(
+        "--cache",
+        type=Path,
+        default=Path("data/raw"),
+        help="Directorio de la caché cruda (límites del IGN, vías de IDEM, Catastro y sentinel2/)",
+    )
+    sentinel_signal_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/sentinel_ndvi/interno"),
+        help="Directorio de salida de los informes internos <codigo_ine>.json",
+    )
+    sentinel_signal_parser.set_defaults(func=_sentinel_ndvi_indicios)
+
     camino_parser = subparsers.add_parser(
         "camino-actual-municipios",
         help=(
@@ -10604,6 +10844,38 @@ def _build_parser() -> argparse.ArgumentParser:
         "--salida", type=Path, default=None, help="Escribe también el Markdown en este fichero"
     )
     cierre_parser.set_defaults(func=_cierre_piloto)
+
+    resumen_parser = subparsers.add_parser(
+        "resumen-tanda",
+        help="Resumen interno de una tanda del ámbito: fuentes que la cubren y carga de "
+        "revisión (sin red; no publica nada)",
+    )
+    resumen_parser.add_argument(
+        "--tanda", type=_scope_batch_id, required=True, help="Tanda del ámbito (ADR 0166)"
+    )
+    resumen_parser.add_argument(
+        "--entrada", type=Path, default=Path("data/derived"), help="Directorio de lo derivado"
+    )
+    resumen_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    resumen_parser.add_argument("--campana", type=int, default=2026, help="Campaña de Sentinel-2")
+    resumen_parser.add_argument(
+        "--minutos-por-tramo", type=float, default=None, help="Ritmo de revisión por tramo"
+    )
+    resumen_parser.add_argument(
+        "--fuente-ritmo", default=None, help="Cita del ritmo (obligatoria con --minutos-por-tramo)"
+    )
+    resumen_parser.add_argument(
+        "--indicios-por-hora",
+        type=float,
+        default=None,
+        help="Ritmo declarado por el fundador (no medido), en indicios por hora",
+    )
+    resumen_parser.add_argument(
+        "--salida", type=Path, default=Path("data/derived/tandas"), help="Directorio de salida"
+    )
+    resumen_parser.set_defaults(func=_resumen_tanda)
 
     trasladar_parser = subparsers.add_parser(
         "trasladar-revisiones",
@@ -12854,6 +13126,24 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Caché de imágenes históricas del IGN",
     )
     subir_entrada_parser.set_defaults(func=_datos_privados_subir_entrada_publicacion)
+    comprobar_parser = privados_subparsers.add_parser(
+        "comprobar-fuente",
+        help="Comprobar sin red que un lote de descarga manual es apto para el repo privado "
+        "(historia #981, ADR 0167)",
+    )
+    comprobar_parser.add_argument(
+        "--fuente", required=True, choices=sorted(RAW_SOURCES), help="Fuente cruda"
+    )
+    comprobar_parser.add_argument(
+        "--lote",
+        action="append",
+        default=[],
+        help="Lote (subdirectorio de la fuente; repetible); sin él, todos",
+    )
+    comprobar_parser.add_argument(
+        "--crudos", type=Path, default=Path("data/raw"), help="Raíz de los datos crudos"
+    )
+    comprobar_parser.set_defaults(func=_datos_privados_comprobar_fuente)
 
     avisos_parser = subparsers.add_parser(
         "avisos",

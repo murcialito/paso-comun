@@ -817,6 +817,18 @@ Verificado el 2026-11-25 para la [historia 0021](../../../docs/stories/0021-veri
 
 Conclusión por capa: **publicar** (puede salir en el mapa público), **interno** (sirve para analizar, pero no se redistribuye tal cual) o **no usar**.
 
+### Ámbito por tandas — `confirmado`
+
+Historia #965 (hija B de #961), ADR 0166. **El ámbito es por tandas: piloto publicado y lote 1 en preparación** (`lote-1`, decisión del fundador de 2026-12-24 en #961). Feed ATOM de Catastro leído el 2026-12-24: `https://www.catastro.hacienda.gob.es/INSPIRE/CadastralParcels/28/ES.SDGC.CP.atom_28.xml` (ISO-8859-1; `curl` falla por el certificado TLS en el entorno de desarrollo y se leyó con `curl -k`, solo datos públicos). WFS y `Consulta_DNPPP` comprobados en local el 2026-12-24 con el método de #511 (tesela de 900 m en un punto interior del límite del IGN: parcelas rústicas con el prefijo del código y una reconocida por DNPPP).
+
+| INE | Nombre del límite del IGN | Código de Catastro | Título del feed ATOM | Estado | Vecinos del piloto (vértices compartidos, EPSG:25830 a 1 cm) |
+| --- | --- | --- | --- | --- | --- |
+| 28040 | Ciempozuelos | 28040 | `28040-CIEMPOZUELOS Cadastral Parcels` | verificado | Aranjuez 251, Chinchón 255 |
+| 28147 | Titulcia | 28147 | `28147-TITULCIA Cadastral Parcels` | verificado | Aranjuez 193, Chinchón 170 |
+| 28091 | Morata de Tajuña | 28091 | `28091-MORATA DE TAJUÑA Cadastral Parcels` | verificado | Chinchón 141, Valdelaguna 10 |
+
+Reserva para la siguiente tanda: Perales de Tajuña (28110) y San Martín de la Vega (28132); el feed da `28110-PERALES DE TAJUÑA` y `28132-SAN MARTIN DE LA VEGA`. LiDAR y Catastro histórico no entran en el método ni bloquean el lote. Cifras y cobertura por fuente: `docs/informes/lote-1.md`.
+
 ### Ámbito del hito — `confirmado`
 
 **Desde #963 (ADR 0166) el ámbito es la tabla de `src/parcel_intel/domain/scope.py`**: tandas (hoy solo `piloto`, `publicada`) y, por municipio, INE, código y nombre de Catastro. La lista de abajo es la verificación de 2026-11-25 de la tanda `piloto`; una tanda nueva se añade a la tabla y se verifica aquí.
@@ -2420,6 +2432,8 @@ Pendiente de verificar con la descarga (el comando lo informa):
 | Si «sin historia» deja todo con `FECHABAJA = 99999999` | `asumido` | «no vigentes» de `PARCELA` |
 | Si las parcelas `09000` aparecen también en INSPIRE (pregunta 5 de #298) | `pendiente` | «INSPIRE, número exactamente 9000» con `--comparar` |
 | Coincidencia de la serie > 9000 con la caché de #37 | `pendiente` | sección de comparación |
+
+**Campos reales de las 15 capas (historia #981, ADR 0167; inspección local del 2026-12-24, solo nombres de campo, sin leer registros).** Abarca todos los ZIP de `data/raw/catastro_shapefile/` (foto provincial del 14-08-2026 y los históricos por municipio del 23-01-2026, con ZIP anidados). Ningún campo de titularidad en ninguna capa. Primera lista (la sesión principal dijo que 12 capas casaban con el modelo) era demasiado estrecha: el CA10 sobre los datos reales mostró que casi todas las capas traen además `DELEGACIO`, `MUNICIPIO`, `REFCAT`, `EJERCICIO`, `NUM_EXP`, `CONTROL` (y `ELEMPUN.ATRIBUTO`, `ELEMTEX.VIA/PCAT1/PCAT2`, `MAPA.PRECISION/REFCAT`, `HOJAS.REFCAT`…). La lista admitida por capa (`UPLOAD_FIELDS` en `domain/catastro_shapefile_model.py`, exactamente lo observado; `MODEL_FIELDS` queda solo para el informe) es la que `datos-privados comprobar-fuente` exige. `RUCULTIVO` (tabla de códigos de cultivo): `DELEGACIO, CC, DENOMINA, VUE_PIES, REGADIO`. `RUSUBPARCELA` (cultivo e intensidad productiva de cada subparcela): `DELEGACIO, MUNICIPIO, REFCAT, PCAT1, PCAT2, HOJA, MASA, PARCELA, SUBPARCELA, TIPOSUBP, CC, IP, SUPERFICIE`. Extensiones encontradas: `.zip`, `.dbf`, `.prj`, `.shp`, `.shx`, volúmenes `.z01`-`.z03` y entradas de directorio; ningún `.cat`, `.csv` ni `.xlsx`. Dos ZIP anidados (unos 128 MB y 34 MB) son partes de un ZIP partido en volúmenes y no se leen sueltos. En `28_14082026/original/` los volúmenes de un juego están repartidos entre ZIP exteriores de petición (`…PETICION_DESCARGA_SHA.zip`) y junto a ellos están los unidos `*_completo.zip`: `comprobar-fuente` cubre ese juego si el directorio central del último volumen casa con un ZIP unido del lote.
 
 Cómo verificarlo: `catastro-shapefile-informe` (en local, solo stdout, sin red; ver CLAUDE.md), con `--municipio 28043` y `--comparar data/raw/catastro`. El fundador pega el informe en #299 y se anota aquí; los rótulos de ejemplo se revisan antes de pegarlos.
 

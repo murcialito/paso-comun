@@ -62,7 +62,8 @@ def _split_stems(names: list[str]) -> set[str]:
 
 
 class _Walker:
-    def __init__(self) -> None:
+    def __init__(self, skip_names: frozenset[str] = frozenset()) -> None:
+        self.skip_names = skip_names  # nombres (minúsculas) de volúmenes que el llamante ya trata
         self.files: list[SourceFile] = []
         self.problems: list[str] = []
 
@@ -117,6 +118,8 @@ class _Walker:
             inner_folder = info.filename.rsplit("/", 1)[0] if "/" in info.filename else ""
             folder = join_path(base, inner_folder) if inner_folder else base
             member_path = join_path(folder, name)
+            if name.lower() in self.skip_names:
+                continue
             if _SPLIT_RE.search(name):
                 self.problems.append(split_zip_problem(member_path))
             elif name.lower().endswith(".zip"):
@@ -162,11 +165,12 @@ def _zip_reader(
     return read
 
 
-def walk_input(root: Path) -> WalkResult:
-    """Ficheros de la entrada. `ShapefileInputError` si no existe."""
+def walk_input(root: Path, skip_names: frozenset[str] = frozenset()) -> WalkResult:
+    """Ficheros de la entrada. `ShapefileInputError` si no existe. `skip_names` (minúsculas):
+    miembros de ZIP que se omiten sin problema (volúmenes que trata el llamante, #981)."""
     if not root.exists():
         raise ShapefileInputError(f"la entrada no existe: {root}")
-    walker = _Walker()
+    walker = _Walker(skip_names)
     if root.is_dir():
         walker.walk_disk(root)
     elif root.suffix.lower() == ".zip":
