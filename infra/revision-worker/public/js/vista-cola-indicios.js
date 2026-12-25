@@ -3,6 +3,7 @@
 // color. El filtro «solo pendientes» oculta filas con el atributo `hidden`. Los textos propios del
 // indicio llegan en `nuevos` (`TEXTOS_INDICIOS`); los compartidos con los candidatos, en `textos`.
 
+import { TEXTOS_CRUCE_CAUCE_TRANSVERSAL } from "./config.js";
 import { enlacePaginaCruces } from "./cruces.js";
 import {
   ESTADO_SOLO_PENDIENTES,
@@ -17,6 +18,11 @@ import { crearFiltros } from "./filtro-pendientes.js";
 
 // `nav` (#760): `TEXTOS_NAVEGACION`, para el calificativo (recuento, filtro y texto del estado).
 // `caucesTextos` (#1010): `TEXTOS_CRUCE_CAUCE` o `null` (apagado: el HTML de siempre).
+// Rótulo de la fila de cruce de cauce: el del transversal (#1022) si el tramo lo es.
+function rotuloDeCauce(caucesTextos, f) {
+  return f.tipoCauce === "transversal" ? TEXTOS_CRUCE_CAUCE_TRANSVERSAL.rotulo_cola : caucesTextos.rotulo_cola;
+}
+
 export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos = null, nav = null, almacen = null, caucesTextos = null) {
   function el(tag, clase = null, texto = null) {
     const nodo = documento.createElement(tag);
@@ -67,8 +73,8 @@ export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos =
   }
 
   // Rótulo «Cruce de cauce» de la fila (#1010).
-  function rotuloCauce() {
-    const r = el("span", "pc-cola__cauce", ` · ${caucesTextos.rotulo_cola}`);
+  function rotuloCauce(f) {
+    const r = el("span", "pc-cola__cauce", ` · ${rotuloDeCauce(caucesTextos, f)}`);
     r.setAttribute("data-cruce-cauce", "si");
     return r;
   }
@@ -84,7 +90,7 @@ export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos =
     enlace.setAttribute("aria-label", `${textos.verFicha} ${f.tramo}`);
     th.appendChild(enlace);
     th.appendChild(el("span", "pc-ficha-mono pc-cola__id", ` ${f.tramo}`));
-    if (caucesTextos && f.cruceCauce) th.appendChild(rotuloCauce());
+    if (caucesTextos && f.cruceCauce) th.appendChild(rotuloCauce(f));
     tr.appendChild(th);
     tr.appendChild(celda(el("td", null, f.tipo), rotulos, 2));
     tr.appendChild(celda(el("td", null, f.confianza), rotulos, 3));
@@ -273,7 +279,7 @@ export function crearVistaColaAmbitoIndicios(documento, textos, nuevos, ambito, 
       th.appendChild(enlace);
       th.appendChild(el("span", "pc-ficha-mono pc-cola__id", ` ${f.tramo}`));
       if (caucesTextos && f.cruceCauce) {
-        const r = el("span", "pc-cola__cauce", ` · ${caucesTextos.rotulo_cola}`);
+        const r = el("span", "pc-cola__cauce", ` · ${rotuloDeCauce(caucesTextos, f)}`);
         r.setAttribute("data-cruce-cauce", "si");
         th.appendChild(r);
       }
