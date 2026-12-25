@@ -1,0 +1,19 @@
+{
+  "id": "sintetica",
+  "model": "deepseek-flash",
+  "choices": [
+    {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "{\"respuestas\": {\"se_ve_camino\": {\"valor\": \"si\", \"justificacion\": \"Se aprecia en la ventana.\"}, \"camino_en_1956\": {\"valor\": \"si\", \"justificacion\": \"Se aprecia en la ventana.\"}, \"va_por_vial\": {\"valor\": \"no\", \"justificacion\": \"Se aprecia en la ventana.\"}, \"cruza_cauce\": {\"valor\": \"no\", \"justificacion\": \"Se aprecia en la ventana.\"}, \"paso_sobre_cauce\": {\"valor\": \"no_aplica\", \"justificacion\": \"Se aprecia en la ventana.\"}, \"relacion_infraestructura\": {\"valor\": \"ninguna_cerca\", \"justificacion\": \"Se aprecia en la ventana.\"}, \"ocupacion_visible\": {\"valor\": \"no\", \"justificacion\": \"Se aprecia en la ventana.\"}, \"zona_edificada\": {\"valor\": \"no\", \"justificacion\": \"Se aprecia en la ventana.\"}}, \"sugerencia\": \"parece_aprobable\", \"justificacion\": \"El trazo sigue un camino visible.\"}"
+      }
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 2500,
+    "completion_tokens": 400,
+    "total_tokens": 2900
+  }
+}
