@@ -59,7 +59,11 @@ def test_el_documento_del_piloto_es_la_fixture_byte_a_byte() -> None:
 
 def test_las_tandas_y_municipios_siguen_el_orden_de_la_tabla() -> None:
     result = backoffice_scope((), {})
-    assert [b.batch_id for b in result.batches] == [b.batch_id for b in scope.SCOPE_BATCHES]
+    # Solo las tandas publicadas, en el orden de la tabla: una en preparación (lote-1, #965)
+    # no llega al backoffice sin que se pida.
+    publicadas = [b.batch_id for b in scope.SCOPE_BATCHES if b.stage is scope.ScopeStage.PUBLISHED]
+    assert [b.batch_id for b in result.batches] == publicadas
+    assert "lote-1" not in [b.batch_id for b in result.batches]
     assert result.codes() == scope.published_codes()
     assert all(m.collections == () for b in result.batches for m in b.municipalities)
     names = {m.ine_code: m.name for b in result.batches for m in b.municipalities}
