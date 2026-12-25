@@ -140,14 +140,18 @@ def test_ca8_metodo_cuatro_y_trozos_de_otro_metodo_rechazados() -> None:
 def test_ca6_paquetes_regenerados_sin_tramos_de_menos_de_10_m() -> None:
     """CA6. [integración] Regenerar los paquetes de indicios de los municipios del piloto y del lote 1 con el método actual deja 0 tramos de menos de 10 m. Si quedara alguno por otro camino, la historia lo documenta con su origen. La regeneración es local y no sube nada al repo privado."""
     directory = ROOT / "data" / "derived" / "backoffice" / "paquetes_indicios"
-    files = sorted(directory.glob("*.json")) if directory.is_dir() else []
+    files = sorted(directory.glob("*/indice.json"))
     if not files:
         pytest.skip("sin paquetes locales: se mide en la pasada local (pendiente-local)")
-    short = 0
+    short: dict[str, int] = {}
     for path in files:
         document = json.loads(path.read_text(encoding="utf-8"))
-        for feature in document.get("features", ()):
-            length = feature.get("properties", {}).get("longitud_m")
-            if isinstance(length, (int, float)) and length < STRETCH_DISCARD_BELOW_M:
-                short += 1
-    assert short == 0, f"{short} tramos de menos de 10 m: regenerar con retirada_trozos@4"
+        count = sum(
+            1
+            for item in document.get("indicios", ())
+            if isinstance(item.get("longitud_m"), (int, float))
+            and item["longitud_m"] < STRETCH_DISCARD_BELOW_M
+        )
+        if count:
+            short[path.parent.name] = count
+    assert not short, f"tramos de menos de 10 m por municipio: {short}; regenerar con @4"
