@@ -2,9 +2,9 @@
 
 La interfaz es JavaScript en `infra/revision-worker/public/`. Sus casos de Node (`H1010 CA<n>: …`,
 en `infra/revision-worker/test/cauces.test.mjs`) se lanzan por nombre con `node --test`, sin red.
-CA5 (copia de los textos del dominio y huella del fundador) queda para cuando exista
-`domain/watercourse_crossing_review_texts.py` (ADR 0169, historia #1009): aquí solo se comprueba
-la parte del Worker, con el interruptor apagado.
+CA5 (copia de los textos del dominio y huella del fundador): lo cierra la historia #1011
+(`domain/watercourse_crossing_review_texts.py`, marca del fundador del 2026-12-25 e interruptor
+encendido); aquí solo se comprueba la parte del Worker.
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ def test_ca4_apagado_no_cambia_nada() -> None:
 
 
 def test_ca5_textos_del_worker_e_interruptor_apagado() -> None:
-    """Los textos viven en `TEXTOS_CRUCE_CAUCE` de `config.js` y `CONFIG.cauces.activo` es `false` hasta la marca del fundador (la copia del dominio llega con #1009)."""
+    """Los textos viven en `TEXTOS_CRUCE_CAUCE` de `config.js` y `CONFIG.cauces.activo` va a la par de la marca del fundador (encendido desde #1011)."""
     _casos(5)
 
 

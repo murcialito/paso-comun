@@ -46,3 +46,8 @@ No bloquean el desarrollo. Son la marca de la PR de la hija C.
 - En el fichero interno, `capa.estado` vale `publicada`; `longitud_m` va siempre (0 con `sin_linea`) y `cauce` solo en los `cruce_cauce` (null si el dominante no tiene nombre).
 - Un municipio sin fichero publicado de indicios se cuenta como «sin indicios» y no escribe fichero; no es un fallo.
 
+
+## Notas de la hija B (#1011)
+- `cauces.json` sale de `BuildIndicioPackagesUseCase` con el mismo `AssessWatercourseCrossingsUseCase` de la hija A. `revision-tanda` lo monta igual y, además, publica `servidumbre_cauces` bajo `<salida>/datos/` y escribe el fichero interno de #1009 en `<salida>/cruces_cauce/`.
+- El fundador aprobó el 2026-12-25, en sesión local, los textos de `TEXTOS_CRUCE_CAUCE` y los umbrales (0,5 y 50 m): `THRESHOLDS_VALIDATED` es `true` (`umbrales.validados` en el fichero interno y en `cauces.json`), `WATERCOURSE_CROSSING_REVIEW_TEXT_VALIDATION` lleva su marca y `CONFIG.cauces.activo` es `true`. Un test exige que el interruptor y la marca vayan a la par y que la huella sea la de los textos de hoy. El método sigue siendo `cruce_cauce@1`: validar los umbrales no cambia la regla.
+- La página del municipio del Worker no pasaba el interruptor a su cola de indicios (hueco de #1010): ahora pide `cauces.json`, ordena y rotula igual que la cola del ámbito.

@@ -20,6 +20,10 @@ class MunicipalPackageFiles:
     """`cruces.json` (#746) ya leído, si es legible; no cuenta como paquete en `documents`."""
     crossings_state: Literal["ausente", "legible", "ilegible"] = "ausente"
     crossings_size: int = 0
+    watercourse_crossings: Mapping[str, object] | None = None
+    """`cauces.json` (#1011) ya leído, si es legible; no cuenta como paquete en `documents`."""
+    watercourse_crossings_state: Literal["ausente", "legible", "ilegible"] = "ausente"
+    watercourse_crossings_size: int = 0
 
 
 @dataclass(frozen=True)

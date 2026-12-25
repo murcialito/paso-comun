@@ -79,9 +79,9 @@ test("H987 CA5: sin ámbito legible no se pide nada más", async () => {
 const PAGINAS = [
   ["portada", ["lista"], (documento, pedir) => iniciarPortada({ documento, pedir })],
   ["cola de candidatos", ["lista"], (documento, pedir) => iniciarCola({ documento, pedir, almacen: null })],
-  ["cola de indicios", ["lista"], (documento, pedir) => iniciarColaAmbitoIndicios({ documento, pedir, busqueda: "", almacen: null })],
+  ["cola de indicios", ["lista"], (documento, pedir) => iniciarColaAmbitoIndicios({ documento, pedir, busqueda: "", caucesActivo: false, almacen: null })],
   ["cola de franjas", ["lista"], (documento, pedir) => iniciarColaFranjas({ documento, pedir, busqueda: "?municipio=28013", almacen: null })],
-  ["página de municipio", ["municipio"], (documento, pedir) => iniciarMunicipio({ documento, pedir, busqueda: "?ine=28043", crucesActivo: false, almacen: null })],
+  ["página de municipio", ["municipio"], (documento, pedir) => iniciarMunicipio({ documento, pedir, busqueda: "?ine=28043", crucesActivo: false, caucesActivo: false, almacen: null })],
 ];
 
 test("H987 CA3: las cinco páginas piden /ambito.json antes que nada", async () => {

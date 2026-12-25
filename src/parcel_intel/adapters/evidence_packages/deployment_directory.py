@@ -22,6 +22,7 @@ from parcel_intel.domain.backoffice_scope import BACKOFFICE_SCOPE_FILE_NAME, ren
 from parcel_intel.domain.backoffice_transfers import BACKOFFICE_TRANSFERS_DIRECTORY
 from parcel_intel.domain.evidence_package import INDEX_FILE_NAME, deployment_limit_problems
 from parcel_intel.domain.indicio_crossings_document import INDICIO_CROSSINGS_FILE_NAME
+from parcel_intel.domain.watercourse_crossing_document import WATERCOURSE_CROSSINGS_FILE_NAME
 from parcel_intel.ports.backoffice_deployment import MunicipalDeployment, MunicipalPackageFiles
 from parcel_intel.ports.errors import BackofficeDeploymentRejectedError
 
@@ -194,7 +195,16 @@ class FileBackofficeDeploymentDirectory:
         crossings_document: dict[str, object] | None = None
         crossings_state: Literal["ausente", "legible", "ilegible"] = "ausente"
         crossings_size = 0
+        watercourse_document: dict[str, object] | None = None
+        watercourse_state: Literal["ausente", "legible", "ilegible"] = "ausente"
+        watercourse_size = 0
         for entry in sorted(directory.iterdir()):
+            if crossings and entry.name == WATERCOURSE_CROSSINGS_FILE_NAME:
+                watercourse_document = _read_json(entry)
+                watercourse_state = "ilegible" if watercourse_document is None else "legible"
+                if entry.is_file() and not entry.is_symlink():
+                    watercourse_size = entry.stat().st_size
+                continue
             if crossings and entry.name == INDICIO_CROSSINGS_FILE_NAME:
                 crossings_document = _read_json(entry)
                 crossings_state = "ilegible" if crossings_document is None else "legible"
@@ -212,6 +222,9 @@ class FileBackofficeDeploymentDirectory:
             crossings=crossings_document,
             crossings_state=crossings_state,
             crossings_size=crossings_size,
+            watercourse_crossings=watercourse_document,
+            watercourse_crossings_state=watercourse_state,
+            watercourse_crossings_size=watercourse_size,
         )
 
     def assemble(

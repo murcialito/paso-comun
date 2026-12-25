@@ -26,6 +26,11 @@ from parcel_intel.domain.indicio_package import (
     TRAMO_ID_RE,
     indicio_package_problems,
 )
+from parcel_intel.domain.watercourse_crossing_document import (
+    WATERCOURSE_CROSSINGS_FILE_NAME,
+    WATERCOURSE_CROSSINGS_MAX_BYTES,
+    watercourse_crossings_problems,
+)
 from parcel_intel.ports.errors import IndicioPackageRejectedError, IndicioPackageWriteError
 from parcel_intel.ports.evidence_package_sink import WrittenPackages
 
@@ -40,13 +45,18 @@ def serialize(
     for name in sorted(documents):
         document = documents[name]
         crossings = name == INDICIO_CROSSINGS_FILE_NAME
-        if name not in (INDICIO_INDEX_FILE_NAME, INDICIO_CROSSINGS_FILE_NAME) and not (
-            name.endswith(".json") and TRAMO_ID_RE.fullmatch(name.removesuffix(".json"))
-        ):
+        watercourse = name == WATERCOURSE_CROSSINGS_FILE_NAME
+        if name not in (
+            INDICIO_INDEX_FILE_NAME,
+            INDICIO_CROSSINGS_FILE_NAME,
+            WATERCOURSE_CROSSINGS_FILE_NAME,
+        ) and not (name.endswith(".json") and TRAMO_ID_RE.fullmatch(name.removesuffix(".json"))):
             problems.append(f"{name}: nombre de fichero no válido")
             continue
         if crossings:
             found: Sequence[str] = indicio_crossings_problems(document)
+        elif watercourse:
+            found = watercourse_crossings_problems(document)
         else:
             found = indicio_package_problems(
                 document, "indice" if name == INDICIO_INDEX_FILE_NAME else "paquete"
@@ -54,7 +64,13 @@ def serialize(
         problems += [f"{name}: {p}" for p in found]
         text = dump_compact(dict(document))
         size = len(text.encode("utf-8"))
-        limit = INDICIO_CROSSINGS_MAX_BYTES if crossings else INDICIO_PACKAGE_MAX_BYTES
+        limit = (
+            INDICIO_CROSSINGS_MAX_BYTES
+            if crossings
+            else WATERCOURSE_CROSSINGS_MAX_BYTES
+            if watercourse
+            else INDICIO_PACKAGE_MAX_BYTES
+        )
         if size > limit:
             problems.append(f"{name}: pesa {size} bytes, por encima del tope de {limit}")
         texts[name] = text

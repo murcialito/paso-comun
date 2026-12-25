@@ -11,6 +11,8 @@ import { rutaCauces, tramosCruceCauce, validarCauces } from "../public/js/cauces
 import { CONFIG, RUTA_PAQUETES_INDICIOS, TEXTOS_CRUCE_CAUCE } from "../public/js/config.js";
 import { arrancarColaAmbitoIndicios, arrancarInicioIndicios } from "../public/js/pagina-cola-indicios.js";
 import { arrancarFichaIndicio } from "../public/js/pagina-ficha-indicio.js";
+import { arrancarMunicipio } from "../public/js/pagina-municipio.js";
+import { MUNICIPIOS_AMBITO } from "./ambito-piloto.mjs";
 import { INE, RUTA_MIS, TRAMO_A, TRAMO_B, TRAMO_C, TRAMO_D, busquedaDe, copia, indiceDe, mis, pedirFalso, propia } from "./ayudantes-indicios.mjs";
 import { documentoFalso, porClase, seccion, todos } from "./dom-falso.mjs";
 
@@ -147,13 +149,14 @@ test("H1010 CA3: la cola del ámbito pinta la nota fija con un fichero no válid
 // --- CA4: apagado, nada cambia --------------------------------------------------------------------
 
 test("H1010 CA4: con el interruptor apagado no se pide cauces.json y el HTML es el de siempre", async () => {
-  assert.equal(CONFIG.cauces.activo, false);
   const arbol = (n) => JSON.stringify((function v(x) { return { t: x.tagName, c: x.className, x: x.texto, a: x.atributos, h: x.children.map(v) }; })(n));
   const apagada = await cola({ cauces: caucesDePrueba(), activo: false });
   const porDefecto = await cola({ cauces: caucesDePrueba(), activo: "defecto" });
+  const encendida = await cola({ cauces: caucesDePrueba(), activo: CONFIG.cauces.activo });
   assert.ok(!apagada.pedir.rutas().includes(RUTA_CAUCES));
-  assert.ok(!porDefecto.pedir.rutas().includes(RUTA_CAUCES));
-  assert.equal(arbol(apagada.raiz), arbol(porDefecto.raiz));
+  // Sin argumento manda `CONFIG.cauces.activo` (#1011: encendido con la marca del fundador).
+  assert.equal(porDefecto.pedir.rutas().includes(RUTA_CAUCES), CONFIG.cauces.activo);
+  assert.equal(arbol(encendida.raiz), arbol(porDefecto.raiz));
   assert.deepEqual(orden(apagada.resultados[0].modelo), [TRAMO_A, TRAMO_B, TRAMO_C, TRAMO_D]);
   assert.equal(porClase(apagada.raiz, "pc-cola__cauce").length, 0);
   const f = await ficha({ cauces: caucesDePrueba(), activo: false });
@@ -165,10 +168,11 @@ test("H1010 CA4: con el interruptor apagado no se pide cauces.json y el HTML es 
 
 // --- CA5: los textos y el interruptor -------------------------------------------------------------
 
-test("H1010 CA5: los textos del Worker tienen todas las claves y el interruptor va apagado hasta la marca", () => {
+test("H1010 CA5: los textos del Worker tienen todas las claves y el interruptor va encendido con la marca del fundador", () => {
   assert.deepEqual(Object.keys(TEXTOS_CRUCE_CAUCE).sort(), ["cauce_sin_nombre", "error_cola", "metros", "motivo", "rotulo_cola", "titulo"]);
   assert.ok(TEXTOS_CRUCE_CAUCE.metros.includes("{metros}") && TEXTOS_CRUCE_CAUCE.metros.includes("{porcentaje}"));
-  assert.equal(CONFIG.cauces.activo, false);
+  // Encendido con la marca del fundador (2026-12-25); el test de Python exige que vayan a la par.
+  assert.equal(CONFIG.cauces.activo, true);
 });
 
 // --- CA6: validación ------------------------------------------------------------------------------
@@ -211,4 +215,21 @@ test("H1010 CA6: validarCauces rechaza cada violación de la lista blanca y acep
   for (const [nombre, cambio] of Object.entries(casos)) assert.equal(malo(cambio), false, nombre);
   assert.equal(validarCauces(null, INE).ok, false);
   assert.equal(validarCauces([], INE).ok, false);
+});
+
+// --- #1011: la página del municipio también pide, ordena y rotula --------------------------------
+
+test("H1011 CA9: la página del municipio pide cauces.json y rotula los cruces de cauce de su cola", async () => {
+  const misCandidatos = { esquema: "mis_decisiones@1", municipio: INE, decisiones: [], cerrados: [] };
+  const rutas = { [RUTA_MIS]: mis(), [`/api/mis-decisiones?municipio=${INE}`]: misCandidatos, [RUTA_CAUCES]: caucesDePrueba() };
+  const encendida = documentoFalso(["municipio"]);
+  const pedir = pedirFalso(rutas);
+  await arrancarMunicipio({ documento: encendida, pedir, municipios: MUNICIPIOS_AMBITO, busqueda: `?ine=${INE}`, L: null, crucesActivo: false, caucesActivo: true });
+  assert.ok(pedir.rutas().includes(RUTA_CAUCES));
+  assert.ok(porClase(encendida.elementos.municipio, "pc-cola__cauce").length >= 1);
+  const apagada = documentoFalso(["municipio"]);
+  const pedirApagada = pedirFalso(rutas);
+  await arrancarMunicipio({ documento: apagada, pedir: pedirApagada, municipios: MUNICIPIOS_AMBITO, busqueda: `?ine=${INE}`, L: null, crucesActivo: false, caucesActivo: false });
+  assert.ok(!pedirApagada.rutas().includes(RUTA_CAUCES));
+  assert.equal(porClase(apagada.elementos.municipio, "pc-cola__cauce").length, 0);
 });

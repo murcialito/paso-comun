@@ -8,7 +8,8 @@ tramo al final de la cola con su motivo.
 
 La regla es doble porque la franja incluye los 5 m de margen, por donde sí puede ir un camino
 legítimo: al menos `MIN_INSIDE_FRACTION` de la longitud **y** al menos `MIN_INSIDE_M` metros
-dentro de la unión de las zonas. Los dos valores son iniciales y NO validados.
+dentro de la unión de las zonas. Los dos valores los validó el fundador el 2026-12-25 (cada
+cambio sube la versión).
 
 Solo stdlib.
 """
@@ -25,11 +26,12 @@ from parcel_intel.domain.indicio_planning_context import LineAreaLengths
 WATERCOURSE_CROSSING_METHOD: Final = "cruce_cauce@1"
 WATERCOURSE_CROSSING_FORMAT: Final = "cruce_cauce@1"
 MIN_INSIDE_FRACTION: Final = 0.5
-"""Fracción mínima del eje dentro de la unión de las zonas. Valor inicial NO validado."""
+"""Fracción mínima del eje dentro de la unión de las zonas. Validado por el fundador el
+2026-12-25 (marca en `watercourse_crossing_review_texts.py`)."""
 MIN_INSIDE_M: Final = 50.0
-"""Metros mínimos dentro de la unión de las zonas. Valor inicial NO validado."""
-THRESHOLDS_VALIDATED: Final = False
-THRESHOLDS_NOTE: Final = "valores iniciales no validados"
+"""Metros mínimos dentro de la unión de las zonas. Validado por el fundador el 2026-12-25."""
+THRESHOLDS_VALIDATED: Final = True
+THRESHOLDS_NOTE: Final = "valores validados por el fundador el 2026-12-25"
 
 WatercourseCrossingStatus = Literal["cruce_cauce", "no", "sin_datos"]
 NoDataReason = Literal["sin_capa", "sin_linea"]

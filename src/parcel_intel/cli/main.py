@@ -7284,6 +7284,11 @@ def build_indicio_packages_use_case(
             JsonInfrastructureCrossingReader(crossings_dir) if crossings_dir is not None else None
         ),
         imagery=WmsReviewImageryPlanner(),
+        watercourse=AssessWatercourseCrossingsUseCase(
+            zones=PublishedWatercourseZoneReader(published_dir, PyprojMetricProjection()),
+            projection=PyprojMetricProjection(),
+            cover=ShapelyLineAreaLength(),
+        ),
     )
 
 
@@ -7317,6 +7322,10 @@ def _paquete_indicios(args: argparse.Namespace) -> int:
                 print(f"{code}: {result.crossings} cruces con infraestructura")
             if result.crossings_warning is not None:
                 print(f"AVISO {code}: {result.crossings_warning}")
+            if result.watercourse_crossings:
+                print(f"{code}: {result.watercourse_crossings} tramos con cruce de cauce")
+            if result.watercourse_warning is not None:
+                print(f"AVISO {code}: {result.watercourse_warning}")
         elif result.outcome == "sin_indicios":
             print(f"{code}: sin indicios publicados")
         else:
@@ -7709,10 +7718,26 @@ def _preparar_despliegue_backoffice(args: argparse.Namespace) -> int:
             f"cruces con infraestructura: {result.crossings} "
             f"({result.crossings_warnings} municipios sin cruces por aviso)"
         )
+    if result.watercourse_crossings or result.watercourse_warnings:
+        print(_watercourse_line(result))
     if result.transfer_municipalities:
         print(_transfers_line(result))
     print(f"total: {summary.ficheros} ficheros, {summary.bytes} bytes")
     return 0
+
+
+def _watercourse_line(result: PreparationResult) -> str:
+    """Línea de los cruces de cauce (#1011, ADR 0169): solo recuentos, nunca ids ni nombres."""
+    line = (
+        f"cruces de cauce: {result.watercourse_crossings} tramos en "
+        f"{result.watercourse_municipalities} municipios"
+    )
+    extras = []
+    if result.watercourse_warnings:
+        extras.append(f"{result.watercourse_warnings} municipios sin cruces por aviso")
+    if result.watercourse_without_layer:
+        extras.append(f"{result.watercourse_without_layer} sin capa publicada")
+    return f"{line} ({', '.join(extras)})" if extras else line
 
 
 def build_prepare_batch_review(args: argparse.Namespace) -> PrepareBatchReviewUseCase:
@@ -7748,6 +7773,9 @@ def build_prepare_batch_review(args: argparse.Namespace) -> PrepareBatchReviewUs
         packages=build_indicio_packages_use_case(
             published, out / "paquetes_indicios", out / "cruces", out / "revisables"
         ),
+        watercourse=build_watercourse_crossings_use_case(
+            published, out / "revisables", out / "cruces_cauce"
+        ),
     )
 
 
@@ -7771,6 +7799,10 @@ def _revision_tanda(args: argparse.Namespace) -> int:
             print(
                 f"{code}: {result.indicios[code]} paquetes -> {args.salida / 'paquetes_indicios'}/"
             )
+    for code, count in sorted(result.watercourse.items()):
+        print(f"{code}: {count} tramos con cruce de cauce -> {args.salida / 'cruces_cauce'}/")
+    for code, reason in result.warnings:
+        print(f"AVISO {code}: {reason}")
     for code, reason in result.failures:
         print(f"FALLO {code}: {reason}", file=sys.stderr)
     return 1 if result.failures else 0
