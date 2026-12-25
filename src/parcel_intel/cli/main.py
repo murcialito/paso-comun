@@ -17,6 +17,7 @@ from typing import cast
 
 import requests
 
+from parcel_intel.adapters.ai_settings.json_reader import JsonAiSettingsSource
 from parcel_intel.adapters.backoffice_export.field_check_json_file import FieldCheckExportFiles
 from parcel_intel.adapters.backoffice_export.import_summary_json import ImportSummaryFiles
 from parcel_intel.adapters.backoffice_export.indicio_json_file import IndicioExportFiles
@@ -631,6 +632,7 @@ from parcel_intel.domain import indicio_planning_context as planning_context_mod
 from parcel_intel.domain import inventory_status as inventory_status_module
 from parcel_intel.domain import report_document as report_document_module
 from parcel_intel.domain import report_letter as report_letter_module
+from parcel_intel.domain.ai_settings import AiOff
 from parcel_intel.domain.archive_citation import (
     ARCHIVE_FUNDS,
     ArchiveCatalog,
@@ -1268,7 +1270,15 @@ FIELD_PHOTOS_REVIEW_THRESHOLD = 50
 almacenamiento de las fotos (ADR de #514 §7)."""
 
 
+AI_SETTINGS_PATH = Path("config/ia.json")
+"""Interruptor único de la capa de IA (ADR 0174). Solo `author` y los comandos de IA lo leen."""
+AI_OFF_MESSAGE = "La IA está apagada (config/ia.json): no se ha llamado a ningún modelo."
+
+
 def _author(args: argparse.Namespace) -> int:
+    if isinstance(JsonAiSettingsSource(AI_SETTINGS_PATH).settings(), AiOff):
+        print(AI_OFF_MESSAGE, file=sys.stderr)
+        return 1
     try:
         article_text = args.text.read_text(encoding="utf-8")
     except OSError as error:

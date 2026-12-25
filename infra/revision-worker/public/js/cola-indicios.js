@@ -4,7 +4,8 @@
 // tramos cerrados y, a quien puede desempatar, los tramos en disputa; nunca el contenido de
 // decisiones ajenas.
 
-import { CALIFICATIVOS_INDICIOS, CALIFICATIVOS_INFORMATIVOS, TEXTOS, TEXTOS_INDICIOS } from "./config.js";
+import { CALIFICATIVOS_INDICIOS, CALIFICATIVOS_INFORMATIVOS, TEXTOS, TEXTOS_GRUPOS, TEXTOS_INDICIOS } from "./config.js";
+import { claveGrupo, estadoDeGrupo } from "./grupos.js";
 import { metrosTexto } from "./paquete.js";
 import { enlaceFichaIndicio, TRAMO_RE } from "./paquete-indicio.js";
 
@@ -59,6 +60,18 @@ export function validarMisDecisionesIndicios(json, municipio) {
         disputas.set(d.tramo_id, decisiones);
       }
     }
+    // #1026: `conflictos_grupo` solo llega a quien desempata y con grupos; si está, se guarda el
+    // conjunto de pares en conflicto (`claveGrupo`). Sin la clave, el resultado es el de siempre.
+    if (Object.hasOwn(json, "conflictos_grupo")) {
+      if (!Array.isArray(json.conflictos_grupo)) return null;
+      const conflictosGrupo = new Set();
+      for (const g of json.conflictos_grupo) {
+        if (!esObjeto(g) || !Array.isArray(g.tramos) || g.tramos.length !== 2) return null;
+        if (!g.tramos.every((t) => typeof t === "string" && TRAMO_RE.test(t))) return null;
+        conflictosGrupo.add(claveGrupo(g.tramos[0], g.tramos[1]));
+      }
+      return { propias, cerrados: new Set(json.cerrados), disputas, conflictosGrupo };
+    }
     return { propias, cerrados: new Set(json.cerrados), disputas };
   } catch {
     return null;
@@ -83,15 +96,34 @@ function rotuloDe(c) {
 // `indice` ya validado; `mis` es lo que devuelve `validarMisDecisionesIndicios` o `null` (la API no
 // respondió: los estados no se conocen y se dice, no se inventan).
 // `cauces` (#1010): el mapa de `tramosCruceCauce` o `null` (sin señal: el orden de siempre).
-export function modeloColaIndicios(indice, mis, cauces = null) {
-  const conteo = Object.fromEntries(ESTADOS_INDICIOS.map((e) => [e, 0]));
-  const filasPublicadas = indice.indicios.map((c, i) => {
-    const estado = mis === null ? null : estadoDeIndicio(c.tramo_id, mis);
+// `grupos` (#1026): el mapa de `validarGrupos` o `null`. Con grupos, la fila del tramo corto
+// desaparece y la del largo es la fila del grupo (`grupo`, `incompleto`), con el estado de grupo.
+export function modeloColaIndicios(indice, mis, cauces = null, grupos = null) {
+  const conteo = Object.fromEntries([...ESTADOS_INDICIOS, "conflicto"].map((e) => [e, 0]));
+  const filasPublicadas = indice.indicios.flatMap((c, i) => {
+    const g = grupos?.get(c.tramo_id) ?? null;
+    if (g !== null && g.rol === "corto") return [];
+    const ids = g === null ? [c.tramo_id] : [c.tramo_id, g.otro];
+    const deGrupo = g === null || mis === null ? null : estadoDeGrupo(ids, mis);
+    const estado = mis === null ? null : deGrupo === null ? estadoDeIndicio(c.tramo_id, mis) : deGrupo.estado;
     if (estado !== null) conteo[estado] += 1;
     // Calificativo vigente (#760, CA20): solo el de una aprobación propia vigente.
     const propia = mis?.propias.get(c.tramo_id);
-    const calificativos = estado === "aprobado" && propia ? propia.calificativos : [];
-    return {
+    let calificativos = estado === "aprobado" && propia ? propia.calificativos : [];
+    if (g !== null) {
+      // Un grupo aprobado lleva los calificativos vigentes de sus dos tramos, sin repetir.
+      const vigentes = ids.map((id) => mis?.propias.get(id)).filter((p) => p?.vigente === true);
+      calificativos = estado === "aprobado" ? [...new Set(vigentes.flatMap((p) => p.calificativos))] : [];
+    }
+    const estadoTexto =
+      estado === null
+        ? TEXTOS.estadoNoDisponible
+        : estado === "conflicto"
+          ? TEXTOS_GRUPOS.estado_conflicto
+          : deGrupo?.incompleto === true
+            ? `${TEXTOS.estados[estado]} · ${TEXTOS_GRUPOS.incompleto_fila}`
+            : TEXTOS.estados[estado];
+    return [{
       posicion: i + 1,
       tramo: c.tramo_id,
       enlace: enlaceFichaIndicio(indice.municipio, c.tramo_id),
@@ -101,12 +133,15 @@ export function modeloColaIndicios(indice, mis, cauces = null) {
       longitud: c.longitud_m === null ? "—" : metrosTexto(c.longitud_m),
       muyCorto: c.muy_corto === true,
       estado,
-      estadoTexto: estado === null ? TEXTOS.estadoNoDisponible : TEXTOS.estados[estado],
+      estadoTexto,
       calificativos,
       centro: c.centro ?? null,
-      cruceCauce: cauces !== null && cauces.has(c.tramo_id),
-      tipoCauce: cauces?.get(c.tramo_id)?.tipo ?? null,
-    };
+      // Un grupo es de cruce de cauce si lo es cualquiera de sus tramos; el tipo, el del primero
+      // que lo tenga, empezando por el largo (#1026).
+      cruceCauce: cauces !== null && ids.some((id) => cauces.has(id)),
+      tipoCauce: ids.map((id) => cauces?.get(id)?.tipo).find((t) => t !== undefined) ?? null,
+      ...(g === null ? {} : { grupo: { otro: g.otro, fuentes: 2 }, incompleto: deGrupo?.incompleto === true }),
+    }];
   });
   // #820: los tramos con un calificativo informativo vigente van al final; el resto conserva el orden
   // publicado (partición estable). `posicion` sigue siendo la del fichero publicado.
@@ -130,6 +165,10 @@ export function modeloColaIndicios(indice, mis, cauces = null) {
     filas,
     conCruceCauce: filas.filter((f) => f.cruceCauce).length,
     conCalificativo: filas.filter((f) => f.calificativos.length > 0).length,
-    resumen: mostrados.map((estado) => ({ estado, texto: TEXTOS.estados[estado], n: conteo[estado] })),
+    resumen: [
+      ...mostrados.map((estado) => ({ estado, texto: TEXTOS.estados[estado], n: conteo[estado] })),
+      // «En conflicto» solo aparece si hay grupos (#1026).
+      ...(grupos === null ? [] : [{ estado: "conflicto", texto: TEXTOS_GRUPOS.estado_conflicto, corto: TEXTOS_GRUPOS.estado_conflicto_corto, n: conteo.conflicto }]),
+    ],
   };
 }

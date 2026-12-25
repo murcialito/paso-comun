@@ -1,0 +1,8 @@
+{
+  "formato": "ajustes_ia@1",
+  "activa": true,
+  "proveedor": "deepseek",
+  "modelo": "deepseek-flash",
+  "tope_usd_pasada": 2.0,
+  "tope_usd_total": 10.0
+}
