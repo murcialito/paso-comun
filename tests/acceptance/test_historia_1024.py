@@ -10,6 +10,7 @@ import argparse
 import json
 import shutil
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -337,10 +338,11 @@ def test_ca4_preparar_rechaza_con_fallo_armado_y_salida_4(
         def broken(file, items):  # type: ignore[no-untyped-def]
             document, ambiguous, warning = build(file, items)
             assert document is not None
-            document["grupos"][0]["corto"] = "ffffffffffffffff"
+            groups: Any = document["grupos"]
+            groups[0]["corto"] = "ffffffffffffffff"
             return document, ambiguous, warning
 
-        case._groups_document = broken
+        setattr(case, "_groups_document", broken)  # noqa: B010
         return case
 
     monkeypatch.setattr(cli, "build_indicio_packages_use_case", fixed_corrupt)

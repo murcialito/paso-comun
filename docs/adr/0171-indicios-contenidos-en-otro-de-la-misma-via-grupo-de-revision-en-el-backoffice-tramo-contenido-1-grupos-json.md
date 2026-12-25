@@ -29,7 +29,7 @@ La unión por casi igualdad (ADR 0140) junta solo pares con Hausdorff ≤ 100 m.
 
 ## Consecuencias
 
-- Menos entradas en la cola (ver «Medición» en la PR de la hija A). La huella del despliegue cambia una vez en los municipios con grupos.
+- Menos entradas en la cola. Medido con la implementación (2026-12-25, sin ids ni coordenadas): piloto 16 grupos (6, 3, 6, 1 y 0 por municipio, 0 ambiguos, 7 con Hausdorff ≤ 100 m, 1 con `tipo` distinto en sus dos tramos) y lote 1 12 grupos (8, 4 y 0, 0 ambiguos, 4 con Hausdorff ≤ 100 m, 1 con `tipo` distinto). Es más que los 8 y 8 de la medición previa de la madre, que no sumaba los pares que la unión no junta aunque tengan Hausdorff ≤ 100 m. La huella del despliegue cambia una vez en los municipios con grupos.
 - Las dos decisiones de un grupo llegan a `curated/` como dos entradas, por los importadores de siempre y en la PR del fundador.
 - Si el segundo registro falla, el grupo queda «en 1 de 2» hasta que alguien lo repite.
 - Coste 0 €. Sin dependencias, proveedores ni red nuevos. Unos KB por municipio.
