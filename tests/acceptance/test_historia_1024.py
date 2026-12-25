@@ -1,5 +1,5 @@
 """Historia #1024: grupos de tramos contenidos en los paquetes de indicios (`tramo_contenido@1`,
-`grupos.json`), hija A de #1018 (ADR 0170).
+`grupos.json`), hija A de #1018 (ADR 0171).
 
 Todo sintético y sin red: `tests/indicio_containment_support.py` y la fixture de #563. Los
 docstrings copian los criterios. El CA6 es de integración y lee la caché real si existe.

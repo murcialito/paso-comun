@@ -1,4 +1,4 @@
-"""Caso de uso de la regla `tramo_contenido@1` (historia #1024, ADR 0170): proyecta a EPSG:25830
+"""Caso de uso de la regla `tramo_contenido@1` (historia #1024, ADR 0171): proyecta a EPSG:25830
 los tramos de la colección revisable de un municipio y busca los pares contenidos. Sin red, sin
 LLM y sin escribir nada; lo reutilizan el empaquetado y el despliegue del backoffice."""
 

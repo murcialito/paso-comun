@@ -334,6 +334,7 @@ from parcel_intel.adapters.shapely_geometry import (
 from parcel_intel.adapters.shapely_geometry.difference import ShapelyPolygonDifference
 from parcel_intel.adapters.shapely_geometry.enclosed_faces import ShapelyEnclosedFaces
 from parcel_intel.adapters.shapely_geometry.line_area_length import ShapelyLineAreaLength
+from parcel_intel.adapters.shapely_geometry.line_area_traversal import ShapelyLineAreaTraversal
 from parcel_intel.adapters.shapely_geometry.line_proximity_cover import (
     ShapelyLineProximityCover,
 )
@@ -2553,6 +2554,16 @@ def _sentinel_ndvi_indicios(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def _watercourse_assessor(published_dir: Path) -> AssessWatercourseCrossingsUseCase:
+    """La señal `cruce_cauce@2` (ADR 0169 y 0170) sobre la capa publicada de `published_dir`."""
+    return AssessWatercourseCrossingsUseCase(
+        zones=PublishedWatercourseZoneReader(published_dir, PyprojMetricProjection()),
+        projection=PyprojMetricProjection(),
+        cover=ShapelyLineAreaLength(),
+        traversal=ShapelyLineAreaTraversal(),
+    )
+
+
 def build_watercourse_crossings_use_case(
     published_dir: Path,
     revisables_dir: Path | None,
@@ -2563,11 +2574,7 @@ def build_watercourse_crossings_use_case(
     publicados y escribe un fichero INTERNO: sin red, base de datos ni LLM."""
     return RecordWatercourseCrossingsUseCase(
         source=build_indicio_source(published_dir, revisables_dir),
-        assessor=AssessWatercourseCrossingsUseCase(
-            zones=PublishedWatercourseZoneReader(published_dir, PyprojMetricProjection()),
-            projection=PyprojMetricProjection(),
-            cover=ShapelyLineAreaLength(),
-        ),
+        assessor=_watercourse_assessor(published_dir),
         store=JsonWatercourseCrossingWriter(output_dir),
         today=today,
     )
@@ -7285,11 +7292,7 @@ def build_indicio_packages_use_case(
             JsonInfrastructureCrossingReader(crossings_dir) if crossings_dir is not None else None
         ),
         imagery=WmsReviewImageryPlanner(),
-        watercourse=AssessWatercourseCrossingsUseCase(
-            zones=PublishedWatercourseZoneReader(published_dir, PyprojMetricProjection()),
-            projection=PyprojMetricProjection(),
-            cover=ShapelyLineAreaLength(),
-        ),
+        watercourse=_watercourse_assessor(published_dir),
         containment=AssessIndicioContainmentUseCase(PyprojMetricProjection()),
     )
 
@@ -7751,7 +7754,7 @@ def _watercourse_line(result: PreparationResult) -> str:
 
 
 def _groups_line(result: PreparationResult) -> str:
-    """Línea de los grupos de tramos (#1024, ADR 0170): solo recuentos, nunca ids."""
+    """Línea de los grupos de tramos (#1024, ADR 0171): solo recuentos, nunca ids."""
     line = (
         f"grupos de tramos: {result.groups} en {result.groups_municipalities} municipios "
         f"({result.ambiguous_groups} ambiguos)"

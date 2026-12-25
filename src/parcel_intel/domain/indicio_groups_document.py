@@ -1,5 +1,5 @@
 """Documento `grupos_tramos_backoffice@1`: los pares de tramos contenidos de un municipio para la
-cola del backoffice (historia #1024, hija A de #1018, ADR 0170).
+cola del backoffice (historia #1024, hija A de #1018, ADR 0171).
 
 Convierte la evaluación `tramo_contenido@1` en `grupos.json`, que va junto a `indice.json` de los
 paquetes de indicios. Solo ids públicos de tramo, fracción con 2 decimales y metros enteros

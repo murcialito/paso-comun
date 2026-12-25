@@ -83,7 +83,7 @@ class IndicioPackagesResult:
     watercourse_without_layer: bool = False
     """El municipio no tiene capa de servidumbre publicada: no hay señal ni aviso."""
     groups: int = 0
-    """Grupos de `grupos.json` (#1024, ADR 0170); 0 si no hay documento."""
+    """Grupos de `grupos.json` (#1024, ADR 0171); 0 si no hay documento."""
     ambiguous_groups: int = 0
     """Tramos ambiguos de `grupos.json`: cumplen con más de un tramo y no se agrupan."""
     groups_warning: str | None = None
@@ -183,7 +183,7 @@ class BuildIndicioPackagesUseCase:
     def _groups_document(
         self, file: PublishedIndicioFile, items: Sequence[ReviewableIndicio]
     ) -> tuple[dict[str, object] | None, int, str | None]:
-        """`grupos.json` (#1024, ADR 0170), calculado sobre la misma colección revisable de la
+        """`grupos.json` (#1024, ADR 0171), calculado sobre la misma colección revisable de la
         que salen los paquetes. Nunca es un fallo: si no se puede calcular, aviso fijo y sin
         documento."""
         if self._containment is None:

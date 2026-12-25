@@ -385,7 +385,7 @@ class AssembleBackofficeDeploymentUseCase:
 
     @staticmethod
     def _groups_problems(files: MunicipalPackageFiles) -> list[str]:
-        """Barrera, tope y casación con el índice de `grupos.json` (#1024, ADR 0170)."""
+        """Barrera, tope y casación con el índice de `grupos.json` (#1024, ADR 0171)."""
         name = INDICIO_GROUPS_FILE_NAME
         if files.groups_state == "ausente":
             return []
