@@ -382,7 +382,7 @@ def _is_head(piece: AxisPiece) -> bool:
 
 def _misaligned(ctx: _Context, pieces: Sequence[AxisPiece]) -> list[bool]:
     """Por muestra, ¿el segmento más cercano de la contraparte cruza el eje con más de
-    `COVER_MAX_ANGLE_DEG`? (historia #1039, ADR 0172). Ángulo entre rectas (0° a 90°). Sin
+    `COVER_MAX_ANGLE_DEG`? (historia #1039, ADR 0177). Ángulo entre rectas (0° a 90°). Sin
     candidato o con una muestra sin dirección, no (no hay nada que descartar). En una franja
     (`pieces`, una por muestra) las cabeceras (borde que cruza el eje: su sección transversal es
     None o supera `COVER_HEAD_SECTION_FACTOR` anchuras `2·h`) no tienen dirección de eje y no se
@@ -866,7 +866,7 @@ def compare_trail_versions(
     `road_from_kind` y `unpaved_strip_m`), y `significant_displacement` (historia #1033). En
     cualquier otro sujeto, todo lo que no es DESPLAZAMIENTO es el @4 con otra etiqueta, por
     construcción. Con `displacement_floor=False` (la convergencia, ADR 0171 §5) no se aplica
-    `significant_displacement`, pero sí la regla del ángulo (ADR 0171 §5 bis). La cobertura por
+    `significant_displacement`, pero sí la regla del ángulo (ADR 0177 §4). La cobertura por
     franja no cambia, así que `newly_covered_bbox` es None; `unpaved_strip_m` es 0 si el @5 no
     ve indicio."""
     v4 = _compare_v4(subject, counterpart_source, counterpart_trails, cover_trails)

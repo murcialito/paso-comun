@@ -134,7 +134,7 @@ publicada seguía en @1 al pasar a @3). Solo se usan para `predecesores_anterior
 DISPLACEMENT_MIN_LENGTH_M = 50.0
 
 # Ángulo máximo entre el eje de un sujeto de `COVER_ANGLE_SUBJECTS` y el segmento de la
-# contraparte que lo cubre (paso 6 del @5; decisión del fundador, 2026-12-25, #1039; ADR 0171).
+# contraparte que lo cubre (paso 6 del @5; decisión del fundador, 2026-12-25, #1039; ADR 0177).
 # Como línea: va de 0° (paralelo) a 90° (perpendicular). Más de 60° no cubre: el segmento cruza
 # el eje, no lo recorre. Razonado con la medición del piloto y el lote 1 (75° apenas toca nada
 # más que los cruces claros; 45° trata como no cubiertos caminos que siguen la vía en una curva).
@@ -145,7 +145,7 @@ COVER_MAX_ANGLE_DEG = 60.0
 COVER_HEAD_SECTION_FACTOR = 2.5
 COVER_ANGLE_SUBJECTS: frozenset[SourceKind] = frozenset({"via_pecuaria_oficial"})
 """Sujetos cuya muestra solo cuenta como cubierta si el segmento más cercano de la contraparte
-forma como mucho `COVER_MAX_ANGLE_DEG` con su eje (historia #1039, ADR 0171). Solo el criterio
+forma como mucho `COVER_MAX_ANGLE_DEG` con su eje (historia #1039, ADR 0177). Solo el criterio
 actual; el anterior y los antecesores no lo aplican. La cobertura por franja ya exige su ángulo."""
 
 # --- Cubrimiento por franja (historia #542, ADR 0102; #703, ADR 0126). Razonados, no calibrados.

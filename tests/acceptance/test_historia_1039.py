@@ -1,5 +1,5 @@
 """Historia #1039: regla del ángulo en la cobertura de las vías pecuarias, dentro del criterio
-`discrepancia_trazados@5` (hija C de #1020, hermana de #1033, ADR 0172). Los docstrings copian el
+`discrepancia_trazados@5` (hija C de #1020, hermana de #1033, ADR 0177). Los docstrings copian el
 criterio literal.
 
 Decisiones del fundador (2026-12-25): umbral 60°, misma versión @5, también en la convergencia,
