@@ -1,4 +1,4 @@
-"""Caso de uso `trasladar-tanda` — historia #1043, ADR 0171."""
+"""Caso de uso `trasladar-tanda` — historia #1043, ADR 0175."""
 
 import copy
 from collections.abc import Mapping

@@ -1,4 +1,4 @@
-"""Caso de uso `trasladar-tanda` — historia #1043, hija A de #1037 (ADR 0171).
+"""Caso de uso `trasladar-tanda` — historia #1043, hija A de #1037 (ADR 0175).
 
 Por municipio de una tanda en `revision`: compara los paquetes de indicios **desplegados** (lado
 anterior) con los recién generados por `revision-tanda` (lado nuevo), aplica la regla de

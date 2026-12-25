@@ -818,7 +818,7 @@ uv run python -m parcel_intel.cli.main trasladar-revisiones --municipio 28043 [-
 # `--anterior-candidatos` admite ficheros de otro criterio de discrepancia (el anterior, p. ej. @3); `--nuevo-candidatos` exige el actual.
 # Candidatos con el mismo id y otra huella (p. ej. @3→@4: cambia `longitud_base_m`) se trasladan como 1→1 con origen = destino si siguen pasando la prueba de correspondencia; con la misma huella no se traslada nada (enmienda del ADR 0148, 2026-12-23).
 
-# Historia #1043 (hija A de #1037, ADR 0171): traslado de las decisiones de una TANDA EN REVISIÓN al regenerarla con un criterio nuevo (p. ej. `discrepancia_trazados@5`). Interno y local; sin red ni LLM; no lee decisiones (están
+# Historia #1043 (hija A de #1037, ADR 0175): traslado de las decisiones de una TANDA EN REVISIÓN al regenerarla con un criterio nuevo (p. ej. `discrepancia_trazados@5`). Interno y local; sin red ni LLM; no lee decisiones (están
 # en R2) ni `curated/`. Clase `REVIEW_DEPLOYMENT_COMMANDS`: `--tanda` solo admite una tanda en `revision` (otra sale con 2 y `REVIEW_SCOPE_REFUSED`). Por municipio compara los paquetes de indicios DESPLEGADOS (`--anterior`, por
 # defecto `data/derived/backoffice/paquetes_indicios_revision`, lo que deja la sincronización de datos privados) con los NUEVOS (`--paquetes`, por defecto `data/derived/revision/paquetes_indicios`, lo que deja `revision-tanda`), con la
 # regla de `trasladar-revisiones` (`match_elements`, ADR 0148 §1 y §4) y escribe `<--paquetes>/<ine>/traslados_tanda.json` (`traslados_tanda@1`: tanda, criterios, método, umbral, `pares` {destino, origenes[1], solape} y

@@ -1,5 +1,5 @@
 """Paquetes de indicios SINTÉTICOS para el mapa de traslados de una tanda (historia #1043,
-ADR 0171): un lado anterior (`discrepancia_trazados@4`, lo desplegado) y uno nuevo (`@5`) del
+ADR 0175): un lado anterior (`discrepancia_trazados@4`, lo desplegado) y uno nuevo (`@5`) del
 mismo municipio, con un caso de cada motivo. Ni ids ni huellas son reales.
 
 Cada tramo se describe con `Tramo`; `files` los pasa a `MunicipalPackageFiles` (índice más un

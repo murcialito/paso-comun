@@ -1,4 +1,4 @@
-"""Escritor del mapa de traslados de una tanda en revisión — historia #1043, ADR 0171.
+"""Escritor del mapa de traslados de una tanda en revisión — historia #1043, ADR 0175.
 
 Escribe `<raíz>/<ine>/traslados_tanda.json` con un temporal en el mismo directorio y
 `os.replace`: el fichero o está entero o no está. Nunca crea el directorio del municipio (lo

@@ -1063,7 +1063,7 @@ de esto escribe en `site/` ni en `curated/`."""
 REVIEW_TANDA_MUNICIPALITY_COMMANDS: frozenset[str] = frozenset({"trasladar-tanda"})
 """Los de `REVIEW_DEPLOYMENT_COMMANDS` cuyo `--municipio` acota la tanda en `revision`: su guarda
 de `--municipio*` solo rechaza los de una tanda en preparación; el propio comando rechaza (2) los
-que no son de la tanda pedida (#1043, ADR 0171)."""
+que no son de la tanda pedida (#1043, ADR 0175)."""
 
 REVIEW_SCOPE_REFUSED = (
     "tanda {tanda} en {estado}: solo una tanda en revisión entra en el despliegue del "
@@ -5066,7 +5066,7 @@ def build_transfer_tanda_use_case(
     crossings: Path | None,
     discrepancies: Path | None,
 ) -> TransferTandaReviewsUseCase:
-    """Composition root de `trasladar-tanda` (historia #1043, ADR 0171). Solo ficheros locales:
+    """Composition root de `trasladar-tanda` (historia #1043, ADR 0175). Solo ficheros locales:
     lee los paquetes de indicios desplegados (`previous_dir`) y los nuevos (`packages_dir`), los
     cruces de `revision-tanda` y, si se pide, el informe de discrepancias; escribe solo
     `<packages_dir>/<ine>/traslados_tanda.json` (nada con `dry_run`)."""
@@ -5122,7 +5122,7 @@ def _print_tanda_transfer(result: TandaTransferOutcome, *, dry_run: bool) -> Non
 
 
 def _trasladar_tanda(args: argparse.Namespace) -> int:
-    """Historia #1043 (hija A de #1037, ADR 0171): calcula, para los municipios de una tanda en
+    """Historia #1043 (hija A de #1037, ADR 0175): calcula, para los municipios de una tanda en
     `revision`, qué tramo nuevo corresponde a cada tramo desplegado y deja `traslados_tanda.json`
     junto a los paquetes nuevos. Interno y local; sin red ni LLM. Salidas: 0 bien, 1 fallo o uso,
     2 tanda que no está en `revision` o municipio de fuera de la tanda (sin leer nada)."""
@@ -11599,7 +11599,7 @@ def _build_parser() -> argparse.ArgumentParser:
     trasladar_tanda_parser = subparsers.add_parser(
         "trasladar-tanda",
         help="Calcula qué tramo nuevo corresponde a cada tramo desplegado de una tanda en "
-        "revisión y deja traslados_tanda.json junto a los paquetes nuevos (#1043, ADR 0171; "
+        "revisión y deja traslados_tanda.json junto a los paquetes nuevos (#1043, ADR 0175; "
         "solo local; sin leer decisiones)",
     )
     trasladar_tanda_parser.add_argument(

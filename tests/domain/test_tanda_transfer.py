@@ -1,4 +1,4 @@
-"""Mapa de traslados de una tanda en revisión — historia #1043, ADR 0171."""
+"""Mapa de traslados de una tanda en revisión — historia #1043, ADR 0175."""
 
 import copy
 from collections.abc import Callable

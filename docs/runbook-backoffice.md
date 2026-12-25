@@ -583,7 +583,7 @@ Cómo llega al despliegue horario una tanda en `revision`, sin credenciales nuev
   algún tramo marcado. `subir-paquetes-revision` y `armar-backoffice` lo validan con la misma barrera; no hace falta tocar
   las plantillas del privado: el despliegue horario genera su propio `cauces.json` desde `site/datos/servidumbre_cauces/`.
 
-#### Regenerar una tanda en revisión con un criterio nuevo (historia #1043, ADR 0171)
+#### Regenerar una tanda en revisión con un criterio nuevo (historia #1043, ADR 0175)
 
 Cuando el criterio de discrepancia cambia (p. ej. `discrepancia_trazados@5`, #1033), los ids y las huellas de la tanda
 cambian y las decisiones que las revisoras ya tomaron (solo están en R2) quedarían sobre ids que ya no se sirven.

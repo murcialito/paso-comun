@@ -301,7 +301,7 @@ def test_ca3_municipio_de_una_tanda_sin_publicar_por_municipio_sale_con_2(
 ) -> None:
     """CA3. Dado un municipio de una tanda en `preparacion` o en `revision`, cuando se pasa por `--municipio*` a cualquiera de ellos, entonces sale con 2 (la guarda de #963 no cambia)."""
     if stage is ScopeStage.REVIEW and command in cli.REVIEW_TANDA_MUNICIPALITY_COMMANDS:
-        # #1043 (ADR 0171): en `trasladar-tanda`, `--municipio` acota la tanda en `revision`.
+        # #1043 (ADR 0175): en `trasladar-tanda`, `--municipio` acota la tanda en `revision`.
         pytest.skip("el municipio de una tanda en revisión es lo que acota este comando")
     _table(monkeypatch, stage)
     capsys.readouterr()

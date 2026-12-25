@@ -29,6 +29,6 @@ El Worker del backoffice llevaba los municipios en cuatro listas fijas de `confi
 - Riesgo residual: hasta que la tanda pase a `publicada`, sus decisiones solo están en el almacenamiento del Worker.
 - Sin dependencias nuevas, sin proveedor nuevo, sin red ni LLM, sin coste recurrente.
 
-## Nota de enmienda del ADR 0171 (historia #1043)
+## Nota de enmienda del ADR 0175 (historia #1043)
 
-El ADR 0171 enmienda §6: las decisiones de una tanda en `revision` siguen solo en R2, pero al regenerar la tanda con un criterio nuevo viajan a los ids nuevos con el mapa `traslados_tanda@1` (`trasladar-tanda`), que va junto a los paquetes. La historia que pase la tanda a `publicada` tendrá que llevar a `curated/` esos traslados o emitir las copias.
+El ADR 0175 enmienda §6: las decisiones de una tanda en `revision` siguen solo en R2, pero al regenerar la tanda con un criterio nuevo viajan a los ids nuevos con el mapa `traslados_tanda@1` (`trasladar-tanda`), que va junto a los paquetes. La historia que pase la tanda a `publicada` tendrá que llevar a `curated/` esos traslados o emitir las copias.

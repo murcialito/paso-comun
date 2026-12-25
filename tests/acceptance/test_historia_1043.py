@@ -1,5 +1,5 @@
 """Historia #1043 — comando `trasladar-tanda` y mapa `traslados_tanda@1` (hija A de #1037,
-ADR 0171).
+ADR 0175).
 
 La tabla del ámbito se sustituye con `monkeypatch.setattr` sobre `SCOPE_BATCHES` y
 `SCOPE_MUNICIPALITIES`. Datos SINTÉTICOS en `tmp_path` (`tests/fixtures/traslados_tanda`).

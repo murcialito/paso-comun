@@ -1,4 +1,4 @@
-# 0171. Traslado de decisiones de una tanda en revisión: mapa de pares `traslados_tanda@1` junto a los paquetes y copias construidas en el Worker
+# 0175. Traslado de decisiones de una tanda en revisión: mapa de pares `traslados_tanda@1` junto a los paquetes y copias construidas en el Worker
 
 - Estado: propuesta (la acepta el fundador al aprobar la PR)
 - Fecha: 2026-12-25

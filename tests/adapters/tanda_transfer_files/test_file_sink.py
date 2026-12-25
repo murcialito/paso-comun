@@ -1,4 +1,4 @@
-"""Escritor del mapa de traslados de tanda — historia #1043, ADR 0171."""
+"""Escritor del mapa de traslados de tanda — historia #1043, ADR 0175."""
 
 import json
 import os

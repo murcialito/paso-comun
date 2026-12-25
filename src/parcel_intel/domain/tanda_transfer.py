@@ -1,5 +1,5 @@
 """Mapa de traslados de una tanda en revisión `traslados_tanda@1` — historia #1043, hija A de
-#1037 (ADR 0171 sobre el ADR 0148).
+#1037 (ADR 0175 sobre el ADR 0148).
 
 Un criterio nuevo (`discrepancia_trazados@5`) cambia id y huella de los indicios de una tanda en
 `revision`, cuyas decisiones solo están en R2. Este módulo calcula, **sin las decisiones**, qué
