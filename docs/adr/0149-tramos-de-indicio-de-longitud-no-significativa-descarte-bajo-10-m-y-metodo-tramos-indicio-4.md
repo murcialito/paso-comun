@@ -31,3 +31,11 @@ Los tramos de indicio se forman uniendo las proyecciones de los trozos sobre el 
 - **Fundir el tramo corto con el vecino más cercano**: dibujaría como continuo lo que no lo es y movería ids y km de tramos legítimos.
 - **Descartar antes de fundir**: cambiaría los km, y por tanto los ids, de tramos que hoy se forman fundiendo piezas cortas.
 - **Tratar también los grupos de longitud 0**: retiraría indicios que hoy se publican como «sin eje»; queda para otra historia si hace falta.
+
+## Enmienda (#1007, 2026-12-25): el mínimo de 10 m también en la retirada
+
+**Contexto.** La retirada de trozos (ADR 0128 §2, `_stretch_parts`) solo descartaba las partes de menos de 25 m que tocan lo retirado. Una parte corta separada del corte sobrevivía con cualquier longitud mayor que 0,01 m (caso real: 0,6 m a 13,7 m del corte, publicado como `km 0,607–0,607`).
+
+**Decisión.** Toda parte que deja la retirada y mide menos de `STRETCH_DISCARD_BELOW_M` (10 m) se descarta, toque o no lo retirado. Una parte de menos de 25 m que toca lo retirado sigue contando como residuo; las demás de menos de 10 m cuentan en `recuento.partes_no_significativas`, y el umbral sale en `umbrales.longitud_descarte_m`. La regla de cruces con la red del IGN (ADR 0150) usa la misma función: un cruce que solo deja partes de menos de 10 m vacía el tramo y se aplica. Un indicio con eje que se queda sin tramos no sale (ADR 0128 §4). Las decisiones sobre tramos que desaparecen siguen el §5: no se trasladan y se listan con `tramo_no_significativo`. Sube el método a `retirada_trozos@4`; `cruces_infraestructura@2` y `tramos_indicio@4` no suben.
+
+**Consecuencias.** Ningún tramo publicado ni de paquete mide menos de 10 m. Ids y huellas de las partes que quedan no cambian (el método de retirada no entra en `huella_indicio@1`), así que los traslados casan igual. Los ficheros de trozos retirados `@3` se rechazan hasta repetir `publicar-discrepancias`; tras fusionar hay que repetir la pasada local y la republicación.

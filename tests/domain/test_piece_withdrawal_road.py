@@ -171,8 +171,8 @@ def test_el_texto_publico_cuenta_solo_planeamiento() -> None:
 
 
 def test_la_funcion_de_partes_es_la_de_cut() -> None:
-    parts, slivers = pw._stretch_parts(0.0, 100.0, [(0.0, 100.0)], [(10.0, 90.0)])
-    assert parts == [] and slivers == 2
+    parts, slivers, small = pw._stretch_parts(0.0, 100.0, [(0.0, 100.0)], [(10.0, 90.0)])
+    assert parts == [] and slivers == 2 and small == 0
     entry = _entry(100.0, (0.0, 100.0))
     withdrawal = _withdrawal((100.0, ((10.0, 90.0),), ()))
     resolved = pw.resolve_crossings(withdrawal, entry, _zone(100.0))
@@ -180,7 +180,7 @@ def test_la_funcion_de_partes_es_la_de_cut() -> None:
 
 
 def test_metodo_y_umbrales() -> None:
-    assert pw.WITHDRAWAL_METHOD == "retirada_trozos@3"
+    assert pw.WITHDRAWAL_METHOD == "retirada_trozos@4"
     assert pw.withdrawal_thresholds()["red_ign_racha_minima_m"] == pw.ROAD_ISLAND_MIN_RUN_M
     assert pw.SIGNAL_METHODS["red_ign"] == "red_ign_trozo@1"
     rule = pw.road_crossing_rule()

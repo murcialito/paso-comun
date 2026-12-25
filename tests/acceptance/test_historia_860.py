@@ -579,15 +579,17 @@ def _como_antes_de_880(path: Path, *, with_sources: bool) -> str:
 
 
 def _como_antes_de_851(text: str) -> str:
-    """El `.procedencia.json` sin lo que trae #851 (ADR 0150): `retirada_trozos@3`, el bloque
+    """El `.procedencia.json` sin lo que trae #851 (ADR 0150): `retirada_trozos@4`, el bloque
     `red_ign` y los cuatro recuentos de la red del IGN."""
     document = json.loads(text)
     block = document["retirada"]
-    assert block["metodo"] == "retirada_trozos@3"
+    assert block["metodo"] == "retirada_trozos@4"
     block["metodo"] = "retirada_trozos@2"
     block.pop("red_ign")
     block["metodos_senales"].pop("red_ign")
     block["umbrales"].pop("red_ign_racha_minima_m")
+    block["umbrales"].pop("longitud_descarte_m")  # #1007 (enmienda al ADR 0149)
+    block["recuento"].pop("partes_no_significativas")
     for key in (
         "cruces_red_ign",
         "metros_red_ign",

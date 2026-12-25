@@ -715,6 +715,10 @@ Un tramo rechazado con calificativo no se publica en ninguna capa (tampoco en la
 
 `retirada_trozos@3` y `cruces_infraestructura@2` rompen la entrada de publicación vieja. Orden: (1) fusionar la PR; (2) pasada conjunta en local, con `red-ign-trozos` después de `planeamiento-trozos` y luego `publicar-discrepancias`; (3) `subir-entrada-publicacion` de cada municipio (la entrada gana `red_ign_trozos/interno/<ine>.json`); (4) `republicar-decisiones`. Sin el paso 3, `republicar-decisiones` sale `entrada_incompleta`.
 
+### Orden de despliegue de #1007 (mínimo de 10 m en la retirada, enmienda al ADR 0149)
+
+`retirada_trozos@4` rechaza los ficheros de trozos retirados `@3` (`fichero de trozos retirados de otro método`). Las entradas de publicación no cambian de formato, solo hay que regenerarlas. Orden: (1) fusionar la PR; (2) en local, `tramos-indicio` → `planeamiento-trozos` → `red-ign-trozos` → `publicar-discrepancias` (reescribe trozos retirados y cruces en `@4`) → `paquete-indicios` de los municipios del piloto y del lote 1; (3) `subir-entrada-publicacion` y `republicar-decisiones` como en #851. Ids y huellas de los tramos que quedan no cambian, así que los traslados casan igual; los tramos con decisión que desaparecen salen en `trasladar-revisiones` como `tramo_no_significativo`.
+
 ## 12. El backoffice no carga durante un partido (posible bloqueo de IPs)
 
 Historia #533, ADR 0109.

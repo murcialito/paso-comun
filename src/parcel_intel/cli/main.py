@@ -6916,7 +6916,8 @@ def _withdrawal_summary(code: str, notes: WithdrawalNotes) -> tuple[str, str | N
     line = (
         f"{code}: retirada: {notes.indicios_withdrawn} indicios enteros, "
         f"{notes.indicios_cut} recortados, {notes.stretches_cut} tramos recortados, "
-        f"{notes.stretches_withdrawn} tramos retirados, {notes.slivers_withdrawn} residuos; "
+        f"{notes.stretches_withdrawn} tramos retirados, {notes.slivers_withdrawn} residuos, "
+        f"{notes.parts_insignificant} partes de menos de 10 m; "
         "trozos: "
         + ", ".join(f"{reason} {reasons[reason]}" for reason in WITHDRAWAL_REASONS)
         + f"; sin datos: zona edificada {missing['zona_edificada']}, "
