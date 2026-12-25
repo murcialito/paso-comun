@@ -66,6 +66,9 @@ jobs:
         run: |
           echo "fase=estado" >> "$GITHUB_OUTPUT"
           fichero=privado/estado/backoffice.json
+          # Solo `municipios` y `municipios_indicios`. Las tandas en revisión (historia #989,
+          # ADR 0168) no se exportan: sus decisiones se quedan en el Worker hasta que la tanda
+          # pase a publicada.
           if ! jq -e '(.municipios | type == "array") and (.municipios_indicios | type == "array")' "$fichero" > /dev/null; then
             echo "estado/backoffice.json no tiene la forma esperada."
             exit 1

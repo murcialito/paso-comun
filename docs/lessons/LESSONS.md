@@ -3089,6 +3089,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Las fixtures sintéticas de un escenario (el de #459) llevan capas con procedencia «solo uso interno» y sin `nombre_municipio`: `publicar-capas` las rechaza. Para probar `revision-tanda` por la CLI se copia el escenario a `tmp_path` y se marcan `redistribucion: publicable` y el nombre en la copia, nunca en la fixture compartida (es de módulo).
   - **Aplica a**: `tests/acceptance/test_historia_988.py`, `application/prepare_batch_review.py`.
 
+## Historia #989: los paquetes de una tanda en revisión llegan al despliegue por el catálogo privado
+
+- Reutiliza `UploadEvidencePackagesUseCase` con un `UploadKind` nuevo y los parámetros `validate` y `read` en vez de un caso de uso hermano: la barrera de indicios (`indicio_package_set_problems`) es la misma que usa `armar-backoffice`, así que un paquete que el armado rechazaría tampoco se sube. `read_review_indicio_packages` ya lee `cruces.json` junto a los paquetes.
+- Un test sobre una plantilla de workflow no puede comparar con `main` en tiempo de ejecución: congela los conjuntos de `secrets.*`, `vars.*`, permisos y jobs que tenía antes de la historia. Y un test «no lee X» sobre una plantilla debe comprobar también que un comentario nuevo no nombra X (se busca sobre el texto entero).
+  - **Aplica a**: `tests/acceptance/test_historia_989.py`, `docs/plantillas/paso-comun-datos/`.
 ## Historia #997: la tubería interna aguanta los datos de municipios nuevos
 
 - Un comando por lotes que construye todas las capas en una sola llamada (`build_municipal_layers(codes)`) es «todo o nada» sin quererlo: un solo municipio malo tumba al resto. Para que un fallo ajeno no impida escribir, el bucle por municipio va en la CLI, y la petición del límite del IGN es por bbox (no por código), así que pedir de uno en uno reutiliza la misma caché cruda.

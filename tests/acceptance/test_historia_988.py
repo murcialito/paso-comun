@@ -329,6 +329,7 @@ def test_ca5_cada_hoja_esta_en_una_sola_clase_y_solo_las_de_revision_tienen_tand
         "armar-backoffice",
         "preparar-despliegue-backoffice",
         "revision-tanda",
+        "datos-privados subir-paquetes-revision",  # #989
     }
     for name, leaf in leaves.items():
         options = {o for a in leaf._actions for o in a.option_strings}

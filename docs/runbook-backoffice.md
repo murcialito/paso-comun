@@ -548,9 +548,40 @@ uv run python -m parcel_intel.cli.main armar-backoffice --municipio-indicios 280
   y el workflow arma con `preparar-despliegue-backoffice --tandas-revision` (los INE de
   `--paquetes-indicios-revision` que no son de una tanda en revisión se ignoran, y si falta el
   directorio de un municipio de una tanda en revisión sale con 4 y el despliegue anterior queda
-  intacto). La subida y la plantilla son de la hija 3 de #970.
+  intacto). La subida y la plantilla están en «Tanda en revisión» (más abajo).
 - Las decisiones sobre una tanda en revisión se quedan en el Worker hasta que la tanda pase a
   `publicada`: ningún importador las lleva a `curated/`.
+
+### Tanda en revisión (historia #989, ADR 0168)
+
+Cómo llega al despliegue horario una tanda en `revision`, sin credenciales nuevas y sin tocar
+`site/` ni `curated/`. El orden es este:
+
+1. **Rama con la tanda en `revision`.** El fundador cambia la fase en `domain/scope.py` (PR suya,
+   con fecha y dónde consta). Hasta que no se fusiona, `--tanda` rechaza la tanda con 2.
+2. **`revision-tanda`**, en local, deja los paquetes en `data/derived/revision/paquetes_indicios/`:
+   `uv run python -m parcel_intel.cli.main revision-tanda --tanda <id>`.
+3. **`subir-paquetes-revision`**, en una sesión local que el fundador pida (CLAUDE.md, ADR 0055):
+   `uv run python -m parcel_intel.cli.main datos-privados subir-paquetes-revision --tanda <id>`
+   (con `--paquetes-indicios-revision` si no están en la ruta del paso 2). Valida cada
+   directorio con la barrera de `armar-backoffice` y sube un adjunto por municipio a la fuente
+   `backoffice_paquetes_revision` (destino `derived/backoffice/paquetes_indicios_revision/<ine>`).
+   Subirlos antes de fusionar la PR del paso 1 es inocuo: el despliegue ignora los INE que no
+   son de una tanda en revisión.
+4. **Fusiona el fundador** la PR del paso 1 (y la de cualquier cambio de código).
+5. **Copia de las plantillas al privado**, en una sesión que él pida: `desplegar-backoffice.yml` y
+   `exportar-decisiones.yml` de `docs/plantillas/paso-comun-datos/` a `.github/workflows/` del
+   repo privado (§11, «Copiar la plantilla»). Desde entonces, el despliegue horario baja el
+   catálogo `backoffice_paquetes_revision` si existe (entra en `paths` y en la clave del intento) y
+   pasa `--tandas-revision --paquetes-indicios-revision
+   data/derived/backoffice/paquetes_indicios_revision` a `preparar-despliegue-backoffice`;
+   `estado/backoffice.json` gana `municipios_revision`.
+
+- Ni secretos, ni variables, ni permisos, ni jobs nuevos respecto a antes de #989.
+- `exportar-decisiones` no lee `municipios_revision`: las decisiones de una tanda en revisión se
+  quedan en el Worker hasta que pase a `publicada` (otra historia).
+- Una versión nueva de los paquetes es un adjunto nuevo (el catálogo marca el anterior como
+  sustituido); lo ya subido no se borra.
 
 ### Exportar e importar las decisiones de indicios (historia #566, ADR de #513 §9)
 

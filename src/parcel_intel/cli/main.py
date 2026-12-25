@@ -400,6 +400,7 @@ from parcel_intel.application.assemble_backoffice_deployment import (
     AssembleBackofficeDeploymentUseCase,
     AssembleResult,
     BackofficeTransferSources,
+    indicio_package_set_problems,
     strip_package_set_problems,
 )
 from parcel_intel.application.assess_built_zones import AssessBuiltZonesUseCase
@@ -768,7 +769,7 @@ from parcel_intel.domain.named_place import (
 from parcel_intel.domain.network_priority import describe_priority
 from parcel_intel.domain.notice import RejectionReason
 from parcel_intel.domain.notice_moderation import new_notice_public_id, new_photo_name
-from parcel_intel.domain.package_upload import STRIP_PACKAGES
+from parcel_intel.domain.package_upload import REVIEW_PACKAGES, STRIP_PACKAGES
 from parcel_intel.domain.parcel import Parcel
 from parcel_intel.domain.parcel_strip import (
     HIGH_CONFIDENCE_FRACTION,
@@ -815,6 +816,7 @@ from parcel_intel.domain.scope import (
     UnknownScopeBatchError,
     batch_codes,
     published_codes,
+    review_batch_codes,
     review_batch_ids,
     scope_batch,
     unpublished_codes,
@@ -1029,6 +1031,7 @@ REVIEW_DEPLOYMENT_COMMANDS: frozenset[str] = frozenset(
         "armar-backoffice",
         "preparar-despliegue-backoffice",
         "revision-tanda",
+        "datos-privados subir-paquetes-revision",
     }
 )
 """Subcomandos que llevan los paquetes de indicios de una tanda en `revision` al despliegue del
@@ -8720,6 +8723,54 @@ def _datos_privados_subir_paquetes(args: argparse.Namespace) -> int:
     return 1 if any(result.status == "fallo" for result in results) else 0
 
 
+def _datos_privados_subir_paquetes_revision(args: argparse.Namespace) -> int:
+    """Historia #989 (hija 3 de #970, ADR 0168): sube al repo privado los paquetes de indicios de
+    las tandas en `revision` (fuente `backoffice_paquetes_revision`), para que el despliegue
+    horario del backoffice los incluya. Solo local (misma guarda que `subir-paquetes`). Salidas:
+    0 bien, 1 fallo o uso, 2 tanda que no está en `revision`. Sin `--municipio`: los municipios son
+    los de la tanda."""
+    if _private_data_guard_active():
+        print(PRIVATE_UPLOAD_REFUSAL, file=sys.stderr)
+        return 1
+    refused = _reject_not_in_review(args.tanda)
+    if refused is not None:
+        return refused
+    codes = tuple(dict.fromkeys(c for batch in args.tanda for c in review_batch_codes(batch)))
+    try:
+        commit = _upload_head_commit()
+    except GitHeadError as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    root: Path = args.paquetes_indicios_revision
+    with tempfile.TemporaryDirectory(prefix="subir-paquetes-revision-") as work:
+        directory = FileBackofficeDeploymentDirectory(
+            Path(work) / "sin-candidatos",
+            Path("infra/revision-worker"),
+            Path(work) / "despliegue",
+            review_indicio_packages_dir=root,
+        )
+        use_case = UploadEvidencePackagesUseCase(
+            directory=directory,
+            archiver=ReproducibleTarArchiver(),
+            publisher=build_package_publisher(),
+            packages_root=root,
+            work_dir=Path(work),
+            kind=REVIEW_PACKAGES,
+            validate=indicio_package_set_problems,
+            read=directory.read_review_indicio_packages,
+        )
+        try:
+            results = use_case.execute(
+                codes, day=_upload_today(), commit=commit, repository_url=REPOSITORY_URL
+            )
+        except PrivateDataUnavailable:
+            print(PRIVATE_UPLOAD_NO_ACCESS, file=sys.stderr)
+            return 1
+    for result in results:
+        _print_package_upload(result)
+    return 1 if any(result.status == "fallo" for result in results) else 0
+
+
 def _datos_privados_subir_entrada_publicacion(args: argparse.Namespace) -> int:
     """Historia #830 (hija A de #823, ADR 0146): sube al repo privado la entrada de publicación
     de un municipio (espejo de `data/derived/` con manifiesto) y, con `--historico`, la caché
@@ -13315,6 +13366,25 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de paquetes de franjas (<ine>/ por municipio), con --fuente franjas",
     )
     subir_parser.set_defaults(func=_datos_privados_subir_paquetes)
+    subir_revision_parser = privados_subparsers.add_parser(
+        "subir-paquetes-revision",
+        help="Subir al repo privado los paquetes de indicios de una tanda en revisión, para el "
+        "despliegue del backoffice (historia #989, ADR 0168)",
+    )
+    subir_revision_parser.add_argument(
+        "--tanda",
+        type=_scope_batch_id,
+        action="append",
+        required=True,
+        help="Tanda en `revision` (repetible); una tanda que no lo está sale con 2",
+    )
+    subir_revision_parser.add_argument(
+        "--paquetes-indicios-revision",
+        type=Path,
+        default=DEFAULT_REVIEW_PACKAGES_DIR,
+        help="Paquetes de indicios que dejó `revision-tanda` (<ine>/ por municipio)",
+    )
+    subir_revision_parser.set_defaults(func=_datos_privados_subir_paquetes_revision)
     subir_cruces_parser = privados_subparsers.add_parser(
         "subir-cruces",
         help="Subir al repo privado los cruces con infraestructura de un municipio (historia #748)",
