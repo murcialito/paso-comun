@@ -97,7 +97,10 @@ def test_dos_ejecuciones_dan_los_mismos_bytes(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("variable", ["CI", "GITHUB_ACTIONS"])
 def test_se_niega_con_ci_definida_aunque_este_vacia_sin_leer_nada(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, variable: str
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    variable: str,
 ) -> None:
     monkeypatch.setenv(variable, "")
     code = _cli(
@@ -109,6 +112,7 @@ def test_se_niega_con_ci_definida_aunque_este_vacia_sin_leer_nada(
         str(tmp_path / "informe.json"),
     )
     assert code == 1 and not (tmp_path / "informe.json").exists()
+    assert "se niega con CI definida" in capsys.readouterr().err
     assert not (tmp_path / "data").exists()
 
 

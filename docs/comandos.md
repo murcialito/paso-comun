@@ -1559,7 +1559,7 @@ uv run python -m parcel_intel.cli.main bocm-historico-validar [--fichero curated
 # Las líneas de la lista documental #531 salen como `sin-comprobar`. Orden estable: dos ejecuciones sobre el mismo disco dan el mismo fichero.
 uv run python -m parcel_intel.cli.main descargas-pendientes [--municipios 28043,28013] [--raw data/raw] [--salida data/descargas_pendientes.md]
 
-# Reglas candidatas (historia #1048, hija A de #1041, ADR 0172): minado determinista de las decisiones de revisión de indicios. INTERNO y LOCAL: sin LLM, sin red, sin reloj; solo lee y escribe
+# Reglas candidatas (historia #1048, hija A de #1041, ADR 0173): minado determinista de las decisiones de revisión de indicios. INTERNO y LOCAL: sin LLM, sin red, sin reloj; solo lee y escribe
 # un informe en `data/derived/candidatas_reglas/informe.json` (`informe_candidatas_reglas@1`, método `candidatas_reglas@1`). Se niega con `CI` o `GITHUB_ACTIONS` definidas (aunque vacías), antes
 # de leer nada, y sale con 1 si `--salida` (resuelta, con `..` o enlaces simbólicos) cae bajo `site/` o `curated/` de la carpeta de trabajo o bajo `--publicado`/`--curated`. Lee lo mismo que
 # `revision-indicios` (reutiliza su caso de uso): cada revisión leída cae en una sola clase (unida, unida_por_traslado, unida_heredada, caducada, en_disputa, no_decisiva, huerfana_*) y `leidas`

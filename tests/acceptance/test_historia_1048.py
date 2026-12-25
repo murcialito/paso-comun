@@ -249,7 +249,10 @@ def test_ca7_las_reglas_activas_nunca_se_omiten(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("variable", ["CI", "GITHUB_ACTIONS"])
 def test_ca8_se_niega_en_ci_y_es_determinista(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, variable: str
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    variable: str,
 ) -> None:
     """CA8. Dado el comando cuando se ejecuta con `CI` o `GITHUB_ACTIONS` definidas (aunque vacías) entonces sale con 1 sin leer nada; sin ellas, no usa red, LLM ni reloj, y dos ejecuciones con la misma entrada dan el mismo fichero byte a byte (test)."""
     _pilot(tmp_path)
@@ -260,6 +263,7 @@ def test_ca8_se_niega_en_ci_y_es_determinista(
     refused = tmp_path / "negado.json"
     assert _cli(*_options(tmp_path / "no-existe", refused)) == 1
     assert not refused.exists()
+    assert "se niega con CI definida" in capsys.readouterr().err
     sources = [
         ROOT / "src" / "parcel_intel" / rel
         for rel in (
@@ -300,3 +304,18 @@ def test_ca9_sobre_los_datos_reales_del_piloto_las_clases_suman_las_leidas(tmp_p
     assert code == 0
     count = json.loads(out.read_text(encoding="utf-8"))["recuento_decisiones"]["actual"]
     assert count["leidas"] == sum(count[name] for name in CLASSES) > 0
+
+
+def test_ca1_la_primera_revision_del_regimen_doble_cuenta_como_no_decisiva(tmp_path: Path) -> None:
+    """CA1 (clase `no_decisiva`): con dos revisoras, la primera revisión de un tramo no fija su estado y cuenta en `no_decisiva`; `leidas` sigue siendo la suma."""
+    _pilot(tmp_path)
+    revisoras = tmp_path / "revisoras.json"
+    revisoras.write_text(
+        json.dumps({"revisoras": ["ana", "bea"], "vigente_desde": "2026-12-01"}), encoding="utf-8"
+    )
+    options = _options(tmp_path, tmp_path / "informe.json")
+    options[options.index("--revisoras") + 1] = str(revisoras)
+    assert _cli(*options) == 0
+    report = json.loads((tmp_path / "informe.json").read_text(encoding="utf-8"))
+    count = report["recuento_decisiones"]["actual"]
+    assert count["no_decisiva"] == 12 and count["leidas"] == sum(count[n] for n in CLASSES)

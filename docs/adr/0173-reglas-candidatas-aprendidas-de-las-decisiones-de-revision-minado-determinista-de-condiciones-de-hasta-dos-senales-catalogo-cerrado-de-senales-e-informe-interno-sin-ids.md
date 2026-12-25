@@ -1,4 +1,4 @@
-# ADR 0172 — Reglas candidatas aprendidas de las decisiones de revisión: minado determinista de condiciones de hasta dos señales, catálogo cerrado de señales e informe interno sin ids
+# ADR 0173 — Reglas candidatas aprendidas de las decisiones de revisión: minado determinista de condiciones de hasta dos señales, catálogo cerrado de señales e informe interno sin ids
 
 - Estado: propuesta (la acepta el fundador al aprobar la PR de #1048)
 - Fecha: 2026-12-25
