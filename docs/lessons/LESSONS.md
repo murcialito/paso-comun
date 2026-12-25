@@ -3149,6 +3149,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `domain/watercourse_crossing.py`, `adapters/shapely_geometry/line_area_traversal.py`.
 - Un test de integración sobre la caché real (`data/` fuera de git) no puede asumir `ROOT/data` en un worktree: lee `PASO_COMUN_DATA` (por defecto `ROOT/data`) y se salta si falta; se pasa en solo lectura con la salida en un temporal.
 
+## Historia #1023: `cauces.json` `@2` con el tipo de cruce
+
+- La regla de emisión (`@2` solo si hay algún `transversal`, `@1` en los demás) mantiene intactos los bytes y la `huella_despliegue@1` de lo ya desplegado: el dorado `@1` (`tests/fixtures/cauces_dorado/`) se generó con el código anterior al cambio, no con el nuevo. Un test de otra historia que fijaba «el documento no lleva transversales» (#1021 CA4) pasa a esperar el `@2`.
+- Con un esquema desconocido la barrera devuelve solo el motivo del esquema: validar las claves de un `@3` contra la lista de un `@1` llena el mensaje de ruido que no ayuda a la revisora.
+- La banda del documento se recorta con `min(max(round(banda), metros_dentro), longitud_m)`, como la barrera exige; el fichero interno guarda los 2 decimales.
+  - **Aplica a**: `domain/watercourse_crossing_document.py`, `tests/acceptance/test_historia_1023.py`, `tests/fixtures/cauces_dorado/`.
+
 ## Historia #1028: descarga local de viales de OSM por clase
 
 - Una descarga nueva de OSM no puede compartir directorio de caché con la de barreras: la clave de la caché es la URL canónica y los dos comandos validan distinto (los viales rechazan un `node`; las barreras lo admiten). `osm_viales/` aparte garantiza que `build_query` y la caché de barreras no cambian (CA4: la consulta de barreras de los 7 límites del piloto va fijada byte a byte en un test).
