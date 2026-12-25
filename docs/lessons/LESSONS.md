@@ -3156,3 +3156,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - La respuesta de una consulta de viales solo admite `way`: se valida con `validate_roads_response` (reutiliza `validate_response` y añade el rechazo de `node`) y no se toca la validación de barreras.
 - Los reintentos del adapter de viales reutilizan las constantes del de barreras (`MAX_ATTEMPTS`, `RETRY_PAUSE_S`, `RETRYABLE_STATUSES`), no una copia; el motivo offline es propio («sin caché de viales de OSM; ejecuta osm-viales-municipios en local»).
   - **Aplica a**: `adapters/osm/roads.py`, `adapters/osm/query.py` (`build_road_query`), `adapters/osm/parsing.py` (`parse_roads`), `application/download_osm_roads.py`, `cli/main.py` (`osm-viales-municipios`), `tests/acceptance/test_historia_1028.py`.
+## Historia #1053: capa de IA con visión enchufable y apagable
+
+- Un interruptor de IA falla cerrado: fichero ausente, clave de más o valor inválido es «apagada», con un motivo fijo y sin leer la clave del proveedor ni escribir el registro. Se comprueba antes que la caché y que el tope.
+- El tope se mira ANTES de cada llamada con una estimación máxima a precio de hora punta (1024 tokens por imagen, bytes del texto y `max_tokens`); una respuesta inválida también se registra con su coste, porque se pagó. El registro guarda solo recuentos y huellas, nunca imágenes ni textos.
+- Lo que sale hacia un tercero se limita con una lista blanca (vuelos CC BY 4.0 del IGN) y una barrera de texto en el dominio, no confiando en quien arma la petición; un test exige que cada vuelo de la lista tenga la fuente y la atribución esperadas.
+- Un error que lanza el dominio al construir una entidad (`InvalidVisionReviewRequestError`) vive en el dominio: `ports/errors.py` no se puede importar desde ahí.
+- `review propose` de la historia es el comando `author`; el test de «ningún otro comando lee el fichero» busca `ia.json` en `src/`.
+  - **Aplica a**: `domain/vision_review.py`, `domain/llm_budget.py`, `application/guarded_vision_review.py`, `adapters/deepseek/vision.py`, `config/ia.json`.
