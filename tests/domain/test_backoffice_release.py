@@ -66,6 +66,17 @@ def test_estado_valido() -> None:
     assert parse_release_state(document).version_worker == ""
 
 
+def test_estado_con_municipios_revision_lo_acepta() -> None:
+    """El workflow del privado escribe `municipios_revision` desde #989 (ADR 0168): un
+    estado con esa clave se lee, y uno sin ella (anterior) también."""
+    document = _state()
+    document["municipios_revision"] = ["28040", "28091", "28147"]
+    assert parse_release_state(document).municipios_revision == ("28040", "28091", "28147")
+    document["municipios_revision"] = []
+    assert parse_release_state(document).municipios_revision == ()
+    assert parse_release_state(_state()).municipios_revision is None
+
+
 def _extra(d: dict[str, Any]) -> None:
     d["extra"] = 1
 
@@ -94,6 +105,8 @@ def _setter(key: str, value: object) -> Callable[[dict[str, Any]], None]:
         (_setter("municipios", "28043"), "municipios"),
         (_setter("municipios", ["SECRETO"]), "municipios"),
         (_setter("municipios_indicios", ["28052", "28043"]), "municipios_indicios"),
+        (_setter("municipios_revision", ["28091", "28040"]), "municipios_revision"),
+        (_setter("municipios_revision", ["SECRETO"]), "municipios_revision"),
     ],
 )
 def test_estado_no_valido_da_campo_y_motivo_sin_valor(

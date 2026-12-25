@@ -3156,3 +3156,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - La respuesta de una consulta de viales solo admite `way`: se valida con `validate_roads_response` (reutiliza `validate_response` y añade el rechazo de `node`) y no se toca la validación de barreras.
 - Los reintentos del adapter de viales reutilizan las constantes del de barreras (`MAX_ATTEMPTS`, `RETRY_PAUSE_S`, `RETRYABLE_STATUSES`), no una copia; el motivo offline es propio («sin caché de viales de OSM; ejecuta osm-viales-municipios en local»).
   - **Aplica a**: `adapters/osm/roads.py`, `adapters/osm/query.py` (`build_road_query`), `adapters/osm/parsing.py` (`parse_roads`), `application/download_osm_roads.py`, `cli/main.py` (`osm-viales-municipios`), `tests/acceptance/test_historia_1028.py`.
+
+## 2026-12-25 — estado del backoffice con `municipios_revision`
+
+- Una clave nueva que escribe la plantilla de un workflow del privado en un fichero de formato cerrado (`estado/backoffice.json`) tiene que entrar en el lector de ese formato en la misma historia. #989 añadió `municipios_revision` a la plantilla, pero `parse_release_state` seguía exigiendo las claves exactas. Los despliegues forzados no leen el estado y salían bien; los programados fallaban con «claves: faltan o sobran claves». Ahora la clave es opcional (un estado anterior a #989 también se lee) y se valida como las otras listas de municipios.
+- Para comprobar un cambio de la plantilla que escribe estado, no basta con un despliegue forzado: hay que pasar también uno sin `forzar`, o un test que lea el estado tal y como lo escribe la plantilla.
+  - **Aplica a**: `domain/backoffice_release.py` (`parse_release_state`), `docs/plantillas/paso-comun-datos/desplegar-backoffice.yml`, `tests/domain/test_backoffice_release.py`.
