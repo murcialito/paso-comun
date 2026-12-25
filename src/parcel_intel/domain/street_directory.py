@@ -75,6 +75,7 @@ class StreetDirectorySnapshot:
     source_sha256: str
     data_date: str  # <updated> de la entrada del ZIP en el feed del dataset
     deleted_records: int  # registros borrados del DBF (de toda la Comunidad)
+    omitted_by_ine: tuple[tuple[str, int], ...] = ()  # CDVIAL de forma inesperada (#997)
 
 
 @dataclass(frozen=True)
@@ -103,6 +104,7 @@ class MunicipalStreetRoadLayer:
     discarded_outside: int  # descartados_fuera_del_termino
     degenerate_parts: int  # partes < MIN_PART_LENGTH_M tras recortar
     notice: str = field(default=STREET_DIRECTORY_NOTICE)
+    omitted_records: int = 0  # CDVIAL de forma inesperada (#997); no se serializa
 
     def __post_init__(self) -> None:
         ids = [road.source.cdvial for road in self.roads]

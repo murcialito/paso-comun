@@ -471,11 +471,13 @@ def test_ca8_valores_reales_y_fallo_ante_un_valor_fuera_de_la_tabla(
     )
     esc.write_layer(tmp_path / "capa", esc.planning_layer(with_invented))
     code, out, err = run_cli(capsys, [*cli_args(tmp_path), "--municipio", "28013"])
-    assert code == 1
-    assert f"FALLO {esc.INE}: " in err
+    # Desde #997 una clasificación fuera de la tabla no aborta el municipio: se cuenta como
+    # «no clasificable» y sus metros quedan sin clasificar (nunca en una clase existente).
+    assert code == 0
+    assert "no clasificables" in err
     assert "Inventado" not in err + out
     assert "28013: sin informe de discrepancias" in out  # el lote siguió
-    assert not (tmp_path / "salida").exists()
+    assert (tmp_path / "salida" / f"{esc.INE}.json").exists()
 
 
 # --- CA9 ----------------------------------------------------------------------------------

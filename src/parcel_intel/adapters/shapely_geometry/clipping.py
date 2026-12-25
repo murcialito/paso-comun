@@ -132,3 +132,40 @@ class ShapelyPolygonClipper:
             raise ClippedGeometryHasHolesError(holes)
         rings = tuple(tuple((x, y) for x, y in p.exterior.coords) for p in polygons)
         return Geometry(rings=rings, srid=subject.srid)
+
+
+def _partition_without_holes(polygon: Polygon) -> list[Polygon]:
+    """Parte un polígono con huecos en polígonos sin huecos, con cortes verticales por el
+    centro de cada hueco (historia #997). La suma de áreas se conserva: cada corte abre su
+    hueco hacia el borde de la tira."""
+    if not polygon.interiors:
+        return [polygon]
+    cuts = sorted({(hole.bounds[0] + hole.bounds[2]) / 2 for hole in polygon.interiors})
+    min_x, min_y, max_x, max_y = polygon.bounds
+    edges = [min_x - 1.0, *cuts, max_x + 1.0]
+    pieces: list[Polygon] = []
+    for left, right in zip(edges, edges[1:], strict=False):
+        strip = shapely.box(left, min_y - 1.0, right, max_y + 1.0)
+        pieces.extend(_polygons(polygon.intersection(strip)))
+    return pieces
+
+
+class ShapelyHolePartitioningClipper:
+    """Como `ShapelyPolygonClipper`, pero un recorte con huecos no falla: se parte en
+    polígonos sin huecos que cubren el mismo área (historia #997). Sin huecos, el resultado es
+    idéntico al de `ShapelyPolygonClipper`."""
+
+    def clip(self, subject: Geometry, boundary: Geometry) -> Geometry:
+        if subject.srid != boundary.srid:
+            raise ValueError(f"srid distinto: subject={subject.srid}, boundary={boundary.srid}")
+        if not subject.rings or not boundary.rings:
+            return Geometry(rings=(), srid=subject.srid)
+        result = _to_shapely(subject).intersection(_to_shapely(boundary))
+        polygons: list[Polygon] = []
+        for polygon in _polygons(result):
+            polygons.extend(_partition_without_holes(polygon))
+        holes = sum(len(p.interiors) for p in polygons)
+        if holes:
+            raise ClippedGeometryHasHolesError(holes)
+        rings = tuple(tuple((x, y) for x, y in p.exterior.coords) for p in polygons)
+        return Geometry(rings=rings, srid=subject.srid)

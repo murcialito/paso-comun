@@ -1,7 +1,10 @@
 import pytest
 
 from parcel_intel.adapters.livestock_trails.adapter import LivestockTrailAdapter
-from parcel_intel.adapters.shapely_geometry import ShapelyPolygonClipper
+from parcel_intel.adapters.shapely_geometry import (
+    ShapelyHolePartitioningClipper,
+    ShapelyPolygonClipper,
+)
 from parcel_intel.domain.geometry import Geometry, polygon_area
 from parcel_intel.ports.errors import ClippedGeometryHasHolesError
 from tests.municipal_layer_fixtures import idem_fixture_for, municipal_boundaries
@@ -74,3 +77,49 @@ def test_multisurface_real_de_dos_partes_cruza_dos_terminos() -> None:
     assert polygon_area(in_colmenar) == pytest.approx(8020.96, abs=0.01)
     assert polygon_area(in_aranjuez) == pytest.approx(98746.41, abs=0.01)
     assert len(in_aranjuez.rings) == 3
+
+
+def _donut() -> Geometry:
+    return Geometry(
+        rings=(
+            ((0, 0), (10, 0), (10, 10), (0, 10), (0, 0)),
+            ((3, 3), (3, 7), (7, 7), (7, 3), (3, 3)),
+        ),
+        srid=25830,
+    )  # dos anillos solapados: make_valid deja un hueco
+
+
+def test_particionador_conserva_el_area_de_un_recorte_con_hueco() -> None:
+    clipped = ShapelyHolePartitioningClipper().clip(_donut(), _rect(-5, -5, 20, 20))
+
+    assert polygon_area(clipped) == pytest.approx(84.0)
+    assert len(clipped.rings) >= 2
+
+
+def test_particionador_recorta_y_parte_a_la_vez() -> None:
+    clipped = ShapelyHolePartitioningClipper().clip(_donut(), _rect(-5, -5, 5, 20))
+
+    assert polygon_area(clipped) == pytest.approx(50.0 - 2 * 4)  # mitad izquierda menos hueco
+
+
+def test_particionador_igual_que_el_recorte_normal_sin_huecos() -> None:
+    subject, boundary = _rect(0, 0, 100, 20), _rect(-10, -10, 30, 30)
+
+    assert ShapelyHolePartitioningClipper().clip(subject, boundary) == ShapelyPolygonClipper().clip(
+        subject, boundary
+    )
+
+
+def test_particionador_con_varios_huecos() -> None:
+    subject = Geometry(
+        rings=(
+            ((0, 0), (30, 0), (30, 10), (0, 10), (0, 0)),
+            ((2, 2), (2, 8), (8, 8), (8, 2), (2, 2)),
+            ((12, 2), (12, 8), (18, 8), (18, 2), (12, 2)),
+        ),
+        srid=25830,
+    )
+
+    clipped = ShapelyHolePartitioningClipper().clip(subject, _rect(-5, -5, 40, 40))
+
+    assert polygon_area(clipped) == pytest.approx(300.0 - 72.0)
