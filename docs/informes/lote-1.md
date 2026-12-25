@@ -178,9 +178,10 @@ esas revisiones (hoy el lote 1 no tiene ninguna).
 
 ## 7. Despliegue en el backoffice (historia #990)
 
-Pendiente de anotar (lo hace la sesión principal tras ejecutar CA2): sin ids de indicio ni
-referencias catastrales, solo fecha y recuentos.
+Anotado por la sesión principal (sin ids de indicio ni referencias catastrales, solo fecha y
+recuentos). `estado/backoffice.json` del privado lista `municipios_revision` con los tres INE del
+lote. La cola única no se ha podido ver en vivo (Access) ni con `wrangler dev`.
 
 | Fecha | Qué se hizo | Indicios por municipio (28040, 28147, 28091) | Indicios del piloto | Total en la cola | Subido al privado |
 | --- | --- | --- | --- | --- | --- |
-| _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ |
+| 2026-12-25 | `imagenes-comparacion-indicios --tanda lote-1`, `revision-tanda --tanda lote-1` (101, 12 y 55 paquetes de indicios), `datos-privados subir-paquetes-revision --tanda lote-1`, plantillas copiadas al privado y despliegue con `forzar` (run 51754619922, en verde) | 31, 9, 18 indicios (101, 12 y 55 paquetes) | los de los 5 municipios con indicios publicados, sin cambios | no comprobado tras Access | Sí: un adjunto por municipio en `backoffice_paquetes_revision` |
