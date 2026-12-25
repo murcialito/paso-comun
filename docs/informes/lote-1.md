@@ -72,16 +72,16 @@ planeamiento, callejero, SIGPAC, servidumbre de cauces, nomenclátor, barreras O
 `discrepancias`: `zona-edificada`, `planeamiento-trozos` y `red-ign-trozos`. Salieron con 0 todos
 los pasos salvo los dos siguientes.
 
-Pasos que fallaron:
+Pasos que fallaron: ninguno en la pasada final. Dos incidencias resueltas el mismo día:
 
-- `tramos-indicio --tanda lote-1`: falla en los tres con `LivestockTrailCacheUnavailableError`
-  («municipio fuera del ámbito»). Construye las capas de vías pecuarias solo de los 7 municipios del
-  ámbito publicado y no de la tanda. Por eso los tres tienen 0 tramos de indicio y
-  `sentinel-ndvi-indicios` no encuentra tramos que evaluar (0 en los tres). Es un hueco de código,
-  no un dato: pendiente de historia.
-- `imagenes-serie-indicios --tanda lote-1`: falló Ciempozuelos por un `HTTPError` del vuelo CM 1991
-  (sin manifiesto); se repitió con `--municipio` y salió con 0 (36 ventanas). Titulcia y Morata
-  de Tajuña salieron a la primera.
+- `tramos-indicio --tanda lote-1` fallaba en los tres (construía las capas de vías pecuarias solo de
+  los 7 municipios del ámbito). Lo corrigió #1000/#1001; tras él, `tramos-indicio`,
+  `imagenes-serie-indicios` y `sentinel-ndvi-indicios --tanda lote-1 --campana 2026` se
+  repitieron y salieron con 0.
+- `imagenes-serie-indicios` falló una vez en Ciempozuelos por un `HTTPError` del vuelo CM 1991; se
+  repitió y salió con 0.
+
+La pasada está completa: todos los pasos de la tubería han salido con 0 sobre los tres municipios.
 
 ## 4. Fuentes por municipio
 
@@ -110,9 +110,9 @@ declarado, no medido, sobre los indicios.
 
 | Tanda | Municipio | Discrepancias | Indicios | Tramos de indicio | Candidatos | Horas |
 | --- | --- | --- | --- | --- | --- | --- |
-| lote 1 | Ciempozuelos | 129 | 31 | 0 (falla `tramos-indicio`) | 37 | 0,5 |
-| lote 1 | Titulcia | 70 | 9 | 0 (ídem) | 2 | 0 |
-| lote 1 | Morata de Tajuña | 145 | 18 | 0 (ídem) | 56 | 0 |
+| lote 1 | Ciempozuelos | 129 | 31 | 115 | 37 | 0,5 |
+| lote 1 | Titulcia | 70 | 9 | 15 | 2 | 0 |
+| lote 1 | Morata de Tajuña | 145 | 18 | 76 | 56 | 0 |
 | piloto | Colmenar de Oreja | 357 | 23 | 89 | 19 | 0 |
 | piloto | Aranjuez | 320 | 27 | 90 | 12 | 0,5 |
 | piloto | Chinchón | 241 | 20 | 84 | 34 | 0 |
@@ -126,17 +126,24 @@ desplazamiento; Titulcia 54 de solape y 16 de ausencia; Morata de Tajuña 132 de
 ausencia y 2 de desplazamiento. Trozos de indicio con planeamiento y red del IGN evaluados: 307
 (Ciempozuelos), 24 (Titulcia) y 193 (Morata de Tajuña); suelo urbano en 23, 0 y 5 de ellos.
 
-NDVI de Sentinel-2 por estado de tramo de indicio: 0 tramos en los tres municipios, por tanto 0 en
-cada estado (firma como colindantes, firma distinta, no concluyente, sin datos), porque
-`tramos-indicio` no produjo tramos (§3). Las 141 escenas de la campaña 2026 sí están en caché, sin
-fallos.
+NDVI de Sentinel-2 por estado de tramo de indicio (campaña 2026, 141 escenas por municipio, 0 fallidas):
+
+| Estado | Ciempozuelos | Titulcia | Morata de Tajuña |
+| --- | --- | --- | --- |
+| firma como colindantes | 9 | 2 | 0 |
+| firma distinta | 18 | 0 | 0 |
+| no concluyente | 28 | 4 | 23 |
+| sin datos | 60 | 9 | 53 |
+| tramos | 115 | 15 | 76 |
+
+Tramos de indicio: de los 31, 9 y 18 indicios, 24, 9 y 16 tienen eje de vía pecuaria; salen 115, 15 y
+76 tramos, de ellos muy cortos 33, 8 y 13. Es una señal interna de apoyo a la revisión, no una conclusión.
 
 Comparación con la estimación previa de #961 (de 10 a 30 candidatos y de 40 a 80 indicios por
 municipio): los indicios quedan por debajo en los tres (31, 9 y 18 frente a 40-80) y los candidatos
 por encima en Ciempozuelos y Morata de Tajuña (37 y 56 frente a 10-30) y por debajo en Titulcia
-(2). En total son 58 indicios y 95 candidatos en los tres municipios. Los indicios son los de las
-discrepancias, sin la agrupación en tramos que falta, así que el número de indicios y las horas
-pueden cambiar al arreglar `tramos-indicio`. Al ritmo declarado, 58 indicios son unas 0,6 horas
+(2). En total son 58 indicios y 95 candidatos en los tres municipios. La agrupación en tramos no
+cambia los indicios (31, 9 y 18), así que la comparación y las horas se mantienen. Al ritmo declarado, 58 indicios son unas 0,6 horas
 en total (media hora para Ciempozuelos y menos de media hora para cada uno de los otros dos).
 
 Ritmo de revisión: **unos 100 indicios por hora**, dato declarado por el fundador el 2026-12-24
