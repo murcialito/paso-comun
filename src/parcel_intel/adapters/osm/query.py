@@ -6,6 +6,7 @@ import math
 from pyproj import Transformer
 
 from parcel_intel.domain.geometry import BBox
+from parcel_intel.domain.osm_road import OsmRoadClass
 from parcel_intel.domain.physical_barrier import OSM_BBOX_PAD_M, BarrierKind
 
 _SCALE = 100_000  # 5 decimales
@@ -62,4 +63,23 @@ def build_query(bbox_25830: BBox, kind: BarrierKind) -> str:
     return (
         f"[out:json][timeout:120][bbox:{south:.5f},{west:.5f},{north:.5f},{east:.5f}];"
         f"(node[{selector}];way[{selector}];);out skel geom;"
+    )
+
+
+_LINK_CLASSES: frozenset[OsmRoadClass] = frozenset(
+    {"motorway", "trunk", "primary", "secondary", "tertiary"}
+)
+
+
+def build_road_query(bbox_25830: BBox, road_class: OsmRoadClass) -> str:
+    """Consulta de viales de una clase (historia #1028): solo `way`, `out skel geom` (sin
+    etiquetas). De `motorway` a `tertiary` incluye su `_link`. Misma caja que `build_query`."""
+    south, west, north, east = bbox_4326(bbox_25830)
+    if road_class in _LINK_CLASSES:
+        selector = f'"highway"~"^({road_class}|{road_class}_link)$"'
+    else:
+        selector = f'"highway"="{road_class}"'
+    return (
+        f"[out:json][timeout:180][bbox:{south:.5f},{west:.5f},{north:.5f},{east:.5f}];"
+        f"(way[{selector}];);out skel geom;"
     )

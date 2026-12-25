@@ -57,8 +57,12 @@ def test_claves_cerradas_y_redondeo() -> None:
     assert document["umbrales"] == {
         "fraccion_minima": 0.5,
         "metros_minimos": 50.0,
+        "banda_m": 150.0,
+        "fraccion_banda_minima": 0.9,
+        "longitud_minima_m": 100.0,
+        "longitud_maxima_m": 1000.0,
         "validados": True,
-        "nota": "valores validados por el fundador el 2026-12-25",
+        "nota": "valores validados por el fundador el 2026-12-25 (#1017)",
     }
     assert document["capa"] == {
         "estado": "publicada",
@@ -76,6 +80,8 @@ def test_claves_cerradas_y_redondeo() -> None:
         "metros_dentro": 300.99,
         "fraccion": 0.7522,
         "cauce": "Río A",
+        "tipo": "a_lo_largo",
+        "metros_banda": 300.99,
     }
     assert "cauce" not in second and second["estado"] == "no"
     assert third["estado"] == "sin_datos" and third["metros_dentro"] is None

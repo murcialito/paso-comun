@@ -353,7 +353,13 @@ export const CONFIG = Object.freeze({
   // encendido porque `WATERCOURSE_CROSSING_REVIEW_TEXT_VALIDATION` tiene la marca del fundador
   // (2026-12-25) con la huella de los textos de hoy; un test exige que las dos cosas vayan a la
   // par. Apagado, no se pide `cauces.json` y la cola y la ficha salen como antes.
-  cauces: Object.freeze({ activo: true }),
+  cauces: Object.freeze({
+    activo: true,
+    // Cruce de cauce transversal (historia #1022, hija de #1017): encendido con la marca
+    // `WATERCOURSE_TRAVERSAL_REVIEW_TEXT_VALIDATION` del fundador (2026-12-25); un test exige que
+    // vayan a la par. Apagado, los tramos `transversal` de `cauces.json` se descartan al cargar.
+    transversal: Object.freeze({ activo: true }),
+  }),
 });
 
 // Copia de `FIELD_CHECK_REVIEW_TEXTS` de `domain/field_check_review_texts.py`; un test compara las dos.
@@ -439,6 +445,15 @@ export const TEXTOS_CRUCE_CAUCE = Object.freeze({
   cauce_sin_nombre: "cauce sin nombre",
   metros: "{metros} m del eje dentro del cauce ({porcentaje} % del tramo)",
   error_cola: "No se pudo leer el fichero de cruces de cauce: la cola va en su orden de siempre",
+});
+
+// Cruce de cauce transversal (#1022): copia exacta de `WATERCOURSE_TRAVERSAL_REVIEW_TEXTS` de
+// `domain/watercourse_crossing_review_texts.py` (marca `WATERCOURSE_TRAVERSAL_REVIEW_TEXT_VALIDATION`).
+// `{cauce}` lleva el nombre del cauce; `motivo_sin_nombre` es el mismo texto sin él.
+export const TEXTOS_CRUCE_CAUCE_TRANSVERSAL = Object.freeze({
+  rotulo_cola: "Cruce de cauce (transversal)",
+  motivo: "La vía cruza el río o arroyo {cauce} de lado a lado sin que haya un camino cartografiado en la orilla. Es lo normal donde no hay puente ni vado: compruébalo antes de darlo por corte.",
+  motivo_sin_nombre: "La vía cruza el río o arroyo de lado a lado sin que haya un camino cartografiado en la orilla. Es lo normal donde no hay puente ni vado: compruébalo antes de darlo por corte.",
 });
 
 // Rótulos de interfaz de la cola única de indicios del ámbito (historia #969). Sin marca del
