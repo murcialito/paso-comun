@@ -194,6 +194,11 @@ OSM_PERMITIDOS = frozenset(
         # Desde #644: la señal interna `barrera_osm` cita OSM en su documentación.
         "src/parcel_intel/domain/barrier_signal.py",
         "src/parcel_intel/ports/barrier_signal_sink.py",
+        # Desde #1028 (ADR 0171): la descarga local de viales de OSM.
+        "src/parcel_intel/adapters/osm/roads.py",
+        "src/parcel_intel/application/download_osm_roads.py",
+        "src/parcel_intel/domain/osm_road.py",
+        "src/parcel_intel/ports/osm_road.py",
     }
 )
 
