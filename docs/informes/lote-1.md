@@ -63,39 +63,40 @@ uv run python -m parcel_intel.cli.main resumen-tanda --tanda lote-1 --indicios-p
 uv run python -m parcel_intel.cli.main resumen-tanda --tanda piloto --indicios-por-hora 100
 ```
 
-Fecha de la pasada: 2026-12-25 (interna, con red y caché cruda; sin `publicar-*`, `paquete-*`,
-`armar-backoffice`, `datos-privados *`, `avisos*`, `imagenes-comparacion*` ni LLM). Además de lo
-listado, la pasada ejecutó las capas de contexto del piloto con `--tanda lote-1` (montes,
-planeamiento, callejero, SIGPAC, servidumbre de cauces, nomenclátor, barreras OSM), y tras
-`discrepancias`: `zona-edificada`, `planeamiento-trozos` y `red-ign-trozos`. `sentinel-ndvi-indicios`
-no admite `--tanda` sin `--ambito`: se lanzó con `--municipio` de los tres.
+Fecha de la pasada: 2026-12-25 (interna, con red y caché cruda, con el código de #997/#998; sin
+`publicar-*`, `paquete-*`, `armar-backoffice`, `datos-privados *`, `avisos*`, `imagenes-comparacion*`
+ni LLM). Una primera pasada del mismo día, sin esas correcciones, dio 0 indicios porque
+`vias-pecuarias-municipios` no generaba la capa; no vale y se sustituye por esta. Además de lo
+listado, se ejecutaron las capas de contexto del piloto con `--tanda lote-1` (montes,
+planeamiento, callejero, SIGPAC, servidumbre de cauces, nomenclátor, barreras OSM) y, tras
+`discrepancias`: `zona-edificada`, `planeamiento-trozos` y `red-ign-trozos`. Salieron con 0 todos
+los pasos salvo los dos siguientes.
 
-Pasos que fallaron (la pasada siguió; el motivo es el del mensaje del comando):
+Pasos que fallaron:
 
-- `vias-pecuarias-municipios --tanda lote-1`: sale con 1 por «El recorte produjo 1 hueco(s), no
-  modelados» (`ClippedGeometryHasHolesError`); no escribe la capa de ningún municipio de la tanda.
-  El mismo error aparece al recortar en `sentinel-ndvi-indicios` para Ciempozuelos.
-- `callejero-caminos-municipios`: sale con 1 por «formato no válido: CDVIAL sin la forma esperada»
-  en un registro del callejero.
-- `nomenclator-ngbe-municipios`: sale con 1 porque falta la capa de vías pecuarias.
-- `planeamiento-trozos`: falla en Ciempozuelos y Morata de Tajuña por «clasificación urbanizable
-  fuera de la tabla»; Titulcia sale con 0 trozos.
-- `sentinel-ndvi-indicios`: falla en Ciempozuelos (el hueco de arriba); en los otros dos, 0 tramos.
+- `tramos-indicio --tanda lote-1`: falla en los tres con `LivestockTrailCacheUnavailableError`
+  («municipio fuera del ámbito»). Construye las capas de vías pecuarias solo de los 7 municipios del
+  ámbito publicado y no de la tanda. Por eso los tres tienen 0 tramos de indicio y
+  `sentinel-ndvi-indicios` no encuentra tramos que evaluar (0 en los tres). Es un hueco de código,
+  no un dato: pendiente de historia.
+- `imagenes-serie-indicios --tanda lote-1`: falló Ciempozuelos por un `HTTPError` del vuelo CM 1991
+  (sin manifiesto); se repitió con `--municipio` y salió con 0 (36 ventanas). Titulcia y Morata
+  de Tajuña salieron a la primera.
 
 ## 4. Fuentes por municipio
 
-Salida de `resumen-tanda --tanda lote-1` (2026-12-25). Los tres municipios coinciden:
+Salida de `resumen-tanda --tanda lote-1` (2026-12-25):
 
 | Fuente | Ciempozuelos | Titulcia | Morata de Tajuña |
 | --- | --- | --- | --- |
-| Vías pecuarias de IDEM | no legible (sin capa de vías pecuarias) | no legible | no legible |
-| Sentinel-2, campaña 2026 | cubre (141 de 141 escenas buscadas; 124 descargadas y 17 solo SCL) | cubre (141; 120 y 21) | cubre (141; 121 y 20) |
-| Serie de vuelos v3 (AMS 1956-57, CM 1975, CM 1991, OLISTAT, SIGPAC, 2006 a 2024: 17 canales) | 17 no legibles (sin ventanas probadas) | 17 no legibles | 17 no legibles |
+| Vías pecuarias de IDEM | cubre (12 vías en el término; 17 en la capa recortada, con tramos de vecinos) | cubre (11; 15) | cubre (12; 18) |
+| Sentinel-2, campaña 2026 | cubre (141 de 141 escenas) | cubre (141 de 141) | cubre (141 de 141) |
+| Vuelos 1956-57, CM 1975, CM 1991, OLISTAT, SIGPAC, 2006, 2009, 2011, 2014, 2017, 2020, 2023 (12 canales) | cubren (36 de 36 ventanas) | cubren (8 de 8) | cubren (22 de 22) |
+| Vuelos 2012, 2015, 2018, 2021, 2024 (5 canales) | cubren parcialmente (13, 13, 4, 4 y 4 de 36 ventanas) | no cubre (0 de 8) | no cubre (0 de 22) |
 
-Un canal ilegible es `no legible`, nunca `no cubre`. Las capas históricas y de vía pecuaria
-oficial constan como ausentes en las discrepancias de los tres municipios. Las 17 series de vuelo
-no se pueden dar por «no cubre»: no hay ventanas porque no hay indicios, y no hay indicios porque
-falta la capa de vías pecuarias (ver §3).
+Un canal ilegible es `no legible`, nunca `no cubre`: ninguna fuente de esta pasada quedó
+`no legible`. Las capas históricas (minuta y MTN 50, planimetría, plano real sitio, topografía
+grabada) constan como ausentes en las discrepancias de los tres municipios.
 
 A mano, con canales consultados y no legibles (CA2, pendiente): vías comparadas con la
 hoja de mayo de 2026 (`data/raw/inventario_vp/`), planimetrías y minutas del IGN, y clasificación
@@ -105,13 +106,13 @@ y deslinde en BOE y BOCM (método de #26, #281 y #282; BOCM 1983-2008 con
 ## 5. Carga de revisión
 
 Salida de `resumen-tanda` del lote 1 y del piloto con la misma métrica (2026-12-25). Horas al ritmo
-declarado, no medido.
+declarado, no medido, sobre los indicios.
 
 | Tanda | Municipio | Discrepancias | Indicios | Tramos de indicio | Candidatos | Horas |
 | --- | --- | --- | --- | --- | --- | --- |
-| lote 1 | Ciempozuelos | 98 | 0 | 0 | 0 | 0 |
-| lote 1 | Titulcia | 61 | 0 | 0 | 0 | 0 |
-| lote 1 | Morata de Tajuña | 127 | 0 | 0 | 0 | 0 |
+| lote 1 | Ciempozuelos | 129 | 31 | 0 (falla `tramos-indicio`) | 37 | 0,5 |
+| lote 1 | Titulcia | 70 | 9 | 0 (ídem) | 2 | 0 |
+| lote 1 | Morata de Tajuña | 145 | 18 | 0 (ídem) | 56 | 0 |
 | piloto | Colmenar de Oreja | 357 | 23 | 89 | 19 | 0 |
 | piloto | Aranjuez | 320 | 27 | 90 | 12 | 0,5 |
 | piloto | Chinchón | 241 | 20 | 84 | 34 | 0 |
@@ -120,21 +121,23 @@ declarado, no medido.
 | piloto | Villarejo de Salvanés | 337 | 6 | 9 | 0 | 0 |
 | piloto | Valdelaguna | 128 | 0 | 0 | 0 | 0 |
 
-Discrepancias del lote 1 por tipo: Ciempozuelos 89 de solape, 8 de ausencia en la fuente y 1 de
-desplazamiento; Titulcia 46 de solape y 15 de ausencia; Morata de Tajuña 116 de solape y 11 de
-ausencia. Caminos de Catastro sin asfaltar dentro de la franja (indicador previo a los indicios):
-24 en Ciempozuelos, 20 en Titulcia y 5 en Morata de Tajuña.
+Discrepancias del lote 1 por tipo: Ciempozuelos 111 de solape, 11 de ausencia en la fuente y 7 de
+desplazamiento; Titulcia 54 de solape y 16 de ausencia; Morata de Tajuña 132 de solape, 11 de
+ausencia y 2 de desplazamiento. Trozos de indicio con planeamiento y red del IGN evaluados: 307
+(Ciempozuelos), 24 (Titulcia) y 193 (Morata de Tajuña); suelo urbano en 23, 0 y 5 de ellos.
 
-NDVI de Sentinel-2 por estado de tramo de indicio: 0 tramos en los tres municipios (Ciempozuelos
-no se pudo evaluar por el error de recorte; Titulcia y Morata de Tajuña, 0 tramos). Cero de cada
-estado (firma como colindantes, firma distinta, no concluyente, sin datos).
+NDVI de Sentinel-2 por estado de tramo de indicio: 0 tramos en los tres municipios, por tanto 0 en
+cada estado (firma como colindantes, firma distinta, no concluyente, sin datos), porque
+`tramos-indicio` no produjo tramos (§3). Las 141 escenas de la campaña 2026 sí están en caché, sin
+fallos.
 
-**Lectura: la carga del lote 1 es hoy 0 indicios y 0 horas, y no es un resultado.** Los 0 indicios
-y 0 candidatos se deben a que `vias-pecuarias-municipios --tanda lote-1` no generó la capa de
-vías pecuarias y el método de indicios parte de ella; no son una medida de los tres municipios.
-La comparación con la estimación previa de #961 (de 10 a 30 candidatos y de 40 a 80 indicios por
-municipio) queda sin hacer hasta repetir la pasada con la capa. Al ritmo declarado, 40 a 80
-indicios serían de 0,5 a 1 hora por municipio.
+Comparación con la estimación previa de #961 (de 10 a 30 candidatos y de 40 a 80 indicios por
+municipio): los indicios quedan por debajo en los tres (31, 9 y 18 frente a 40-80) y los candidatos
+por encima en Ciempozuelos y Morata de Tajuña (37 y 56 frente a 10-30) y por debajo en Titulcia
+(2). En total son 58 indicios y 95 candidatos en los tres municipios. Los indicios son los de las
+discrepancias, sin la agrupación en tramos que falta, así que el número de indicios y las horas
+pueden cambiar al arreglar `tramos-indicio`. Al ritmo declarado, 58 indicios son unas 0,6 horas
+en total (media hora para Ciempozuelos y menos de media hora para cada uno de los otros dos).
 
 Ritmo de revisión: **unos 100 indicios por hora**, dato declarado por el fundador el 2026-12-24
 (#965), no medido. #960 no publica un ritmo medido; no se inventa otro. Con ese ritmo, las horas de
