@@ -593,7 +593,7 @@ def appears(
     o ve un `SOLAPE` que cubre al menos `appears_min_fraction` del tramo. Un
     `DESPLAZAMIENTO` o una ausencia (nada a menos de la tolerancia del par) es «No».
 
-    Sin el paso 11 del @5 (`displacement_floor=False`, historia #1033, ADR 0171 §5): aquí se
+    Sin el paso 11 del @5 (`displacement_floor=False`, historia #1033, ADR 0176 §5): aquí se
     pregunta si la fuente muestra el trazado, no si hay indicio, así que un tramo corto
     desplazado sigue siendo «No»."""
     threshold = check_appears_min_fraction(appears_min_fraction)

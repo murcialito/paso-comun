@@ -83,6 +83,10 @@ LENGTH = 120.0
 AXIS_Y = WIDTH / 2
 # Ids públicos del escenario parcial (CA5) calculados con el código de `main` antes de esta
 # historia: el `@3` (predecesor publicado) y los `@2` y `@1`.
+# Ids @4 de `_partial_report` (con la carretera) y de `_detect(None)` (sin ella), calculados con el
+# código de `main` (f7385b0c) antes de #1033 (ADR 0176): son los predecesores del @5.
+OLD_V4_ID = "fb46f2ff810b1623"
+OLD_V4_ID_SIN_CARRETERA = "c8f9ae255410024e"
 OLD_V3_ID = "5a170276f8f61f80"
 OLD_V2_ID = "fd10b4bf827587c6"
 OLD_V1_ID = "506ec6af8ea83423"
@@ -145,8 +149,9 @@ def test_ca1_carretera_dentro_cubre_la_segunda_mitad() -> None:
     assert STRIP_SECTION_MAX_M == 150.0
     assert with_road.road_covered_m > 0.0
     assert with_road.road_from_kind == "SOLAPE"
-    # El anterior no cambia: la carretera solo entra en el criterio actual.
-    assert with_road.previous == without.previous
+    # Los anteriores a @4 no cambian: la carretera solo entra desde @4 (desde #1033, el @4 es
+    # `previous` y la ve; el @3 es `ancestors[0]`).
+    assert with_road.previous is None
     assert with_road.ancestors == without.ancestors
 
 
@@ -291,11 +296,13 @@ def test_ca5_cobertura_parcial_deja_solo_lo_no_cubierto() -> None:
     assert [ref.trail_id for ref in d_after.cover_trails] == ["IGN-R"]
     assert [e.trail_id for e in after.cover_trails] == ["IGN-R"]
     assert [ref.trail_id for ref in d_after.counterpart_trails] == ["9001"]  # solo Catastro
-    # Plegado en @4: el predecesor es el @3 publicado, calculado con el código anterior.
+    # Plegado en @4: el predecesor era el @3 publicado. Desde #1033 (@5) es el @4 publicado y
+    # el @3 pasa a `predecesores_anteriores`; todos calculados con el código anterior.
     assert d_after.criterion == CRITERION
-    assert after.predecessor_public_id == OLD_V3_ID
-    assert after.earlier_public_ids == (OLD_V2_ID, OLD_V1_ID)
-    assert before.predecessor_public_id == OLD_V3_ID
+    assert after.predecessor_public_id == OLD_V4_ID
+    assert after.earlier_public_ids == (OLD_V3_ID, OLD_V2_ID, OLD_V1_ID)
+    assert before.predecessor_public_id == OLD_V4_ID_SIN_CARRETERA
+    assert before.earlier_public_ids[0] == OLD_V3_ID
 
     text = report_to_geojson_text(_partial_report())
     assert '"trazados_cobertura"' in text

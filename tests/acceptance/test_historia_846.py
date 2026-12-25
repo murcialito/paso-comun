@@ -264,7 +264,7 @@ def _report_text() -> str:
 def test_ca5_informe_v3_rechazado(tmp_path: Path) -> None:
     """CA5. Dada la subida a `discrepancia_trazados@5` y `prioridad_red@2`, cuando se lee un informe de discrepancias `@3`, un fichero de candidatos con `criterio_discrepancias` distinto del actual o un fichero de prioridad `@1`, entonces se rechaza con un mensaje fijo que pide regenerar (no se mezcla). Cuidado con los tests que usan `@3` como valor «distinto» (lección de #542): tras la sustitución pasan a ser iguales y fallan como «DID NOT RAISE»."""
     assert criterion_label() == "discrepancia_trazados@5"
-    assert PREVIOUS_CRITERION.version == 3
+    assert PREVIOUS_CRITERION.version == 4  # #1033 (ADR 0176): el @3 sigue rechazándose
     text = _report_text()
     assert "discrepancia_trazados@5" in text
     good = tmp_path / "bueno.geojson"
@@ -390,7 +390,7 @@ def test_ca6b_recuento_de_ids_que_cambian() -> None:
         except DiscrepancyFileFormatError:
             pytest.skip("informe aún en el criterio anterior: regenera en local (pendiente-local)")
         assert report.criterion_change is not None
-        assert report.criterion_change.previous_criterion == "discrepancia_trazados@3"
+        assert report.criterion_change.previous_criterion == "discrepancia_trazados@4"  # #1033
 
 
 # --- CA7 -----------------------------------------------------------------------------------
@@ -423,6 +423,9 @@ def test_ca7_strip_cover_y_trail_samples_alineados() -> None:
 OLD_V3_ID = "dbd7cf6261930f26"
 OLD_V2_ID = "e806fa9f36f3557f"
 OLD_V1_ID = "80f1d761abe606d4"
+# Desde #1033 (ADR 0176) el criterio es @5: el predecesor es el id @4 de este escenario, calculado
+# con el código de `main` (f7385b0c) antes de #1033, y el @3 pasa a `predecesores_anteriores`.
+OLD_V4_ID = "d5bd108453925c59"
 
 
 def _tip_report() -> MunicipalDiscrepancyReport:
@@ -447,10 +450,10 @@ def test_ca8_predecesor_es_el_id_v3_publicado() -> None:
     assert any(p.moved for p in strip_axis_pieces(_shape("punta_ca8")))
     assert record.discrepancy.criterion == CRITERION
     assert indicio_public_base_id(record.discrepancy) != OLD_V3_ID
-    assert record.predecessor_public_id == OLD_V3_ID
-    assert record.earlier_public_ids == (OLD_V2_ID, OLD_V1_ID)
+    assert record.predecessor_public_id == OLD_V4_ID
+    assert record.earlier_public_ids == (OLD_V3_ID, OLD_V2_ID, OLD_V1_ID)
     assert ANCESTOR_CRITERIA == tuple(
-        dataclasses.replace(PREVIOUS_CRITERION, version=v) for v in (2, 1)
+        dataclasses.replace(PREVIOUS_CRITERION, version=v) for v in (3, 2, 1)
     )
     named = redact_for_publication(dataclasses.replace(report, municipality_name="Sintético"))
     images, notes = indicio_images(named)
@@ -463,7 +466,7 @@ def test_ca8_predecesor_es_el_id_v3_publicado() -> None:
     )
     assert build.publication is not None
     [item] = build.publication.content.items
-    assert OLD_V3_ID in item.previous_ids
+    assert OLD_V3_ID in item.previous_ids and OLD_V4_ID in item.previous_ids
 
 
 # --- CA9 -----------------------------------------------------------------------------------

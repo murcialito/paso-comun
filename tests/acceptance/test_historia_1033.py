@@ -1,5 +1,5 @@
 """Historia #1033: criterio `discrepancia_trazados@5`, desplazamientos de menos de 50 m sin
-indicio y longitud en la confianza (hija A de #1020, ADR 0171). Los docstrings copian el
+indicio y longitud en la confianza (hija A de #1020, ADR 0176). Los docstrings copian el
 criterio literal.
 
 Notas, explicadas también en la PR:
@@ -98,8 +98,8 @@ def _ign_line(ident: str, *points: tuple[float, float]) -> ComparableTrail:
     return ComparableTrail(TrailRef(ident, IGN), line_shape(*points))
 
 
-def _vs_strip(subject: ComparableTrail, **kwargs: bool) -> TrailComparison:
-    return compare_trail_versions(subject, VIA, [_strip()], **kwargs)
+def _vs_strip(subject: ComparableTrail, *, displacement_floor: bool = True) -> TrailComparison:
+    return compare_trail_versions(subject, VIA, [_strip()], displacement_floor=displacement_floor)
 
 
 # --- CA1 -----------------------------------------------------------------------------------
@@ -377,7 +377,7 @@ def test_ca8_lectores_rechazan_el_v4(tmp_path: Path) -> None:
         read_discrepancies(old)
     message = str(error.value)
     assert "criterio distinto de discrepancia_trazados@5" in message
-    assert "#1033" in message and "0171" in message and "regenéralo" in message
+    assert "#1033" in message and "0176" in message and "regenéralo" in message
 
     GeoJsonCutCandidateWriter(tmp_path / "v4").write(_candidates("discrepancia_trazados@4"))
     path = tmp_path / "v4" / f"{MUNICIPALITY}.geojson"

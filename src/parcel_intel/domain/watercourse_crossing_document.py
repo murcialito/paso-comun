@@ -1,7 +1,8 @@
 """Documento `cruces_cauce_backoffice@1`: los tramos con cruce de cauce de un municipio para la
 cola del backoffice (historia #1011, hija B de #1006, ADR 0169 §4).
 
-Convierte la señal `cruce_cauce@1` (#1009) en `cauces.json`, que va junto a `indice.json` de los
+Convierte la señal `cruce_cauce` (#1009; solo los `a_lo_largo` hasta la hija B de #1017)
+en `cauces.json`, que va junto a `indice.json` de los
 paquetes de indicios. Solo ids públicos de tramo, fracción con 2 decimales y metros enteros
 (`floor(x + 0,5)`); sin geometría, sin ids de franja y sin la fecha de cálculo (para que la huella
 del despliegue no cambie cada día). La barrera `watercourse_crossings_problems` es de lista blanca
@@ -20,7 +21,7 @@ from parcel_intel.domain.watercourse_crossing import (
     MIN_INSIDE_FRACTION,
     MIN_INSIDE_M,
     THRESHOLDS_VALIDATED,
-    WATERCOURSE_CROSSING_METHOD,
+    WATERCOURSE_CROSSING_METHOD_V1,
     WatercourseCrossingAssessment,
 )
 
@@ -59,7 +60,11 @@ def build_watercourse_crossings(
     layer = assessment.layer
     if layer is None:
         return None
-    crossing = {s.tramo_id: s for s in assessment.stretches if s.status == "cruce_cauce"}
+    crossing = {
+        s.tramo_id: s
+        for s in assessment.stretches
+        if s.status == "cruce_cauce" and s.kind == "a_lo_largo"
+    }
     if not crossing:
         return None
     ordered = [item.tramo_id for item in items if item.tramo_id in crossing]
@@ -82,7 +87,7 @@ def build_watercourse_crossings(
     return {
         "esquema": WATERCOURSE_CROSSINGS_SCHEMA,
         "municipio": assessment.municipality_code,
-        "metodo": WATERCOURSE_CROSSING_METHOD,
+        "metodo": WATERCOURSE_CROSSING_METHOD_V1,
         "umbrales": {
             "fraccion_minima": _number(MIN_INSIDE_FRACTION),
             "metros_minimos": _number(MIN_INSIDE_M),
@@ -165,8 +170,8 @@ def watercourse_crossings_problems(document: object) -> list[str]:
     municipality = document.get("municipio")
     if not (isinstance(municipality, str) and len(municipality) == 5 and municipality.isdigit()):
         found.append("municipio: debe ser un código INE de 5 dígitos")
-    if document.get("metodo") != WATERCOURSE_CROSSING_METHOD:
-        found.append(f"metodo: debe ser {WATERCOURSE_CROSSING_METHOD}")
+    if document.get("metodo") != WATERCOURSE_CROSSING_METHOD_V1:
+        found.append(f"metodo: debe ser {WATERCOURSE_CROSSING_METHOD_V1}")
     thresholds = document.get("umbrales")
     if "umbrales" in document:
         found += _object(thresholds, _THRESHOLD_KEYS, "umbrales")

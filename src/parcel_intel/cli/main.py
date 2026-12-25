@@ -199,6 +199,7 @@ from parcel_intel.adapters.notice_store_r2 import MissingR2Settings, R2Config, R
 from parcel_intel.adapters.osm import client as osm_client
 from parcel_intel.adapters.osm.adapter import MIN_INTERVAL_S as OSM_MIN_INTERVAL_S
 from parcel_intel.adapters.osm.adapter import OverpassBarrierAdapter
+from parcel_intel.adapters.osm.roads import OverpassRoadAdapter
 from parcel_intel.adapters.parcel_strip_files import (
     GeoJsonParcelStripCalibrationReader,
     GeoJsonParcelStripReader,
@@ -334,6 +335,7 @@ from parcel_intel.adapters.shapely_geometry import (
 from parcel_intel.adapters.shapely_geometry.difference import ShapelyPolygonDifference
 from parcel_intel.adapters.shapely_geometry.enclosed_faces import ShapelyEnclosedFaces
 from parcel_intel.adapters.shapely_geometry.line_area_length import ShapelyLineAreaLength
+from parcel_intel.adapters.shapely_geometry.line_area_traversal import ShapelyLineAreaTraversal
 from parcel_intel.adapters.shapely_geometry.line_proximity_cover import (
     ShapelyLineProximityCover,
 )
@@ -512,6 +514,7 @@ from parcel_intel.application.detect_discrepancies import DetectDiscrepanciesUse
 from parcel_intel.application.detect_parcel_in_strip import DetectParcelInStripUseCase
 from parcel_intel.application.detect_strip_occupation import DetectStripOccupationUseCase
 from parcel_intel.application.detect_width_narrowing import DetectWidthNarrowingUseCase
+from parcel_intel.application.download_osm_roads import DownloadOsmRoadsUseCase
 from parcel_intel.application.evaluate_candidates import EvaluateCandidatesUseCase
 from parcel_intel.application.expire_notices import ExpireNoticesUseCase, ExpiryResult
 from parcel_intel.application.fit_historic_frames import (
@@ -900,6 +903,7 @@ from parcel_intel.ports.inventory_status import InventoryStatusFileError
 from parcel_intel.ports.kit_campo import KitSinkError, PublishedLayerFileError
 from parcel_intel.ports.municipal_boundary import MunicipalBoundaryPort
 from parcel_intel.ports.notice_store import NoticeStore
+from parcel_intel.ports.osm_road import OsmRoadPort
 from parcel_intel.ports.physical_barrier import BarrierDataUnavailableError, PhysicalBarrierPort
 from parcel_intel.ports.private_data_publisher import PrivateDataPublisher
 from parcel_intel.ports.strip_fingerprint_source import StripFingerprintSource
@@ -935,6 +939,7 @@ INTERNAL_COMMANDS: frozenset[str] = frozenset(
         "servidumbre-cauces-municipios",
         "nomenclator-ngbe-municipios",
         "osm-barreras-municipios",
+        "osm-viales-municipios",
         "sentinel-ndvi-municipios",
         "resumen-tanda",
         "camino-actual-municipios",
@@ -2283,6 +2288,91 @@ def build_osm_barrier_download(
     return lines, failed
 
 
+OSM_ROADS_REFUSAL = "la descarga de OSM es solo local; usa --sin-red"
+"""`osm-viales-municipios` (historia #1028, ADR de #1019): la misma guarda que las barreras."""
+
+OSM_ROADS_CACHE_DIR = "osm_viales"
+"""Caché cruda propia de los viales: la de barreras (`osm/`) ni se lee ni se toca."""
+
+
+def build_osm_road_download(
+    cache_dir: Path,
+    offline: bool,
+    ine_codes: Sequence[str] = AMBITO_HITO_INE,
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    osm_http_get: HttpGet = osm_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+    monotonic: Callable[[], float] = time.monotonic,
+) -> tuple[list[str], bool]:
+    """Composition root de la descarga de viales de OSM (historia #1028): una petición por
+    municipio y clase, caché cruda inmutable en `<cache_dir>/osm_viales/`. Devuelve las líneas de
+    resumen y si algo falló (una clase que falla no frena las demás ni los otros municipios)."""
+    ign_fetcher = CachedRawFetcher(ign_http_get, cache_dir, today, sleep=sleep, offline=offline)
+    boundaries = IgnAdministrativeUnitsAdapter(
+        AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
+    )
+    osm_fetcher = CachedRawFetcher(
+        osm_http_get,
+        cache_dir / OSM_ROADS_CACHE_DIR,
+        today,
+        sleep=sleep,
+        monotonic=monotonic,
+        min_interval_s=OSM_MIN_INTERVAL_S,
+        offline=offline,
+    )
+    roads: OsmRoadPort = OverpassRoadAdapter(osm_fetcher, sleep)
+    lines: list[str] = []
+    failed = False
+    for result in DownloadOsmRoadsUseCase(roads, boundaries).execute(ine_codes):
+        for failure in result.failures:
+            print(
+                f"FALLO {result.ine_code}: {failure.road_class}: {failure.reason}",
+                file=sys.stderr,
+            )
+            failed = True
+        if result.complete:
+            counts = " ".join(f"{d.road_class}={len(d.roads)}" for d in result.downloads)
+            lines.append(
+                f"{result.ine_code} {result.name}: {counts} (base OSM {result.base_timestamp})"
+            )
+    return lines, failed
+
+
+def _osm_viales_municipios(args: argparse.Namespace) -> int:
+    codes: list[str] = _scope_codes(args)
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        codes = list(AMBITO_HITO_INE)
+    if not args.sin_red and any(name in os.environ for name in PRIVATE_DATA_ENV_GUARD):
+        print(OSM_ROADS_REFUSAL, file=sys.stderr)
+        return 1
+    outside = [code for code in codes if code not in SCOPE_MUNICIPALITY_CODES]
+    if outside:
+        print(
+            f"municipio fuera del ámbito del hito: {', '.join(outside)}; no se ha pedido nada",
+            file=sys.stderr,
+        )
+        return 1
+    try:
+        lines, failed = build_osm_road_download(args.cache, args.sin_red, codes)
+    except (
+        MunicipalBoundaryNotFoundError,
+        MunicipalBoundaryUnusableError,
+        IncompleteWfsResponseError,
+        RawCacheMissError,
+        RawCacheCorruptError,
+    ) as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    except requests.RequestException as error:
+        print(f"Error de red: {type(error).__name__}", file=sys.stderr)
+        return 1
+    for line in lines:
+        print(line)
+    return 1 if failed else 0
+
+
 def _osm_barreras_municipios(args: argparse.Namespace) -> int:
     codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
@@ -2552,6 +2642,16 @@ def _sentinel_ndvi_indicios(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def _watercourse_assessor(published_dir: Path) -> AssessWatercourseCrossingsUseCase:
+    """La señal `cruce_cauce@2` (ADR 0169 y 0170) sobre la capa publicada de `published_dir`."""
+    return AssessWatercourseCrossingsUseCase(
+        zones=PublishedWatercourseZoneReader(published_dir, PyprojMetricProjection()),
+        projection=PyprojMetricProjection(),
+        cover=ShapelyLineAreaLength(),
+        traversal=ShapelyLineAreaTraversal(),
+    )
+
+
 def build_watercourse_crossings_use_case(
     published_dir: Path,
     revisables_dir: Path | None,
@@ -2562,11 +2662,7 @@ def build_watercourse_crossings_use_case(
     publicados y escribe un fichero INTERNO: sin red, base de datos ni LLM."""
     return RecordWatercourseCrossingsUseCase(
         source=build_indicio_source(published_dir, revisables_dir),
-        assessor=AssessWatercourseCrossingsUseCase(
-            zones=PublishedWatercourseZoneReader(published_dir, PyprojMetricProjection()),
-            projection=PyprojMetricProjection(),
-            cover=ShapelyLineAreaLength(),
-        ),
+        assessor=_watercourse_assessor(published_dir),
         store=JsonWatercourseCrossingWriter(output_dir),
         today=today,
     )
@@ -7284,11 +7380,7 @@ def build_indicio_packages_use_case(
             JsonInfrastructureCrossingReader(crossings_dir) if crossings_dir is not None else None
         ),
         imagery=WmsReviewImageryPlanner(),
-        watercourse=AssessWatercourseCrossingsUseCase(
-            zones=PublishedWatercourseZoneReader(published_dir, PyprojMetricProjection()),
-            projection=PyprojMetricProjection(),
-            cover=ShapelyLineAreaLength(),
-        ),
+        watercourse=_watercourse_assessor(published_dir),
     )
 
 
@@ -10286,6 +10378,31 @@ def _build_parser() -> argparse.ArgumentParser:
         "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
     )
     osm_parser.set_defaults(func=_osm_barreras_municipios)
+
+    osm_roads_parser = subparsers.add_parser(
+        "osm-viales-municipios",
+        help=(
+            "Descarga local de los viales motorizables de OpenStreetMap por término y clase a la "
+            "caché cruda propia (solo geometría, sin etiquetas; uso interno, ODbL 1.0)"
+        ),
+    )
+    osm_roads_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    osm_roads_parser.add_argument(
+        "--ambito", action="store_true", help="Los municipios de las tandas publicadas"
+    )
+    osm_roads_parser.add_argument(
+        "--sin-red", action="store_true", help="Solo la caché cruda; falla si falta algo"
+    )
+    osm_roads_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    osm_roads_parser.set_defaults(func=_osm_viales_municipios)
 
     sentinel_parser = subparsers.add_parser(
         "sentinel-ndvi-municipios",

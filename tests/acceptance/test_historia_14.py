@@ -222,7 +222,7 @@ def test_ca5_discrepancia_rastreable_hasta_ambas_fuentes_y_su_regla() -> None:
     ]
     assert result.criterion == CRITERION
     assert result.criterion.identifier == "discrepancia_trazados"
-    # Subida por #542 (ADR 0102), #703 (ADR 0126), #846 (ADR 0147) y #1033 (ADR 0171).
+    # Subida por #542 (ADR 0102), #703 (ADR 0126), #846 (ADR 0147) y #1033 (ADR 0176).
     assert result.criterion.version == 5
 
 

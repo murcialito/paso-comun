@@ -695,7 +695,7 @@ def _compare_v4(
 ) -> TrailComparison:
     """El @4 (en `current`, con la etiqueta `PREVIOUS_CRITERION`), el @3 (en `previous`) y el @2 y
     el @1 (en `ancestors`) con las mismas secciones (ADR 0102 §4, ADR 0126 §3, ADR 0147 §4):
-    exactamente el cálculo de `compare_trail_versions` antes del @5 (historia #1033, ADR 0171).
+    exactamente el cálculo de `compare_trail_versions` antes del @5 (historia #1033, ADR 0176).
 
     `cover_trails` (historia #845, ADR 0151): tramos asfaltados (`paved_road`) de
     `THIRD_PARTY_COVER_SOURCE` en EPSG:25830 (si no, `ValueError` o `NonMetricCrsError` antes de
@@ -831,7 +831,7 @@ def _compare_v4(
 
 
 def significant_displacement(discrepancy: Discrepancy) -> Discrepancy | None:
-    """Paso 11 del criterio, solo @5 (historia #1033, ADR 0171): el resultado @4 con la etiqueta
+    """Paso 11 del criterio, solo @5 (historia #1033, ADR 0176): el resultado @4 con la etiqueta
     `CRITERION`. Un DESPLAZAMIENTO cuyo `longitud_sujeto_m` (de la evidencia, ya redondeada) es
     menor que `DISPLACEMENT_MIN_LENGTH_M` no es indicio (None); el resto multiplica su confianza
     por `min(1, L / MIN_SIGNIFICANT_LENGTH_M)`, redondeada a `DECIMALS`. Ningún otro campo cambia:
@@ -856,7 +856,7 @@ def compare_trail_versions(
     displacement_floor: bool = True,
 ) -> TrailComparison:
     """El criterio actual (@5), el anterior (@4) y los antecesores (@3, @2, @1) (ADR 0102 §4,
-    ADR 0126 §3, ADR 0147 §4, ADR 0171 §6).
+    ADR 0126 §3, ADR 0147 §4, ADR 0176 §6).
 
     El @4, el @3, el @2 y el @1 se calculan como en `_compare_v4` (ver allí `cover_trails`, la
     franja y los dos pseudo-ejes). El @5 es el @4 con dos reglas, solo en `current`: en los
@@ -865,7 +865,7 @@ def compare_trail_versions(
     calcula con `_compare_v4(angle_rule=True)`, y de ahí salen también `road_covered_m`,
     `road_from_kind` y `unpaved_strip_m`), y `significant_displacement` (historia #1033). En
     cualquier otro sujeto, todo lo que no es DESPLAZAMIENTO es el @4 con otra etiqueta, por
-    construcción. Con `displacement_floor=False` (la convergencia, ADR 0171 §5) no se aplica
+    construcción. Con `displacement_floor=False` (la convergencia, ADR 0176 §5) no se aplica
     `significant_displacement`, pero sí la regla del ángulo (ADR 0177 §4). La cobertura por
     franja no cambia, así que `newly_covered_bbox` es None; `unpaved_strip_m` es 0 si el @5 no
     ve indicio."""
@@ -911,7 +911,7 @@ def compare_trail(
     EPSG:25830 y `ValueError` si alguna contraparte no es de
     `counterpart_source`. Algoritmo en ADR 0025 y en la historia #14 (§1c), con el
     cubrimiento por franja del ADR 0102: es `compare_trail_versions(...).current`, con el paso 11
-    del @5 salvo `displacement_floor=False` (la convergencia, ADR 0171 §5).
+    del @5 salvo `displacement_floor=False` (la convergencia, ADR 0176 §5).
     """
     return compare_trail_versions(
         subject, counterpart_source, counterpart_trails, displacement_floor=displacement_floor

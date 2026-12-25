@@ -75,11 +75,12 @@ from tests.fixtures.historia_542.criterio_v1 import compare_trail_v1
 
 pytestmark = pytest.mark.acceptance
 
-# Desde #846 (ADR 0147) el criterio actual es @4: @2, el de esta historia, es `ancestors[0]` y
-# @1 es `ancestors[1]` (antes, desde #703, `previous` y `ancestors[0]`). Aquí `CRITERION` es @2
-# y `PREVIOUS_CRITERION` es @1, y `_compare`/`_layer_comparison` devuelven la vista @2 frente a
-# @1 (`_v2_view`). Los tests que pasan por la CLI ven el informe @4.
-CRITERION, PREVIOUS_CRITERION = ANCESTOR_CRITERIA
+# Desde #1033 (ADR 0176) el criterio actual es @5: @2, el de esta historia, es `ancestors[1]` y
+# @1 es `ancestors[2]` (desde #846, `ancestors[0]` y `ancestors[1]`; desde #703, `previous` y
+# `ancestors[0]`). Aquí `CRITERION` es @2 y `PREVIOUS_CRITERION` es @1, y
+# `_compare`/`_layer_comparison` devuelven la vista @2 frente a @1 (`_v2_view`). Los tests que
+# pasan por la CLI ven el informe @5.
+CRITERION, PREVIOUS_CRITERION = ANCESTOR_CRITERIA[1:]
 
 ROOT = Path(__file__).resolve().parents[2]
 DERIVED = ROOT / "data" / "derived"
@@ -139,8 +140,8 @@ def _compare(
 def _v2_view(comparison: TrailComparison) -> TrailComparison:
     """@2 (el criterio de #542) como `current` y @1 como `previous` (ver arriba)."""
     return TrailComparison(
-        current=comparison.ancestors[0] if comparison.ancestors else None,
-        previous=comparison.ancestors[1] if comparison.ancestors else None,
+        current=comparison.ancestors[1] if comparison.ancestors else None,
+        previous=comparison.ancestors[2] if comparison.ancestors else None,
         unpaved_strip_m=comparison.unpaved_strip_m,
     )
 
@@ -346,8 +347,9 @@ def test_ca4_los_dos_casos_de_la_issue_por_la_cli(
     assert sur.current == _as_current(sur.previous)
     # ...y desde #703 (ADR 0126, decisión del fundador del 2026-12-08) el camino de tierra
     # también cubre la franja de una vía pecuaria: con @3 ninguno de los dos sale. Desde #846 el
-    # informe es @4 (mismo resultado en estas franjas rectangulares) y compara @3 con @4.
-    assert "cambio de criterio discrepancia_trazados@3 → discrepancia_trazados@5" in printed
+    # informe es @4 (mismo resultado en estas franjas rectangulares); desde #1033 es @5 y compara
+    # @4 con @5.
+    assert "cambio de criterio discrepancia_trazados@4 → discrepancia_trazados@5" in printed
     report = read_report(out / "interno" / f"{fx.INE}.geojson")
     assert report.criterion_id == "discrepancia_trazados@5"
     subjects = {
@@ -370,7 +372,7 @@ def test_ca4_los_dos_casos_de_la_issue_por_la_cli(
     assert change.unpaved_inside == ()
     document = json.loads((out / "publicable" / f"{fx.INE}.geojson").read_text(encoding="utf-8"))
     block = document["properties"]["cambio_criterio"]
-    assert block["criterio_anterior"] == "discrepancia_trazados@3"
+    assert block["criterio_anterior"] == "discrepancia_trazados@4"  # desde #1033
     assert block["camino_sin_asfaltar_en_franja"] == []
 
 
@@ -622,12 +624,12 @@ def test_ca7_aparece_en_el_informe() -> None:
     assert appears.previous is not None and appears.previous.kind == "DESPLAZAMIENTO"
     assert appears.current is not None and appears.current.kind == "SOLAPE"
     # ...y desde #703 el informe compara el anterior con el actual: ya salía, así que no
-    # «aparece». Desde #846 su predecesor es el @3, `predecesores_anteriores` lleva el @2 y no hay
-    # @1 (era un DESPLAZAMIENTO, que no se conserva).
+    # «aparece». Desde #1033 su predecesor es el @4, `predecesores_anteriores` lleva el @3 y el @2
+    # y no hay @1 (era un DESPLAZAMIENTO, que no se conserva).
     assert report.criterion_change.appeared == ()
     [record] = [r for r in report.records if r.discrepancy.subject.trail_id == "VP-1"]
     assert record.predecessor_public_id is not None
-    assert len(record.earlier_public_ids) == 1
+    assert len(record.earlier_public_ids) == 2
 
 
 # --- CA8, CA9, CA10, CA12, CA13 (pasada real, local) ---------------------------------------

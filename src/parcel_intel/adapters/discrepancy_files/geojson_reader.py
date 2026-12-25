@@ -239,7 +239,7 @@ def read_report(path: Path) -> MunicipalDiscrepancyReport:
         raise DiscrepancyFileFormatError(
             path,
             f"criterio distinto de {expected} (historias #542, #703, #846 y #1033; ADR 0102, "
-            f"0126, 0147 y 0171); "
+            f"0126, 0147 y 0176); "
             f"{_REGENERATE}",
         )
     records: list[DiscrepancyRecord] = []

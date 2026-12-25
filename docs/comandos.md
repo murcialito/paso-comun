@@ -152,6 +152,17 @@ uv run python -m parcel_intel.cli.main nomenclator-ngbe-municipios [--municipio 
 # la señal de #644 lee la caché con el mismo adapter sin red. No se publica nada de OSM.
 uv run python -m parcel_intel.cli.main osm-barreras-municipios [--municipio 28043 ...] [--ambito] [--sin-red] [--cache data/raw]
 
+# Descarga local de los viales motorizables de OpenStreetMap por término y clase (historia #1028, hija H1 de #1019, ADR 0171). INTERNO: nada de OSM se publica. Solo local: con `CI` o `GITHUB_ACTIONS`
+# definidas (aunque vacías) y sin `--sin-red` sale con 1 sin pedir nada («la descarga de OSM es solo local; usa --sin-red»). Admite cualquier municipio de `SCOPE_MUNICIPALITY_CODES` (`--municipio`, `--ambito`
+# o `--tanda`; sin nada, los 7 del piloto). Por municipio, 9 GET a https://overpass-api.de/api/interpreter (uno por clase: motorway, trunk, primary, secondary, tertiary con sus `_link`, unclassified,
+# residential, service y track; `User-Agent` `paso-comun/0.1`; >= 10 s entre peticiones; 3 intentos con 60 s de pausa ante 429/502/503/504, error de red o respuesta no válida) con la caja del límite del IGN
+# + 100 m (la misma que `osm-barreras-municipios`) y `out skel geom` (ninguna etiqueta se descarga). El límite sale de la caché del IGN. Se valida por contenido antes de cachear (sin `tags`, sin `remark`,
+# con `osm3s.timestamp_osm_base`, solo `way` con >= 2 puntos: un `node` la invalida); lo que no valida no se cachea. Caché cruda inmutable en data/raw/osm_viales/ (sidecar con URL canónica, fecha y sha256;
+# ODbL 1.0, uso interno), separada de la de barreras (data/raw/osm/, que no se lee ni se toca). Imprime `<ine> <nombre>: motorway=N trunk=N primary=N secondary=N tertiary=N unclassified=N residential=N
+# service=N track=N (base OSM <timestamp>)`; una clase que falla sale `FALLO <ine>: <clase>: <motivo>` en stderr y el comando sale con 1 (las demás clases y municipios siguen; nunca un cero). Con `--sin-red`
+# y una clase ausente de la caché: `sin caché de viales de OSM; ejecuta osm-viales-municipios en local`. Un municipio fuera del ámbito sale con 1 antes de pedir nada. Lo lee la señal `vial_osm@1` (#1029).
+uv run python -m parcel_intel.cli.main osm-viales-municipios [--municipio 28043 ...] [--ambito] [--tanda lote-1 ...] [--sin-red] [--cache data/raw]
+
 # Descarga local de Sentinel-2 L2A por municipio y campaña agrícola (historia #953, hija A de #949, ADR 0165). SOLO local: con `CI` o `GITHUB_ACTIONS` definidas se niega (sale con 1) antes de pedir
 # nada. Por municipio: lee el límite del IGN de la caché cruda (sin red; si falta, error con el comando que lo descarga), amplía su caja 200 m y la redondea hacia fuera a múltiplos de 20 m
 # (ventana en EPSG:25830), busca en STAC Earth Search las escenas de la campaña (`--campana 2026` = 2025-10-01..2026-09-30; `limit` 100 y paginación `next` por cuerpo; se omiten las escenas con
@@ -180,11 +191,14 @@ uv run python -m parcel_intel.cli.main sentinel-ndvi-municipios [--municipio 280
 uv run python -m parcel_intel.cli.main sentinel-ndvi-indicios --municipio 28043 [--municipio ...] [--ambito] [--campana 2026] [--tramos data/derived/tramos_indicio/interno] [--cache data/raw] [--salida data/derived/sentinel_ndvi/interno]
 # Acepta `--tanda` como `sentinel-ndvi-municipios` (historia #997). Los huecos del recorte de la capa de vías se parten, como en `vias-pecuarias-municipios`.
 
-# Señal interna `cruce_cauce@1` por tramo publicado (historia #1009, hija A de #1006, ADR 0169): marca «cruce de cauce» un tramo cuyo eje va en su mayor parte dentro de la zona de servidumbre de un cauce
+# Señal interna `cruce_cauce@2` por tramo publicado (historias #1009 y #1021, ADR 0169 y 0170): marca «cruce de cauce» un tramo cuyo eje va en su mayor parte dentro de la zona de servidumbre de un cauce
 # (una vía pecuaria que cruza un río por donde no hay ni puede haber camino). Unidad: cada feature de la colección revisable (lo publicado más lo retirado por revisión, `--revisables`), por `tramo_id`
 # público; lee la capa PUBLICADA `<publicado>/servidumbre_cauces/<ine>.geojson` (EPSG:4326, lector estricto) y mide en EPSG:25830. `cruce_cauce` si lo de dentro de la unión de las zonas es >= 0,5 de la
 # longitud Y >= 50 m (valores iniciales NO validados; lo solapado cuenta una vez); si no, `no`; `sin_datos` con motivo `sin_capa` (el municipio no tiene capa: `AVISO` y sale con 0) o `sin_linea`.
-# El cauce dominante es el de más metros (empate: nombre menor; sin nombre después). Escribe `<salida>/<ine>.json` (`cruce_cauce@1`, interno, fuera de git, bytes reproducibles) con lista cerrada de
+# Desde `@2` hay un segundo tipo, `transversal` (ADR 0170): el eje tiene metros dentro, empieza y acaba fuera de la unión (ni en el borde), con al menos dos trozos fuera, mide de 100 a 1000 m y >= 0,9 de su
+# longitud cae en la banda de 150 m alrededor de la unión (validado el 2026-12-25); si cumple también «a lo largo», gana este. Cada registro lleva `tipo` y `metros_banda`; `umbrales` añade `banda_m`,
+# `fraccion_banda_minima`, `longitud_minima_m` y `longitud_maxima_m`. `cauces.json` sigue dando solo los `a_lo_largo` hasta #1023.
+# El cauce dominante es el de más metros (empate: nombre menor; sin nombre después). Escribe `<salida>/<ine>.json` (`cruce_cauce@2`, interno, fuera de git, bytes reproducibles) con lista cerrada de
 # claves: umbrales, procedencia y sha256 de la capa, `huella_indicios`, `calculado_en`, `recuento` y por tramo estado, motivo, `longitud_m`, `metros_dentro`, `fraccion` y `cauce`; sin geometría ni ids `ti-…`.
 # Todo o nada: una capa publicada que no vale (otra clave, otro municipio, ids con hueco, huecos en un polígono, no redistribuible) hace `FALLO <ine>` con la pista de regenerarla, sale con 1 y no
 # escribe nada; una `--salida` bajo `site/` sale con 1. Un municipio sin indicios publicados no escribe fichero y no falla. No toca `confidence`, `huella_indicio@1` ni `site/`. Sin red ni LLM.
@@ -262,6 +276,12 @@ uv run python -m parcel_intel.cli.main catastro-shapefile-informe --entrada data
 # `trazados_cobertura` (tramos del IGN con procedencia; interno, no se publica); `cambio_criterio` lleva `cubierto_por_red_ign` (por par y tipo sin la carretera) e
 # `ids_anteriores_cubiertos_por_red_ign` (ids públicos base anteriores), los dos solo si no están vacíos. El resumen termina en `; N indicios cubiertos por la red asfaltada del IGN
 # frente a Catastro (M m)`. Las cabeceras de una franja (½·anchura cada una) nunca las cubre la carretera.
+# Criterio @5 (historia #1033, ADR 0176): el @4 con el paso 11. Un DESPLAZAMIENTO cuyo `longitud_sujeto_m` es menor que 50 m no es indicio (umbral inclusivo) y el resto
+# multiplica su confianza por min(1, L / 100 m), la escala de SOLAPE; todo lo que no es DESPLAZAMIENTO es el @4 con otra etiqueta. Con `kinds_kept`, ningún DESPLAZAMIENTO
+# conservado tiene sujeto de vía pecuaria (son los «sin eje»). La convergencia (`appears`) no aplica la regla: un tramo corto desplazado sigue siendo «No aparece».
+# `predecesor` es el id @4 (el publicado) y `predecesores_anteriores` los @3, @2 y @1; `cambio_criterio` y la línea del resumen comparan @4 con @5
+# (`cambio de criterio discrepancia_trazados@4 → discrepancia_trazados@5: …`). Un informe @4 ya no se lee: regenerar la cadena entera en el mismo orden que con @4
+# (también `candidatos-corte` → `prioridad-red` → `medir-candidatos` → `revision-candidatos`); la regeneración, el traslado y la republicación son de #1034.
 uv run python -m parcel_intel.cli.main discrepancias --municipio 28043 [--municipio ...]
 uv run python -m parcel_intel.cli.main discrepancias --ambito                # las tandas publicadas del ámbito (hoy el piloto, 7 municipios)
 uv run python -m parcel_intel.cli.main discrepancias --tanda lote-1 [--tanda ...]   # municipios de una tanda del ámbito (ADR 0166)

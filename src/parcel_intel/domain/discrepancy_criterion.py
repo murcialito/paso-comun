@@ -101,7 +101,7 @@ class CriterionRef:
 
 
 CRITERION = CriterionRef(identifier="discrepancia_trazados", version=5)
-"""@5 (historia #1033, ADR 0171): el @4 con el paso 11 (`significant_displacement`): un
+"""@5 (historia #1033, ADR 0176): el @4 con el paso 11 (`significant_displacement`): un
 DESPLAZAMIENTO cuyo sujeto mide menos de `DISPLACEMENT_MIN_LENGTH_M` no es indicio y el resto
 multiplica su confianza por `min(1, L / MIN_SIGNIFICANT_LENGTH_M)`; en los sujetos de
 `COVER_ANGLE_SUBJECTS` (historia #1039), una muestra solo cubre si el segmento más cercano forma
@@ -116,7 +116,7 @@ carretera asfaltada que recorre la franja por dentro la cubre. @1: solo la dista
 
 PREVIOUS_CRITERION = CriterionRef(identifier="discrepancia_trazados", version=4)
 """Solo para calcular el predecesor de cada indicio y el bloque `cambio_criterio` (ADR 0102,
-ADR 0126, ADR 0171 §6). Se calcula exactamente como el @4 publicado: pseudo-eje con holgura."""
+ADR 0126, ADR 0176 §6). Se calcula exactamente como el @4 publicado: pseudo-eje con holgura."""
 
 ANCESTOR_CRITERIA: tuple[CriterionRef, ...] = (
     CriterionRef(identifier="discrepancia_trazados", version=3),
@@ -129,7 +129,7 @@ publicada seguía en @1 al pasar a @3). Solo se usan para `predecesores_anterior
 (`legacy_trail_samples`, ADR 0147 §4)."""
 
 # Longitud mínima del sujeto de un DESPLAZAMIENTO para ser indicio (paso 11 del @5; decisión del
-# fundador, 2026-12-25, #1020; historia #1033, ADR 0171). Inclusiva: 50 m se conserva. Razonada
+# fundador, 2026-12-25, #1020; historia #1033, ADR 0176). Inclusiva: 50 m se conserva. Razonada
 # con la medición del piloto y el lote 1, no calibrada.
 DISPLACEMENT_MIN_LENGTH_M = 50.0
 
