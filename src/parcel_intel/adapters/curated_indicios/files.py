@@ -38,6 +38,7 @@ from parcel_intel.domain.candidate_review import TRANSITION, ReviewerRoster
 from parcel_intel.domain.human_review import github_user_key, is_github_user
 from parcel_intel.domain.indicio_review import (
     IndicioQualifier,
+    IndicioRejectionReason,
     IndicioReview,
     IndicioReviewSet,
     IndicioReviewStatus,
@@ -51,7 +52,9 @@ REVIEWERS_DIRECTORY = "revisiones"
 _MUNICIPALITY_RE = re.compile(r"[0-9]{5}")
 _TOP_KEYS = frozenset({"municipio", "revisiones"})
 _REQUIRED_KEYS = frozenset({"tramo", "indicio", "review", "reviewed_by", "reviewed_at"})
-_OPTIONAL_KEYS = frozenset({"huella_sha256", "review_note", "calificativos"})  # #760
+_OPTIONAL_KEYS = frozenset(
+    {"huella_sha256", "review_note", "calificativos", "motivo"}  # #760, #1047
+)
 _REVIEW_STATES: dict[str, IndicioReviewStatus] = {"aprobado": "approved", "rechazado": "rejected"}
 
 
@@ -89,6 +92,9 @@ def _parse_review(raw: object, position: int, reviewer: str) -> IndicioReview:
         raise InvalidReviewFile(f"{tramo}: calificativos debe ser una lista de textos")
     if "calificativos" in data and not qualifiers:
         raise InvalidReviewFile(f"{tramo}: calificativos no puede ir vacía")
+    reason = data.get("motivo")
+    if "motivo" in data and not isinstance(reason, str):
+        raise InvalidReviewFile(f"{tramo}: motivo debe ser un texto")
     try:
         return IndicioReview(
             tramo_id=tramo,
@@ -99,6 +105,7 @@ def _parse_review(raw: object, position: int, reviewer: str) -> IndicioReview:
             indicio_sha256=optional_text(data, "huella_sha256", tramo),
             review_note=optional_text(data, "review_note", tramo),
             qualifiers=cast(tuple[IndicioQualifier, ...], tuple(qualifiers)),
+            rejection_reason=cast(IndicioRejectionReason | None, reason),
         )
     except InvalidIndicioReviewError as exc:
         raise InvalidReviewFile(str(exc)) from exc

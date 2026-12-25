@@ -69,6 +69,9 @@ class MunicipalImport:
     # indicios, todos; #839 en candidatos, solo los que aparecen: sin calificativos la salida de
     # siempre).
     qualifiers: tuple[tuple[str, int], ...] = ()
+    # Por motivo de rechazo de la lista cerrada, cuántos rechazos importados lo llevan (#1047, solo
+    # indicios y solo los que aparecen: sin motivos la salida es la de siempre).
+    rejection_reasons: tuple[tuple[str, int], ...] = ()
 
 
 def _qualifier_counts(decisions: Sequence[ExportedDecision]) -> tuple[tuple[str, int], ...]:
