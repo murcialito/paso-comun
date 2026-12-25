@@ -10,7 +10,8 @@ Adaptaciones anotadas:
   sin ficha de inventario sea byte a byte el de #190. Van en `INVENTORY_CSS`, que la
   plantilla solo añade a `<style>` si hay ficha. Las huellas `HTML_190` se calcularon con
   el código de `main` (efc019c) sobre las mismas variantes sintéticas, antes de #289. Las
-  cuatro de la ficha de discrepancia se recalcularon en #846: solo cambia «v3» por «v4».
+  cuatro de la ficha de discrepancia se recalcularon en #846 («v3» por «v4») y en #1033 («v4»
+  por «v5»): solo cambia la etiqueta.
 - Redondeo (fe de erratas del arquitecto en la issue): 12,35 da «12,3» con
   `floor(v * 10 + 0.5)` sobre el `float`; los ejemplos del test son 0,04, 1234,5 y el
   trazado de tres partes.
@@ -117,15 +118,15 @@ HTML_190: dict[tuple[str, str, str], str] = {
         "15330c11b979a6018738e692d0236c46aeff3baa6cfd94b59bed73e8afd414ff"
     ),
     ("disc", "sin_img", "sin_norm"): (
-        "10c88c266d0320b4556bda4d9f899b2bbe41245f386f5241ebe37473e94aa97d"
+        "c3182067e71d283fe7d54903db8259e4adc7549e608663955832e41920cc71bc"
     ),
     ("disc", "sin_img", "norm"): (
-        "d01f88fed2c755971ca20fdfd01dd4a729855aea80e4154ef24049c2b3150931"
+        "e95bbb14729330e87c0060e7ab125adafe7e4c4833fcb24437a02761a2699aec"
     ),
     ("disc", "img", "sin_norm"): (
-        "14ab75f7b7b39f4f0c9b2a995319cb2e72a3d8c13b91500799d00d71df500e22"
+        "11f7c86a541961976ec36b101f6c0fed0fdc2ce0f926a29905c6af8bf58e8167"
     ),
-    ("disc", "img", "norm"): ("ccc83ffbb703632769ab2bcc7bc410e6ceec4295b37a982c393da65d4fa71183"),
+    ("disc", "img", "norm"): ("a9ed94dbd5ec93075646609184865c4c0c00365b64d2db78093ec988a7594544"),
 }
 """sha256 del HTML que producía #190 (código de `main` en efc019c) por variante. Las cuatro
 `disc` se recalcularon en #542: la ficha de discrepancia cita el criterio, que pasó a

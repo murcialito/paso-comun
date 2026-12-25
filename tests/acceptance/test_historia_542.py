@@ -75,11 +75,12 @@ from tests.fixtures.historia_542.criterio_v1 import compare_trail_v1
 
 pytestmark = pytest.mark.acceptance
 
-# Desde #846 (ADR 0147) el criterio actual es @4: @2, el de esta historia, es `ancestors[0]` y
-# @1 es `ancestors[1]` (antes, desde #703, `previous` y `ancestors[0]`). Aquí `CRITERION` es @2
-# y `PREVIOUS_CRITERION` es @1, y `_compare`/`_layer_comparison` devuelven la vista @2 frente a
-# @1 (`_v2_view`). Los tests que pasan por la CLI ven el informe @4.
-CRITERION, PREVIOUS_CRITERION = ANCESTOR_CRITERIA
+# Desde #1033 (ADR 0176) el criterio actual es @5: @2, el de esta historia, es `ancestors[1]` y
+# @1 es `ancestors[2]` (desde #846, `ancestors[0]` y `ancestors[1]`; desde #703, `previous` y
+# `ancestors[0]`). Aquí `CRITERION` es @2 y `PREVIOUS_CRITERION` es @1, y
+# `_compare`/`_layer_comparison` devuelven la vista @2 frente a @1 (`_v2_view`). Los tests que
+# pasan por la CLI ven el informe @5.
+CRITERION, PREVIOUS_CRITERION = ANCESTOR_CRITERIA[1:]
 
 ROOT = Path(__file__).resolve().parents[2]
 DERIVED = ROOT / "data" / "derived"
@@ -139,8 +140,8 @@ def _compare(
 def _v2_view(comparison: TrailComparison) -> TrailComparison:
     """@2 (el criterio de #542) como `current` y @1 como `previous` (ver arriba)."""
     return TrailComparison(
-        current=comparison.ancestors[0] if comparison.ancestors else None,
-        previous=comparison.ancestors[1] if comparison.ancestors else None,
+        current=comparison.ancestors[1] if comparison.ancestors else None,
+        previous=comparison.ancestors[2] if comparison.ancestors else None,
         unpaved_strip_m=comparison.unpaved_strip_m,
     )
 

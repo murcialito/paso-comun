@@ -260,6 +260,12 @@ uv run python -m parcel_intel.cli.main catastro-shapefile-informe --entrada data
 # `trazados_cobertura` (tramos del IGN con procedencia; interno, no se publica); `cambio_criterio` lleva `cubierto_por_red_ign` (por par y tipo sin la carretera) e
 # `ids_anteriores_cubiertos_por_red_ign` (ids públicos base anteriores), los dos solo si no están vacíos. El resumen termina en `; N indicios cubiertos por la red asfaltada del IGN
 # frente a Catastro (M m)`. Las cabeceras de una franja (½·anchura cada una) nunca las cubre la carretera.
+# Criterio @5 (historia #1033, ADR 0176): el @4 con el paso 11. Un DESPLAZAMIENTO cuyo `longitud_sujeto_m` es menor que 50 m no es indicio (umbral inclusivo) y el resto
+# multiplica su confianza por min(1, L / 100 m), la escala de SOLAPE; todo lo que no es DESPLAZAMIENTO es el @4 con otra etiqueta. Con `kinds_kept`, ningún DESPLAZAMIENTO
+# conservado tiene sujeto de vía pecuaria (son los «sin eje»). La convergencia (`appears`) no aplica la regla: un tramo corto desplazado sigue siendo «No aparece».
+# `predecesor` es el id @4 (el publicado) y `predecesores_anteriores` los @3, @2 y @1; `cambio_criterio` y la línea del resumen comparan @4 con @5
+# (`cambio de criterio discrepancia_trazados@4 → discrepancia_trazados@5: …`). Un informe @4 ya no se lee: regenerar la cadena entera en el mismo orden que con @4
+# (también `candidatos-corte` → `prioridad-red` → `medir-candidatos` → `revision-candidatos`); la regeneración, el traslado y la republicación son de #1034.
 uv run python -m parcel_intel.cli.main discrepancias --municipio 28043 [--municipio ...]
 uv run python -m parcel_intel.cli.main discrepancias --ambito                # las tandas publicadas del ámbito (hoy el piloto, 7 municipios)
 uv run python -m parcel_intel.cli.main discrepancias --tanda lote-1 [--tanda ...]   # municipios de una tanda del ámbito (ADR 0166)

@@ -452,8 +452,8 @@ def test_ca3_ids_anteriores_indicio_id_de_tramo_y_bloque_tramos(published: Any) 
     }
     # 11 ids de indicio con eje (12 antes de #792) y, desde #542, el predecesor de cada indicio
     # publicado (con y sin eje); desde #703, el @2 y el @1; desde #846, el @3, el @2 y el @1.
-    # Desde #904, 12 con eje.
-    assert block["ids_anteriores"] == 12 + sum(len(p) for p in predecessors.values()) == 48
+    # Desde #904, 12 con eje. Desde #1033, el @4, el @3, el @2 y el @1.
+    assert block["ids_anteriores"] == 12 + sum(len(p) for p in predecessors.values()) == 60
     block_text = json.dumps(block, ensure_ascii=False)
     assert HEX16.search(block_text) is None and STRETCH_ID_RE.search(block_text) is None
     internal: MunicipalDiscrepancyReport = published["internal"]

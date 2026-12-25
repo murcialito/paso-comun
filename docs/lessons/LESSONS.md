@@ -3136,3 +3136,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Un documento que va junto a los paquetes (`cruces.json`, `cauces.json`) se separa de ellos en el lector del despliegue (`MunicipalPackageFiles`), no en la casación: si no, sale «sobra: no está en el índice» (lecciones de #746 y #989). Un campo nuevo por documento en `MunicipalPackageFiles` (`…_state`, `…_size`) es el patrón.
 - Los umbrales validados cambian el fichero interno de #1009 (`umbrales.validados` y su nota) pero no el método: validar no es cambiar la regla, así que `cruce_cauce@1` sigue.
   - **Aplica a**: `domain/watercourse_crossing_document.py`, `application/build_indicio_packages.py`, `application/prepare_batch_review.py`, `adapters/evidence_packages/deployment_directory.py`, `infra/revision-worker/public/js/pagina-municipio.js`, `infra/revision-worker/test/`.
+
+## Lección de #1033: una versión del criterio que es función de la anterior
+
+- Si la versión nueva solo quita o reescala resultados de la anterior, calcúlala **sobre** el resultado anterior ya redondeado (`significant_displacement(@4)`), no dentro de `_classify`: así `@5 = @4` en todo lo demás por construcción, el predecesor es el id publicado sin grabar muestras, y el cálculo viejo se queda intacto en `_compare_v4` con sus etiquetas desplazadas un puesto (`@4` en `current`, `@3` en `previous`). La regla usa la medida de la evidencia, no la geometría: 49,9996 m redondea a 50,0 y se conserva.
+  - **Aplica a**: cualquier subida de `discrepancia_trazados` que sea un filtro o un factor.
+- Un consumidor del criterio que no pregunta «¿es indicio?» sino «¿muestra la fuente un trazado?» (la convergencia, `appears`) no debe heredar el filtro: se le da un interruptor explícito (`displacement_floor=False`) y un test que fije que sigue siendo «No».
+  - **Aplica a**: `domain/convergence.py` y cualquier llamada nueva a `compare_trail`.
+- Al subir la versión, los tests que comparan «el criterio de antes» contra `PREVIOUS_CRITERION` o desempaquetan `ancestors` (`v2, v1 = …`) cambian de forma, no solo de etiqueta; y los que usan `@4` como valor «distinto» pasan a ser iguales tras la sustitución (lección de #542). Calcula los ids `@4` de un escenario sintético con un `git worktree` de `main` (`PYTHONPATH=src:.`) y cópialos al test.
+  - **Aplica a**: cualquier subida de `discrepancia_trazados`.

@@ -36,7 +36,7 @@ def _discrepancies(root: Path, covered: tuple[str, ...] = ()) -> Path:
     from parcel_intel.domain.discrepancy_detection import criterion_label
     from parcel_intel.domain.discrepancy_report import CriterionChange, MunicipalDiscrepancyReport
 
-    change = CriterionChange("discrepancia_trazados@3", (), (), road_covered_previous_ids=covered)
+    change = CriterionChange("discrepancia_trazados@4", (), (), road_covered_previous_ids=covered)
     report = MunicipalDiscrepancyReport(INE, criterion_label(), (), (), False, None, change)
     GeoJsonDiscrepancyWriter(root, publishable=False).write(report)
     return root
@@ -87,7 +87,7 @@ def test_escribe_el_traslado_y_lista_lo_que_no_se_traslada(
     out = capsys.readouterr().out
     assert "28043 indicios: 1 trasladados, 1 sin traslado (sin_pareja 1)" in out
     assert "sin traslado a000000000000002: sin_pareja" in out
-    written = curated / "indicios" / INE / "traslados" / "2026-12-21-discrepancia_trazados-v4.json"
+    written = curated / "indicios" / INE / "traslados" / "2026-12-21-discrepancia_trazados-v5.json"
     document = json.loads(written.read_text(encoding="utf-8"))
     assert document["procedencia"]["commit_site_datos"] == "abcdef1"
 
