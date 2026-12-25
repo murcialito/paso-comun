@@ -91,6 +91,7 @@ def test_ca1_disparos_concurrencia_permisos_y_jobs() -> None:
         "catalogo/backoffice_paquetes.json",
         "catalogo/backoffice_cruces.json",  # #748
         "catalogo/backoffice_franjas.json",  # #776
+        "catalogo/backoffice_paquetes_revision.json",  # #989
     ]
     assert disparos["workflow_dispatch"]["inputs"]["forzar"]["type"] == "boolean"
     assert set(disparos) == {"schedule", "push", "workflow_dispatch"}
