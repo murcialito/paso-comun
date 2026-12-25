@@ -445,7 +445,7 @@
    "comparacion": "exacta tras quitar tildes, mayúsculas, paréntesis y espacios repetidos",
    "regla": "se retira la parte de un trozo publicado que cruza la longitud mínima indicada o más seguidos de suelo de infraestructuras del planeamiento"
   },
-  "metodo": "retirada_trozos@3",
+  "metodo": "retirada_trozos@4",
   "metodos_senales": {
    "planeamiento": "planeamiento_trozo@2",
    "red_ign": "red_ign_trozo@1",
@@ -469,6 +469,7 @@
     "zona_edificada": 330
    },
    "metros_red_ign": 25,
+   "partes_no_significativas": 0,
    "residuos_retirados": 7,
    "tramos_recortados": 11,
    "tramos_retirados": 14,
@@ -508,6 +509,7 @@
   "umbrales": {
    "hueco_fusion_m": 25.0,
    "infraestructura_longitud_minima_m": 25.0,
+   "longitud_descarte_m": 10.0,
    "nota": "valores iniciales no validados",
    "red_ign_racha_minima_m": 5.0,
    "residuo_m": 25.0,
