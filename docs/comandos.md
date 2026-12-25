@@ -422,7 +422,7 @@ uv run python -m parcel_intel.cli.main publicar-solicitud-inventario [--revision
 # señales, capa de planeamiento con sha256, origen/licencia/fechas de las construcciones sin URLs, recuentos). Fichero ausente, ilegible, de otro método, municipio o criterio,
 # sin algún indicio, con otros trozos o longitudes (0,01 m) o, el de planeamiento, con otro sha256 de capa: `ERROR <ine>: retirada de trozos: … ejecuta zona-edificada` (o
 # `planeamiento-trozos`), sin ids, y no escribe nada. Orden de los fallos: #94 → interno → tramos → zona edificada → planeamiento por trozo → tabla → imágenes → estado jurídico →
-# callejero → planeamiento. La línea de resumen añade `<ine>: retirada: N indicios enteros, M recortados, T tramos recortados, W tramos retirados, R residuos; trozos: …; sin
+# callejero → planeamiento. La línea de resumen añade `<ine>: retirada: N indicios enteros, M recortados, T tramos recortados, W tramos retirados, R residuos, P partes de menos de 10 m; trozos: …; sin
 # datos: zona edificada x, planeamiento y`. Orden completo: … → `discrepancias` → `zona-edificada` → `planeamiento-trozos` → `tramos-indicio` → `imagenes-comparacion-indicios` →
 # `publicar-discrepancias` → `publicar-kit-campo`.
 # Cruces con suelo de infraestructuras (historia #706, ADR 0130): en los trozos que se publican, una racha de 25 m o más seguidos (valor inicial NO validado)
@@ -504,7 +504,7 @@ uv run python -m parcel_intel.cli.main publicar-solicitud-inventario [--revision
 # otra vez si el traslado cambió revisiones; (5) `subir-entrada-publicacion` de cada municipio (la entrada ya incluye `comparacion_serie/` y `comparacion_serie_indicios/`); (6) medir con
 # `du -b site/datos/discrepancias/*.geojson site/datos/candidatos/*.geojson` antes y después: `recorrido` debe añadir como mucho 150 kB entre candidatos e indicios y ningún fichero pasar de 3 MB, y
 # pasar `scripts/comprobar_peso_sitio.py`. MEDIDA DE PESO PENDIENTE: se anota en la PR del paso local, con los números reales.
-# Retirada por la red del IGN (historia #851, hija B de #844, ADR 0150, método `retirada_trozos@3`): lee también el fichero INTERNO de `red-ign-trozos` (--red-ign-trozos, por defecto data/derived/red_ign_trozos/interno) y el sha256 de
+# Retirada por la red del IGN (historia #851, hija B de #844, ADR 0150, método `retirada_trozos@4` desde #1007, enmienda al ADR 0149: además de los residuos de 25 m, descarta toda parte de menos de 10 m, `recuento.partes_no_significativas`): lee también el fichero INTERNO de `red-ign-trozos` (--red-ign-trozos, por defecto data/derived/red_ign_trozos/interno) y el sha256 de
 # la capa `<capas>/camino_asfaltado`; sin fichero, de otro método, de otro municipio o criterio, con trozos que no casan o con la capa cambiada, el municipio falla entero con un motivo fijo que manda a `red-ign-trozos`. En cada trozo
 # que se publica, las rachas `glorieta` (5 m o más seguidos) y el trozo entero `cruce_corto` se suman a lo retirado. Sin eje parten el trozo (`line_between`, sin residuos de menos de 25 m); con eje solo se aplican si dejan un tramo vacío (un
 # cruce parcial no cambia el tramo y cuenta en `cruces_red_ign_parciales`). Se descuentan antes los km de planeamiento solapados. El `.procedencia.json` gana el bloque `red_ign` y los recuentos `cruces_red_ign`, `metros_red_ign`,

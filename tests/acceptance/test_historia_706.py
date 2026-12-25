@@ -417,7 +417,7 @@ def test_ca7_bloque_retirada_con_la_regla_de_infraestructura(crossed: dict[str, 
     block = _sidecar(crossed["site"])["retirada"]
     assert set(block) == set(WITHDRAWAL_SIDECAR_KEYS)
     assert set(block["recuento"]) == set(WITHDRAWAL_COUNT_KEYS)
-    assert block["metodo"] == "retirada_trozos@3"
+    assert block["metodo"] == "retirada_trozos@4"
     rule = block["infraestructura"]
     assert rule["clases_planeamiento"] == [INFRA]
     assert rule["categoria"] == "no_urbanizable"

@@ -444,7 +444,7 @@ def test_ca6_bloque_retirada_en_la_procedencia(
     block = _sidecar(cut["site"])["retirada"]
     assert set(block) == set(WITHDRAWAL_SIDECAR_KEYS)
     assert set(block["recuento"]) == set(WITHDRAWAL_COUNT_KEYS)
-    assert block["metodo"] == "retirada_trozos@3"  # #706, #844
+    assert block["metodo"] == "retirada_trozos@4"  # #706, #844, #1007
     assert "zona edificada" in block["politica"] and "suelo urbano" in block["politica"]
     umbrales = block["umbrales"]
     assert umbrales["zona_edificada_distancia_m"] == 25.0

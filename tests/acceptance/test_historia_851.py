@@ -262,7 +262,7 @@ def test_ca8_entrada_sin_el_fichero_de_la_red_no_se_republica() -> None:
 
 
 def test_ca9_bloque_retirada_del_procedencia_con_los_recuentos_de_la_red() -> None:
-    """El bloque `retirada` del `.procedencia.json` lleva: `metodo: retirada_trozos@3`;
+    """El bloque `retirada` del `.procedencia.json` lleva: `metodo: retirada_trozos@4`;
     `cruces_red_ign`, `metros_red_ign`, `cruces_red_ign_parciales` y `cruces_red_ign_sin_km`; el
     bloque `red_ign` (regla, método de la señal, umbrales de la señal y de la racha y fuente IGN
     con licencia y fecha). Todo sin ids ni geometría. `cruces_infraestructura`,
@@ -273,7 +273,7 @@ def test_ca9_bloque_retirada_del_procedencia_con_los_recuentos_de_la_red() -> No
     resolved = pw.resolve_crossings(_withdrawal((65.0, (), ((0.0, 65.0),))), entry, _zone(65.0))
     notes = pw.withdrawal_notes({R1: resolved}, {R1: entry}, _sources())
     block = withdrawal_sidecar(notes)
-    assert tuple(block) == WITHDRAWAL_SIDECAR_KEYS and block["metodo"] == "retirada_trozos@3"
+    assert tuple(block) == WITHDRAWAL_SIDECAR_KEYS and block["metodo"] == "retirada_trozos@4"
     counts = block["recuento"]
     assert isinstance(counts, dict) and tuple(counts) == WITHDRAWAL_COUNT_KEYS
     assert (counts["cruces_red_ign"], counts["metros_red_ign"]) == (1, 65)

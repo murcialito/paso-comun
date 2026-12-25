@@ -40,6 +40,7 @@ from parcel_intel.domain.built_zone import (
 from parcel_intel.domain.geometry import Geometry, Line, MultiLineGeometry, TrailShape
 from parcel_intel.domain.indicio_pieces import indicio_pieces
 from parcel_intel.domain.indicio_stretches import (
+    STRETCH_DISCARD_BELOW_M,
     STRETCH_MAX_JUMP_M,
     STRETCH_MERGE_GAP_M,
     STRETCH_METHOD,
@@ -69,9 +70,10 @@ from parcel_intel.domain.road_crossing import (
 )
 from parcel_intel.domain.strip_axis import axis_key
 
-WITHDRAWAL_METHOD: Final = "retirada_trozos@3"
+WITHDRAWAL_METHOD: Final = "retirada_trozos@4"
 """`@2` (#706, ADR 0130): suma los cruces con suelo de infraestructuras. `@3` (#844, ADR 0150):
-suma los cruces con la red asfaltada del IGN."""
+suma los cruces con la red asfaltada del IGN. `@4` (#1007, enmienda al ADR 0149): descarta las
+partes de menos de 10 m."""
 CrossingOrigin = Literal["planeamiento", "red_ign"]
 
 WithdrawalReason = Literal[
@@ -446,6 +448,7 @@ class _Cut:
     stretches_cut: int
     stretches_withdrawn: int
     slivers: int
+    insignificant: int = 0
 
 
 def _merge(intervals: Iterable[tuple[float, float]]) -> list[tuple[float, float]]:
@@ -766,7 +769,7 @@ def _apply_road_crossings(
         touched.update(touching)
         road_km = [i for index in touching for i in candidates[index].km]
         merged = _merge_axes([*(KmInterval(stretch.axis, a, b) for a, b in axis_removed), *road_km])
-        left, _ = _stretch_parts(
+        left, _, _ = _stretch_parts(
             stretch.km_start,
             stretch.km_end,
             [(stretch.km_start, stretch.km_end)],
@@ -827,14 +830,16 @@ def _stretch_parts(
     end: float,
     kept: Sequence[tuple[float, float]],
     removed: Sequence[tuple[float, float]],
-) -> tuple[list[tuple[float, float]], int]:
+) -> tuple[list[tuple[float, float]], int, int]:
     """Partes de un tramo [start, end] de un eje que quedan: (kept ∩ tramo) − removed, a 0,01,
-    sin las de longitud nula ni las de menos de `WITHDRAWAL_SLIVER_M` que tocan `removed`
-    (CA10, CA12 de #416). Devuelve las partes y cuántos residuos se descartaron. Lo comparten
+    sin las de longitud nula, sin las de menos de `WITHDRAWAL_SLIVER_M` que tocan `removed`
+    (CA10, CA12 de #416) ni las de menos de `STRETCH_DISCARD_BELOW_M` (#1007, ADR 0149). Devuelve
+    las partes, cuántos residuos y cuántas partes no significativas se descartaron (una parte
+    que toca y mide menos de 10 m cuenta como residuo, no dos veces). Lo comparten
     `_cut` y la regla de los cruces con la red del IGN (#844) para que no diverjan."""
     clipped = [(max(s, start), min(e, end)) for s, e in kept if min(e, end) > max(s, start)]
     parts: list[tuple[float, float]] = []
-    slivers = 0
+    slivers = insignificant = 0
     for first, last in _subtract(clipped, removed):
         km_start, km_end = _round(first), _round(last)
         if not km_start < km_end:
@@ -842,14 +847,17 @@ def _stretch_parts(
         if _round(km_end - km_start) < WITHDRAWAL_SLIVER_M and _touches(km_start, km_end, removed):
             slivers += 1
             continue
+        if _round(km_end - km_start) < STRETCH_DISCARD_BELOW_M:
+            insignificant += 1
+            continue
         parts.append((km_start, km_end))
-    return parts, slivers
+    return parts, slivers, insignificant
 
 
 def _cut(entry: IndicioStretches, withdrawal: IndicioWithdrawal | None) -> _Cut:
     intact = tuple(RemainingStretch(s, None) for s in entry.stretches)
     if withdrawal is None or not withdrawal.affects_publication or not entry.stretches:
-        return _Cut(intact, 0, 0, 0)
+        return _Cut(intact, 0, 0, 0, 0)
     if entry.route_id is None:
         raise ValueError("un indicio con tramos lleva su vía")
     gone = withdrawal.withdrawn()
@@ -863,7 +871,7 @@ def _cut(entry: IndicioStretches, withdrawal: IndicioWithdrawal | None) -> _Cut:
         i for p in entry.pieces if p.piece_index not in gone for i in p.km_intervals
     )
     remaining: list[RemainingStretch] = []
-    cut = withdrawn = slivers = 0
+    cut = withdrawn = slivers = insignificant = 0
     for stretch in entry.stretches:
         a, b = stretch.km_start, stretch.km_end
         removed = _on_axis(removed_all, stretch.axis)  # #904: solo lo de su eje
@@ -871,8 +879,9 @@ def _cut(entry: IndicioStretches, withdrawal: IndicioWithdrawal | None) -> _Cut:
         if not _touches(a, b, removed):
             remaining.append(RemainingStretch(stretch, None))
             continue
-        spans, dropped = _stretch_parts(a, b, kept, removed)
+        spans, dropped, small = _stretch_parts(a, b, kept, removed)
         slivers += dropped
+        insignificant += small
         parts: list[RemainingStretch] = []
         for km_start, km_end in spans:
             length = _round(km_end - km_start)
@@ -903,7 +912,7 @@ def _cut(entry: IndicioStretches, withdrawal: IndicioWithdrawal | None) -> _Cut:
         else:
             withdrawn += 1
         remaining.extend(parts)
-    return _Cut(tuple(remaining), cut, withdrawn, slivers)
+    return _Cut(tuple(remaining), cut, withdrawn, slivers, insignificant)
 
 
 def remaining_stretches(
@@ -1058,6 +1067,7 @@ class WithdrawalNotes:
     road_metres: int = 0  # metros recortados por la red del IGN, fuera de #416 y planeamiento
     road_partial: int = 0  # cruces de la red del IGN con eje que no se aplican
     road_unmapped: int = 0  # cruces de la red del IGN con eje y sin km
+    parts_insignificant: int = 0  # partes de menos de 10 m descartadas (#1007, ADR 0149)
 
 
 def withdrawal_thresholds() -> dict[str, float]:
@@ -1066,6 +1076,7 @@ def withdrawal_thresholds() -> dict[str, float]:
         "zona_edificada_distancia_m": BUILT_ZONE_DISTANCE_M,
         "zona_edificada_longitud_minima_m": BUILT_ZONE_MIN_RUN_M,
         "residuo_m": WITHDRAWAL_SLIVER_M,
+        "longitud_descarte_m": STRETCH_DISCARD_BELOW_M,
         "hueco_fusion_m": STRETCH_MERGE_GAP_M,
         "infraestructura_longitud_minima_m": INFRASTRUCTURE_MIN_RUN_M,
         "red_ign_racha_minima_m": ROAD_ISLAND_MIN_RUN_M,
@@ -1079,6 +1090,7 @@ def withdrawal_notes(
 ) -> WithdrawalNotes:
     """Recuentos de un municipio, en el orden de `withdrawals`."""
     indicios_withdrawn = indicios_cut = stretches_cut = stretches_withdrawn = slivers = 0
+    insignificant = 0
     pieces: Counter[WithdrawalReason] = Counter()
     metres: dict[WithdrawalReason, list[float]] = {r: [] for r in WITHDRAWAL_REASONS}
     missing_built = missing_planning = 0
@@ -1115,6 +1127,7 @@ def withdrawal_notes(
         stretches_cut += cut.stretches_cut
         stretches_withdrawn += cut.stretches_withdrawn
         slivers += cut.slivers
+        insignificant += cut.insignificant
         if indicio_kept(entry, withdrawal):
             indicios_cut += 1
         else:
@@ -1125,6 +1138,7 @@ def withdrawal_notes(
         stretches_cut=stretches_cut,
         stretches_withdrawn=stretches_withdrawn,
         slivers_withdrawn=slivers,
+        parts_insignificant=insignificant,
         pieces_by_reason=tuple((r, pieces[r]) for r in WITHDRAWAL_REASONS),
         metres_by_reason=tuple(
             (r, math.floor(math.fsum(metres[r]) + 0.5)) for r in WITHDRAWAL_REASONS
