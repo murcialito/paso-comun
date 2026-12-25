@@ -3107,3 +3107,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Una clase que construye «las capas» con la lista fija del ámbito (`_ScopeLivestockLayers`) falla en cuanto un comando pide un municipio de tanda: el `--tanda` del parser no basta, hay que llevar los códigos pedidos hasta el composition root. `build_indicio_stretches_use_case` recibe `ine_codes` (por defecto el ámbito) y `tramos-indicio` le pasa `_layer_scope_codes(codes)`: sin tanda, la lista es el ámbito exacto y el piloto sale igual.
 - Al buscar lecturas internas con la lista fija, distingue las que ya van por municipio (`_LivestockLayers`, `ine_codes=[code]`: sentinel, estrechamiento, ocupación, parcela en franja) de las que construyen todas las capas de golpe; solo estas últimas fallan con códigos nuevos. Las de publicación (`publicar-vias`, longitudes de eje) siguen con el ámbito a propósito (guarda de #963).
   - **Aplica a**: `cli/main.py` (`_ScopeLivestockLayers`, `build_indicio_stretches_use_case`, `_tramos_indicio`), `tests/acceptance/test_historia_1000.py`.
+## Historia #1004: capas WMS superpuestas en la ficha del backoffice
+
+- El veto de palabras (`banned_words_in`) es por subcadena y alcanza a todo texto de `infra/revision-worker/public/` (#394 CA5), comentarios incluidos: un aviso que diga «prueba de titularidad» no pasa. Se redacta con «propiedad» y se dice al fundador la desviación respecto al texto de la issue.
+- Una capa WMS de Leaflet (`L.tileLayer.wms`) se crea sin añadirla al mapa: no pide teselas hasta `addTo`. Con `version: "1.1.1"` Leaflet envía `srs` (Catastro falla con 1.3.0). El Leaflet falso de los tests necesita `tileLayer.wms` aparte.
+- La atribución del mapa se recompone siempre desde tres listas (fondo, capas del paquete, capas WMS activas); quitar una por una deja atribuciones huérfanas al cambiar de fondo.
+- El parcelario de Catastro viene vacío hasta el zoom 14; la ausencia de teselas ahí no es un fallo.
+  - **Aplica a**: `infra/revision-worker/public/js/mapa-ficha.js`, `config.js`, `vista-ficha*.js`, `test/leaflet-falso.mjs`.

@@ -154,6 +154,9 @@ a:hover { color: var(--color-accent-hover); }
 .pc-ficha-control { border: 1px solid var(--color-line); border-radius: var(--radius-md); margin: 0; padding: var(--space-2) var(--space-3); }
 .pc-ficha-opcion { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); }
 .pc-ficha-muestra { display: inline-block; width: 2rem; height: 0; border-top: 4px solid var(--color-muted); }
+.pc-ficha-muestra--wms-planeamiento { border-top: 6px solid var(--color-muted); opacity: 0.6; }
+.pc-ficha-muestra--wms-catastro { border-top: 2px solid var(--color-muted); }
+.pc-ficha-nota-capas { margin: var(--space-2) 0 0; max-width: 22rem; color: var(--color-nota-fg); font-size: var(--text-sm, 0.875rem); }
 .pc-ficha-muestra--tramo { border-top: 4px dashed var(--capa-candidato); }
 .pc-ficha-muestra--vias_pecuarias { border-top: 6px solid var(--capa-vias); }
 .pc-ficha-muestra--camino_actual { border-top: 3px solid var(--capa-camino-halo); }
