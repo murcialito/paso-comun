@@ -406,6 +406,7 @@ from parcel_intel.application.assemble_backoffice_deployment import (
     strip_package_set_problems,
 )
 from parcel_intel.application.assess_built_zones import AssessBuiltZonesUseCase
+from parcel_intel.application.assess_indicio_containment import AssessIndicioContainmentUseCase
 from parcel_intel.application.assess_planning_stretches import AssessPlanningStretchesUseCase
 from parcel_intel.application.assess_road_crossings import AssessRoadCrossingsUseCase
 from parcel_intel.application.assess_watercourse_crossings import (
@@ -7289,6 +7290,7 @@ def build_indicio_packages_use_case(
             projection=PyprojMetricProjection(),
             cover=ShapelyLineAreaLength(),
         ),
+        containment=AssessIndicioContainmentUseCase(PyprojMetricProjection()),
     )
 
 
@@ -7326,6 +7328,12 @@ def _paquete_indicios(args: argparse.Namespace) -> int:
                 print(f"{code}: {result.watercourse_crossings} tramos con cruce de cauce")
             if result.watercourse_warning is not None:
                 print(f"AVISO {code}: {result.watercourse_warning}")
+            if result.groups:
+                print(
+                    f"{code}: {result.groups} grupos de tramos ({result.ambiguous_groups} ambiguos)"
+                )
+            if result.groups_warning is not None:
+                print(f"AVISO {code}: {result.groups_warning}")
         elif result.outcome == "sin_indicios":
             print(f"{code}: sin indicios publicados")
         else:
@@ -7720,6 +7728,8 @@ def _preparar_despliegue_backoffice(args: argparse.Namespace) -> int:
         )
     if result.watercourse_crossings or result.watercourse_warnings:
         print(_watercourse_line(result))
+    if result.groups or result.groups_warnings:
+        print(_groups_line(result))
     if result.transfer_municipalities:
         print(_transfers_line(result))
     print(f"total: {summary.ficheros} ficheros, {summary.bytes} bytes")
@@ -7738,6 +7748,17 @@ def _watercourse_line(result: PreparationResult) -> str:
     if result.watercourse_without_layer:
         extras.append(f"{result.watercourse_without_layer} sin capa publicada")
     return f"{line} ({', '.join(extras)})" if extras else line
+
+
+def _groups_line(result: PreparationResult) -> str:
+    """Línea de los grupos de tramos (#1024, ADR 0170): solo recuentos, nunca ids."""
+    line = (
+        f"grupos de tramos: {result.groups} en {result.groups_municipalities} municipios "
+        f"({result.ambiguous_groups} ambiguos)"
+    )
+    if result.groups_warnings:
+        line += f" ({result.groups_warnings} municipios sin grupos por aviso)"
+    return line
 
 
 def build_prepare_batch_review(args: argparse.Namespace) -> PrepareBatchReviewUseCase:
@@ -7801,6 +7822,13 @@ def _revision_tanda(args: argparse.Namespace) -> int:
             )
     for code, count in sorted(result.watercourse.items()):
         print(f"{code}: {count} tramos con cruce de cauce -> {args.salida / 'cruces_cauce'}/")
+    if result.groups:
+        print(
+            f"grupos de tramos: {sum(result.groups.values())} en {len(result.groups)} municipios "
+            f"({sum(result.ambiguous_groups.values())} ambiguos)"
+        )
+        for code, count in sorted(result.groups.items()):
+            print(f"{code}: {count} grupos de tramos ({result.ambiguous_groups[code]} ambiguos)")
     for code, reason in result.warnings:
         print(f"AVISO {code}: {reason}")
     for code, reason in result.failures:
