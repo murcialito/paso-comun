@@ -253,6 +253,7 @@ from parcel_intel.adapters.published_layers.strip_sink import GeoJsonPublishedSt
 from parcel_intel.adapters.published_layers.trail_geometry_source import (
     PublishedTrailGeometrySource,
 )
+from parcel_intel.adapters.published_layers.watercourse_zones import PublishedWatercourseZoneReader
 from parcel_intel.adapters.raw_cache import (
     CachedRawFetcher,
     HttpGet,
@@ -385,6 +386,7 @@ from parcel_intel.adapters.validation_cases.congelacion import (
 from parcel_intel.adapters.validation_cases.geometrias_curadas import (
     cargar_geometrias_curadas,
 )
+from parcel_intel.adapters.watercourse_crossing_files import JsonWatercourseCrossingWriter
 from parcel_intel.adapters.width_signal_files import GeoJsonWidthSignalWriter
 from parcel_intel.adapters.width_signal_files.geojson_reader import GeoJsonWidthSignalReader
 from parcel_intel.adapters.withdrawn_pieces_files import (
@@ -406,6 +408,12 @@ from parcel_intel.application.assemble_backoffice_deployment import (
 from parcel_intel.application.assess_built_zones import AssessBuiltZonesUseCase
 from parcel_intel.application.assess_planning_stretches import AssessPlanningStretchesUseCase
 from parcel_intel.application.assess_road_crossings import AssessRoadCrossingsUseCase
+from parcel_intel.application.assess_watercourse_crossings import (
+    NO_LAYER_WARNING,
+    AssessWatercourseCrossingsUseCase,
+    MunicipalWatercourseCrossingOutcome,
+    RecordWatercourseCrossingsUseCase,
+)
 from parcel_intel.application.associate_legal_statuses import (
     AssociateLegalStatusesUseCase,
     MunicipalLegalStatusFailure,
@@ -881,6 +889,7 @@ from parcel_intel.ports.errors import (
     TrailLayerFileError,
     TrailLayerUnavailableError,
     TruncatedAreaQueryError,
+    WatercourseCrossingWriteError,
     WatercourseDownloadError,
     WatercourseLicenseMissingError,
     WorkingImageUnavailableError,
@@ -915,6 +924,7 @@ UNPUBLISHED_SCOPE_REFUSED = (
 INTERNAL_COMMANDS: frozenset[str] = frozenset(
     {
         "sentinel-ndvi-indicios",
+        "cruces-cauce",
         "descargas-pendientes",
         "vias-pecuarias-municipios",
         "sondear-provisionales",
@@ -2539,6 +2549,67 @@ def _sentinel_ndvi_indicios(args: argparse.Namespace) -> int:
         if reasons:
             detail = " ".join(f"{reason}={count}" for reason, count in sorted(reasons.items()))
             print(f"{code}: sin_datos por motivo: {detail}")
+    return 1 if failed else 0
+
+
+def build_watercourse_crossings_use_case(
+    published_dir: Path,
+    revisables_dir: Path | None,
+    output_dir: Path,
+    today: Callable[[], date] = _today,
+) -> RecordWatercourseCrossingsUseCase:
+    """Composition root de `cruces-cauce` (historia #1009, ADR 0169). Solo lee ficheros
+    publicados y escribe un fichero INTERNO: sin red, base de datos ni LLM."""
+    return RecordWatercourseCrossingsUseCase(
+        source=build_indicio_source(published_dir, revisables_dir),
+        assessor=AssessWatercourseCrossingsUseCase(
+            zones=PublishedWatercourseZoneReader(published_dir, PyprojMetricProjection()),
+            projection=PyprojMetricProjection(),
+            cover=ShapelyLineAreaLength(),
+        ),
+        store=JsonWatercourseCrossingWriter(output_dir),
+        today=today,
+    )
+
+
+def _print_watercourse_crossing_outcome(
+    outcome: MunicipalWatercourseCrossingOutcome, output_dir: Path
+) -> None:
+    code = outcome.municipality_code
+    if outcome.outcome == "fallo":
+        print(f"FALLO {code}: {outcome.error}", file=sys.stderr)
+        return
+    if outcome.assessment is None:
+        print(f"{code}: sin indicios publicados; no se escribe fichero")
+        return
+    counts = outcome.assessment.counts()
+    print(
+        f"{code}: cruces de cauce: {counts['cruce_cauce']} cruce_cauce, {counts['no']} no, "
+        f"{counts['sin_datos']} sin_datos -> {output_dir / f'{code}.json'}"
+    )
+    if outcome.without_layer:
+        print(f"AVISO {code}: {NO_LAYER_WARNING}", file=sys.stderr)
+
+
+def _cruces_cauce(args: argparse.Namespace) -> int:
+    codes: list[str] = _scope_codes(args)
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible), --tanda o --ambito.", file=sys.stderr)
+        return 1
+    use_case = build_watercourse_crossings_use_case(args.publicado, args.revisables, args.salida)
+    try:
+        outcomes = use_case.execute(codes)
+    except WatercourseCrossingWriteError as error:
+        print(f"FALLO: {error.detail}", file=sys.stderr)
+        return 1
+    failed = any(outcome.outcome == "fallo" for outcome in outcomes)
+    for outcome in outcomes:
+        if failed and outcome.outcome == "evaluado":
+            continue  # todo o nada: nada se ha escrito
+        _print_watercourse_crossing_outcome(outcome, args.salida)
+    if failed:
+        print("No se ha escrito ningún fichero (todo o nada).", file=sys.stderr)
     return 1 if failed else 0
 
 
@@ -10260,6 +10331,45 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de salida de los informes internos <codigo_ine>.json",
     )
     sentinel_signal_parser.set_defaults(func=_sentinel_ndvi_indicios)
+
+    cruces_cauce_parser = subparsers.add_parser(
+        "cruces-cauce",
+        help=(
+            "Señal interna cruce_cauce@1: tramos cuyo eje va en su mayor parte dentro de un "
+            "cauce, con la capa publicada de servidumbre (no se publica)"
+        ),
+    )
+    cruces_cauce_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    cruces_cauce_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    cruces_cauce_parser.add_argument(
+        "--publicado",
+        type=Path,
+        default=Path("site/datos"),
+        help="Capas publicadas (solo lectura): discrepancias/<ine>.geojson y "
+        "servidumbre_cauces/<ine>.geojson",
+    )
+    cruces_cauce_parser.add_argument(
+        "--revisables",
+        type=Path,
+        default=DEFAULT_REVISABLES_DIR,
+        help="Colección revisable interna de los indicios (solo lectura; #870). Sin fichero, "
+        "solo lo publicado",
+    )
+    cruces_cauce_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/cruces_cauce/interno"),
+        help="Directorio de salida de los ficheros internos <codigo_ine>.json (nunca bajo site/)",
+    )
+    cruces_cauce_parser.set_defaults(func=_cruces_cauce)
 
     camino_parser = subparsers.add_parser(
         "camino-actual-municipios",

@@ -180,6 +180,18 @@ uv run python -m parcel_intel.cli.main sentinel-ndvi-municipios [--municipio 280
 uv run python -m parcel_intel.cli.main sentinel-ndvi-indicios --municipio 28043 [--municipio ...] [--ambito] [--campana 2026] [--tramos data/derived/tramos_indicio/interno] [--cache data/raw] [--salida data/derived/sentinel_ndvi/interno]
 # Acepta `--tanda` como `sentinel-ndvi-municipios` (historia #997). Los huecos del recorte de la capa de vías se parten, como en `vias-pecuarias-municipios`.
 
+# Señal interna `cruce_cauce@1` por tramo publicado (historia #1009, hija A de #1006, ADR 0169): marca «cruce de cauce» un tramo cuyo eje va en su mayor parte dentro de la zona de servidumbre de un cauce
+# (una vía pecuaria que cruza un río por donde no hay ni puede haber camino). Unidad: cada feature de la colección revisable (lo publicado más lo retirado por revisión, `--revisables`), por `tramo_id`
+# público; lee la capa PUBLICADA `<publicado>/servidumbre_cauces/<ine>.geojson` (EPSG:4326, lector estricto) y mide en EPSG:25830. `cruce_cauce` si lo de dentro de la unión de las zonas es >= 0,5 de la
+# longitud Y >= 50 m (valores iniciales NO validados; lo solapado cuenta una vez); si no, `no`; `sin_datos` con motivo `sin_capa` (el municipio no tiene capa: `AVISO` y sale con 0) o `sin_linea`.
+# El cauce dominante es el de más metros (empate: nombre menor; sin nombre después). Escribe `<salida>/<ine>.json` (`cruce_cauce@1`, interno, fuera de git, bytes reproducibles) con lista cerrada de
+# claves: umbrales, procedencia y sha256 de la capa, `huella_indicios`, `calculado_en`, `recuento` y por tramo estado, motivo, `longitud_m`, `metros_dentro`, `fraccion` y `cauce`; sin geometría ni ids `ti-…`.
+# Todo o nada: una capa publicada que no vale (otra clave, otro municipio, ids con hueco, huecos en un polígono, no redistribuible) hace `FALLO <ine>` con la pista de regenerarla, sale con 1 y no
+# escribe nada; una `--salida` bajo `site/` sale con 1. Un municipio sin indicios publicados no escribe fichero y no falla. No toca `confidence`, `huella_indicio@1` ni `site/`. Sin red ni LLM.
+# Salida por municipio: `<ine>: cruces de cauce: N cruce_cauce, M no, S sin_datos -> <ruta>`.
+uv run python -m parcel_intel.cli.main cruces-cauce --municipio 28043 [--municipio ...] [--ambito] [--tanda lote-1] [--publicado site/datos] [--revisables data/derived/discrepancias/revisables] [--salida data/derived/cruces_cauce/interno]
+# Interno: admite `--tanda`. Para probar a mano antes de que `revision-tanda` publique la capa: `publicar-capas --capa servidumbre_cauces` con `--salida` en un directorio temporal (nunca `site/`) y `--publicado` ahí.
+
 # Señal interna `barrera_osm` por candidato a corte (historia #644, hija B1 de #622, ADR 0121): para cada candidato del fichero interno de candidatos, las cancelas (`gate`), vallas (`fence`),
 # `access=private` y `access=no` de OSM a <= 25 m del tramo (a <= 10 m «cerca»; la distancia descuenta la semianchura h de una franja, `max |área|/perímetro`; 0 en líneas) y una `confianza_revision`
 # interna. Peso = el MAYOR de las barreras cercanas (no se suman): `gate`/`fence` 0,30 cerca y 0,15 en banda; `access_*` 0,10 cerca y 0 en banda. `confianza_revision` = min(d, d·(1 − (1 − c/d)·(1 − w))),

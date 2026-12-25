@@ -1436,3 +1436,22 @@ class PavedRoadLayerInvalidError(Exception):
         super().__init__(f"Capa de red asfaltada no válida ({municipality_code}): {reason}")
         self.municipality_code = municipality_code
         self.reason = reason
+
+
+class WatercourseZonesInvalidError(Exception):
+    """La capa publicada de servidumbre de cauces existe pero no vale (otra clave, otro
+    municipio, ids con hueco, huecos en un polígono, no redistribuible; historia #1009,
+    ADR 0169). El motivo es fijo y no lleva rutas ni valores."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+class WatercourseCrossingWriteError(Exception):
+    """No se pudo escribir el fichero interno `cruce_cauce@1` (historia #1009, ADR 0169).
+    Texto fijo, sin rutas ni valores."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
