@@ -1,5 +1,5 @@
 """Envoltorio de la revisión con visión: interruptor, caché, tope de gasto y registro --
-historia #1053, ADR 0172. Es la única forma de llamar al proveedor."""
+historia #1053, ADR 0174. Es la única forma de llamar al proveedor."""
 
 from collections.abc import Callable
 from dataclasses import replace

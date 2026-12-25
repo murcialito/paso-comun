@@ -1,4 +1,4 @@
-# ADR 0172 — IA revisora con visión, fuera de línea y apagable: port `IndicioVisionReviewPort`, DeepSeek `deepseek-flash`, interruptor único `config/ia.json`, tope de gasto y examen con las decisiones del piloto
+# ADR 0174 — IA revisora con visión, fuera de línea y apagable: port `IndicioVisionReviewPort`, DeepSeek `deepseek-flash`, interruptor único `config/ia.json`, tope de gasto y examen con las decisiones del piloto
 
 - Estado: propuesta (la acepta el fundador al aprobar la PR de la hija A, #1053; los topes ya los aprobó él el 2026-12-25)
 - Fecha: 2026-12-25

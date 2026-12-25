@@ -10,7 +10,7 @@ class CorruptLlmUsageLogError(Exception):
 
 class JsonlLlmUsageLog:
     """Registro de solo añadir en `data/derived/ia/consumo.jsonl`. Nunca guarda imágenes,
-    prompts ni respuestas (ADR 0172)."""
+    prompts ni respuestas (ADR 0174)."""
 
     def __init__(self, path: Path) -> None:
         self._path = path

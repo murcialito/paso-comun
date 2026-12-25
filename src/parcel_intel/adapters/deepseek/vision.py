@@ -1,4 +1,4 @@
-"""Adapter de DeepSeek para la revisión con visión (ADR 0172). Reutiliza `client.py` y la
+"""Adapter de DeepSeek para la revisión con visión (ADR 0174). Reutiliza `client.py` y la
 clave de `adapter.py`. Todo lo del proveedor (endpoint, prompt, precio, parseo) vive aquí."""
 
 import base64

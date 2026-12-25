@@ -1,4 +1,4 @@
-"""Ajustes de la capa de IA y su interruptor único -- historia #1053, ADR 0172. Solo stdlib.
+"""Ajustes de la capa de IA y su interruptor único -- historia #1053, ADR 0174. Solo stdlib.
 
 El fichero `config/ia.json` (`ajustes_ia@1`) es el único sitio donde se enciende o apaga todo uso
 de un LLM con visión. Falla cerrado: ausente o inválido equivale a apagado.

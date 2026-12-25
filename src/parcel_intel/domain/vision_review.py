@@ -1,5 +1,5 @@
 """Revisión de un indicio por un modelo con visión: petición, preguntas y respuesta --
-historia #1053, ADR 0172. Solo stdlib.
+historia #1053, ADR 0174. Solo stdlib.
 
 Todo lo que puede salir hacia un tercero se valida aquí: la lista blanca de vuelos
 (`VISION_REVIEW_VINTAGES`), los pares señal/valor y la barrera de texto

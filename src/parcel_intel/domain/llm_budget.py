@@ -1,4 +1,4 @@
-"""Tope de gasto de las llamadas a un LLM y su registro -- historia #1053, ADR 0172. Solo stdlib."""
+"""Tope de gasto de las llamadas a un LLM y su registro -- historia #1053, ADR 0174. Solo stdlib."""
 
 from dataclasses import dataclass
 from datetime import datetime

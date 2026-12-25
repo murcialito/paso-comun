@@ -14,7 +14,7 @@ from parcel_intel.domain.vision_review import (
 
 class JsonVisionReviewCache:
     """Respuestas en `data/derived/ia/respuestas/<sha>.json`, con escritura atómica y
-    validación al leer (ADR 0172). Una entrada ilegible equivale a ausente."""
+    validación al leer (ADR 0174). Una entrada ilegible equivale a ausente."""
 
     def __init__(self, directory: Path) -> None:
         self._dir = directory

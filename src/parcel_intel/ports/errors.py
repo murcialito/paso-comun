@@ -1459,7 +1459,7 @@ class WatercourseCrossingWriteError(Exception):
 
 
 class AiSwitchedOffError(Exception):
-    """La capa de IA está apagada (`config/ia.json`, ADR 0172). Motivo fijo: `apagada`,
+    """La capa de IA está apagada (`config/ia.json`, ADR 0174). Motivo fijo: `apagada`,
     `sin_fichero` o `fichero_invalido`. No se llamó al proveedor ni se escribió en el registro."""
 
     def __init__(self, reason: str) -> None:
@@ -1468,7 +1468,7 @@ class AiSwitchedOffError(Exception):
 
 
 class AiSpendingCapReachedError(Exception):
-    """La petición habría superado un tope de gasto (`pasada` o `total`, ADR 0172). No se llamó
+    """La petición habría superado un tope de gasto (`pasada` o `total`, ADR 0174). No se llamó
     al proveedor."""
 
     def __init__(self, cap: str) -> None:
@@ -1477,7 +1477,7 @@ class AiSpendingCapReachedError(Exception):
 
 
 class InvalidLlmVisionReviewError(Exception):
-    """La respuesta del modelo con visión no cumple el formato cerrado (ADR 0172). Texto fijo,
+    """La respuesta del modelo con visión no cumple el formato cerrado (ADR 0174). Texto fijo,
     sin la respuesta. Lleva el `LlmUsage` de la llamada, porque se pagó igualmente."""
 
     def __init__(self, usage: LlmUsage) -> None:

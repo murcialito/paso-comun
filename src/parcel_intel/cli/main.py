@@ -1245,7 +1245,7 @@ almacenamiento de las fotos (ADR de #514 §7)."""
 
 
 AI_SETTINGS_PATH = Path("config/ia.json")
-"""Interruptor único de la capa de IA (ADR 0172). Solo `author` y los comandos de IA lo leen."""
+"""Interruptor único de la capa de IA (ADR 0174). Solo `author` y los comandos de IA lo leen."""
 AI_OFF_MESSAGE = "La IA está apagada (config/ia.json): no se ha llamado a ningún modelo."
 
 

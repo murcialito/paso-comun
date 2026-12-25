@@ -11,7 +11,7 @@ from parcel_intel.domain.vision_review import (
 class IndicioVisionReviewPort(Protocol):
     """Capacidad: responder a las preguntas cerradas de `preguntas_revision_ia@1` sobre un
     indicio a partir de sus imágenes y señales, con una sugerencia que opina y no decide
-    (ADR 0172). Un método por capacidad, no un `complete()` genérico (ADR 0019): el proveedor
+    (ADR 0174). Un método por capacidad, no un `complete()` genérico (ADR 0019): el proveedor
     vive en el adapter."""
 
     def identity(self) -> VisionReviewerIdentity: ...
