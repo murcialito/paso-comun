@@ -125,7 +125,6 @@ def test_ca4_fichero_interno_v2(tmp_path: Path) -> None:
     assert all(t["tipo"] is None for t in by_id.values() if t["estado"] != "cruce_cauce")
     text = json.dumps(document)
     assert "coordinates" not in text and "ti-" not in text
-    # El documento `cauces.json` sigue sin los transversales (hija B de #1017).
     without = _run(
         tmp_path / "otra",
         layer_document([layer_feature(1, rect(-3.3810, 40.0995, -3.3770, 40.1015), "R")]),
@@ -133,9 +132,14 @@ def test_ca4_fichero_interno_v2(tmp_path: Path) -> None:
     assert {t["tipo"] for t in without["tramos"] if t["estado"] == "cruce_cauce"} == {"a_lo_largo"}  # type: ignore[attr-defined]
 
 
+class _Index:
+    def __init__(self, tramo_id: str) -> None:
+        self.tramo_id = tramo_id
+
+
 def test_ca4_documento_filtra_los_a_lo_largo(tmp_path: Path) -> None:
-    """CA4 (documento). `build_watercourse_crossings` sigue dando lo de hoy: solo los
-    `a_lo_largo`, con `metodo` `cruce_cauce@1`; sin ellos, ningún documento."""
+    """CA4 (documento). Hasta #1023 `build_watercourse_crossings` filtraba los `a_lo_largo`;
+    desde #1023 un tramo transversal da el documento `@2` (ver `test_historia_1023.py`)."""
     from parcel_intel.domain.watercourse_crossing import WatercourseCrossingAssessment
 
     transversal = classify_stretch(
@@ -147,7 +151,8 @@ def test_ca4_documento_filtra_los_a_lo_largo(tmp_path: Path) -> None:
     )
     assert transversal.kind == "transversal"
     assessment = WatercourseCrossingAssessment(INE, ZONES, "b" * 64, (transversal,))
-    assert build_watercourse_crossings(assessment, []) is None
+    document = build_watercourse_crossings(assessment, [_Index("0123456789abcdef")])  # type: ignore[list-item]
+    assert document is not None and document["esquema"] == "cruces_cauce_backoffice@2"
 
 
 def test_ca5_adapter_geometrias() -> None:
