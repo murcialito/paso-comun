@@ -2,7 +2,7 @@
 // escribe el armado a partir de `domain/scope.py`. Módulo puro (sin DOM): valida el documento con
 // las mismas reglas y los mismos motivos que `backoffice_scope_problems` de
 // `domain/backoffice_scope.py` (un fichero de formas rotas compartido los compara), deriva las
-// listas que usan las páginas y carga el fichero una vez. Nunca lleva titulares, referencias ni
+// listas que usan las páginas y carga el fichero una vez. Nunca lleva datos de personas, referencias ni
 // códigos de Catastro: solo lo que el Worker muestra.
 
 import { AMBITO_ESQUEMA, AMBITO_MAX_BYTES, RUTA_AMBITO, TEXTOS } from "./config.js";

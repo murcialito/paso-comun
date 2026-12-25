@@ -4,8 +4,9 @@ El armado del despliegue escribe `public/ambito.json` (`ambito@1`), derivado de 
 las tandas incluidas, en el orden de la tabla, y por municipio solo lo que el Worker muestra (INE,
 nombre del límite del IGN, provincia, comunidad y colecciones desplegadas). Lista blanca exacta, con
 un tope de bytes. La misma validación vive en `infra/revision-worker/public/js/ambito.js` y los
-motivos son los mismos (un fichero de formas rotas compartido los compara). Nunca lleva titulares,
-referencias, códigos de Catastro, fechas de decisión ni procedencia. Solo stdlib y `domain.scope`.
+motivos son los mismos (un fichero de formas rotas compartido los compara). Nunca lleva datos de
+personas, referencias, códigos de Catastro, fechas de decisión ni procedencia. Solo stdlib
+y `domain.scope`.
 """
 
 import json
