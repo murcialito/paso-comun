@@ -132,7 +132,7 @@ def test_ca1_revision_tanda_escribe_todo_bajo_la_salida(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """CA1. Dada una tanda en `revision` (en tests, una tabla sustituida con `monkeypatch.setattr` sobre `SCOPE_BATCHES` y `SCOPE_MUNICIPALITIES`, con fixtures sintéticas en `tmp_path`), cuando se ejecuta `revision-tanda --tanda <id> --salida <tmp>/revision`, entonces escribe en `<salida>/datos/{discrepancias,vias_pecuarias,camino_actual}/<ine>.geojson` (con su `.procedencia.json`), `<salida>/revisables/`, `<salida>/cruces/`, `<salida>/retirados/` y `<salida>/paquetes_indicios/<ine>/`, y nada fuera de `<salida>`. Con `--salida` bajo `site/`, `curated/` o `infra/` sale con 1 sin escribir nada."""
+    """CA1. Dada una tanda en `revision` (en tests, una tabla sustituida con `monkeypatch.setattr` sobre `SCOPE_BATCHES` y `SCOPE_MUNICIPALITIES`, con fixtures sintéticas en `tmp_path`), cuando se ejecuta `revision-tanda --tanda <id> --salida <tmp>/revision`, entonces escribe en `<salida>/datos/{discrepancias,vias_pecuarias,camino_actual}/<ine>.geojson` (con su `.procedencia.json`), `<salida>/revisables/`, `<salida>/cruces/`, `<salida>/trozos_retirados/` y `<salida>/paquetes_indicios/<ine>/`, y nada fuera de `<salida>`. Con `--salida` bajo `site/`, `curated/` o `infra/` sale con 1 sin escribir nada."""
     _table(monkeypatch, ScopeStage.REVIEW, ine=INE_ESCENARIO)
     salida = tmp_path / "revision"
     inputs = _redistributable_copy(pipeline, tmp_path / "entradas")
@@ -145,7 +145,7 @@ def test_ca1_revision_tanda_escribe_todo_bajo_la_salida(
     for layer in ("discrepancias", "vias_pecuarias", "camino_actual"):
         assert (salida / "datos" / layer / f"{ine}.geojson").is_file(), layer
         assert (salida / "datos" / layer / f"{ine}.geojson.procedencia.json").is_file(), layer
-    for directory in ("revisables", "cruces", "retirados"):
+    for directory in ("revisables", "cruces", "trozos_retirados"):
         assert (salida / directory).is_dir(), directory
     assert (salida / "paquetes_indicios" / ine / "indice.json").is_file()
     assert f"{ine}:" in out

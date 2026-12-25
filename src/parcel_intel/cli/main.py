@@ -7636,7 +7636,7 @@ def build_prepare_batch_review(args: argparse.Namespace) -> PrepareBatchReviewUs
             roster_path=args.revisoras,
             field_dir=args.campo,
             crossings_dir=out / "cruces",
-            withdrawn_dir=out / "retirados",
+            withdrawn_dir=out / "trozos_retirados",
             revisables_dir=out / "revisables",
             series_dir=args.serie,
         ),
