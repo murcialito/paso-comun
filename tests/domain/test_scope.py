@@ -118,3 +118,44 @@ def test_id_de_tanda_y_decision_validos() -> None:
 def test_cadastre_codes_reexporta_las_entidades() -> None:
     assert cadastre_codes.CadastreMunicipality is CadastreMunicipality
     assert cadastre_codes.CadastreCodeStatus is CadastreCodeStatus
+
+
+def _with_review_batch(monkeypatch: pytest.MonkeyPatch, stage: ScopeStage) -> None:
+    monkeypatch.setattr(
+        scope,
+        "SCOPE_BATCHES",
+        (*scope.SCOPE_BATCHES, ScopeBatch("lote-r", stage, date(2026, 12, 25), "x")),
+    )
+    monkeypatch.setattr(
+        scope,
+        "SCOPE_MUNICIPALITIES",
+        (*scope.SCOPE_MUNICIPALITIES, ScopeMunicipality("lote-r", _cadastre("28900"))),
+    )
+
+
+def test_fase_revision_en_la_tabla_real_es_ninguna() -> None:
+    assert ScopeStage.REVIEW.value == "revision"
+    assert scope.review_batch_ids() == ()
+
+
+def test_review_batch_codes_y_ids_solo_de_tandas_en_revision(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _with_review_batch(monkeypatch, ScopeStage.REVIEW)
+    assert scope.review_batch_ids() == ("lote-r",)
+    assert scope.review_batch_codes("lote-r") == ("28900",)
+    with pytest.raises(scope.ScopeBatchNotInReviewError) as error:
+        scope.review_batch_codes("piloto")
+    assert error.value.stage is ScopeStage.PUBLISHED
+    with pytest.raises(UnknownScopeBatchError):
+        scope.review_batch_codes("no-existe")
+    # La guarda no cambia: una tanda en revisión sigue sin estar publicada.
+    assert scope.unpublished_codes(["28900", "28043"]) == (("28900", "lote-r"),)
+    assert "28900" not in scope.published_codes()
+
+
+def test_una_tanda_en_preparacion_no_es_de_revision(monkeypatch: pytest.MonkeyPatch) -> None:
+    _with_review_batch(monkeypatch, ScopeStage.PREPARATION)
+    with pytest.raises(scope.ScopeBatchNotInReviewError, match="no está en revisión"):
+        scope.review_batch_codes("lote-r")
+    assert scope.review_batch_ids() == ()

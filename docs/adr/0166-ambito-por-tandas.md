@@ -4,6 +4,8 @@
 - Fecha: 2026-12-24
 - Historia: #963, hija A de #961 (y #961, el primer lote). Amplía el ADR 0021 (ámbito del primer hito) y la enmienda del ADR 0048 §7 de #511 (tabla de códigos de Catastro).
 
+- Nota: Ampliado por el ADR 0168 (fase `revision`): una tercera fase de tanda, `revision`, lleva sus paquetes de indicios al despliegue del backoffice sin publicar ni curar (historia #988). El §2 («dos estados») y el §5 («interno o publica o cura») se leen con ella: `revision` se trata como `preparacion` para todo lo que publica o cura, y `armar-backoffice`, `preparar-despliegue-backoffice` y `revision-tanda` forman una tercera clase, `REVIEW_DEPLOYMENT_COMMANDS`.
+
 ## Contexto
 El ámbito del primer hito eran 7 municipios cableados: `HITO_MUNICIPALITY_CODES` en `domain/municipality.py`, `AMBITO_HITO_INE` en el CLI (45 comandos con `--ambito`) y `CADASTRE_MUNICIPALITIES`, que exigía el mismo conjunto. El fundador decidió el 2026-12-24 (#961) ampliar por tandas pequeñas y ajustar el método en cada una. El primer lote (Ciempozuelos, Titulcia y Morata de Tajuña) se prepara sin publicar. Ese conjunto tenía dos papeles mezclados: qué municipios se calculan y qué municipios se publican o se curan. Ampliarlo sin más habría publicado el lote por 15 sitios a la vez.
 

@@ -520,6 +520,38 @@ npx wrangler@4.169.1 deploy
   `INDICIO_REVIEW_TEXT_VALIDATION` de `domain/indicio_review_texts.py` no lleve la marca del
   fundador con la huella de los textos vigentes; cambiar un texto exige un visto bueno nuevo.
 
+### Armar en local una tanda en revisión (historia #988, ADR 0168)
+
+Una tanda que el fundador ha pasado a `revision` en `domain/scope.py` (PR suya, con fecha y dónde
+consta) puede llevar sus paquetes de indicios al despliegue **sin publicarse ni curarse**: sigue
+fuera de `site/` y de `curated/`, y todos los comandos que publican o curan la rechazan con 2.
+
+```bash
+# 1. Con las capas y los informes internos del lote ya generados (resumen-tanda, docs/informes/):
+uv run python -m parcel_intel.cli.main revision-tanda --tanda <id>
+#    -> data/derived/revision/{datos,revisables,cruces,retirados,paquetes_indicios}/ (nada fuera)
+# 2. Armar el despliegue local con los del piloto y los de la tanda:
+uv run python -m parcel_intel.cli.main armar-backoffice --municipio-indicios 28043 --tanda <id>
+```
+
+- `--tanda` solo admite tandas en `revision`: una en `preparacion` o `publicada` sale con 2. Sin
+  `--tanda`, la tanda no entra ni en `public/ambito.json` ni en los paquetes. Un `--municipio*` de
+  una tanda sin publicar sigue saliendo con 2.
+- Sus municipios entran en `ambito.json` con `estado: "revision"` y `colecciones: ["indicios"]`;
+  sus paquetes, en `public/paquetes-indicios/<ine>/`, con la misma validación y la misma marca de
+  textos que los del piloto. Solo indicios: ni candidatos ni franjas.
+- `revision-tanda` falla por municipio con un motivo fijo si falta una entrada (una capa, el
+  manifiesto de comparación o la serie v3): ejecuta antes el comando interno que falte
+  (`imagenes-comparacion-indicios --tanda`, etc.).
+- El despliegue horario del repo privado (§11) sustituye el directorio entero: un armado local de
+  una tanda dura, como mucho, una hora. Para que persista, los paquetes viajan por el repo privado
+  y el workflow arma con `preparar-despliegue-backoffice --tandas-revision` (los INE de
+  `--paquetes-indicios-revision` que no son de una tanda en revisión se ignoran, y si falta el
+  directorio de un municipio de una tanda en revisión sale con 4 y el despliegue anterior queda
+  intacto). La subida y la plantilla son de la hija 3 de #970.
+- Las decisiones sobre una tanda en revisión se quedan en el Worker hasta que la tanda pase a
+  `publicada`: ningún importador las lleva a `curated/`.
+
 ### Exportar e importar las decisiones de indicios (historia #566, ADR de #513 §9)
 
 Las decisiones de indicios (prefijo propio `decisiones-indicios/` del bucket, rutas `/api/indicios/…`,

@@ -138,6 +138,11 @@ class PreparationSummary:
     municipios_indicios: tuple[str, ...]
     ficheros: int  # paquetes e índices armados
     bytes: int
+    municipios_revision: tuple[str, ...] | None = None
+    """INE de las tandas en revisión armadas (#988); `None` sin `--tandas-revision`: el resumen
+    no lleva la clave y es el de siempre."""
+    ignorados_revision: int = 0
+    """Directorios de paquetes en revisión de INE que no son de una tanda en revisión."""
 
 
 def render_preparation_summary(summary: PreparationSummary) -> bytes:
@@ -152,6 +157,9 @@ def render_preparation_summary(summary: PreparationSummary) -> bytes:
         "ficheros": summary.ficheros,
         "bytes": summary.bytes,
     }
+    if summary.municipios_revision is not None:
+        document["municipios_revision"] = sorted(summary.municipios_revision)
+        document["ignorados_revision"] = summary.ignorados_revision
     return (json.dumps(document, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode(
         "utf-8"
     )

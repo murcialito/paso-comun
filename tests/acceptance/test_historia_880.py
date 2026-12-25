@@ -603,6 +603,7 @@ def test_ca9_peso_con_46_ventanas_y_17_vuelos() -> None:
 
 # --- CA10 -----------------------------------------------------------------------------
 
+
 @pytest.mark.integration
 def test_ca10_lote_real_publicado_con_recorrido_y_peso() -> None:
     """CA10. [integración] Tras el lote real, que lanza el fundador o la sesión local con su

@@ -83,14 +83,14 @@ def backoffice_scope(
     deployed: Mapping[str, frozenset[DeployedCollection]],
 ) -> BackofficeScope:
     """Todas las tandas `publicada` y las de `review_batches` (cada una en `revision`; si no,
-    `ValueError`), en el orden de la tabla. `deployed`: colecciones copiadas por INE; un INE de
-    `deployed` fuera de las tandas incluidas lanza `OutOfBackofficeScopeError`. Una tanda en
-    `preparacion` nunca entra, ni sus nombres."""
+    `ScopeBatchNotInReviewError`), en el orden de la tabla. `deployed`: colecciones copiadas por
+    INE; un INE de `deployed` fuera de las tandas incluidas lanza
+    `OutOfBackofficeScopeError`. Una tanda en `preparacion` nunca entra, ni sus nombres."""
     requested = set(review_batches)
     for batch_id in requested:
         stage = scope.scope_batch(batch_id).stage
-        if stage.value != "revision":
-            raise ValueError(f"tanda {batch_id} en {stage.value}: no está en revisión")
+        if stage is not scope.ScopeStage.REVIEW:
+            raise scope.ScopeBatchNotInReviewError(batch_id, stage)
     batches: list[DeployedBatch] = []
     for batch in scope.SCOPE_BATCHES:
         if batch.stage is scope.ScopeStage.PUBLISHED:

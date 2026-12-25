@@ -62,6 +62,16 @@ class BackofficeDeploymentDirectory(Protocol):
         """Como `package_municipalities`, para los paquetes de franjas (historia #776)."""
         ...
 
+    def read_review_indicio_packages(self, municipality_code: str) -> MunicipalPackageFiles | None:
+        """Los ficheros de paquetes de indicios de una tanda en revisión (historia #988, ADR
+        0168), o `None` si el municipio no tiene directorio."""
+        ...
+
+    def review_indicio_package_municipalities(self) -> tuple[str, ...]:
+        """Códigos de 5 dígitos con `indice.json` bajo el directorio de paquetes de indicios en
+        revisión (#988), ordenados. Sin directorio, `()`."""
+        ...
+
     def assembled_file_digests(self) -> tuple[FileDigest, ...]:
         """sha256 de cada fichero del directorio armado (sin `.wrangler/`), ordenados por
         ruta (historia #651)."""
@@ -75,6 +85,7 @@ class BackofficeDeploymentDirectory(Protocol):
         transfers: Mapping[tuple[str, str], Mapping[str, object]] = {},  # noqa: B006
         *,
         scope_document: Mapping[str, object],
+        review_indicio_codes: tuple[str, ...] = (),
     ) -> tuple[MunicipalDeployment, ...]:
         """Arma el despliegue en una zona de preparación, comprueba los límites y sustituye el
         directorio entero. Lanza `BackofficeDeploymentRejectedError` (nada escrito, el
@@ -85,5 +96,9 @@ class BackofficeDeploymentDirectory(Protocol):
         `traslados_backoffice@1` ya validados, por (colección, ine); cada uno va a
         `public/traslados/<colección>/<ine>.json`, en la misma sustitución todo o nada.
         `scope_document` (#987, ADR 0168) es el `ambito@1` ya validado: se escribe como
-        `public/ambito.json`, siempre con los mismos bytes, y entra en `assembled_file_digests`."""
+        `public/ambito.json`, siempre con los mismos bytes, y entra en `assembled_file_digests`.
+        `review_indicio_codes` (#988) son los municipios de tandas en revisión: sus paquetes de
+        indicios se copian al mismo sitio que los de `indicio_codes`
+        (`public/paquetes-indicios/<ine>/`); si un código está en los dos conjuntos, es un
+        problema de armado. Se devuelven con `kind="indicios"`, tras los de `indicio_codes`."""
         ...
