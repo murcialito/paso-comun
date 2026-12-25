@@ -4,6 +4,7 @@
 // por el código real (`paquete-indicios` y `paquete-evidencia`) con el documento y el Leaflet
 // falsos. Los casos se llaman `H760 CA<n>: …` y pytest los cuenta por nombre.
 
+import { MUNICIPIOS_AMBITO } from "./ambito-piloto.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -15,7 +16,6 @@ import {
   GLOSARIO,
   GUIA_VALIDACION,
   GUIA_VALIDADA,
-  MUNICIPIOS_AMBITO,
   TEXTOS,
   TEXTOS_GUIA,
   TEXTOS_NAVEGACION,
@@ -109,7 +109,7 @@ async function municipio({ busqueda = `?ine=${INE}`, respuestas = {}, conMapa = 
   const { L, reg } = crearLFalso();
   const urls = [];
   const historial = { replaceState: (_e, _t, url) => urls.push(url) };
-  const resultado = await arrancarMunicipio({ documento, pedir, busqueda, historial, L: conMapa ? L : null, crucesActivo: false });
+  const resultado = await arrancarMunicipio({ documento, pedir, municipios: MUNICIPIOS_AMBITO, busqueda, historial, L: conMapa ? L : null, crucesActivo: false });
   return { raiz: documento.elementos.municipio, pedir, reg, resultado, urls };
 }
 
@@ -235,7 +235,7 @@ test("H760 CA3: con la franja plegada, las atribuciones obligatorias siguen en e
 
 test("H760 CA4: la portada lista los municipios con su nombre y enlaza a su página", () => {
   const documento = documentoFalso();
-  arrancarPortada({ documento });
+  arrancarPortada({ documento, municipios: MUNICIPIOS_AMBITO });
   const raiz = documento.elementos.lista;
   const items = porClase(raiz, "pc-portada__municipio");
   assert.equal(items.length, MUNICIPIOS_AMBITO.length);
@@ -258,7 +258,7 @@ test("H760 CA4: el buscador casa sin tildes ni mayúsculas por nombre, provincia
 
 test("H760 CA4: sin coincidencias dice «Sin resultados», no una lista vacía muda", () => {
   const documento = documentoFalso();
-  const { buscar, campo } = arrancarPortada({ documento });
+  const { buscar, campo } = arrancarPortada({ documento, municipios: MUNICIPIOS_AMBITO });
   const raiz = documento.elementos.lista;
   campo.value = "zzz";
   campo.disparar("input");
@@ -504,7 +504,7 @@ test("H760 CA19: con `recortado` la ficha avisa de que solo se ven las cuatro pr
 
 test("H760 CA13: el aviso íntegro sale en la portada, el municipio, las colas y las fichas", async () => {
   const documento = documentoFalso();
-  arrancarPortada({ documento });
+  arrancarPortada({ documento, municipios: MUNICIPIOS_AMBITO });
   const paginas = [documento.elementos.lista, (await municipio()).raiz, (await fichaIndicio()).raiz, (await ficha.pintar()).raiz];
   for (const raiz of paginas) {
     const avisos = porClase(raiz, "pc-ficha-aviso").map(textoDe);

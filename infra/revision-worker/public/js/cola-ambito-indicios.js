@@ -17,7 +17,7 @@ const banda = (confianza) => {
   return i === -1 ? BANDAS_CONFIANZA.length : i;
 };
 
-// `tandas`: `AMBITO_TANDAS`. `resultados`: [{ municipio, modelo | null }] de
+// `tandas`: `tandasDe(ambito)`. `resultados`: [{ municipio, modelo | null }] de
 // `cargarColaIndiciosMunicipio`. Devuelve las filas ya ordenadas, los municipios sin índice y los
 // que no tienen decisiones disponibles.
 export function filasDelAmbito(tandas, resultados) {

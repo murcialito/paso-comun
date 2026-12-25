@@ -506,6 +506,12 @@ npx wrangler@4.169.1 deploy
 - Un fichero publicado en el formato anterior o ilegible hace fallar el municipio: «vuelve a publicar
   con publicar-discrepancias». Si cambia lo publicado (otra geometría, otros km u otras fuentes), la
   huella cambia: vuelve a generar, armar y desplegar.
+- El ámbito llega como dato (historia #987, ADR 0168): `armar-backoffice` y `preparar-despliegue-backoffice`
+  escriben `public/ambito.json` (`ambito@1`) con las tandas publicadas de `domain/scope.py` y sus
+  municipios (INE, nombre, provincia, comunidad y colecciones copiadas). El Worker lo lee en cada
+  página; sin él (o si no vale) la página dice que no se pudo leer el ámbito y no pide paquetes. Añadir
+  un municipio a la tabla del ámbito no toca el Worker. Un municipio con paquetes fuera de las tandas
+  publicadas rechaza el armado («fuera del ámbito del despliegue»).
 - Sin coste nuevo: ficheros estáticos en el mismo Worker (unos cientos por municipio, muy por debajo
   de 20.000 ficheros). Ningún workflow del repo público ejecuta `paquete-indicios` ni despliega.
 - Cola y ficha de los indicios (historia #567): `/indicios` (la cola, en el orden del índice, con un

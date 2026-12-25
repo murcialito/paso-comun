@@ -3,6 +3,7 @@
 // `paquete-franjas` (#771) con el documento y el Leaflet falsos. Los casos se llaman
 // `H774 CA<n>: …` y pytest los cuenta por nombre.
 
+import { MUNICIPIOS_AMBITO } from "./ambito-piloto.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -143,7 +144,7 @@ test("H774 CA1: desde la página del municipio hay enlace a la cola de franjas s
   const ejecutar = async (respuestas) => {
     const documento = documentoFalso(["municipio"]);
     const pedir = pedirFalso(respuestas);
-    const resultado = await arrancarMunicipio({ documento, pedir, busqueda: `?ine=${INE}` });
+    const resultado = await arrancarMunicipio({ documento, pedir, municipios: MUNICIPIOS_AMBITO, busqueda: `?ine=${INE}` });
     return { raiz: documento.elementos.municipio, resultado, pedir };
   };
   const con = await ejecutar({});

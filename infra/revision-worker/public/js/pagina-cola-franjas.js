@@ -4,8 +4,9 @@
 // desempatar, las disputas). Sin índice desplegado sale «sin paquetes desplegados» y no se piden
 // las decisiones (la API respondería 404).
 
+import { arrancarConAmbito, municipiosDe } from "./ambito.js";
 import { modeloColaFranjas, validarMisDecisionesFranjas } from "./cola-franjas.js";
-import { MUNICIPIOS_AMBITO, RUTA_PAQUETES_FRANJAS, TEXTOS, TEXTOS_FRANJAS } from "./config.js";
+import { RUTA_PAQUETES_FRANJAS, TEXTOS, TEXTOS_FRANJAS } from "./config.js";
 import { urlMunicipio } from "./municipio.js";
 import { rutaMisDecisionesFranjas } from "./pagina-decision.js";
 import { pedirJson } from "./pagina-ficha.js";
@@ -22,7 +23,7 @@ export async function cargarColaFranjasMunicipio(pedir, municipio) {
   return { municipio, modelo: modeloColaFranjas(indice.indice, mis) };
 }
 
-export async function arrancarColaFranjas({ documento, pedir, busqueda, municipios = MUNICIPIOS_AMBITO, almacen = almacenNavegador() }) {
+export async function arrancarColaFranjas({ documento, pedir, busqueda, municipios, almacen = almacenNavegador() }) {
   const raiz = documento.getElementById("lista");
   const vista = crearVistaColaFranjas(documento, TEXTOS, TEXTOS_FRANJAS, almacen);
   let parametros;
@@ -41,4 +42,15 @@ export async function arrancarColaFranjas({ documento, pedir, busqueda, municipi
   const { modelo } = await cargarColaFranjasMunicipio(pedir, ficha.ine);
   vista.pintarCola(raiz, ficha, modelo, urlMunicipio({ ine: ficha.ine }));
   return { estado: "cola", municipio: ficha.ine, modelo };
+}
+
+// Con el ámbito del despliegue (historia #987): los municipios salen de `/ambito.json`, que se pide
+// antes que nada.
+export function iniciarColaFranjas({ documento, pedir, busqueda, almacen }) {
+  return arrancarConAmbito({
+    documento,
+    pedir,
+    idRaiz: "lista",
+    arrancar: (ambito) => arrancarColaFranjas({ documento, pedir, busqueda, municipios: municipiosDe(ambito), almacen }),
+  });
 }

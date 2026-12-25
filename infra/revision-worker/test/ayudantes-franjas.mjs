@@ -4,6 +4,7 @@
 // como el despliegue (con las rutas codificadas) y las páginas pintadas con el documento y el
 // Leaflet falsos. Sin red.
 
+import { MUNICIPIOS_AMBITO } from "./ambito-piloto.mjs";
 import { readFileSync } from "node:fs";
 
 import { arrancarColaFranjas } from "../public/js/pagina-cola-franjas.js";
@@ -109,6 +110,6 @@ export async function pintarFichaFranja({ id = ID_A, respuestas = {}, busqueda, 
 export async function pintarColaFranjas({ respuestas = {}, busqueda = `?municipio=${INE}`, fixtures = FIXTURES } = {}) {
   const documento = documentoFalso();
   const pedir = pedirFalsoEn(fixtures, { [RUTA_MIS]: mis(), ...respuestas });
-  const resultado = await arrancarColaFranjas({ documento, pedir, busqueda });
+  const resultado = await arrancarColaFranjas({ documento, pedir, busqueda, municipios: MUNICIPIOS_AMBITO });
   return { documento, raiz: documento.elementos.lista, pedir, resultado };
 }

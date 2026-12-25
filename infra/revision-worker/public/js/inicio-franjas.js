@@ -2,7 +2,7 @@
 // página que usa la red, `location` y el documento reales. Los recursos son del propio despliegue
 // (CSP `connect-src 'self'`).
 
-import { arrancarColaFranjas } from "./pagina-cola-franjas.js";
+import { iniciarColaFranjas } from "./pagina-cola-franjas.js";
 
 const pedir = (ruta, init = {}) =>
   fetch(ruta, {
@@ -11,4 +11,4 @@ const pedir = (ruta, init = {}) =>
     headers: { Accept: "application/json", ...(init.headers ?? {}) },
   });
 
-arrancarColaFranjas({ documento: document, pedir, busqueda: location.search });
+iniciarColaFranjas({ documento: document, pedir, busqueda: location.search });

@@ -20,6 +20,12 @@ from parcel_intel.domain.backoffice_release import (
     deployment_fingerprint,
     parse_release_state,
 )
+from parcel_intel.domain.backoffice_scope import (
+    OUT_OF_SCOPE_MESSAGE,
+    DeployedCollection,
+    OutOfBackofficeScopeError,
+    backoffice_scope,
+)
 from parcel_intel.ports.backoffice_deployment import (
     BackofficeDeploymentDirectory,
     MunicipalDeployment,
@@ -36,6 +42,8 @@ Phase = Literal["ok", "generacion", "armado", "estado"]
 
 _PROBLEM_PREFIX_RE = re.compile(r"^(indicios |franjas |traslados )?([0-9]{5})/")
 _MUNICIPALITY_RE = re.compile(r"[0-9]{5}")
+SCOPE = "ámbito"
+"""Tipo del problema de un municipio fuera de las tandas incluidas (#987, ADR 0168)."""
 GENERAL = "despliegue"
 """Tipo de los problemas que no son de un municipio (origen del Worker, límites, textos)."""
 
@@ -72,6 +80,9 @@ class PreparationResult:
 def _arming_failures(problems: tuple[str, ...]) -> tuple[ArmingFailure, ...]:
     counts: Counter[tuple[str, str]] = Counter()
     for problem in problems:
+        if problem.startswith(OUT_OF_SCOPE_MESSAGE):
+            counts[(SCOPE, "")] += 1
+            continue
         found = _PROBLEM_PREFIX_RE.match(problem)
         if found is None:
             counts[(GENERAL, "")] += 1
@@ -100,6 +111,9 @@ class PrepareBackofficeReleaseUseCase:
         indicio_codes: tuple[str, ...],
     ) -> PreparationResult:
         """`candidate_codes` es `None` para todos los municipios con paquetes de candidatos."""
+        outside = self._outside_scope(candidate_codes, indicio_codes)
+        if outside:
+            return PreparationResult("armado", arming_failures=(ArmingFailure(SCOPE, "", 1),))
         indicios: list[str] = []
         without: list[str] = []
         crossings = warnings = 0
@@ -164,6 +178,23 @@ class PrepareBackofficeReleaseUseCase:
             transferred_field_checks=armed.transferred_field_checks,
             transfer_municipalities=armed.transfer_municipalities,
         )
+
+    @staticmethod
+    def _outside_scope(
+        candidate_codes: tuple[str, ...] | None, indicio_codes: tuple[str, ...]
+    ) -> tuple[str, ...]:
+        """Los códigos pedidos que no están en ninguna tanda incluida (#987): se rechazan antes de
+        generar nada. Los candidatos `None` (todos los que hay) los valida el armado."""
+        requested: dict[str, frozenset[DeployedCollection]] = {
+            code: frozenset({"indicios"}) for code in indicio_codes
+        }
+        for code in candidate_codes or ():
+            requested[code] = requested.get(code, frozenset()) | {"candidatos"}
+        try:
+            backoffice_scope((), requested)
+        except OutOfBackofficeScopeError as error:
+            return error.codes
+        return ()
 
     @staticmethod
     def _missing(kind: str, code: str, without: list[str]) -> PreparationResult:

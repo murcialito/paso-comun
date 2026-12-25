@@ -4,9 +4,10 @@
 // desempatar, las disputas). Un municipio sin índice desplegado sale «sin paquetes desplegados» sin
 // romper los demás.
 
+import { arrancarConAmbito, tandasDe } from "./ambito.js";
 import { modeloColaIndicios, validarMisDecisionesIndicios } from "./cola-indicios.js";
 import { filasDelAmbito, parametrosMuestra } from "./cola-ambito-indicios.js";
-import { AMBITO_TANDAS, CONFIG, MUNICIPIOS_INDICIOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_COLA_AMBITO, TEXTOS_CRUCES, TEXTOS_INDICIOS } from "./config.js";
+import { CONFIG, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_COLA_AMBITO, TEXTOS_CRUCES, TEXTOS_INDICIOS } from "./config.js";
 import { rutaMisDecisionesIndicios } from "./pagina-decision.js";
 import { pedirJson } from "./pagina-ficha.js";
 import { rutaIndiceIndicios, validarIndiceIndicios } from "./paquete-indicio.js";
@@ -23,7 +24,7 @@ export async function cargarColaIndiciosMunicipio(pedir, municipio) {
   return { municipio, modelo: modeloColaIndicios(indice.indice, mis) };
 }
 
-export async function arrancarInicioIndicios({ documento, pedir, municipios = MUNICIPIOS_INDICIOS, crucesActivo = CONFIG.cruces.activo, almacen = almacenNavegador() }) {
+export async function arrancarInicioIndicios({ documento, pedir, municipios, crucesActivo = CONFIG.cruces.activo, almacen = almacenNavegador() }) {
   const raiz = documento.getElementById("lista");
   const vista = crearVistaColaIndicios(documento, TEXTOS, TEXTOS_INDICIOS, crucesActivo ? TEXTOS_CRUCES : null, null, almacen);
   vista.pintarCargando(raiz);
@@ -39,7 +40,7 @@ export async function arrancarColaAmbitoIndicios({
   documento,
   pedir,
   busqueda = "",
-  tandas = AMBITO_TANDAS,
+  tandas,
   almacen = almacenNavegador(),
   generarSemilla,
 }) {
@@ -52,4 +53,15 @@ export async function arrancarColaAmbitoIndicios({
   const muestra = parametrosMuestra(busqueda, generarSemilla);
   vista.pintarColaAmbito(raiz, datos, muestra);
   return { ...datos, muestra, resultados };
+}
+
+// Con el ámbito del despliegue (historia #987): las tandas salen de `/ambito.json`, que se pide
+// antes que nada.
+export function iniciarColaAmbitoIndicios({ documento, pedir, busqueda, almacen, generarSemilla }) {
+  return arrancarConAmbito({
+    documento,
+    pedir,
+    idRaiz: "lista",
+    arrancar: (ambito) => arrancarColaAmbitoIndicios({ documento, pedir, busqueda, tandas: tandasDe(ambito), almacen, generarSemilla }),
+  });
 }

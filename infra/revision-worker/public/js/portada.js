@@ -1,5 +1,5 @@
 // Portada del backoffice (historia #760, ADR 0134 §1): buscador de municipios sobre la tabla
-// estática `MUNICIPIOS_AMBITO`. Puro: sin DOM, sin red.
+// de `/ambito.json` (`municipiosDe`). Puro: sin DOM, sin red.
 
 // Sin marcas diacríticas y en minúsculas: «Chinchón» y «CHINCHON» casan con «chinchon».
 export function normalizar(texto) {

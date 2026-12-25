@@ -4,7 +4,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { MUNICIPIOS, TEXTOS } from "../public/js/config.js";
+import { TEXTOS } from "../public/js/config.js";
+import { MUNICIPIOS } from "./ambito-piloto.mjs";
 import { modeloCola } from "../public/js/cola.js";
 import { arrancarInicio } from "../public/js/pagina-cola.js";
 import { validarIndice } from "../public/js/paquete.js";
@@ -17,7 +18,7 @@ const textoDe = (n) => n?.textContent ?? "";
 async function lista(conjunto = "completa", respuestas = {}) {
   const documento = documentoFalso();
   const pedir = pedirFalso(conjunto, respuestas);
-  const resultados = await arrancarInicio({ documento, pedir });
+  const resultados = await arrancarInicio({ municipios: MUNICIPIOS, documento, pedir });
   return { raiz: documento.elementos.lista, pedir, resultados };
 }
 

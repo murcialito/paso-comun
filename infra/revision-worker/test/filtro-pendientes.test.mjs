@@ -1,5 +1,6 @@
 // Historia #841: «Solo pendientes» marcada por defecto y recordada. DOM falso, sin red.
 
+import { MUNICIPIOS } from "./ambito-piloto.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -68,7 +69,7 @@ test("H841 CA3: a través de la cola real, se recuerda al recargar", async () =>
   const respuestas = { [RUTA_MIS]: { esquema: "mis_decisiones@1", municipio: INE, decisiones: [propia], cerrados: [] } };
   const pintar = async () => {
     const documento = documentoFalso();
-    await arrancarInicio({ documento, pedir: pedirFalso("completa", respuestas), almacen });
+    await arrancarInicio({ municipios: MUNICIPIOS, documento, pedir: pedirFalso("completa", respuestas), almacen });
     return documento.elementos.lista;
   };
   const r1 = await pintar();
@@ -130,7 +131,7 @@ test("H841 CA7: sin pendientes y con la casilla marcada sale el texto de config.
 
 test("H841 CA8: sin decisiones disponibles no hay casilla ni se oculta nada", async () => {
   const documento = documentoFalso();
-  await arrancarInicio({ documento, pedir: pedirFalso("completa", { [RUTA_MIS]: 404 }), almacen: almacenFalso() });
+  await arrancarInicio({ municipios: MUNICIPIOS, documento, pedir: pedirFalso("completa", { [RUTA_MIS]: 404 }), almacen: almacenFalso() });
   const raiz = documento.elementos.lista;
   assert.equal(porEtiqueta(raiz, "input").length, 0);
   assert.equal(porEtiqueta(raiz, "tr").filter((tr) => tr.hasAttribute("hidden")).length, 0);

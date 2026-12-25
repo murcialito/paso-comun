@@ -87,7 +87,7 @@ def _run(capsys: pytest.CaptureFixture[str], *argv: str) -> tuple[int, str, str]
 
 
 def test_ca1_cola_de_indicios_en_el_orden_del_indice_con_su_estado() -> None:
-    """CA1. Dado el índice de indicios desplegado de cada municipio de `MUNICIPIOS_INDICIOS` (los 7
+    """CA1. Dado el índice de indicios desplegado de cada municipio del `ambito.json` (los 7
     del ámbito), cuando se abre `/indicios`, entonces se listan sus tramos en el orden del índice
     (nunca se reordena) con rótulo o motivo sin eje, tipo, confianza, longitud, `muy_corto` y el
     estado **para quien mira** (`pendiente`, `aprobado`, `rechazado`, `caducada`, `completo`,
@@ -98,7 +98,7 @@ def test_ca1_cola_de_indicios_en_el_orden_del_indice_con_su_estado() -> None:
     from parcel_intel.domain.cadastre_codes import CADASTRE_MUNICIPALITIES
 
     municipios = node_eval_json(
-        "import { MUNICIPIOS_INDICIOS } from './public/js/config.js';\n"
+        "import { MUNICIPIOS_INDICIOS } from './test/ambito-piloto.mjs';\n"
         "process.stdout.write(JSON.stringify(MUNICIPIOS_INDICIOS));"
     )
     assert municipios == [m.ine_code for m in CADASTRE_MUNICIPALITIES]

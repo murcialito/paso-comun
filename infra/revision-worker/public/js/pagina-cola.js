@@ -3,7 +3,8 @@
 // y `GET /api/mis-decisiones` (solo las decisiones propias y, si puede desempatar, las disputas).
 
 import { modeloCola, rechazosSinCalificativo, validarMisDecisiones } from "./cola.js";
-import { MUNICIPIOS, RUTA_PAQUETES, TEXTOS, TEXTOS_NAVEGACION } from "./config.js";
+import { arrancarConAmbito, municipiosCon } from "./ambito.js";
+import { RUTA_PAQUETES, TEXTOS, TEXTOS_NAVEGACION } from "./config.js";
 import { rutaMisDecisiones } from "./pagina-decision.js";
 import { pedirJson } from "./pagina-ficha.js";
 import { rutaIndice, validarIndice } from "./paquete.js";
@@ -31,11 +32,22 @@ export async function cargarColaMunicipio(pedir, municipio) {
   return { municipio, modelo: modeloCola(indice.indice, mis), buscarProvisionales };
 }
 
-export async function arrancarInicio({ documento, pedir, municipios = MUNICIPIOS, almacen = almacenNavegador() }) {
+export async function arrancarInicio({ documento, pedir, municipios, almacen = almacenNavegador() }) {
   const raiz = documento.getElementById("lista");
   const vista = crearVistaCola(documento, TEXTOS, almacen, TEXTOS_NAVEGACION);
   vista.pintarCargando(raiz);
   const resultados = await Promise.all(municipios.map((municipio) => cargarColaMunicipio(pedir, municipio)));
   vista.pintarCola(raiz, resultados);
   return resultados;
+}
+
+// Con el ámbito del despliegue (historia #987): los municipios con paquetes de candidatos salen de
+// `/ambito.json`, que se pide antes que nada.
+export function iniciarCola({ documento, pedir, almacen }) {
+  return arrancarConAmbito({
+    documento,
+    pedir,
+    idRaiz: "lista",
+    arrancar: (ambito) => arrancarInicio({ documento, pedir, municipios: municipiosCon(ambito, "candidatos"), almacen }),
+  });
 }

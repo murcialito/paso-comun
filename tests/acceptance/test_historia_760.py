@@ -167,7 +167,7 @@ def test_ca4_portada_con_buscador_y_nombres_de_la_tabla() -> None:
     """CA4. Dada la portada, cuando carga, entonces hay un buscador por comunidad, provincia o municipio (coincidencia sin tildes ni mayúsculas, por nombre y por código INE) y la lista de municipios con su nombre; sin coincidencias dice «sin resultados», no una lista vacía muda."""
     _casos(4)
     tabla = node_eval_json(
-        "import { MUNICIPIOS_AMBITO } from './public/js/config.js';\n"
+        "import { MUNICIPIOS_AMBITO } from './test/ambito-piloto.mjs';\n"
         "process.stdout.write(JSON.stringify(MUNICIPIOS_AMBITO));"
     )
     assert isinstance(tabla, list)

@@ -1291,9 +1291,15 @@ uv run python -m parcel_intel.cli.main cuerpo-pr-republicacion --resumen resumen
 # origen con `public/paquetes-franjas` salen con 1. Orden: `paquete-franjas` → `armar-backoffice`. Páginas nuevas: `/franjas?municipio=<ine>` y `/ficha-franja?municipio=<ine>&id=<señal>/<pieza>`; capturas locales: `test/capturar-franja.mjs`.
 # Historia #746: si `<paquetes-indicios>/<ine>/cruces.json` existe, `armar-backoffice` lo valida (`indicio_crossings_problems`, tope y casación con el índice: mismo `municipio` y todo `tramos` en el índice;
 # no cuenta como paquete en la casación índice ↔ paquetes) y lo copia a `public/paquetes-indicios/<ine>/cruces.json`; uno que no valga rechaza el armado entero.
+# Historia #987 (ADR 0168): el despliegue lleva `public/ambito.json` (`ambito@1`), derivado de `domain/scope.py` con `domain/backoffice_scope.py`: todas las tandas `publicada` en el orden de `SCOPE_BATCHES`
+# y sus municipios en el de `SCOPE_MUNICIPALITIES`, cada uno con `ine`, `nombre` (límite del IGN), `provincia`, `comunidad` y `colecciones` (`candidatos`, `indicios`, `franjas`: las de los paquetes copiados).
+# Siempre los mismos bytes. El Worker lo lee (`config.js` ya no lleva municipios). Un `--municipio`, `--municipio-indicios` o `--municipio-franjas` que no está en una tanda incluida sale con 1 sin escribir nada
+# («fuera del ámbito del despliegue»); igual unos activos de origen con `public/ambito.json`. Se valida con una lista blanca exacta (tope de 64 KiB) antes de escribir; el Worker aplica las mismas reglas al cargarlo.
 uv run python -m parcel_intel.cli.main armar-backoffice [--municipio 28043 ...] [--municipio-indicios 28043 ...] [--municipio-franjas 28043 ...] [--paquetes data/derived/backoffice/paquetes] [--paquetes-indicios data/derived/backoffice/paquetes_indicios] [--paquetes-franjas data/derived/backoffice/paquetes_franjas] [--worker infra/revision-worker] [--salida data/derived/backoffice/despliegue]
 
 # Preparar el despliegue del backoffice sin desplegar (historia #651, ADR de #649): genera en proceso los paquetes de indicios de lo publicado (`--publicado`, como `paquete-indicios`), arma `--salida`
+# Historia #987 (ADR 0168): como `armar-backoffice`, el despliegue lleva `public/ambito.json` (`ambito@1`) con las tandas publicadas y sus municipios, que entra en la huella (cambia una vez). Un municipio pedido que no está
+# en una tanda incluida sale con 4 `FALLO armado: fuera del ámbito del despliegue` antes de generar nada y la salida anterior intacta.
 # con el mismo caso de uso que `armar-backoffice` (sin cambiarlo) y calcula la huella `huella_despliegue@1` (sha256 de `<ruta>\t<sha256>\n` ordenadas, sin `.wrangler/`). Ni despliega ni llama a Wrangler,
 # Cloudflare, la red o un LLM; no lleva guarda de entorno (lo lanzan el fundador, una sesión local o el workflow del repo privado). Hace falta algún tipo de paquete: `--municipio <ine>` (repetible) o
 # `--todos-los-paquetes` (los municipios con índice bajo --paquetes), y `--municipio-indicios <ine>` o `--indicios-ambito` (los del hito); `--todos-los-paquetes` excluye `--municipio` y `--indicios-ambito` excluye

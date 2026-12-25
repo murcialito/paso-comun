@@ -4,6 +4,7 @@
 // tooltip de cada vía y las atribuciones del mapa. Lo lanza pytest, que pasa sobre cada texto el
 // veto de palabras y las formas de referencia catastral, localizador y DNI/NIE/NIF. Sin red.
 
+import { MUNICIPIOS } from "./ambito-piloto.mjs";
 import { arrancarInicio } from "../public/js/pagina-cola.js";
 import { candidatosDe, pedirFalso, pintar } from "./ayudantes-ficha.mjs";
 import { documentoFalso, todos } from "./dom-falso.mjs";
@@ -34,7 +35,7 @@ for (const conjunto of ["completa", "faltan"]) {
 }
 vistas.error = volcado((await pintar({ busqueda: "" })).raiz);
 const documento = documentoFalso();
-await arrancarInicio({ documento, pedir: pedirFalso("completa") });
+await arrancarInicio({ municipios: MUNICIPIOS, documento, pedir: pedirFalso("completa") });
 vistas.lista = volcado(documento.elementos.lista);
 
 process.stdout.write(JSON.stringify(vistas));
