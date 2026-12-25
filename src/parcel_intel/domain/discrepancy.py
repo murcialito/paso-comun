@@ -818,8 +818,9 @@ def compare_trail_versions(
     no es DESPLAZAMIENTO es el @4 con otra etiqueta, por construcción. Con
     `displacement_floor=False` (la convergencia, ADR 0176 §5) el @5 es el @4 con la etiqueta
     `CRITERION` y nada más. La cobertura no cambia entre @4 y @5, así que `newly_covered_bbox`
-    es None; `road_covered_m` y `road_from_kind` son los del @4 y `unpaved_strip_m` es 0 si el @5
-    no ve indicio."""
+    es None y `road_covered_m` es 0 (`road_from_kind` None): ningún cambio de @4 a @5 se debe a la
+    carretera, y `cambio_criterio` no los cuenta en `cubierto_por_red_ign`. `unpaved_strip_m` es
+    el del @4, o 0 si el @5 no ve indicio."""
     v4 = _compare_v4(subject, counterpart_source, counterpart_trails, cover_trails)
     previous = v4.current
     current: Discrepancy | None = None
@@ -835,8 +836,6 @@ def compare_trail_versions(
         newly_covered_bbox=None,
         unpaved_strip_m=v4.unpaved_strip_m if current is not None else 0.0,
         ancestors=(v4.previous, *v4.ancestors) if v4.ancestors else (),
-        road_covered_m=v4.road_covered_m,
-        road_from_kind=v4.road_from_kind,
     )
 
 

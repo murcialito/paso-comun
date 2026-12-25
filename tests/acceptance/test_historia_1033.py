@@ -228,11 +228,40 @@ def test_ca4_lo_que_no_es_desplazamiento_es_el_v4_con_otra_etiqueta() -> None:
         kinds.add(previous.kind)
         assert result.newly_covered_bbox is None, name
     assert kinds == {"None", "SOLAPE", "AUSENTE_EN_FUENTE"}
-    # La cobertura de un tercero se calcula como hasta ahora (sus metros y su tipo de partida).
+    # La cobertura de un tercero se calcula como hasta ahora (está en el @4 y pasa igual al @5).
     cases = dict(_ca4_cases())
     covered = cases["franja_cobertura_tercero"]
     assert covered.current is not None and covered.current.cover_trails
-    assert covered.road_covered_m > 0.0 and covered.road_from_kind == "SOLAPE"
+    assert covered.previous is not None and covered.previous.cover_trails
+
+
+def test_ca4_cobertura_de_la_red_ign_no_se_cuenta_en_el_cambio_v4_v5() -> None:
+    """CA4 (revisión de la PR #1050). La carretera del IGN ya cubre en el @4 y el @5 no cambia la cobertura: `road_covered_m` es 0 y `road_from_kind` None en el @5, así que `cambio_criterio` @4 → @5 no lleva `cubierto_por_red_ign` ni sus ids, aunque el @4 sí los midiera frente al @3."""
+    from parcel_intel.domain import discrepancy as discrepancy_module
+
+    narrow = ComparableTrail(TrailRef("VP-1", VIA), strip_shape(0.0, 0.0, 120.0, 10.0))
+    far = [ComparableTrail(TrailRef("9009", CATASTRO), line_shape((0.0, 400.0), (120.0, 400.0)))]
+    road = [dataclasses.replace(_ign_line("IGN-R", (0.0, 5.0), (120.0, 5.0)), paved_road=True)]
+    v4 = discrepancy_module._compare_v4(narrow, CATASTRO, far, road)
+    assert v4.current is None and v4.road_covered_m > 0.0  # el @4 la mide frente al @3
+    v5 = compare_trail_versions(narrow, CATASTRO, far, cover_trails=road)
+    assert v5.current is None and v5.previous is None
+    assert (v5.road_covered_m, v5.road_from_kind) == (0.0, None)
+
+    via = make_trail("VP-1", "via_pecuaria_oficial", strip_shape(0.0, 0.0, 120.0, 10.0))
+    paved = make_trail("IGN-R", "ign_red_transporte", line_shape((0.0, 5.0), (120.0, 5.0)))
+    paved = dataclasses.replace(paved, counterpart_only=True)
+    change = detect_municipal_discrepancies(
+        MUNICIPALITY,
+        [
+            make_layer("via_pecuaria_oficial", [via]),
+            make_layer("catastro_vt", []),
+            make_layer("ign_red_transporte", [paved]),
+        ],
+        [],
+    ).criterion_change
+    assert change is not None
+    assert change.road_covered == () and change.road_covered_previous_ids == ()
 
 
 # --- CA5 -----------------------------------------------------------------------------------

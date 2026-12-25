@@ -6,7 +6,7 @@
 
 ## Contexto
 
-El criterio evalúa cada `roadlink` del IGN entero y aislado. Un trozo corto que sale casi en perpendicular desde un nudo junto a una vía pecuaria no tiene ninguna muestra en tolerancia, pero su mediana cae en el radio de búsqueda, así que sale DESPLAZAMIENTO. Como la confianza de un DESPLAZAMIENTO solo depende de la mediana, un trozo de 34 m sale «alta». Estos indicios no tienen eje (`sin_eje_via_no_pecuaria`) y el descarte de menos de 10 m del ADR 0149 no les llega. Medido el 2026-12-25 sobre los 10 DESPLAZAMIENTO con sujeto IGN del piloto y el lote 1: 9 miden menos de 50 m (0 a 42 m) y uno 61 m.
+El criterio evalúa cada `roadlink` del IGN entero y aislado. Un trozo corto que sale casi en perpendicular desde un nudo junto a una vía pecuaria no tiene ninguna muestra en tolerancia, pero su mediana cae en el radio de búsqueda, así que sale DESPLAZAMIENTO. Como la confianza de un DESPLAZAMIENTO solo depende de la mediana, un trozo de 34 m sale «alta». Estos indicios no tienen eje (`sin_eje_via_no_pecuaria`) y el descarte de menos de 10 m del ADR 0149 no les llega. Medición de la madre (2026-12-25, #1020): de los 10 DESPLAZAMIENTO con sujeto IGN publicados o en revisión del piloto y el lote 1, 9 miden menos de 50 m y uno 61 m. La medición completa sobre los informes internos (#1033, CA10) da 4 con sujeto IGN de menos de 50 m en el piloto, todos en un municipio, de 0, 9, 33 y 34 m (publicados solo los de 33 y 34 m), y 7 de 8 en el lote 1 (0 a 42 m).
 
 ## Decisión
 
@@ -20,7 +20,8 @@ El criterio evalúa cada `roadlink` del IGN entero y aislado. Un trozo corto que
 
 ## Consecuencias
 
-- Desaparecen los 2 DESPLAZAMIENTO del piloto y 7 de los 8 del lote 1. El de 61 m sigue «baja».
+- Medido en local con la caché real (#1033, CA10). En el piloto desaparecen 4 DESPLAZAMIENTO con sujeto IGN, todos en 28013, de 0, 9, 33 y 34 m. Solo los de 33 y 34 m estaban publicados: los otros dos no eran publicables. Desaparece también 1 con sujeto Catastro en 28019, de 33 m, interno y sin publicar. En el lote 1 desaparecen 7 de los 8 con sujeto IGN, y el de 61 m sigue «baja». Ningún SOLAPE ni AUSENTE_EN_FUENTE cambia.
+- Como el @5 no cambia la cobertura, `road_covered_m` es 0 en el @5 y `cambio_criterio` @4 → @5 no lleva `cubierto_por_red_ign` ni sus ids (revisión de la PR #1050). Un DESPLAZAMIENTO que desaparece no se rotula, por tanto, como cubierto por la red del IGN.
 - Hay que regenerar la cadena entera, trasladar y republicar (hija B, #1034, con su runbook). La republicación automática (ADR 0146) falla hasta la pasada local con subida.
 - Los enlaces publicados siguen resolviendo por `ids_anteriores`, salvo los de los indicios que desaparecen.
 - Sin dependencias, red, fuentes, LLM ni coste recurrente. Ningún texto público nuevo: `descripcion_criterio` no cambia.
