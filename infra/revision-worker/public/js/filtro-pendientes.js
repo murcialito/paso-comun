@@ -5,8 +5,9 @@
 
 export const CLAVE_PENDIENTES = "pc-solo-pendientes-";
 
-// «Pendiente» = sin decisión propia vigente: nunca decidido o con la decisión caducada.
-export const esPendiente = (fila) => fila.estado === "pendiente" || fila.estado === "caducada";
+// «Pendiente» = sin decisión propia vigente: nunca decidido o con la decisión caducada. Un grupo de
+// tramos en conflicto o con la decisión en uno solo (#1026) cuenta como pendiente.
+export const esPendiente = (fila) => fila.estado === "pendiente" || fila.estado === "caducada" || fila.estado === "conflicto" || fila.incompleto === true;
 
 // `localStorage` del navegador, o `null` si no está disponible (modo privado, bloqueado...).
 export function almacenNavegador() {

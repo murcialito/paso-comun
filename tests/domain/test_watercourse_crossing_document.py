@@ -167,3 +167,105 @@ def test_casacion_con_el_indice() -> None:
     assert watercourse_crossings_index_problems(_valid(), short) == [
         "cauces.json: tramos[1].tramo_id: no está en el índice"
     ]
+
+
+def _v2_stretch(
+    tramo_id: str, kind: str, inside: float = 30.0, band: float = 260.0, length: float = 260.4
+) -> StretchWatercourseCrossing:
+    return StretchWatercourseCrossing(
+        tramo_id,
+        "cruce_cauce",
+        None,
+        length,
+        inside,
+        inside / length,
+        "Río X",
+        kind,  # type: ignore[arg-type]
+        band,
+    )
+
+
+def test_con_un_transversal_sale_el_v2_con_todos_los_cruces_en_orden_del_indice() -> None:
+    document = _build(_v2_stretch(IDS[2], "transversal"), _stretch(IDS[0]), _stretch(IDS[1], "no"))
+    assert document is not None
+    assert document["esquema"] == "cruces_cauce_backoffice@2"
+    assert document["metodo"] == "cruce_cauce@2"
+    assert document["umbrales"] == {
+        "fraccion_minima": 0.5,
+        "metros_minimos": 50,
+        "banda_m": 150,
+        "fraccion_banda_minima": 0.9,
+        "longitud_minima_m": 100,
+        "validados": True,
+    }
+    stretches = cast(list[dict[str, Any]], document["tramos"])
+    assert [(s["tramo_id"], s["tipo"]) for s in stretches] == [
+        (IDS[0], "a_lo_largo"),
+        (IDS[2], "transversal"),
+    ]
+    assert list(stretches[1]) == [
+        "tramo_id", "tipo", "fraccion", "metros_dentro", "metros_banda", "longitud_m", "cauce"
+    ]  # fmt: skip
+    assert stretches[1]["metros_banda"] == 260 and stretches[1]["fraccion"] == 0.12
+    assert watercourse_crossings_problems(document) == []
+
+
+def test_la_banda_redondeada_nunca_baja_de_los_metros_dentro() -> None:
+    # 29,6 dentro redondea a 30 y 29,7 de banda también; con 29,4 y 29,6 la banda (30) pasaría
+    # a los metros dentro (29): el armado la deja entre los dos enteros.
+    document = _build(_v2_stretch(IDS[0], "transversal", inside=29.6, band=29.7))
+    assert document is not None
+    stretch = cast(list[dict[str, Any]], document["tramos"])[0]
+    assert stretch["metros_dentro"] <= stretch["metros_banda"] <= stretch["longitud_m"]
+    assert watercourse_crossings_problems(document) == []
+
+
+def test_sin_transversales_sigue_siendo_el_v1() -> None:
+    document = _build(_stretch(IDS[0]))
+    assert document is not None and document["esquema"] == WATERCOURSE_CROSSINGS_SCHEMA
+
+
+def _v2() -> dict[str, Any]:
+    document = _build(_v2_stretch(IDS[0], "transversal"))
+    assert document is not None
+    return cast(dict[str, Any], document)
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda d: d.update(extra=1),
+        lambda d: d["umbrales"].update(extra=1),
+        lambda d: d["tramos"][0].update(extra=1),
+        lambda d: d["tramos"][0].update(tipo="diagonal"),
+        lambda d: d["tramos"][0].update(metros_banda=29),
+        lambda d: d["tramos"][0].update(metros_banda=261),
+        lambda d: d["tramos"][0].update(metros_banda=True),
+        lambda d: d.update(metodo="cruce_cauce@1"),
+        lambda d: d["umbrales"].pop("banda_m"),
+        lambda d: d["tramos"][0].pop("tipo"),
+    ],
+)
+def test_el_v2_mal_formado_se_rechaza(mutate: Callable[[dict[str, Any]], object]) -> None:
+    document = _v2()
+    mutate(document)
+    assert watercourse_crossings_problems(document) != []
+
+
+def test_las_claves_de_un_esquema_no_valen_en_el_otro() -> None:
+    v1 = copy.deepcopy(_build(_stretch(IDS[0])))
+    assert v1 is not None
+    cast(list[dict[str, Any]], v1["tramos"])[0]["tipo"] = "a_lo_largo"
+    assert watercourse_crossings_problems(v1) != []
+    v2 = _v2()
+    v2["esquema"] = WATERCOURSE_CROSSINGS_SCHEMA
+    v2["metodo"] = "cruce_cauce@1"
+    assert watercourse_crossings_problems(v2) != []
+
+
+def test_esquema_desconocido_se_rechaza() -> None:
+    document = _v2()
+    document["esquema"] = "cruces_cauce_backoffice@3"
+    assert watercourse_crossings_problems(document) == [
+        "esquema: debe ser cruces_cauce_backoffice@1 o cruces_cauce_backoffice@2"
+    ]

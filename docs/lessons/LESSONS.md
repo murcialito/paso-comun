@@ -3137,6 +3137,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Los umbrales validados cambian el fichero interno de #1009 (`umbrales.validados` y su nota) pero no el método: validar no es cambiar la regla, así que `cruce_cauce@1` sigue.
   - **Aplica a**: `domain/watercourse_crossing_document.py`, `application/build_indicio_packages.py`, `application/prepare_batch_review.py`, `adapters/evidence_packages/deployment_directory.py`, `infra/revision-worker/public/js/pagina-municipio.js`, `infra/revision-worker/test/`.
 
+## Historia #1025: decisión de grupo en la API del Worker
+
+- Una decisión que cubre dos elementos se guarda como dos decisiones ordinarias, no como un tipo nuevo: exportación, importador y `curated/` quedan intactos y el grupo es solo presentación. Todo se comprueba antes del primer `put` (grupo, las dos huellas, puerta por tramo); el único fallo que queda es el segundo `put`, que responde 503 y deja el grupo «en 1 de 2» para repetir.
+- Un documento junto al índice que el Worker lee (`grupos.json`, como `traslados`) se valida entero con lista blanca y casación con el índice, y si no vale se ignora: responde como sin él. El 409 `grupo_desconocido` cubre «no hay», «no vale» y «el par no es un grupo»: no distingue, para no enseñar cuál de los tres es.
+- `mis-decisiones` solo añade claves a quien desempata (`disputas`, `conflictos_grupo`); a las demás personas no cambia ni el conjunto de claves, y sus tests comparan las claves, no solo los valores.
+- El doble `assetsFalso` de los tests sirve ahora `/paquetes-indicios/<ine>/grupos.json` con la opción `gruposIndicios`; un escenario para Python (`escenarios-exportacion-grupo.mjs`) sigue el patrón de #564 para probar el importador sin tocarlo.
+  - **Aplica a**: `infra/revision-worker/src/api.js`, `infra/revision-worker/src/grupos.js`, `infra/revision-worker/test/dobles.mjs`, `tests/acceptance/test_historia_1025.py`.
 ## Historia #1022: el Worker lee `cauces.json` `@2` y rotula el cruce transversal
 
 - Un tipo nuevo con textos propios lleva dict y marca propios (`WATERCOURSE_TRAVERSAL_REVIEW_TEXTS`): meter sus claves en el dict del tipo anterior habría cambiado su huella y apagado el interruptor ya encendido. Las funciones de huella y de comprobación se duplican por dict en vez de parametrizarse para no tocar las firmas que usan otros tests.
@@ -3148,6 +3155,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - «Cruza de lado a lado» no se deduce de la fracción dentro de una banda: hay que probar a la vez que hay metros dentro de la unión, que ningún extremo de ninguna parte la toca (borde incluido, `intersects`) y que quedan al menos dos trozos fuera con longitud. Tocar en un punto o acabar en la orilla no es cruce; un roce de esquina sí (se acepta y se documenta). Sin tope de longitud, tramos de 3 km a menos de 50 m de una red de arroyos salían transversales (tope de 1 km, #1021).
   - **Aplica a**: `domain/watercourse_crossing.py`, `adapters/shapely_geometry/line_area_traversal.py`.
 - Un test de integración sobre la caché real (`data/` fuera de git) no puede asumir `ROOT/data` en un worktree: lee `PASO_COMUN_DATA` (por defecto `ROOT/data`) y se salta si falta; se pasa en solo lectura con la salida en un temporal.
+
+## Historia #1023: `cauces.json` `@2` con el tipo de cruce
+
+- La regla de emisión (`@2` solo si hay algún `transversal`, `@1` en los demás) mantiene intactos los bytes y la `huella_despliegue@1` de lo ya desplegado: el dorado `@1` (`tests/fixtures/cauces_dorado/`) se generó con el código anterior al cambio, no con el nuevo. Un test de otra historia que fijaba «el documento no lleva transversales» (#1021 CA4) pasa a esperar el `@2`.
+- Con un esquema desconocido la barrera devuelve solo el motivo del esquema: validar las claves de un `@3` contra la lista de un `@1` llena el mensaje de ruido que no ayuda a la revisora.
+- La banda del documento se recorta con `min(max(round(banda), metros_dentro), longitud_m)`, como la barrera exige; el fichero interno guarda los 2 decimales.
+  - **Aplica a**: `domain/watercourse_crossing_document.py`, `tests/acceptance/test_historia_1023.py`, `tests/fixtures/cauces_dorado/`.
 
 ## Historia #1028: descarga local de viales de OSM por clase
 
@@ -3164,3 +3178,17 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Un error que lanza el dominio al construir una entidad (`InvalidVisionReviewRequestError`) vive en el dominio: `ports/errors.py` no se puede importar desde ahí.
 - `review propose` de la historia es el comando `author`; el test de «ningún otro comando lee el fichero» busca `ia.json` en `src/`.
   - **Aplica a**: `domain/vision_review.py`, `domain/llm_budget.py`, `application/guarded_vision_review.py`, `adapters/deepseek/vision.py`, `config/ia.json`.
+
+## 2026-12-25 — estado del backoffice con `municipios_revision`
+
+- Una clave nueva que escribe la plantilla de un workflow del privado en un fichero de formato cerrado (`estado/backoffice.json`) tiene que entrar en el lector de ese formato en la misma historia. #989 añadió `municipios_revision` a la plantilla, pero `parse_release_state` seguía exigiendo las claves exactas. Los despliegues forzados no leen el estado y salían bien; los programados fallaban con «claves: faltan o sobran claves». Ahora la clave es opcional (un estado anterior a #989 también se lee) y se valida como las otras listas de municipios.
+- Para comprobar un cambio de la plantilla que escribe estado, no basta con un despliegue forzado: hay que pasar también uno sin `forzar`, o un test que lea el estado tal y como lo escribe la plantilla.
+  - **Aplica a**: `domain/backoffice_release.py` (`parse_release_state`), `docs/plantillas/paso-comun-datos/desplegar-backoffice.yml`, `tests/domain/test_backoffice_release.py`.
+## Historia #1026: una fila por grupo de tramos contenidos en la cola de indicios
+
+- `grupos.json` solo se puede validar contra el índice (ids presentes, ningún tramo en dos grupos), así que `cargarGrupos` recibe el índice (o su promesa) y la petición sale en paralelo con la del índice: encender el interruptor no añade una vuelta de red. Apagado no se pide y las rutas pedidas son las de siempre (un test compara las rutas y el árbol del DOM).
+- Un grupo es una sola fila en la posición del largo, no una fila más: el corto desaparece del modelo, el recuento del resumen es por fila y los campos nuevos (`grupo`, `incompleto`) solo existen en las filas de grupo, para no cambiar ni un `deepEqual` de los tests de antes. La partición estable no se toca: el grupo es de cruce de cauce o informativo si lo es cualquiera de sus tramos.
+- El estado de grupo sigue una precedencia con casos que se confunden: una decisión vigente en un solo tramo gana a «caducada» de la otra (sale con la decisión y «en 1 de 2 tramos»), y «completo» exige los dos cerrados. «Pendiente» pasa a incluir `conflicto` e `incompleto` en `esPendiente`; sin grupos esos estados no existen y nada cambia.
+- `conflictos_grupo` de `mis-decisiones` (#1025) solo llega a quien desempata; el front lo guarda como conjunto de pares sin orden (`claveGrupo`) y solo añade la clave al resultado si el JSON la trae, para no alterar lo que ya se compara.
+- Los textos nuevos de la fila (`incompleto_fila`, `estado_conflicto`, `estado_conflicto_corto`) entran en la huella de `INDICIO_GROUP_REVIEW_TEXTS` junto a los propuestos en la madre: la marca queda `None` y `CONFIG.grupos.activo` en `false` hasta que el fundador los vea en la PR de la hija D.
+  - **Aplica a**: `domain/indicio_group_review_texts.py`, `infra/revision-worker/public/js/grupos.js`, `infra/revision-worker/public/js/cola-indicios.js`, `infra/revision-worker/public/js/pagina-cola-indicios.js`, `infra/revision-worker/public/js/filtro-pendientes.js`.
