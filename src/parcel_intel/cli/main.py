@@ -7843,7 +7843,7 @@ def _watercourse_line(result: PreparationResult) -> str:
 
 
 def _groups_line(result: PreparationResult) -> str:
-    """Línea de los grupos de tramos (#1024, ADR 0171): solo recuentos, nunca ids."""
+    """Línea de los grupos de tramos (#1024, ADR 0172): solo recuentos, nunca ids."""
     line = (
         f"grupos de tramos: {result.groups} en {result.groups_municipalities} municipios "
         f"({result.ambiguous_groups} ambiguos)"

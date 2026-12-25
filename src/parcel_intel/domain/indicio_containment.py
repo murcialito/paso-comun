@@ -1,5 +1,5 @@
 """Regla `tramo_contenido@1`: un tramo de indicio casi entero dentro de otro de la misma vía
-(historia #1024, hija A de #1018, ADR 0171).
+(historia #1024, hija A de #1018, ADR 0172).
 
 La unión por casi igualdad (ADR 0140) solo junta pares con Hausdorff <= 100 m; un tramo corto que
 queda dentro de uno largo de otra fuente se revisa dos veces. Esta regla los reconoce SOLO para la

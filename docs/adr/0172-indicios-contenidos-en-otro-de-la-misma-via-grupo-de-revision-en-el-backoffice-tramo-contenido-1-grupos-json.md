@@ -1,4 +1,4 @@
-# ADR 0171 — Indicios contenidos en otro de la misma vía: grupo de revisión en el backoffice (`tramo_contenido@1`, `grupos.json`) y una decisión registrada en los dos tramos
+# ADR 0172 — Indicios contenidos en otro de la misma vía: grupo de revisión en el backoffice (`tramo_contenido@1`, `grupos.json`) y una decisión registrada en los dos tramos
 
 - Estado: propuesta (la acepta el fundador al aprobar la PR de la hija A)
 - Fecha: 2026-12-25
