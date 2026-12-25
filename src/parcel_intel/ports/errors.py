@@ -1458,7 +1458,6 @@ class WatercourseCrossingWriteError(Exception):
         self.detail = detail
 
 
-<<<<<<< HEAD
 class RuleCandidateReportWriteError(Exception):
     """No se pudo escribir el informe interno de reglas candidatas -- historia #1048.
     Texto fijo, sin rutas ni valores."""
@@ -1466,7 +1465,8 @@ class RuleCandidateReportWriteError(Exception):
     def __init__(self, detail: str) -> None:
         super().__init__(detail)
         self.detail = detail
-=======
+
+
 class AiSwitchedOffError(Exception):
     """La capa de IA está apagada (`config/ia.json`, ADR 0174). Motivo fijo: `apagada`,
     `sin_fichero` o `fichero_invalido`. No se llamó al proveedor ni se escribió en el registro."""
@@ -1492,4 +1492,3 @@ class InvalidLlmVisionReviewError(Exception):
     def __init__(self, usage: LlmUsage) -> None:
         super().__init__("La respuesta del modelo con visión no es válida")
         self.usage = usage
->>>>>>> origin/main
