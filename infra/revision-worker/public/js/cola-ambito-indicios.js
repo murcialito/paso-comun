@@ -42,11 +42,13 @@ export function filasDelAmbito(tandas, resultados) {
   return { filas: ordenarPorConfianza(filas), sinIndice, sinDecisiones };
 }
 
-// Orden: los de calificativo informativo vigente al final (#820); luego banda de confianza; dentro
-// de cada banda, el orden de la tabla del ámbito y el publicado (`orden`, que ya los lleva).
+// Orden: los de calificativo informativo vigente al final (#820); antes de ellos los de cruce de
+// cauce (#1010); luego banda de confianza; dentro de cada banda, el orden de la tabla del ámbito y
+// el publicado (`orden`, que ya los lleva).
 export function ordenarPorConfianza(filas) {
   return [...filas].sort((a, b) => {
     if (a.informativo !== b.informativo) return a.informativo ? 1 : -1;
+    if ((a.cruceCauce === true) !== (b.cruceCauce === true)) return a.cruceCauce === true ? 1 : -1;
     return banda(a.confianza) - banda(b.confianza) || a.orden - b.orden;
   });
 }

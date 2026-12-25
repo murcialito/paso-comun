@@ -349,6 +349,10 @@ export const CONFIG = Object.freeze({
     // par. Apagado, los cruces `red_ign` ni se pintan ni se cuentan.
     redIgn: Object.freeze({ activo: true }),
   }),
+  // Cruces de cauce en la cola y la ficha de indicios (historia #1010, hija C de #1006): apagado hasta
+  // que el fundador ponga su marca a `WATERCOURSE_CROSSING_REVIEW_TEXT_VALIDATION`. Apagado, no se
+  // pide `cauces.json` y la cola y la ficha salen como antes.
+  cauces: Object.freeze({ activo: false }),
 });
 
 // Copia de `FIELD_CHECK_REVIEW_TEXTS` de `domain/field_check_review_texts.py`; un test compara las dos.
@@ -419,6 +423,21 @@ export const TEXTOS_CRUCES_ORIGEN = Object.freeze({
   origen_red_ign: "Cruce con infraestructura (red del IGN)",
   nota_red_ign: "Parte del indicio dentro de una glorieta o en un cruce corto con una carretera de la red de transporte del IGN. Se retiró del visor y solo se ve aquí: revisar si hay paso habilitado.",
   origen_planeamiento: "Suelo de infraestructuras del planeamiento",
+});
+
+// --- Historia #1010 (hija C de #1006): cruces de cauce ---------------------------------------------
+
+// Los cruces de cauce de cada municipio van en `<RUTA_PAQUETES_INDICIOS><ine>/cauces.json`. Copia
+// exacta de `WATERCOURSE_CROSSING_REVIEW_TEXTS` de `domain/watercourse_crossing_review_texts.py`
+// (marca `WATERCOURSE_CROSSING_REVIEW_TEXT_VALIDATION`, que da el fundador). Con
+// `CONFIG.cauces.activo` apagado no se usan. `metros` lleva `{metros}` y `{porcentaje}`.
+export const TEXTOS_CRUCE_CAUCE = Object.freeze({
+  titulo: "Cruce de cauce",
+  motivo: "El eje cae dentro del cauce de un río: puede ser un vado o un puente, o el cauce haber cambiado de sitio",
+  rotulo_cola: "Cruce de cauce",
+  cauce_sin_nombre: "cauce sin nombre",
+  metros: "{metros} m del eje dentro del cauce ({porcentaje} % del tramo)",
+  error_cola: "No se pudo leer el fichero de cruces de cauce: la cola va en su orden de siempre",
 });
 
 // Rótulos de interfaz de la cola única de indicios del ámbito (historia #969). Sin marca del
