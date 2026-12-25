@@ -19,7 +19,7 @@ from tests.fixtures.indicios_revision import reviewables
 
 INE = bo.INE
 OLD_CRITERION = "discrepancia_trazados v3"
-NEW_CRITERION = "discrepancia_trazados v4"
+NEW_CRITERION = "discrepancia_trazados v5"
 VIA = "vp-2804301"
 OTHER_VIA = "vp-2804302"
 WHEN = "2026-12-03T10:00:00+01:00"

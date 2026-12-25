@@ -37,7 +37,7 @@ def _file(collection: str = "indicios", **changes: Any) -> ReviewTransferFile:
         "municipality_code": INE,
         "date": "2026-12-21",
         "origin_criterion": "discrepancia_trazados v3",
-        "target_criterion": "discrepancia_trazados v4",
+        "target_criterion": "discrepancia_trazados v5",
         "threshold": 0.5,
         "commit": "a" * 40,
         "previous_candidates": "data/derived/candidatos/anterior",

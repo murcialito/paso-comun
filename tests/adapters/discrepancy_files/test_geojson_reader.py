@@ -97,7 +97,7 @@ def _record(
 def _report() -> MunicipalDiscrepancyReport:
     return MunicipalDiscrepancyReport(
         municipality_code="28043",
-        criterion_id="discrepancia_trazados@4",
+        criterion_id="discrepancia_trazados@5",
         layers=(
             LayerSummary("catastro_vt", LayerStatus.DISPONIBLE, CAT.provenance, 2, ("C-0",), None),
             LayerSummary("mtn50_historico", LayerStatus.AUSENTE, None, 0, (), "sin capa"),

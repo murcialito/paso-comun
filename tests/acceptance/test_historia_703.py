@@ -361,7 +361,7 @@ def test_ca6_informe_v3_predecesores_y_cadena_de_ids(tmp_path: Path) -> None:
     road = _lines(CENTRAL)
     report = detection.detect_municipal_discrepancies(INE, *_layers(road, cat=True))
     # Desde #846 el informe es @4: `predecesor` es el @3 y `predecesores_anteriores` los @2 y @1.
-    assert report.criterion_id == "discrepancia_trazados@4"
+    assert report.criterion_id == "discrepancia_trazados@5"
     assert all(r.discrepancy.criterion == CURRENT_CRITERION for r in report.records)
 
     [record] = _vias(report)

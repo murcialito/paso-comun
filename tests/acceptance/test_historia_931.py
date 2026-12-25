@@ -85,7 +85,7 @@ def test_ca3_cuerpo_con_perimetro_inflado_se_desplaza_semiancho_menos_h() -> Non
 
 def test_ca4_no_toca_src_curated_ni_site_y_el_criterio_sigue_en_4() -> None:
     """Dado el cambio completo, entonces `git diff` no toca `src/`, `curated/` ni `site/`;
-    `CRITERION` sigue en `discrepancia_trazados@4` y no cambia ningún id."""
+    `CRITERION` sigue en `discrepancia_trazados@5` y no cambia ningún id."""
     assert (CRITERION.identifier, CRITERION.version) == ("discrepancia_trazados", 4)
     cambiados = diff_de_la_historia(931, "src/", "curated/", "site/")
     if cambiados is None:

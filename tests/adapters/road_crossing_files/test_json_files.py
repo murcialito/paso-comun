@@ -20,7 +20,7 @@ from parcel_intel.ports.errors import RoadCrossingFileUnreadableError
 REPORT = MunicipalRoadCrossingReport(
     method="red_ign_trozo@1",
     municipality_code="28043",
-    discrepancy_criterion_id="discrepancia_trazados@4",
+    discrepancy_criterion_id="discrepancia_trazados@5",
     layer_sha256="a" * 64,
     layer_provenance=Provenance(
         "ign", "https://x.invalid", date(2026, 12, 1), "CC BY 4.0", Redistribution.PUBLIC

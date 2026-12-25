@@ -135,7 +135,7 @@ def report() -> MunicipalCutCandidateReport:
     return MunicipalCutCandidateReport(
         municipality_code=INE,
         method=FIXTURE_METHOD,
-        discrepancy_criterion_id="discrepancia_trazados@4",
+        discrepancy_criterion_id="discrepancia_trazados@5",
         base_record_ids=("aaaaaaaaaaaaaaaa",),
         signals=(SignalRunSummary(PARCEL_SIGNAL, "ejecutada", None, (CATASTRO_PROVENANCE,)),),
         candidates=tuple(sorted(found.values(), key=lambda c: c.candidate_id)),

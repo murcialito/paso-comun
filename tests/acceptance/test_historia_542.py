@@ -347,9 +347,9 @@ def test_ca4_los_dos_casos_de_la_issue_por_la_cli(
     # ...y desde #703 (ADR 0126, decisión del fundador del 2026-12-08) el camino de tierra
     # también cubre la franja de una vía pecuaria: con @3 ninguno de los dos sale. Desde #846 el
     # informe es @4 (mismo resultado en estas franjas rectangulares) y compara @3 con @4.
-    assert "cambio de criterio discrepancia_trazados@3 → discrepancia_trazados@4" in printed
+    assert "cambio de criterio discrepancia_trazados@3 → discrepancia_trazados@5" in printed
     report = read_report(out / "interno" / f"{fx.INE}.geojson")
-    assert report.criterion_id == "discrepancia_trazados@4"
+    assert report.criterion_id == "discrepancia_trazados@5"
     subjects = {
         r.discrepancy.subject.trail_id
         for r in report.records
@@ -460,7 +460,7 @@ def test_ca6_predecesor_ids_anteriores_y_colisiones(
 ) -> None:
     """CA6. Dado el cambio de criterio, cuando se publican los indicios, entonces `criterio` pasa a `discrepancia_trazados@2` y, según el ADR 0097 y el nuevo (Diseño, §5): el id público del mismo indicio con el criterio anterior (misma fuente A, trazado A y fuente B) está en `ids_anteriores` de todas sus features (con y sin eje); un indicio anterior que desaparece no está en ningún `ids_anteriores` (el visor muestra «tramo no publicado», no otro indicio); un id anterior que colisionaba no se hereda; y ningún id anterior está en los `ids_anteriores` de dos indicios distintos (si pasara, falla el municipio)."""
     report = tajo_report
-    assert report.criterion_id == "discrepancia_trazados@4"
+    assert report.criterion_id == "discrepancia_trazados@5"
     vias = [
         r for r in report.records if r.discrepancy.subject.source.kind == "via_pecuaria_oficial"
     ]
@@ -498,7 +498,7 @@ def test_ca6_predecesor_ids_anteriores_y_colisiones(
     assert build.publication is not None
     [item] = build.publication.content.items
     assert item.previous_ids == ("0123456789abcdef",)
-    assert item.card.criterion == "discrepancia_trazados v4"
+    assert item.card.criterion == "discrepancia_trazados v5"
 
     # Un mismo id anterior en dos indicios distintos hace fallar el municipio.
     shared = dataclasses.replace(

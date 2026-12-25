@@ -23,7 +23,7 @@ etiqueta de la tabla de convergencia pasa sola a «discrepancia_trazados v2». S
 con el código de la rama (`... generar tests/fixtures/historia_456/esperado`); el único cambio
 es esa etiqueta, la serialización de las ventanas no cambia. Lo mismo con la historia #703
 (ADR 0126): `discrepancia_trazados@3`, etiqueta «discrepancia_trazados v3», y con la #846
-(ADR 0147): `discrepancia_trazados@4`, etiqueta «discrepancia_trazados v4».
+(ADR 0147): `discrepancia_trazados@5`, etiqueta «discrepancia_trazados v5».
 """
 
 import shutil

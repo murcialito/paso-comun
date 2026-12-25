@@ -262,16 +262,16 @@ def _report_text() -> str:
 
 
 def test_ca5_informe_v3_rechazado(tmp_path: Path) -> None:
-    """CA5. Dada la subida a `discrepancia_trazados@4` y `prioridad_red@2`, cuando se lee un informe de discrepancias `@3`, un fichero de candidatos con `criterio_discrepancias` distinto del actual o un fichero de prioridad `@1`, entonces se rechaza con un mensaje fijo que pide regenerar (no se mezcla). Cuidado con los tests que usan `@3` como valor «distinto» (lección de #542): tras la sustitución pasan a ser iguales y fallan como «DID NOT RAISE»."""
-    assert criterion_label() == "discrepancia_trazados@4"
+    """CA5. Dada la subida a `discrepancia_trazados@5` y `prioridad_red@2`, cuando se lee un informe de discrepancias `@3`, un fichero de candidatos con `criterio_discrepancias` distinto del actual o un fichero de prioridad `@1`, entonces se rechaza con un mensaje fijo que pide regenerar (no se mezcla). Cuidado con los tests que usan `@3` como valor «distinto» (lección de #542): tras la sustitución pasan a ser iguales y fallan como «DID NOT RAISE»."""
+    assert criterion_label() == "discrepancia_trazados@5"
     assert PREVIOUS_CRITERION.version == 3
     text = _report_text()
-    assert "discrepancia_trazados@4" in text
+    assert "discrepancia_trazados@5" in text
     good = tmp_path / "bueno.geojson"
     good.write_text(text, encoding="utf-8")
     read_discrepancies(good)
     old = tmp_path / f"{MUNICIPALITY}.geojson"
-    old.write_text(text.replace("discrepancia_trazados@4", "discrepancia_trazados@3"), "utf-8")
+    old.write_text(text.replace("discrepancia_trazados@5", "discrepancia_trazados@3"), "utf-8")
     with pytest.raises(DiscrepancyFileFormatError, match="criterio distinto.*regenéralo"):
         read_discrepancies(old)
 
@@ -341,7 +341,7 @@ def test_ca6a_republicar_con_informe_v3_no_publica(
         directory.mkdir(parents=True)
         text = report_to_geojson_text(version)
         (directory / f"{MUNICIPALITY}.geojson").write_text(
-            text.replace("discrepancia_trazados@4", "discrepancia_trazados@3"), "utf-8"
+            text.replace("discrepancia_trazados@5", "discrepancia_trazados@3"), "utf-8"
         )
     raised: list[Exception] = []
     build = main.build_publish_discrepancies_use_case
@@ -369,7 +369,7 @@ def test_ca6a_republicar_con_informe_v3_no_publica(
     assert not list(published.iterdir())
     [error] = raised
     assert isinstance(error, DiscrepancyFileFormatError)
-    assert "criterio distinto de discrepancia_trazados@4" in str(error)
+    assert "criterio distinto de discrepancia_trazados@5" in str(error)
     assert "regenéralo" in str(error)
 
 

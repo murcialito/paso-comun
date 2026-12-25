@@ -68,8 +68,8 @@ class DiscrepancyRecord:
     # fuente A, trazado A y fuente B), si era publicable y su id no colisionaba
     # (ADR 0102 §5).
     predecessor_public_id: str | None = None
-    # Ids públicos base del mismo indicio con los criterios de `ANCESTOR_CRITERIA` (hoy @1), con
-    # las mismas reglas, en orden y sin repetir `predecessor_public_id` (ADR 0126 §5).
+    # Ids públicos base del mismo indicio con los criterios de `ANCESTOR_CRITERIA` (hoy @3, @2 y
+    # @1), con las mismas reglas, en orden y sin repetir `predecessor_public_id` (ADR 0126 §5).
     earlier_public_ids: tuple[str, ...] = ()
     # Tramos de la red asfaltada del IGN que cubren parte del sujeto como tercero (historia
     # #845, ADR 0151), en el orden de `discrepancy.cover_trails`; vacío si no hay.

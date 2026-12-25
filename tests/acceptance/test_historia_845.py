@@ -2,7 +2,7 @@
 Los docstrings copian el criterio literal.
 
 Ajuste del diseño, explicado también en la PR y en el ADR 0151: **la cobertura se pliega en
-`discrepancia_trazados@4`** en lugar de subir a `@5`. Ni `@4` (#846) ni `prioridad_red@2` se
+`discrepancia_trazados@5`** en lugar de subir a `@5`. Ni `@4` (#846) ni `prioridad_red@2` se
 llegaron a publicar y todo entra en la misma regeneración única, así que donde los criterios
 dicen «`@5`» se lee «`@4` con la cobertura», donde dicen «`@4`» se lee «`@4` sin la cobertura» (el
 de `main` antes de esta historia) y donde dicen «`@3`» sigue siendo el publicado:
@@ -307,19 +307,19 @@ def test_ca5_cobertura_parcial_deja_solo_lo_no_cubierto() -> None:
 
 def test_ca6_informe_de_otro_criterio_rechazado(tmp_path: Path) -> None:
     """CA6. Dado un informe de discrepancias `@4` (o `@3`), cuando lo leen `publicar-discrepancias` o `candidatos-corte` (por `criterio_discrepancias`), o cuando una entrada de publicación (ADR 0146) lo lleva, entonces se rechaza con el mensaje fijo de #846 que pide regenerar, o el municipio no se republica con su motivo. Cuidado con los tests que usan `@4` como valor «distinto» (lección de #542)."""
-    assert CRITERION.version == 4  # plegado en @4: lo que se rechaza es el @3 y anteriores
+    assert CRITERION.version == 5  # #1033: lo que se rechaza es el @4 y anteriores
     text = report_to_geojson_text(_partial_report())
-    for version in (3, 2, 1):
+    for version in (4, 3, 2, 1):
         path = tmp_path / f"v{version}.geojson"
         path.write_text(
-            text.replace("discrepancia_trazados@4", f"discrepancia_trazados@{version}"),
+            text.replace("discrepancia_trazados@5", f"discrepancia_trazados@{version}"),
             encoding="utf-8",
         )
         with pytest.raises(DiscrepancyFileFormatError, match="criterio distinto de"):
             read_discrepancies(path)
-    current = tmp_path / "v4.geojson"
+    current = tmp_path / "v5.geojson"
     current.write_text(text, encoding="utf-8")
-    assert read_discrepancies(current).criterion_id == "discrepancia_trazados@4"
+    assert read_discrepancies(current).criterion_id == "discrepancia_trazados@5"
 
 
 # --- CA7 -----------------------------------------------------------------------------------

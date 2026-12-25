@@ -530,7 +530,7 @@ def test_ca3_tolerancia_propia_de_la_escala_1_25000() -> None:
     old = {CATASTRO: 5.0, IGN: 5.0, VIA: 10.0, PLANIMETRIA: 40.0, MTN50: 50.0}
     for kind, tolerance in old.items():
         assert SOURCE_PRECISION[kind].positional_tolerance_m == tolerance
-    assert CRITERION.version == 4  # #542, #703 y #846 la subieron, sin tocar las tolerancias
+    assert CRITERION.version == 5  # #542, #703, #846 y #1033 la subieron, sin tocar las tolerancias
 
     oracles: dict[SourceKind, tuple[float, float]] = {
         CATASTRO: (30.41381265149110, 91.2414379544733),
@@ -939,7 +939,7 @@ def test_ca8_lote_sin_capa_de_minutas_igual_que_antes(tmp_path: Path) -> None:
         assert len(features) == len(CA8_RECORD_IDS)
         assert {feature["id"] for feature in features} == CA8_RECORD_IDS_V4
         assert {feature["properties"]["criterio"] for feature in features} == {
-            "discrepancia_trazados@4"
+            "discrepancia_trazados@5"
         }
         if variant == "publicable":
             continue  # la zona redactada no permite recalcular el id (se calculó antes)
