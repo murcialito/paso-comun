@@ -5,8 +5,8 @@ interna escribe en `data/derived/` y no se publica ni se cura nada. Este documen
 recuentos, estados, fechas y URL de servicio: ni ids de indicio, ni referencias catastrales, ni
 coordenadas, ni nombres de propietarios.
 
-Estado: **preparado el código y la tabla; falta la pasada local de la tubería** (orden en
-«Pasada local»). Las secciones marcadas «pendiente de la pasada» se rellenan con sus cifras.
+Estado: **pasada interna hecha el 2026-12-25 (§3 a §5); sin publicar.** Quedan la consulta manual
+de canales (CA2) y el umbral por tanda (§6).
 
 ## 1. Los tres municipios
 
