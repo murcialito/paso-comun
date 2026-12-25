@@ -57,8 +57,8 @@ def test_claves_cerradas_y_redondeo() -> None:
     assert document["umbrales"] == {
         "fraccion_minima": 0.5,
         "metros_minimos": 50.0,
-        "validados": False,
-        "nota": "valores iniciales no validados",
+        "validados": True,
+        "nota": "valores validados por el fundador el 2026-12-25",
     }
     assert document["capa"] == {
         "estado": "publicada",
