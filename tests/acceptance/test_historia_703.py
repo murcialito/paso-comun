@@ -403,27 +403,33 @@ def test_ca6_informe_v3_predecesores_y_cadena_de_ids(tmp_path: Path) -> None:
     change = report.criterion_change
     assert change is not None and change.previous_criterion == "discrepancia_trazados@4"
     block = json.dumps(document["properties"]["cambio_criterio"])
-    assert v4_id not in block and v3_id not in block and v2_id not in block and v1_id not in block and "VP-1" not in block
+    assert (
+        v4_id not in block
+        and v3_id not in block
+        and v2_id not in block
+        and v1_id not in block
+        and "VP-1" not in block
+    )
     assert [(u.source_a, u.count) for u in change.unpaved_inside] == [("catastro_vt", 1)]
 
-    # Capa publicada: (predecesor @3, @2, @1), sin repetidos (desde #846).
+    # Capa publicada: (predecesor @4, @3, @2, @1), sin repetidos (desde #1033).
     public = redact_for_publication(report)
     only_via = dataclasses.replace(public, records=tuple(_vias(public)))
-    assert _publish(only_via) == [(v3_id, v2_id, v1_id)]
+    assert _publish(only_via) == [(v4_id, v3_id, v2_id, v1_id)]
     # Si el predecesor no era publicable, solo los anteriores.
     no_v3 = dataclasses.replace(
         only_via,
         records=tuple(dataclasses.replace(r, predecessor_public_id=None) for r in only_via.records),
     )
-    assert _publish(no_v3) == [(v2_id, v1_id)]
+    assert _publish(no_v3) == [(v3_id, v2_id, v1_id)]
     # Sin repetidos aunque un anterior coincidiera con el predecesor.
     same = dataclasses.replace(
         only_via,
         records=tuple(
-            dataclasses.replace(r, earlier_public_ids=(v3_id,)) for r in only_via.records
+            dataclasses.replace(r, earlier_public_ids=(v4_id,)) for r in only_via.records
         ),
     )
-    assert _publish(same) == [(v3_id,)]
+    assert _publish(same) == [(v4_id,)]
 
     # Un id @1 en los ids anteriores de dos indicios hace fallar el municipio.
     twins = detection.detect_municipal_discrepancies(
