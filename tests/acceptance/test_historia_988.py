@@ -297,6 +297,9 @@ def test_ca3_municipio_de_una_tanda_sin_publicar_por_municipio_sale_con_2(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """CA3. Dado un municipio de una tanda en `preparacion` o en `revision`, cuando se pasa por `--municipio*` a cualquiera de ellos, entonces sale con 2 (la guarda de #963 no cambia)."""
+    if stage is ScopeStage.REVIEW and command in cli.REVIEW_TANDA_MUNICIPALITY_COMMANDS:
+        # #1043 (ADR 0171): en `trasladar-tanda`, `--municipio` acota la tanda en `revision`.
+        pytest.skip("el municipio de una tanda en revisión es lo que acota este comando")
     _table(monkeypatch, stage)
     capsys.readouterr()
     assert _call_with_municipality(command, option, INE_REVIEW) == 2
@@ -334,6 +337,7 @@ def test_ca5_cada_hoja_esta_en_una_sola_clase_y_solo_las_de_revision_tienen_tand
         "preparar-despliegue-backoffice",
         "revision-tanda",
         "datos-privados subir-paquetes-revision",  # #989
+        "trasladar-tanda",  # #1043
     }
     for name, leaf in leaves.items():
         options = {o for a in leaf._actions for o in a.option_strings}

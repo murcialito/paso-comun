@@ -349,6 +349,7 @@ from parcel_intel.adapters.strip_occupation_files import (
     GeoJsonStripOccupationReader,
     GeoJsonStripOccupationWriter,
 )
+from parcel_intel.adapters.tanda_transfer_files import FileTandaTransferSink
 from parcel_intel.adapters.trail_layers import (
     GeoJsonCadastralRoadWriter,
     GeoJsonNamedPlaceLayerReader,
@@ -605,6 +606,10 @@ from parcel_intel.application.sentinel_ndvi_signal import ComputeSentinelNdviSig
 from parcel_intel.application.summarize_batch import SummarizeBatchUseCase
 from parcel_intel.application.sync_private_data import SyncPrivateDataUseCase
 from parcel_intel.application.transfer_reviews import MunicipalTransferResult, TransferReviews
+from parcel_intel.application.transfer_tanda import (
+    TandaTransferOutcome,
+    TransferTandaReviewsUseCase,
+)
 from parcel_intel.application.upload_evidence_packages import (
     MunicipalUpload,
     UploadEvidencePackagesUseCase,
@@ -1042,12 +1047,18 @@ REVIEW_DEPLOYMENT_COMMANDS: frozenset[str] = frozenset(
         "preparar-despliegue-backoffice",
         "revision-tanda",
         "datos-privados subir-paquetes-revision",
+        "trasladar-tanda",
     }
 )
 """Subcomandos que llevan los paquetes de indicios de una tanda en `revision` al despliegue del
 backoffice (historia #988, ADR 0168): `--tanda` solo admite tandas en `revision` (hace falta la
 fase en la tabla y además la opción explícita) y mantienen la guarda de `--municipio*`. Nada
 de esto escribe en `site/` ni en `curated/`."""
+
+REVIEW_TANDA_MUNICIPALITY_COMMANDS: frozenset[str] = frozenset({"trasladar-tanda"})
+"""Los de `REVIEW_DEPLOYMENT_COMMANDS` cuyo `--municipio` acota la tanda en `revision`: su guarda
+de `--municipio*` solo rechaza los de una tanda en preparación; el propio comando rechaza (2) los
+que no son de la tanda pedida (#1043, ADR 0171)."""
 
 REVIEW_SCOPE_REFUSED = (
     "tanda {tanda} en {estado}: solo una tanda en revisión entra en el despliegue del "
@@ -1107,8 +1118,14 @@ def _scope_codes(args: argparse.Namespace) -> list[str]:
     return codes
 
 
-def _reject_preparation(codes: Iterable[str]) -> int | None:
+def _reject_preparation(codes: Iterable[str], *, allow_review: bool = False) -> int | None:
     refused = unpublished_codes(codes)
+    if allow_review:
+        refused = tuple(
+            (ine, tanda)
+            for ine, tanda in refused
+            if scope_batch(tanda).stage is not ScopeStage.REVIEW
+        )
     if not refused:
         return None
     for ine, tanda in refused:
@@ -1136,11 +1153,14 @@ def _municipality_args(args: argparse.Namespace, dests: Iterable[str]) -> list[s
 
 
 def _guard_publishing(
-    func: Callable[[argparse.Namespace], int], dests: tuple[str, ...]
+    func: Callable[[argparse.Namespace], int],
+    dests: tuple[str, ...],
+    *,
+    allow_review: bool = False,
 ) -> Callable[[argparse.Namespace], int]:
     @functools.wraps(func)
     def guarded(args: argparse.Namespace) -> int:
-        refused = _reject_preparation(_municipality_args(args, dests))
+        refused = _reject_preparation(_municipality_args(args, dests), allow_review=allow_review)
         return refused if refused is not None else func(args)
 
     return guarded
@@ -1177,7 +1197,13 @@ def _install_scope_guards(parser: argparse.ArgumentParser) -> None:
     for name, leaf in _leaf_parsers(parser):
         func = leaf.get_default("func")
         if name in PUBLISHING_COMMANDS | REVIEW_DEPLOYMENT_COMMANDS and func is not None:
-            leaf.set_defaults(func=_guard_publishing(func, _municipality_dests(leaf)))
+            leaf.set_defaults(
+                func=_guard_publishing(
+                    func,
+                    _municipality_dests(leaf),
+                    allow_review=name in REVIEW_TANDA_MUNICIPALITY_COMMANDS,
+                )
+            )
 
 
 REPOSITORY_URL = "https://github.com/murcialito/paso-comun"
@@ -4934,6 +4960,110 @@ def _print_transfer_result(result: MunicipalTransferResult, *, list_pending: boo
                 print(f"  sin traslado {item.origin_id}: {item.reason}{related}")
     for path in result.written:
         print(f"  escrito curated/{path}")
+
+
+def build_transfer_tanda_use_case(
+    previous_dir: Path,
+    packages_dir: Path,
+    *,
+    dry_run: bool,
+    crossings: Path | None,
+    discrepancies: Path | None,
+) -> TransferTandaReviewsUseCase:
+    """Composition root de `trasladar-tanda` (historia #1043, ADR 0171). Solo ficheros locales:
+    lee los paquetes de indicios desplegados (`previous_dir`) y los nuevos (`packages_dir`), los
+    cruces de `revision-tanda` y, si se pide, el informe de discrepancias; escribe solo
+    `<packages_dir>/<ine>/traslados_tanda.json` (nada con `dry_run`)."""
+    unused = Path("sin-uso")
+    previous = FileBackofficeDeploymentDirectory(
+        unused, unused, unused, review_indicio_packages_dir=previous_dir
+    )
+    current = FileBackofficeDeploymentDirectory(
+        unused, unused, unused, review_indicio_packages_dir=packages_dir
+    )
+    return TransferTandaReviewsUseCase(
+        previous=previous.read_review_indicio_packages,
+        current=current.read_review_indicio_packages,
+        sink=None if dry_run else FileTandaTransferSink(packages_dir),
+        crossings=JsonInfrastructureCrossingReader(crossings) if crossings is not None else None,
+        discrepancies=(
+            GeoJsonDiscrepancyReportReader(discrepancies) if discrepancies is not None else None
+        ),
+    )
+
+
+TANDA_TRANSFER_MUNICIPALITY_REFUSED = (
+    "municipio {ine} fuera de la tanda {tanda}: solo se traslada la tanda pedida"
+)
+TANDA_TRANSFER_SAME_DIRECTORY = (
+    "ERROR --anterior y --paquetes son el mismo directorio: el mapa se calcula entre dos "
+    "despliegues distintos. No se ha escrito nada."
+)
+TANDA_TRANSFER_FORBIDDEN_DIRECTORY = (
+    "ERROR {option}: los paquetes de una tanda son internos; nunca bajo site/, curated/ ni "
+    "infra/. No se ha escrito nada."
+)
+
+
+def _print_tanda_transfer(result: TandaTransferOutcome, *, dry_run: bool) -> None:
+    """Una línea por municipio con pares y recuentos por motivo; sin ids."""
+    code = result.municipality_code
+    for note in result.notes:
+        print(f"AVISO {code}: {note}", file=sys.stderr)
+    if result.outcome == "fallo":
+        print(f"FALLO {code}: {result.error}", file=sys.stderr)
+    elif result.outcome == "sin_anterior":
+        print(f"{code}: sin paquetes desplegados; nada que trasladar")
+    elif result.outcome == "sin_cambios":
+        print(f"{code}: nada que trasladar")
+    else:
+        reasons = ", ".join(f"{reason} {n}" for reason, n in result.not_transferred.items())
+        print(
+            f"{code}: {result.pairs} pares, {sum(result.not_transferred.values())} sin traslado "
+            f"({reasons or 'ninguno'})"
+            + (" [ensayo: nada escrito]" if dry_run else f" -> {result.written}")
+        )
+
+
+def _trasladar_tanda(args: argparse.Namespace) -> int:
+    """Historia #1043 (hija A de #1037, ADR 0171): calcula, para los municipios de una tanda en
+    `revision`, qué tramo nuevo corresponde a cada tramo desplegado y deja `traslados_tanda.json`
+    junto a los paquetes nuevos. Interno y local; sin red ni LLM. Salidas: 0 bien, 1 fallo o uso,
+    2 tanda que no está en `revision` o municipio de fuera de la tanda (sin leer nada)."""
+    refused = _reject_not_in_review([args.tanda])
+    if refused is not None:
+        return refused
+    members = batch_codes(args.tanda)
+    outside = [code for code in dict.fromkeys(args.municipio) if code not in members]
+    for code in outside:
+        shown = code if code.isascii() and code.isdigit() and len(code) == 5 else "(no válido)"
+        print(
+            TANDA_TRANSFER_MUNICIPALITY_REFUSED.format(ine=shown, tanda=args.tanda),
+            file=sys.stderr,
+        )
+    if outside:
+        return 2
+    previous_dir: Path = args.anterior
+    packages_dir: Path = args.paquetes
+    if previous_dir.resolve() == packages_dir.resolve():
+        print(TANDA_TRANSFER_SAME_DIRECTORY, file=sys.stderr)
+        return 1
+    for option, path in (("--anterior", previous_dir), ("--paquetes", packages_dir)):
+        if is_forbidden_review_output(path):
+            print(TANDA_TRANSFER_FORBIDDEN_DIRECTORY.format(option=option), file=sys.stderr)
+            return 1
+    codes = tuple(dict.fromkeys(args.municipio)) or members
+    use_case = build_transfer_tanda_use_case(
+        previous_dir,
+        packages_dir,
+        dry_run=args.ensayo,
+        crossings=args.cruces,
+        discrepancies=args.discrepancias,
+    )
+    results = use_case.execute(args.tanda, codes)
+    for result in results:
+        _print_tanda_transfer(result, dry_run=args.ensayo)
+    return 1 if any(result.outcome == "fallo" for result in results) else 0
 
 
 def _trasladar_revisiones(args: argparse.Namespace) -> int:
@@ -11348,6 +11478,59 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Solo los recuentos, sin la lista de los no trasladados",
     )
     trasladar_parser.set_defaults(func=_trasladar_revisiones)
+
+    trasladar_tanda_parser = subparsers.add_parser(
+        "trasladar-tanda",
+        help="Calcula qué tramo nuevo corresponde a cada tramo desplegado de una tanda en "
+        "revisión y deja traslados_tanda.json junto a los paquetes nuevos (#1043, ADR 0171; "
+        "solo local; sin leer decisiones)",
+    )
+    trasladar_tanda_parser.add_argument(
+        "--tanda",
+        type=_scope_batch_id,
+        required=True,
+        help="Tanda en `revision`; una que no lo está sale con 2 (ADR 0168)",
+    )
+    trasladar_tanda_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos de la tanda (repetible); sin él, todos los de la tanda. "
+        "Uno de fuera de la tanda sale con 2",
+    )
+    trasladar_tanda_parser.add_argument(
+        "--anterior",
+        type=Path,
+        default=DEFAULT_BACKOFFICE_REVIEW_PACKAGES_DIR,
+        help="Paquetes de indicios DESPLEGADOS (<ine>/ por municipio), los que deja "
+        "`datos-privados sincronizar`",
+    )
+    trasladar_tanda_parser.add_argument(
+        "--paquetes",
+        type=Path,
+        default=DEFAULT_REVIEW_PACKAGES_DIR,
+        help="Paquetes de indicios NUEVOS que dejó `revision-tanda`; aquí se escribe el mapa",
+    )
+    trasladar_tanda_parser.add_argument(
+        "--cruces",
+        type=Path,
+        default=DEFAULT_REVIEW_OUTPUT_DIR / "cruces",
+        help="Ficheros internos cruces_infraestructura@2 NUEVOS (la salida de `revision-tanda`): "
+        "motivo retirado_por_cruce (ADR 0150 §6)",
+    )
+    trasladar_tanda_parser.add_argument(
+        "--discrepancias",
+        type=Path,
+        default=None,
+        help="Informe interno de discrepancias NUEVO (opcional): motivo cubierto_por_red_ign "
+        "(ADR 0151)",
+    )
+    trasladar_tanda_parser.add_argument(
+        "--ensayo",
+        action="store_true",
+        help="No escribe nada: solo los recuentos por motivo, sin ids",
+    )
+    trasladar_tanda_parser.set_defaults(func=_trasladar_tanda)
 
     revision_campo_parser = subparsers.add_parser(
         "revision-campo",

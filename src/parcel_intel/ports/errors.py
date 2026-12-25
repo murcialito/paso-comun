@@ -1455,3 +1455,12 @@ class WatercourseCrossingWriteError(Exception):
     def __init__(self, detail: str) -> None:
         super().__init__(detail)
         self.detail = detail
+
+
+class TandaTransferFileError(Exception):
+    """El mapa de traslados de una tanda en revisión no se puede escribir -- historia #1043,
+    ADR 0171. El detalle es fijo; nunca repite un valor."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(f"Mapa de traslados de tanda no escrito: {detail}")
+        self.detail = detail
