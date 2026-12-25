@@ -1,0 +1,1 @@
+{"version": 0.6, "generator": "Overpass API (sint\u00e9tica)", "osm3s": {"timestamp_osm_base": "2026-12-25T10:00:00Z", "copyright": "ODbL"}, "elements": [{"type": "way", "id": 1000, "bounds": {"minlat": 40.09, "minlon": -3.41, "maxlat": 40.091, "maxlon": -3.4}, "geometry": [{"lat": 40.09, "lon": -3.41}, {"lat": 40.090500000000006, "lon": -3.405}, {"lat": 40.091, "lon": -3.4}]}]}

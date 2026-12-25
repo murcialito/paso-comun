@@ -152,6 +152,17 @@ uv run python -m parcel_intel.cli.main nomenclator-ngbe-municipios [--municipio 
 # la señal de #644 lee la caché con el mismo adapter sin red. No se publica nada de OSM.
 uv run python -m parcel_intel.cli.main osm-barreras-municipios [--municipio 28043 ...] [--ambito] [--sin-red] [--cache data/raw]
 
+# Descarga local de los viales motorizables de OpenStreetMap por término y clase (historia #1028, hija H1 de #1019, ADR 0171). INTERNO: nada de OSM se publica. Solo local: con `CI` o `GITHUB_ACTIONS`
+# definidas (aunque vacías) y sin `--sin-red` sale con 1 sin pedir nada («la descarga de OSM es solo local; usa --sin-red»). Admite cualquier municipio de `SCOPE_MUNICIPALITY_CODES` (`--municipio`, `--ambito`
+# o `--tanda`; sin nada, los 7 del piloto). Por municipio, 9 GET a https://overpass-api.de/api/interpreter (uno por clase: motorway, trunk, primary, secondary, tertiary con sus `_link`, unclassified,
+# residential, service y track; `User-Agent` `paso-comun/0.1`; >= 10 s entre peticiones; 3 intentos con 60 s de pausa ante 429/502/503/504, error de red o respuesta no válida) con la caja del límite del IGN
+# + 100 m (la misma que `osm-barreras-municipios`) y `out skel geom` (ninguna etiqueta se descarga). El límite sale de la caché del IGN. Se valida por contenido antes de cachear (sin `tags`, sin `remark`,
+# con `osm3s.timestamp_osm_base`, solo `way` con >= 2 puntos: un `node` la invalida); lo que no valida no se cachea. Caché cruda inmutable en data/raw/osm_viales/ (sidecar con URL canónica, fecha y sha256;
+# ODbL 1.0, uso interno), separada de la de barreras (data/raw/osm/, que no se lee ni se toca). Imprime `<ine> <nombre>: motorway=N trunk=N primary=N secondary=N tertiary=N unclassified=N residential=N
+# service=N track=N (base OSM <timestamp>)`; una clase que falla sale `FALLO <ine>: <clase>: <motivo>` en stderr y el comando sale con 1 (las demás clases y municipios siguen; nunca un cero). Con `--sin-red`
+# y una clase ausente de la caché: `sin caché de viales de OSM; ejecuta osm-viales-municipios en local`. Un municipio fuera del ámbito sale con 1 antes de pedir nada. Lo lee la señal `vial_osm@1` (#1029).
+uv run python -m parcel_intel.cli.main osm-viales-municipios [--municipio 28043 ...] [--ambito] [--tanda lote-1 ...] [--sin-red] [--cache data/raw]
+
 # Descarga local de Sentinel-2 L2A por municipio y campaña agrícola (historia #953, hija A de #949, ADR 0165). SOLO local: con `CI` o `GITHUB_ACTIONS` definidas se niega (sale con 1) antes de pedir
 # nada. Por municipio: lee el límite del IGN de la caché cruda (sin red; si falta, error con el comando que lo descarga), amplía su caja 200 m y la redondea hacia fuera a múltiplos de 20 m
 # (ventana en EPSG:25830), busca en STAC Earth Search las escenas de la campaña (`--campana 2026` = 2025-10-01..2026-09-30; `limit` 100 y paginación `next` por cuerpo; se omiten las escenas con
