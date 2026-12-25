@@ -125,3 +125,15 @@ def test_ambito_todo_no_lleva_municipio_ni_en_id_ni_en_catalogo_ni_en_procedenci
         kind=PUBLICATION_HISTORIC,
     )
     assert newer.catalog.count(b"sustituido_por") == 1
+
+
+def test_los_paquetes_en_revision_tienen_su_fuente_y_destino() -> None:
+    from parcel_intel.domain.package_upload import REVIEW_PACKAGES
+
+    assert REVIEW_PACKAGES.source == "backoffice_paquetes_revision"
+    assert REVIEW_PACKAGES.catalog_path == "catalogo/backoffice_paquetes_revision.json"
+    assert (
+        REVIEW_PACKAGES.destination("28900")
+        == "derived/backoffice/paquetes_indicios_revision/28900"
+    )
+    assert "solo uso interno" in REVIEW_PACKAGES.use_restrictions

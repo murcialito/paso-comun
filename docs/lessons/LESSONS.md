@@ -3088,3 +3088,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Un test de clasificación de subcomandos con dos listas se parte en tres al añadir una clase: busca con `grep` todos los tests que hacen `INTERNAL_COMMANDS | PUBLISHING_COMMANDS` o `!=` entre las dos (`tests/cli/test_scope_options.py`, `test_historia_963.py`); los tests estáticos «nada público lee X» sobre `cli/main.py` listan los nombres de las constantes propias (`test_historia_644.py` y `954`), pero una constante nueva solo les afecta si su texto contiene el término vetado.
 - Las fixtures sintéticas de un escenario (el de #459) llevan capas con procedencia «solo uso interno» y sin `nombre_municipio`: `publicar-capas` las rechaza. Para probar `revision-tanda` por la CLI se copia el escenario a `tmp_path` y se marcan `redistribucion: publicable` y el nombre en la copia, nunca en la fixture compartida (es de módulo).
   - **Aplica a**: `tests/acceptance/test_historia_988.py`, `application/prepare_batch_review.py`.
+
+## Historia #989: los paquetes de una tanda en revisión llegan al despliegue por el catálogo privado
+
+- Reutiliza `UploadEvidencePackagesUseCase` con un `UploadKind` nuevo y los parámetros `validate` y `read` en vez de un caso de uso hermano: la barrera de indicios (`indicio_package_set_problems`) es la misma que usa `armar-backoffice`, así que un paquete que el armado rechazaría tampoco se sube. `read_review_indicio_packages` ya lee `cruces.json` junto a los paquetes.
+- Un test sobre una plantilla de workflow no puede comparar con `main` en tiempo de ejecución: congela los conjuntos de `secrets.*`, `vars.*`, permisos y jobs que tenía antes de la historia. Y un test «no lee X» sobre una plantilla debe comprobar también que un comentario nuevo no nombra X (se busca sobre el texto entero).
+  - **Aplica a**: `tests/acceptance/test_historia_989.py`, `docs/plantillas/paso-comun-datos/`.

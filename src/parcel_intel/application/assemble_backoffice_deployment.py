@@ -386,3 +386,13 @@ class AssembleBackofficeDeploymentUseCase:
         if files.index is not None:
             found += crossings_index_problems(files.crossings, files.index)
         return found
+
+
+def indicio_package_set_problems(code: str, files: MunicipalPackageFiles) -> list[str]:
+    """Problemas de los paquetes de indicios de un municipio, con la misma barrera que
+    `armar-backoffice` (prefijo `indicios <code>/`); la comparte `datos-privados
+    subir-paquetes-revision` (#989)."""
+    return [
+        f"indicios {code}/{item}"
+        for item in AssembleBackofficeDeploymentUseCase._indicio_problems(files)
+    ]

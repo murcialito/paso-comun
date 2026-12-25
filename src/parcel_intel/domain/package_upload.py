@@ -129,6 +129,25 @@ STRIP_PACKAGES: Final = UploadKind(
     count_key="paquetes",
     schema_key="esquema_paquete",
 )
+REVIEW_PACKAGES_SOURCE: Final = "backoffice_paquetes_revision"
+REVIEW_PACKAGES: Final = UploadKind(
+    source=REVIEW_PACKAGES_SOURCE,
+    product="paquetes_indicios_revision",
+    schema_name="paquete_indicio@1",
+    destination_prefix="derived/backoffice/paquetes_indicios_revision",
+    layout=EntryLayout.TAR,
+    license_text=(
+        "Obra transformada propia (paquete_indicio@1, ADR 0107 §8); deriva de capas públicas "
+        "con la licencia que cita cada paquete"
+    ),
+    use_restrictions=("solo uso interno", "solo para desplegar el backoffice (ADR 0078)"),
+    command="datos-privados subir-paquetes-revision",
+    id_prefix="backoffice-paquetes-revision",
+    count_key="paquetes",
+    schema_key="esquema_paquete",
+)
+"""Paquetes de indicios de una tanda en `revision` (#989, ADR 0168): solo para que el despliegue
+horario del backoffice los incluya; nada llega a `site/` ni a `curated/`."""
 PUBLICATION_INPUTS: Final = UploadKind(
     source=PUBLICATIONS_SOURCE,
     product="entrada_publicacion",

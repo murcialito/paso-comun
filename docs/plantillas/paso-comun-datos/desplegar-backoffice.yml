@@ -26,6 +26,7 @@ on:
       - catalogo/backoffice_paquetes.json
       - catalogo/backoffice_cruces.json
       - catalogo/backoffice_franjas.json
+      - catalogo/backoffice_paquetes_revision.json
   workflow_dispatch:
     inputs:
       forzar:
@@ -50,7 +51,7 @@ jobs:
       clave: ${{ steps.clave.outputs.clave }}
       commit: ${{ steps.clave.outputs.commit }}
       cambia: ${{ steps.armar.outputs.cambia }}
-      fase: ${{ steps.armar.outputs.fase || steps.franjas.outputs.fase || steps.cruces.outputs.fase || steps.sincronizar.outputs.fase || steps.revisables.outputs.fase || steps.pruebas.outputs.fase }}
+      fase: ${{ steps.armar.outputs.fase || steps.franjas.outputs.fase || steps.cruces.outputs.fase || steps.sincronizar.outputs.fase || steps.revision.outputs.fase || steps.revisables.outputs.fase || steps.pruebas.outputs.fase }}
     steps:
       - name: Checkout del repo privado
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -91,12 +92,22 @@ jobs:
             echo "No se pudo leer el catálogo de franjas del repo privado."
             exit 1
           fi
+          # Los paquetes de indicios de una tanda en revisión (historia #989, ADR 0168), igual.
+          revision="$(git -C privado rev-parse --verify --quiet HEAD:catalogo/backoffice_paquetes_revision.json || true)"
+          revision="${revision:-sin-catalogo}"
+          if ! printf '%s' "$revision" | grep -Eq '^([0-9a-f]{40}|sin-catalogo)$'; then
+            echo "No se pudo leer el catálogo de paquetes en revisión del repo privado."
+            exit 1
+          fi
           clave="$commit $blob"
           if [ "$cruces" != sin-catalogo ]; then
             clave="$clave $cruces"
           fi
           if [ "$franjas" != sin-catalogo ]; then
             clave="$clave franjas:$franjas"
+          fi
+          if [ "$revision" != sin-catalogo ]; then
+            clave="$clave revision:$revision"
           fi
           previa="$(cat privado/estado/ultimo-intento.txt 2>/dev/null || true)"
           trabajo=si
@@ -194,6 +205,19 @@ jobs:
             uv run python -m parcel_intel.cli.main datos-privados sincronizar --fuente backoffice_franjas
           fi
 
+      - name: Bajar los paquetes de indicios en revisión
+        id: revision
+        if: steps.clave.outputs.trabajo == 'si'
+        working-directory: publico
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "fase=sincronizacion" >> "$GITHUB_OUTPUT"
+          # Sin catálogo el despliegue sigue, sin tandas en revisión (historia #989, ADR 0168).
+          if [ -f ../privado/catalogo/backoffice_paquetes_revision.json ]; then
+            uv run python -m parcel_intel.cli.main datos-privados sincronizar --fuente backoffice_paquetes_revision
+          fi
+
       - name: Preparar el despliegue
         id: armar
         if: steps.clave.outputs.trabajo == 'si'
@@ -213,6 +237,7 @@ jobs:
           set +e
           uv run python -m parcel_intel.cli.main preparar-despliegue-backoffice \
             --todos-los-paquetes --indicios-ambito \
+            --tandas-revision --paquetes-indicios-revision data/derived/backoffice/paquetes_indicios_revision \
             --cruces data/derived/backoffice/cruces_infraestructura "${estado[@]}" "${franjas[@]}" \
             --resumen "$RUNNER_TEMP/resumen.json"
           codigo=$?
@@ -410,7 +435,8 @@ jobs:
               huella_despliegue: .huella_despliegue,
               version_worker: $version,
               municipios: (.municipios | sort | unique),
-              municipios_indicios: (.municipios_indicios | sort | unique)
+              municipios_indicios: (.municipios_indicios | sort | unique),
+              municipios_revision: (.municipios_revision | sort | unique)
             }' "$RUNNER_TEMP/resumen/resumen.json" > "$RUNNER_TEMP/backoffice.json"
             escribir estado/backoffice.json "$RUNNER_TEMP/backoffice.json"
           fi
