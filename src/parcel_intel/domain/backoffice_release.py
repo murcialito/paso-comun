@@ -70,6 +70,8 @@ class ReleaseState:
     version_worker: str  # id de versión de Cloudflare (uuid) o "" si se desconoce
     municipios: tuple[str, ...]  # candidatos, ordenados
     municipios_indicios: tuple[str, ...]  # indicios, ordenados
+    # tandas en revisión (ADR 0168); None si el estado se escribió antes de #989
+    municipios_revision: tuple[str, ...] | None = None
 
 
 _STATE_KEYS = frozenset(
@@ -82,6 +84,8 @@ _STATE_KEYS = frozenset(
         "municipios_indicios",
     }
 )
+# Clave opcional: la plantilla del workflow la escribe desde #989; los estados anteriores no.
+_STATE_OPTIONAL_KEYS = frozenset({"municipios_revision"})
 
 
 def _state_text(document: Mapping[str, object], field: str, pattern: re.Pattern[str]) -> str:
@@ -112,7 +116,7 @@ def parse_release_state(document: object) -> ReleaseState:
     `ReleaseStateError` con campo y motivo, nunca el valor."""
     if not isinstance(document, Mapping):
         raise ReleaseStateError("estado", "no es un objeto")
-    if set(document) != _STATE_KEYS:
+    if not _STATE_KEYS <= set(document) <= _STATE_KEYS | _STATE_OPTIONAL_KEYS:
         raise ReleaseStateError("claves", "faltan o sobran claves")
     if document["esquema"] != RELEASE_STATE_SCHEMA:
         raise ReleaseStateError("esquema", "no es el esperado")
@@ -127,6 +131,11 @@ def parse_release_state(document: object) -> ReleaseState:
         version_worker=version,
         municipios=_state_municipalities(document, "municipios"),
         municipios_indicios=_state_municipalities(document, "municipios_indicios"),
+        municipios_revision=(
+            _state_municipalities(document, "municipios_revision")
+            if "municipios_revision" in document
+            else None
+        ),
     )
 
 

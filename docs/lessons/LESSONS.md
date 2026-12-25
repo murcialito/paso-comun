@@ -3145,6 +3145,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Minar condiciones sobre decenas de señales es barato con máscaras de bits por (señal, valor): cada condición es un `&` y un `bit_count()`, y el piloto (124 tramos, 666 condiciones) tarda lo de leer los ficheros. Con 24 rechazos y umbrales 5 / 0,75 el informe sale sin candidatas de rechazo; es un resultado válido y el informe lo dice con `descartadas_cercanas`.
 - Un comando que se niega en CI importa `PRIVATE_DATA_ENV_GUARD` de `cli/main.py` dentro de la función: `main.py` importa el módulo del comando al construir el parser y un import al nivel del módulo sería circular.
   - **Aplica a**: `domain/rule_mining.py`, `domain/rule_candidate_report.py`, `domain/review_signals.py`, `application/mine_rule_candidates.py`, `cli/reglas_candidatas.py`.
+## Historia #1025: decisión de grupo en la API del Worker
+
+- Una decisión que cubre dos elementos se guarda como dos decisiones ordinarias, no como un tipo nuevo: exportación, importador y `curated/` quedan intactos y el grupo es solo presentación. Todo se comprueba antes del primer `put` (grupo, las dos huellas, puerta por tramo); el único fallo que queda es el segundo `put`, que responde 503 y deja el grupo «en 1 de 2» para repetir.
+- Un documento junto al índice que el Worker lee (`grupos.json`, como `traslados`) se valida entero con lista blanca y casación con el índice, y si no vale se ignora: responde como sin él. El 409 `grupo_desconocido` cubre «no hay», «no vale» y «el par no es un grupo»: no distingue, para no enseñar cuál de los tres es.
+- `mis-decisiones` solo añade claves a quien desempata (`disputas`, `conflictos_grupo`); a las demás personas no cambia ni el conjunto de claves, y sus tests comparan las claves, no solo los valores.
+- El doble `assetsFalso` de los tests sirve ahora `/paquetes-indicios/<ine>/grupos.json` con la opción `gruposIndicios`; un escenario para Python (`escenarios-exportacion-grupo.mjs`) sigue el patrón de #564 para probar el importador sin tocarlo.
+  - **Aplica a**: `infra/revision-worker/src/api.js`, `infra/revision-worker/src/grupos.js`, `infra/revision-worker/test/dobles.mjs`, `tests/acceptance/test_historia_1025.py`.
 ## Historia #1022: el Worker lee `cauces.json` `@2` y rotula el cruce transversal
 
 - Un tipo nuevo con textos propios lleva dict y marca propios (`WATERCOURSE_TRAVERSAL_REVIEW_TEXTS`): meter sus claves en el dict del tipo anterior habría cambiado su huella y apagado el interruptor ya encendido. Las funciones de huella y de comprobación se duplican por dict en vez de parametrizarse para no tocar las firmas que usan otros tests.
@@ -3157,6 +3164,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `domain/watercourse_crossing.py`, `adapters/shapely_geometry/line_area_traversal.py`.
 - Un test de integración sobre la caché real (`data/` fuera de git) no puede asumir `ROOT/data` en un worktree: lee `PASO_COMUN_DATA` (por defecto `ROOT/data`) y se salta si falta; se pasa en solo lectura con la salida en un temporal.
 
+## Historia #1023: `cauces.json` `@2` con el tipo de cruce
+
+- La regla de emisión (`@2` solo si hay algún `transversal`, `@1` en los demás) mantiene intactos los bytes y la `huella_despliegue@1` de lo ya desplegado: el dorado `@1` (`tests/fixtures/cauces_dorado/`) se generó con el código anterior al cambio, no con el nuevo. Un test de otra historia que fijaba «el documento no lleva transversales» (#1021 CA4) pasa a esperar el `@2`.
+- Con un esquema desconocido la barrera devuelve solo el motivo del esquema: validar las claves de un `@3` contra la lista de un `@1` llena el mensaje de ruido que no ayuda a la revisora.
+- La banda del documento se recorta con `min(max(round(banda), metros_dentro), longitud_m)`, como la barrera exige; el fichero interno guarda los 2 decimales.
+  - **Aplica a**: `domain/watercourse_crossing_document.py`, `tests/acceptance/test_historia_1023.py`, `tests/fixtures/cauces_dorado/`.
+
 ## Historia #1028: descarga local de viales de OSM por clase
 
 - Una descarga nueva de OSM no puede compartir directorio de caché con la de barreras: la clave de la caché es la URL canónica y los dos comandos validan distinto (los viales rechazan un `node`; las barreras lo admiten). `osm_viales/` aparte garantiza que `build_query` y la caché de barreras no cambian (CA4: la consulta de barreras de los 7 límites del piloto va fijada byte a byte en un test).
@@ -3164,3 +3178,17 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - La respuesta de una consulta de viales solo admite `way`: se valida con `validate_roads_response` (reutiliza `validate_response` y añade el rechazo de `node`) y no se toca la validación de barreras.
 - Los reintentos del adapter de viales reutilizan las constantes del de barreras (`MAX_ATTEMPTS`, `RETRY_PAUSE_S`, `RETRYABLE_STATUSES`), no una copia; el motivo offline es propio («sin caché de viales de OSM; ejecuta osm-viales-municipios en local»).
   - **Aplica a**: `adapters/osm/roads.py`, `adapters/osm/query.py` (`build_road_query`), `adapters/osm/parsing.py` (`parse_roads`), `application/download_osm_roads.py`, `cli/main.py` (`osm-viales-municipios`), `tests/acceptance/test_historia_1028.py`.
+
+## 2026-12-25 — estado del backoffice con `municipios_revision`
+
+- Una clave nueva que escribe la plantilla de un workflow del privado en un fichero de formato cerrado (`estado/backoffice.json`) tiene que entrar en el lector de ese formato en la misma historia. #989 añadió `municipios_revision` a la plantilla, pero `parse_release_state` seguía exigiendo las claves exactas. Los despliegues forzados no leen el estado y salían bien; los programados fallaban con «claves: faltan o sobran claves». Ahora la clave es opcional (un estado anterior a #989 también se lee) y se valida como las otras listas de municipios.
+- Para comprobar un cambio de la plantilla que escribe estado, no basta con un despliegue forzado: hay que pasar también uno sin `forzar`, o un test que lea el estado tal y como lo escribe la plantilla.
+  - **Aplica a**: `domain/backoffice_release.py` (`parse_release_state`), `docs/plantillas/paso-comun-datos/desplegar-backoffice.yml`, `tests/domain/test_backoffice_release.py`.
+## Historia #1026: una fila por grupo de tramos contenidos en la cola de indicios
+
+- `grupos.json` solo se puede validar contra el índice (ids presentes, ningún tramo en dos grupos), así que `cargarGrupos` recibe el índice (o su promesa) y la petición sale en paralelo con la del índice: encender el interruptor no añade una vuelta de red. Apagado no se pide y las rutas pedidas son las de siempre (un test compara las rutas y el árbol del DOM).
+- Un grupo es una sola fila en la posición del largo, no una fila más: el corto desaparece del modelo, el recuento del resumen es por fila y los campos nuevos (`grupo`, `incompleto`) solo existen en las filas de grupo, para no cambiar ni un `deepEqual` de los tests de antes. La partición estable no se toca: el grupo es de cruce de cauce o informativo si lo es cualquiera de sus tramos.
+- El estado de grupo sigue una precedencia con casos que se confunden: una decisión vigente en un solo tramo gana a «caducada» de la otra (sale con la decisión y «en 1 de 2 tramos»), y «completo» exige los dos cerrados. «Pendiente» pasa a incluir `conflicto` e `incompleto` en `esPendiente`; sin grupos esos estados no existen y nada cambia.
+- `conflictos_grupo` de `mis-decisiones` (#1025) solo llega a quien desempata; el front lo guarda como conjunto de pares sin orden (`claveGrupo`) y solo añade la clave al resultado si el JSON la trae, para no alterar lo que ya se compara.
+- Los textos nuevos de la fila (`incompleto_fila`, `estado_conflicto`, `estado_conflicto_corto`) entran en la huella de `INDICIO_GROUP_REVIEW_TEXTS` junto a los propuestos en la madre: la marca queda `None` y `CONFIG.grupos.activo` en `false` hasta que el fundador los vea en la PR de la hija D.
+  - **Aplica a**: `domain/indicio_group_review_texts.py`, `infra/revision-worker/public/js/grupos.js`, `infra/revision-worker/public/js/cola-indicios.js`, `infra/revision-worker/public/js/pagina-cola-indicios.js`, `infra/revision-worker/public/js/filtro-pendientes.js`.
