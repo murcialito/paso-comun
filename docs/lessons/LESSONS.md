@@ -3144,6 +3144,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - El documento junto a los paquetes (`cruces.json`, `cauces.json`, `grupos.json`) sigue el mismo patrón en tres sitios: sink (nombre admitido, barrera y tope), lector del despliegue (`MunicipalPackageFiles` con `…_state` y `…_size`) y barrera de `armar-backoffice`/`subir-paquetes-revision`. Un documento nuevo olvidado en cualquiera de los tres sale como «sobra: no está en el índice» o se cuela sin validar.
 - `dump_compact` ordena las claves: un test que compare el orden de las claves de un `.json` escrito falla aunque el documento esté bien. Compara conjuntos de claves; el orden que importa es el de las listas.
   - **Aplica a**: `domain/indicio_containment.py`, `domain/indicio_groups_document.py`, `application/build_indicio_packages.py`, `adapters/evidence_packages/deployment_directory.py`, `adapters/evidence_packages/indicio_json_sink.py`, `tests/acceptance/test_historia_1024.py`.
+## Historia #1025: decisión de grupo en la API del Worker
+
+- Una decisión que cubre dos elementos se guarda como dos decisiones ordinarias, no como un tipo nuevo: exportación, importador y `curated/` quedan intactos y el grupo es solo presentación. Todo se comprueba antes del primer `put` (grupo, las dos huellas, puerta por tramo); el único fallo que queda es el segundo `put`, que responde 503 y deja el grupo «en 1 de 2» para repetir.
+- Un documento junto al índice que el Worker lee (`grupos.json`, como `traslados`) se valida entero con lista blanca y casación con el índice, y si no vale se ignora: responde como sin él. El 409 `grupo_desconocido` cubre «no hay», «no vale» y «el par no es un grupo»: no distingue, para no enseñar cuál de los tres es.
+- `mis-decisiones` solo añade claves a quien desempata (`disputas`, `conflictos_grupo`); a las demás personas no cambia ni el conjunto de claves, y sus tests comparan las claves, no solo los valores.
+- El doble `assetsFalso` de los tests sirve ahora `/paquetes-indicios/<ine>/grupos.json` con la opción `gruposIndicios`; un escenario para Python (`escenarios-exportacion-grupo.mjs`) sigue el patrón de #564 para probar el importador sin tocarlo.
+  - **Aplica a**: `infra/revision-worker/src/api.js`, `infra/revision-worker/src/grupos.js`, `infra/revision-worker/test/dobles.mjs`, `tests/acceptance/test_historia_1025.py`.
 ## Historia #1022: el Worker lee `cauces.json` `@2` y rotula el cruce transversal
 
 - Un tipo nuevo con textos propios lleva dict y marca propios (`WATERCOURSE_TRAVERSAL_REVIEW_TEXTS`): meter sus claves en el dict del tipo anterior habría cambiado su huella y apagado el interruptor ya encendido. Las funciones de huella y de comprobación se duplican por dict en vez de parametrizarse para no tocar las firmas que usan otros tests.
@@ -3163,3 +3170,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - La respuesta de una consulta de viales solo admite `way`: se valida con `validate_roads_response` (reutiliza `validate_response` y añade el rechazo de `node`) y no se toca la validación de barreras.
 - Los reintentos del adapter de viales reutilizan las constantes del de barreras (`MAX_ATTEMPTS`, `RETRY_PAUSE_S`, `RETRYABLE_STATUSES`), no una copia; el motivo offline es propio («sin caché de viales de OSM; ejecuta osm-viales-municipios en local»).
   - **Aplica a**: `adapters/osm/roads.py`, `adapters/osm/query.py` (`build_road_query`), `adapters/osm/parsing.py` (`parse_roads`), `application/download_osm_roads.py`, `cli/main.py` (`osm-viales-municipios`), `tests/acceptance/test_historia_1028.py`.
+
+## 2026-12-25 — estado del backoffice con `municipios_revision`
+
+- Una clave nueva que escribe la plantilla de un workflow del privado en un fichero de formato cerrado (`estado/backoffice.json`) tiene que entrar en el lector de ese formato en la misma historia. #989 añadió `municipios_revision` a la plantilla, pero `parse_release_state` seguía exigiendo las claves exactas. Los despliegues forzados no leen el estado y salían bien; los programados fallaban con «claves: faltan o sobran claves». Ahora la clave es opcional (un estado anterior a #989 también se lee) y se valida como las otras listas de municipios.
+- Para comprobar un cambio de la plantilla que escribe estado, no basta con un despliegue forzado: hay que pasar también uno sin `forzar`, o un test que lea el estado tal y como lo escribe la plantilla.
+  - **Aplica a**: `domain/backoffice_release.py` (`parse_release_state`), `docs/plantillas/paso-comun-datos/desplegar-backoffice.yml`, `tests/domain/test_backoffice_release.py`.

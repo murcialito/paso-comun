@@ -486,4 +486,5 @@ def test_ca15_el_acceso_de_417_no_cambia() -> None:
         "api.js",  # historia #463
         "colecciones.js",  # historia #564
         "campo.js",  # historia #656
+        "grupos.js",  # historia #1025
     }
