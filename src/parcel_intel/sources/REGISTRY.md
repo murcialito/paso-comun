@@ -1534,6 +1534,18 @@ Lectura: en el piloto hay 99 elementos a ≤ 10 m de la franja de una vía pecua
 
 **Estado**: `verificado` tras la pasada local del 2026-12-05 (antes `bloqueado` por Chinchón sin recuento y las distancias `pendiente-local`). Desde Actions, Overpass sigue siendo un canal poco fiable.
 
+### OpenStreetMap: viales (historia #1028)
+
+Ampliación del canal de «OpenStreetMap: barreras y accesos» (ADR 0121) a los viales `highway=*`, para la señal interna `vial_osm@1` del backoffice (ADR 0171, madre #1019). **Interno**: nada de OSM va a `site/`, al kit, a QField ni a una capa publicada (ADR 0035).
+
+- **Canal.** El mismo: Overpass `https://overpass-api.de/api/interpreter`, GET con `User-Agent` `paso-comun/0.1`, al menos 10 s entre peticiones, 3 intentos con 60 s de pausa ante 429/502/503/504, error de red o respuesta no válida. No se usa `overpass.kumi.systems`. Comando `osm-viales-municipios`, solo local (con `CI` o `GITHUB_ACTIONS` definidas se niega a pedir red).
+- **Clases** (una petición por municipio y clase, 9 en total): `motorway`, `trunk`, `primary`, `secondary`, `tertiary` (cada una con su `_link`), `unclassified`, `residential`, `service` y `track`. Fuera, por decisión del fundador (2026-12-25): `path`, `footway`, `bridleway`, `cycleway` y cualquier otro valor.
+- **Consulta.** `[out:json][timeout:180][bbox:S,W,N,E];(way["highway"~"^(<clase>|<clase>_link)$"];);out skel geom;` para las 5 primeras clases y `way["highway"="<clase>"]` para las otras 4; la caja es la del límite del IGN ampliada 100 m, la misma que la de barreras. `out skel geom`: ninguna etiqueta de OSM se descarga; la clase la da la consulta. Se valida por contenido antes de cachear (sin `tags`, sin `remark`, con `osm3s.timestamp_osm_base`, solo `way` con >= 2 puntos).
+- **Caché.** Cruda e inmutable en `data/raw/osm_viales/` (sidecar con URL canónica, fecha de descarga y sha256), aparte de la de barreras (`data/raw/osm/`), que no se lee ni se toca. Una edición nueva de OSM exige borrar a mano las entradas.
+- **Licencia.** ODbL 1.0, «compartir igual»; atribución «© OpenStreetMap contributors, ODbL 1.0». Uso **Interno**, `solo_uso_interno` en la procedencia.
+- **Fixtures.** `tests/fixtures/osm_viales/`: una respuesta sintética por clase, sin `tags`.
+- **Estado de la pasada: `pendiente-local`.** La descarga real del piloto (7 municipios) y del lote 1 (Ciempozuelos, Titulcia, Morata de Tajuña) la lanza la sesión principal en local, con permiso del fundador, antes de medir en H2 (#1029). Aquí se anotarán los recuentos por clase y la base de OSM de esa pasada. El límite de los tres municipios del lote 1 sale de la caché del IGN (comprobado con `--sin-red`: el límite de Ciempozuelos se resuelve aunque su extensión pasa del borde oeste de `AMBITO_HITO_BBOX_ETRS89`, porque el WFS devuelve la entidad entera).
+
 ---
 
 ## NGBE en los 7 municipios del piloto (historia #586)
