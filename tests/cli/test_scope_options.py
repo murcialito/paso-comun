@@ -99,8 +99,10 @@ def test_vias_pecuarias_municipios_con_tanda(
         args = cli._build_parser().parse_args(
             ["vias-pecuarias-municipios", "--salida", str(tmp_path), *argv]
         )
+        seen.clear()
         args.func(args)
-        assert seen[-1] == expected
+        # Desde #997 se pide un municipio por llamada, para que uno roto no tumbe a los demás.
+        assert [codes for call in seen for codes in call] == expected
 
 
 @pytest.mark.parametrize(

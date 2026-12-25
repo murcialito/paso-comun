@@ -16,6 +16,7 @@ from parcel_intel.domain.planning_stretch import (
     MunicipalPlanningStretchReport,
     PlanningContextCategory,
     PlanningLayerSnapshot,
+    PlanningZone,
     StretchPlanning,
     is_infrastructure_polygon,
     planning_zones,
@@ -57,8 +58,8 @@ class AssessPlanningStretchesUseCase:
         """`None` si no hay informe de discrepancias (no escribe). Un informe publicable
         (redactado) lanza `InternalReportRequiredError`. Sin capa o con una capa vacía, todos
         los trozos salen `sin_datos` con su motivo y se escribe. Una capa no válida
-        (`PlanningLayerInvalidError`), una clasificación fuera de la tabla
-        (`UnknownPlanningClassificationError`) o un cruce incoherente se propagan."""
+        (`PlanningLayerInvalidError`) o un cruce incoherente se propagan. Una clasificación
+        fuera de la tabla no aborta: se cuenta como no clasificable (#997)."""
         try:
             report = self._reports.get_report(municipality_code)
         except DiscrepancyReportUnavailableError:
@@ -88,6 +89,7 @@ class AssessPlanningStretchesUseCase:
             reason = LAYER_EMPTY_REASON
 
         stretches: list[StretchPlanning]
+        zones: tuple[PlanningZone, ...] = ()
         if reason is not None:
             stretches = [
                 stretch_planning_unavailable(record_id, k, line_length(piece), reason)
@@ -120,6 +122,8 @@ class AssessPlanningStretchesUseCase:
             ):
                 inside: dict[PlanningContextCategory, list[float]] = {}
                 for zone, metres in zip(zones, row, strict=True):
+                    if zone.unclassifiable:
+                        continue  # sus metros quedan en sin_clasificar (#997)
                     inside.setdefault(zone.category, []).append(metres)
                 stretches.append(
                     stretch_planning(
@@ -147,6 +151,7 @@ class AssessPlanningStretchesUseCase:
                 if snapshot is not None
                 else 0
             ),
+            layer_unclassifiable_polygon_count=sum(1 for z in zones if z.unclassifiable),
         )
         self._sink.write(result)
         return result

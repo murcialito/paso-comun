@@ -13,7 +13,6 @@ from parcel_intel.domain.discrepancy_policy import redact_for_publication
 from parcel_intel.domain.geometry import Line, PolygonPart
 from parcel_intel.domain.planning_polygon import (
     PlanningCategory,
-    UnknownPlanningClassificationError,
 )
 from parcel_intel.domain.planning_stretch import (
     MunicipalPlanningStretchReport,
@@ -167,25 +166,28 @@ def test_capa_ausente_y_capa_vacia_dan_sin_datos() -> None:
     assert empty.layer_sha256 == "a" * 64
 
 
+def test_clasificacion_desconocida_no_aborta_ni_se_asigna_a_una_clase() -> None:
+    odd = PlanningLayerPolygon(
+        "odd", PlanningCategory.URBANIZABLE, "Urbanizable Raro", "", parts(10, 10, 20, 20)
+    )
+    cover = _Cover(rows=((30.0, 5.0),))  # zonas en orden de menor área: odd, big
+    result, sink, _ = _run(_Layers(_snapshot(BIG, odd)), cover)
+    assert result is not None and sink.reports == [result]
+    [item] = result.stretches
+    assert result.layer_unclassifiable_polygon_count == 1
+    assert item.metres_of(C.NO_URBANIZABLE) == 5.0
+    assert all(item.metres_of(c) == 0.0 for c in C if c not in (C.NO_URBANIZABLE, C.SIN_CLASIFICAR))
+    assert item.metres_of(C.SIN_CLASIFICAR) == pytest.approx(45.0)  # el resto, no 30 + 15
+
+
 @pytest.mark.parametrize(
     "error",
     [
         PlanningLayerInvalidError("28043", "id repetido"),
-        UnknownPlanningClassificationError("fuera de la tabla"),
     ],
 )
 def test_errores_que_se_propagan_sin_escribir(error: Exception) -> None:
-    layers = (
-        _Layers(error)
-        if isinstance(error, PlanningLayerInvalidError)
-        else _Layers(
-            _snapshot(
-                PlanningLayerPolygon(
-                    "x", PlanningCategory.URBANIZABLE, "Urbanizable Raro", "", parts(0, 0, 1, 1)
-                )
-            )
-        )
-    )
+    layers = _Layers(error)
     sink = _Sink()
     use_case = AssessPlanningStretchesUseCase(
         ReportSource(REPORT), layers, _Cover(), _Intervals(), sink

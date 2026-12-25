@@ -103,6 +103,7 @@ class BuildStreetDirectoryRoadLayersUseCase:
             municipality_road_count=len(own),
             discarded_outside=discarded_outside,
             degenerate_parts=degenerate_parts,
+            omitted_records=dict(snapshot.omitted_by_ine).get(ine, 0),
         )
 
     def _clip(

@@ -193,26 +193,37 @@ class PlanningZone:
     category: PlanningContextCategory
     parts: tuple[PolygonPart, ...]  # EPSG:25830, con huecos (#697)
     infrastructure: bool = False  # suelo de infraestructuras (#706); no cambia el orden
+    unclassifiable: bool = False
+    """Clasificación fuera de la tabla (#997): ocupa su sitio en el orden, pero sus metros no se
+    atribuyen a ninguna categoría y quedan en `sin_clasificar`. Su categoría es `SIN_CLASIFICAR`."""
+
+
+UNCLASSIFIABLE_REASON = "clasificación urbanizable fuera de la tabla: no clasificable"
+"""Motivo fijo (#997) de un polígono cuya clasificación no está en la tabla; nunca el valor."""
+
+
+def _planning_zone(polygon: PlanningLayerPolygon) -> PlanningZone:
+    try:
+        category = planning_context_category(
+            polygon.category, polygon.general_classification, polygon.detailed_classification
+        )
+    except UnknownPlanningClassificationError:
+        return PlanningZone(
+            polygon.record_id,
+            PlanningContextCategory.SIN_CLASIFICAR,
+            polygon.parts,
+            unclassifiable=True,
+        )
+    return PlanningZone(
+        polygon.record_id, category, polygon.parts, is_infrastructure_polygon(polygon)
+    )
 
 
 def planning_zones(polygons: Sequence[PlanningLayerPolygon]) -> tuple[PlanningZone, ...]:
-    """Categoría de contexto de cada polígono (la tabla puede lanzar
-    `UnknownPlanningClassificationError`), en orden de cubrimiento."""
-    return zone_cover_order(
-        [
-            PlanningZone(
-                polygon.record_id,
-                planning_context_category(
-                    polygon.category,
-                    polygon.general_classification,
-                    polygon.detailed_classification,
-                ),
-                polygon.parts,
-                is_infrastructure_polygon(polygon),
-            )
-            for polygon in polygons
-        ]
-    )
+    """Categoría de contexto de cada polígono, en orden de cubrimiento. Una clasificación
+    fuera de la tabla (`UnknownPlanningClassificationError`) no aborta ni se asigna a una
+    clase existente (#997): la zona sale `unclassifiable` y sus metros quedan `sin_clasificar`."""
+    return zone_cover_order([_planning_zone(polygon) for polygon in polygons])
 
 
 def _net_area(parts: Sequence[PolygonPart]) -> float:
@@ -397,6 +408,7 @@ class MunicipalPlanningStretchReport:
     layer_provenance: Provenance | None  # None sin fichero
     stretches: tuple[StretchPlanning, ...]  # orden: indicio (orden del informe), luego trozo
     layer_infrastructure_polygon_count: int = 0  # polígonos de suelo de infraestructuras (#706)
+    layer_unclassifiable_polygon_count: int = 0  # clasificación fuera de la tabla (#997)
 
     def __post_init__(self) -> None:
         if not _MUNICIPALITY_RE.fullmatch(self.municipality_code):
@@ -413,5 +425,6 @@ class MunicipalPlanningStretchReport:
             self.indicio_count < 0
             or self.layer_polygon_count < 0
             or not 0 <= self.layer_infrastructure_polygon_count <= self.layer_polygon_count
+            or not 0 <= self.layer_unclassifiable_polygon_count <= self.layer_polygon_count
         ):
             raise ValueError("recuentos negativos")

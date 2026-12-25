@@ -38,6 +38,7 @@ uv run python -m parcel_intel.cli.main review reject <identifier>
 uv run python -m parcel_intel.cli.main vias-pecuarias-municipios             # descarga y cachea en data/raw
 uv run python -m parcel_intel.cli.main vias-pecuarias-municipios --tanda lote-1   # solo los municipios de esa tanda (ADR 0166)
 uv run python -m parcel_intel.cli.main vias-pecuarias-municipios --sin-red   # solo desde la caché
+# Un municipio que falla (recorte, límite, caché) no impide escribir los demás (historia #997): se anota `FALLO <ine>: <motivo>` en stderr y sale con 1 al final. Un recorte con huecos se parte en polígonos sin huecos que conservan el área (`ShapelyHolePartitioningClipper`); sin huecos el resultado no cambia.
 
 # Anchura legal de las vías pecuarias (historia #283, ADR 0073): lee curated/vias_pecuarias/<ine>/anchuras.json (transcripción de las órdenes
 # de clasificación del BOE; entrada humana bajo la guardia de curated/**) y la asocia, por nombre normalizado y tramo EXACTOS, con los tramos de la
@@ -108,6 +109,7 @@ uv run python -m parcel_intel.cli.main planeamiento-municipios [--municipio 2804
 # salen con 1 sin escribir nada; los mensajes no repiten valores del DBF. Sin --municipio ni --ambito, el ámbito. Solo recuentos por stdout.
 # La capa NUNCA se publica; de ella solo sale la cita fija de #625 en los indicios (ver `publicar-discrepancias`).
 uv run python -m parcel_intel.cli.main callejero-caminos-municipios [--municipio 28043 ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/callejero_caminos]
+# Un registro con CDVIAL de forma inesperada se omite (historia #997): la línea del municipio dice `registros_omitidos: N (motivo: CDVIAL sin la forma esperada)`, sin el valor, y el fichero no cambia.
 
 # Capa INTERNA de recintos SIGPAC por municipio (historia #239, ADR 0069): feed ATOM de servicio → feed del municipio → ZIP Shapefile (los tres en la caché
 # cruda data/raw; la URL del ZIP sale siempre del feed y debe ser de https://idem.comunidad.madrid/), reproyectado de EPSG:4258 a 25830, en
@@ -176,6 +178,7 @@ uv run python -m parcel_intel.cli.main sentinel-ndvi-municipios [--municipio 280
 # (sha256 distinto): `FALLO <ine>: …`, el lote sigue y sale con 1. Consola: por municipio solo recuentos por estado y por motivo. No toca `confidence`, `CUT_METHOD` ni la huella de revisión; nada va a `site/`,
 # `curated/`, el kit, QField, los paquetes ni el backoffice. Sin --municipio ni --ambito sale con 1. Sin LLM.
 uv run python -m parcel_intel.cli.main sentinel-ndvi-indicios --municipio 28043 [--municipio ...] [--ambito] [--campana 2026] [--tramos data/derived/tramos_indicio/interno] [--cache data/raw] [--salida data/derived/sentinel_ndvi/interno]
+# Acepta `--tanda` como `sentinel-ndvi-municipios` (historia #997). Los huecos del recorte de la capa de vías se parten, como en `vias-pecuarias-municipios`.
 
 # Señal interna `barrera_osm` por candidato a corte (historia #644, hija B1 de #622, ADR 0121): para cada candidato del fichero interno de candidatos, las cancelas (`gate`), vallas (`fence`),
 # `access=private` y `access=no` de OSM a <= 25 m del tramo (a <= 10 m «cerca»; la distancia descuenta la semianchura h de una franja, `max |área|/perímetro`; 0 en líneas) y una `confianza_revision`
@@ -612,6 +615,7 @@ uv run python -m parcel_intel.cli.main zona-edificada --municipio 28043 [--munic
 # polígonos «Suelo No Urbanizable Protegido. Infraestructuras» (mismo reparto «menor área primero»; siguen contando como no_urbanizable); `reglas.infraestructura`
 # lleva la lista cerrada y la nota INTERNA de revisión. El resumen añade `infraestructura: N trozos con cruce, M m`. Un fichero @1 se regenera con este comando.
 uv run python -m parcel_intel.cli.main planeamiento-trozos --municipio 28043 [--municipio ...] [--ambito] [--entrada data/derived/discrepancias/interno] [--capa data/derived/planeamiento] [--salida data/derived/planeamiento_trozos/interno]
+# Una clasificación urbanizable fuera de la tabla no aborta el municipio (historia #997): el polígono es «no clasificable» (motivo fijo, sin el valor), nunca se asigna a una clase existente, sus metros quedan en `sin_clasificar` y stderr avisa con la cuenta (`AVISO <ine>: N polígonos no clasificables`). El fichero no cambia de forma.
 
 # Isletas de glorieta y cruces cortos con la red asfaltada del IGN por trozo de indicio (historia #850, ADR 0150, método `red_ign_trozo@1`): para cada trozo de cada indicio
 # publicable del informe INTERNO (--entrada) marca `glorieta` (intervalos a lo largo del trozo dentro de una isleta: cara cerrada de la red asfaltada de `--capa`, con los

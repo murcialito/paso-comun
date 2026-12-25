@@ -327,10 +327,6 @@ def _incoherent_zips() -> dict[str, tuple[bytes, str]]:
         "sin_shp": (gen.build_zip(drop=("shp",)), "GDIE_G_CALLES.SHP"),
         "sin_dbf": (gen.build_zip(drop=("dbf",)), "GDIE_G_CALLES.DBF"),
         "cdvial_repetido": (gen.build_zip(duplicated), "CDVIAL repetidos"),
-        "cdvial_otra_forma": (
-            gen.build_zip(gen.with_record(0, cdvial=b"0430-001")),
-            "CDVIAL sin la forma esperada",
-        ),
         "no_polyline": (gen.build_zip(gen.with_record(0, shape_type=5)), "no PolyLine"),
         "cabecera_no_polyline": (gen.build_zip(header_shape_type=5), "no PolyLine"),
         "forma_nula": (gen.build_zip(gen.with_record(0, shape_type=0)), "no PolyLine"),

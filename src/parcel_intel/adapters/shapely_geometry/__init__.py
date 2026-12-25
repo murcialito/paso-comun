@@ -1,4 +1,5 @@
 from parcel_intel.adapters.shapely_geometry.clipping import (
+    ShapelyHolePartitioningClipper,
     ShapelyLineBuffer,
     ShapelyLineClipper,
     ShapelyPolygonClipper,
@@ -12,6 +13,7 @@ from parcel_intel.adapters.shapely_geometry.parcel_strip_cover import ShapelyPar
 __all__ = [
     "ShapelyCorridorSubtractor",
     "ShapelyEnclosureCover",
+    "ShapelyHolePartitioningClipper",
     "ShapelyLineAreaLength",
     "ShapelyLineBuffer",
     "ShapelyLineClipper",
