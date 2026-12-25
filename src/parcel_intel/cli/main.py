@@ -9399,6 +9399,8 @@ def _print_import_result(
             print(_stale_line(item.stale, item.missing))
         for qualifier, count in item.qualifiers:  # #760 indicios, #839 candidatos
             print(f"  {count} con calificativo {qualifier}")
+        for reason, count in item.rejection_reasons:  # #1047: solo indicios y solo los presentes
+            print(f"  {count} con motivo de rechazo {reason}")
         for warning in item.warnings:
             print(warning)
 

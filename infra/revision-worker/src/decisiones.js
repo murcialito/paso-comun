@@ -81,6 +81,11 @@ export function validarCuerpo(obj, coleccion = CANDIDATOS) {
     calificativos = calificativosValidos(obj.calificativos, obj.decision, coleccion);
     if (calificativos === null) return null;
   }
+  let motivo;
+  if (Object.hasOwn(obj, "motivo")) {
+    motivo = motivoRechazoValido(obj.motivo, obj.decision, coleccion);
+    if (motivo === null) return null;
+  }
   return {
     municipio: obj.municipio,
     id: obj[campoId],
@@ -88,7 +93,16 @@ export function validarCuerpo(obj, coleccion = CANDIDATOS) {
     decision: obj.decision,
     nota: Object.hasOwn(obj, "nota") ? obj.nota : undefined,
     calificativos,
+    motivo,
   };
+}
+
+// Motivo de rechazo (historia #1047): un texto de la lista cerrada de la colección (`motivosRechazo`;
+// solo la de indicios la tiene) y solo con «rechazado». Devuelve el motivo o `null`. Nunca texto libre.
+export function motivoRechazoValido(motivo, decision, coleccion = CANDIDATOS) {
+  const cerrada = coleccion.motivosRechazo;
+  if (!Array.isArray(cerrada) || decision !== "rechazado") return null;
+  return typeof motivo === "string" && cerrada.includes(motivo) ? motivo : null;
 }
 
 // Calificativos de una decisión (historia #760, ADR 0134 §7; #839, ADR 0156): lista de 1 a
@@ -133,6 +147,12 @@ export function entradaDe(objeto, coleccion = CANDIDATOS) {
         : null;
     if (calificativos === null) return null;
   }
+  let motivo;
+  if (meta.motivo !== undefined) {
+    // #1047: un metadato `motivo` roto o fuera de la lista descarta la entrada, como los calificativos.
+    motivo = motivoRechazoValido(meta.motivo, meta.decision, coleccion);
+    if (motivo === null) return null;
+  }
   const entrada = {
     municipio: m[1],
     candidato: m[2],
@@ -145,6 +165,7 @@ export function entradaDe(objeto, coleccion = CANDIDATOS) {
     clave: objeto.key,
   };
   if (calificativos !== undefined) entrada.calificativos = calificativos;
+  if (motivo !== undefined) entrada.motivo = motivo;
   return entrada;
 }
 

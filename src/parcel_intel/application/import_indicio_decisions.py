@@ -36,6 +36,7 @@ from parcel_intel.domain.indicio_package import (
 )
 from parcel_intel.domain.indicio_review import (
     INDICIO_QUALIFIERS,
+    INDICIO_REJECTION_REASONS,
     IndicioReview,
     IndicioReviewSet,
     InvalidIndicioReviewError,
@@ -261,6 +262,11 @@ class ImportIndicioDecisionsUseCase:
             missing=split.missing,
             qualifiers=tuple(
                 (q, sum(1 for d in decisions if q in d.qualifiers)) for q in INDICIO_QUALIFIERS
+            ),
+            rejection_reasons=tuple(
+                (r, n)
+                for r in INDICIO_REJECTION_REASONS
+                if (n := sum(1 for d in decisions if d.rejection_reason == r)) > 0
             ),
         )
 

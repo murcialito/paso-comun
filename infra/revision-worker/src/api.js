@@ -27,7 +27,7 @@ import {
   enDisputa,
   esDesempatadora,
 } from "./decisiones.js";
-import { CANDIDATOS, FRANJAS, INDICIOS } from "./colecciones.js";
+import { CANDIDATOS, EXIGIR_MOTIVO_RECHAZO_INDICIOS, FRANJAS, INDICIOS } from "./colecciones.js";
 import {
   COLECCIONES_CAMPO,
   PREFIJO_CAMPO,
@@ -84,7 +84,9 @@ async function leerCuerpo(request, max) {
 const tipoJson = (request) =>
   (request.headers.get("Content-Type") ?? "").split(";")[0].trim().toLowerCase() === "application/json";
 
-export function crearApi({ ahoraMs, aleatorio }) {
+// `exigirMotivoRechazo` (#1047): el interruptor de «motivo obligatorio al rechazar un indicio»; por
+// defecto, la constante de `colecciones.js`. Los tests lo encienden sin tocar la constante.
+export function crearApi({ ahoraMs, aleatorio, exigirMotivoRechazo = EXIGIR_MOTIVO_RECHAZO_INDICIOS }) {
   return async function manejarApi(request, env, revisora) {
     const url = new URL(request.url);
     const ruta = url.pathname;
@@ -187,6 +189,10 @@ export function crearApi({ ahoraMs, aleatorio }) {
       const tieneNota = v.nota !== undefined;
       if (tieneNota && notaProblema(v.nota) !== null) return error(422, "nota_no_valida");
       if (v.decision === "rechazado" && !tieneNota) return error(422, "nota_no_valida");
+      // #1047: con el interruptor, rechazar un indicio exige un motivo de la lista cerrada.
+      if (exigirMotivoRechazo === true && col.motivosRechazo !== undefined && v.decision === "rechazado" && v.motivo === undefined) {
+        return error(422, "motivo_obligatorio");
+      }
 
       const huellas = await indice(col, v.municipio);
       if (huellas === null) return error(404, "municipio_desconocido");
@@ -213,8 +219,10 @@ export function crearApi({ ahoraMs, aleatorio }) {
       };
       if (tieneNota) documento.nota = v.nota;
       if (v.calificativos !== undefined) documento.calificativos = v.calificativos;
+      if (v.motivo !== undefined) documento.motivo = v.motivo;
       const metadatos = { decision: v.decision, sha: v.sha, nota: tieneNota ? "1" : "0" };
       if (v.calificativos !== undefined) metadatos.calificativos = v.calificativos.join(",");
+      if (v.motivo !== undefined) metadatos.motivo = v.motivo;
       gastar();
       const guardado = await env.DECISIONES.put(
         claveDecision(
@@ -282,6 +290,7 @@ export function crearApi({ ahoraMs, aleatorio }) {
             vigente: huellas.get(candidato) === mia.sha,
           };
           if (mia.calificativos !== undefined) propia.calificativos = mia.calificativos;
+          if (mia.motivo !== undefined) propia.motivo = mia.motivo;
           propias.push(propia);
         }
         const sha = huellas.get(candidato);
@@ -367,6 +376,7 @@ export function crearApi({ ahoraMs, aleatorio }) {
         nota,
       };
       if (mia.calificativos !== undefined) cuerpo.calificativos = mia.calificativos;
+      if (mia.motivo !== undefined) cuerpo.motivo = mia.motivo;
       return json(200, cuerpo);
     }
 
@@ -416,6 +426,7 @@ export function crearApi({ ahoraMs, aleatorio }) {
             modalidad: r.modalidad,
           };
           if (e.calificativos !== undefined) sale.calificativos = e.calificativos;
+          if (e.motivo !== undefined) sale.motivo = e.motivo;
           salen.push(sale);
         }
       }
