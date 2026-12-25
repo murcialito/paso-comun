@@ -359,7 +359,7 @@ export function crearVistaFichaIndicio(documento, textos, nuevos, enlacesTextos 
   // --- API ------------------------------------------------------------------------------
 
   // #760 (CA15): título y aviso, el resumen llano (la ficha publicada) y después la decisión.
-  function pintarFicha(raiz, modelo, { fondos, fondoInicial, capasTeselas = [], abiertas = true, alCambiarFondo, alCambiarCapa, decision = null, campo = null, cruces = null, volver = null } = {}) {
+  function pintarFicha(raiz, modelo, { fondos, fondoInicial, capasTeselas = [], abiertas = true, alCambiarFondo, alCambiarCapa, decision = null, campo = null, cruces = null, cruceCauce = null, volver = null } = {}) {
     const opciones = { plegable: true, abiertas };
     const m = mapa(modelo.mapa, fondos ?? [], fondoInicial, alCambiarFondo, alCambiarCapa, capasTeselas);
     raiz.replaceChildren(
@@ -370,6 +370,7 @@ export function crearVistaFichaIndicio(documento, textos, nuevos, enlacesTextos 
       ...(campo ? [campo] : []),
       tramo(modelo.tramo, opciones),
       ...(cruces ? [cruces] : []),
+      ...(cruceCauce ? [cruceCauce] : []),
       m.raiz,
       convergencia(modelo.convergencia, opciones),
       estadoJuridico(modelo.estadoJuridico, opciones),

@@ -82,7 +82,8 @@ function rotuloDe(c) {
 
 // `indice` ya validado; `mis` es lo que devuelve `validarMisDecisionesIndicios` o `null` (la API no
 // respondió: los estados no se conocen y se dice, no se inventan).
-export function modeloColaIndicios(indice, mis) {
+// `cauces` (#1010): el mapa de `tramosCruceCauce` o `null` (sin señal: el orden de siempre).
+export function modeloColaIndicios(indice, mis, cauces = null) {
   const conteo = Object.fromEntries(ESTADOS_INDICIOS.map((e) => [e, 0]));
   const filasPublicadas = indice.indicios.map((c, i) => {
     const estado = mis === null ? null : estadoDeIndicio(c.tramo_id, mis);
@@ -103,12 +104,19 @@ export function modeloColaIndicios(indice, mis) {
       estadoTexto: estado === null ? TEXTOS.estadoNoDisponible : TEXTOS.estados[estado],
       calificativos,
       centro: c.centro ?? null,
+      cruceCauce: cauces !== null && cauces.has(c.tramo_id),
     };
   });
   // #820: los tramos con un calificativo informativo vigente van al final; el resto conserva el orden
   // publicado (partición estable). `posicion` sigue siendo la del fichero publicado.
   const informativo = (f) => f.calificativos.some((c) => CALIFICATIVOS_INFORMATIVOS.includes(c));
-  const filas = [...filasPublicadas.filter((f) => !informativo(f)), ...filasPublicadas.filter(informativo)];
+  // #1010: tres grupos estables: el resto, los de cruce de cauce y los informativos (un tramo de los
+  // dos va con los informativos).
+  const filas = [
+    ...filasPublicadas.filter((f) => !informativo(f) && !f.cruceCauce),
+    ...filasPublicadas.filter((f) => !informativo(f) && f.cruceCauce),
+    ...filasPublicadas.filter(informativo),
+  ];
   // «en disputa» solo lo ve quien desempata (la API da `disputas` solo a esa persona).
   const mostrados = mis === null || mis.disputas === null ? ESTADOS_INDICIOS.filter((e) => e !== "en_disputa") : ESTADOS_INDICIOS;
   const ids = new Set(indice.indicios.map((c) => c.tramo_id));
@@ -119,6 +127,7 @@ export function modeloColaIndicios(indice, mis) {
     nombreMunicipio: indice.nombre_municipio,
     decisionesDisponibles: mis !== null,
     filas,
+    conCruceCauce: filas.filter((f) => f.cruceCauce).length,
     conCalificativo: filas.filter((f) => f.calificativos.length > 0).length,
     resumen: mostrados.map((estado) => ({ estado, texto: TEXTOS.estados[estado], n: conteo[estado] })),
   };

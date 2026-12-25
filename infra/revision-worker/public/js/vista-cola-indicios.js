@@ -16,7 +16,8 @@ import { ESTADOS_INDICIOS } from "./cola-indicios.js";
 import { crearFiltros } from "./filtro-pendientes.js";
 
 // `nav` (#760): `TEXTOS_NAVEGACION`, para el calificativo (recuento, filtro y texto del estado).
-export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos = null, nav = null, almacen = null) {
+// `caucesTextos` (#1010): `TEXTOS_CRUCE_CAUCE` o `null` (apagado: el HTML de siempre).
+export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos = null, nav = null, almacen = null, caucesTextos = null) {
   function el(tag, clase = null, texto = null) {
     const nodo = documento.createElement(tag);
     if (clase) nodo.className = clase;
@@ -65,6 +66,13 @@ export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos =
     return nodo;
   }
 
+  // Rótulo «Cruce de cauce» de la fila (#1010).
+  function rotuloCauce() {
+    const r = el("span", "pc-cola__cauce", ` · ${caucesTextos.rotulo_cola}`);
+    r.setAttribute("data-cruce-cauce", "si");
+    return r;
+  }
+
   function filaDe(f, rotulos) {
     const tr = el("tr");
     tr.setAttribute("data-estado", f.estado ?? "sin_datos");
@@ -76,6 +84,7 @@ export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos =
     enlace.setAttribute("aria-label", `${textos.verFicha} ${f.tramo}`);
     th.appendChild(enlace);
     th.appendChild(el("span", "pc-ficha-mono pc-cola__id", ` ${f.tramo}`));
+    if (caucesTextos && f.cruceCauce) th.appendChild(rotuloCauce());
     tr.appendChild(th);
     tr.appendChild(celda(el("td", null, f.tipo), rotulos, 2));
     tr.appendChild(celda(el("td", null, f.confianza), rotulos, 3));
@@ -100,6 +109,7 @@ export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos =
     }
     // Cruces con infraestructura (#747): solo con el interruptor encendido.
     if (crucesTextos) s.appendChild(enlaceACruces(municipio));
+    if (caucesTextos && modelo.caucesError === true) s.appendChild(notaCauces(caucesTextos));
     if (modelo.decisionesDisponibles) {
       s.appendChild(resumen(modelo));
       if (modelo.huerfanas > 0) s.appendChild(avisoHuerfanas(modelo.huerfanas));
@@ -129,6 +139,12 @@ export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos =
     contenedor.appendChild(tabla);
     s.appendChild(contenedor);
     return s;
+  }
+
+  function notaCauces(textosCauce) {
+    const p = el("p", "pc-ficha-nota", textosCauce.error_cola);
+    p.setAttribute("data-cauces", "error");
+    return p;
   }
 
   function enlaceACruces(municipio) {
@@ -190,7 +206,7 @@ function guardarFiltros(almacen, filtro) {
 
 // `ambito`: textos de `TEXTOS_COLA_AMBITO`. Solo createElement y textContent; `almacen` guarda
 // únicamente los tres filtros (nunca datos de un caso).
-export function crearVistaColaAmbitoIndicios(documento, textos, nuevos, ambito, almacen = null) {
+export function crearVistaColaAmbitoIndicios(documento, textos, nuevos, ambito, almacen = null, caucesTextos = null) {
   const el = (tag, clase = null, texto = null) => {
     const nodo = documento.createElement(tag);
     if (clase) nodo.className = clase;
@@ -218,7 +234,7 @@ export function crearVistaColaAmbitoIndicios(documento, textos, nuevos, ambito, 
 
   // `datos`: { tandas, filas, sinIndice, sinDecisiones } de `filasDelAmbito`; `muestra`: null o
   // { n, semilla }.
-  function pintarColaAmbito(raiz, { tandas, filas, sinIndice, sinDecisiones }, muestra = null) {
+  function pintarColaAmbito(raiz, { tandas, filas, sinIndice, sinDecisiones, caucesError = false }, muestra = null) {
     const nombres = new Map(tandas.flatMap((t) => t.municipios.map((m) => [m.ine, m.nombre])));
     const guardado = leerFiltros(almacen);
     const estados = estadosOfrecidos(ESTADOS_INDICIOS, filas);
@@ -256,6 +272,11 @@ export function crearVistaColaAmbitoIndicios(documento, textos, nuevos, ambito, 
       enlace.setAttribute("aria-label", `${textos.verFicha} ${f.tramo}`);
       th.appendChild(enlace);
       th.appendChild(el("span", "pc-ficha-mono pc-cola__id", ` ${f.tramo}`));
+      if (caucesTextos && f.cruceCauce) {
+        const r = el("span", "pc-cola__cauce", ` · ${caucesTextos.rotulo_cola}`);
+        r.setAttribute("data-cruce-cauce", "si");
+        th.appendChild(r);
+      }
       tr.appendChild(th);
       tr.appendChild(celda(el("td", null, f.nombreMunicipio), 2));
       tr.appendChild(celda(el("td", null, f.tanda), 3));
@@ -305,6 +326,11 @@ export function crearVistaColaAmbitoIndicios(documento, textos, nuevos, ambito, 
         return p;
       }),
     ];
+    if (caucesTextos && caucesError) {
+      const p = el("p", "pc-ficha-nota", caucesTextos.error_cola);
+      p.setAttribute("data-cauces", "error");
+      avisos.push(p);
+    }
     const notaMuestra = [];
     if (muestra !== null) {
       const p = el("p", "pc-ficha-nota", `${rellenar(ambito.muestra, { n: muestra.n })}. ${rellenar(ambito.muestra_semilla, { semilla: muestra.semilla })} `);

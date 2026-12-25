@@ -7,7 +7,8 @@
 import { arrancarConAmbito, tandasDe } from "./ambito.js";
 import { modeloColaIndicios, validarMisDecisionesIndicios } from "./cola-indicios.js";
 import { filasDelAmbito, parametrosMuestra } from "./cola-ambito-indicios.js";
-import { CONFIG, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_COLA_AMBITO, TEXTOS_CRUCES, TEXTOS_INDICIOS } from "./config.js";
+import { cargarCauces } from "./cauces.js";
+import { CONFIG, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_COLA_AMBITO, TEXTOS_CRUCE_CAUCE, TEXTOS_CRUCES, TEXTOS_INDICIOS } from "./config.js";
 import { rutaMisDecisionesIndicios } from "./pagina-decision.js";
 import { pedirJson } from "./pagina-ficha.js";
 import { rutaIndiceIndicios, validarIndiceIndicios } from "./paquete-indicio.js";
@@ -15,20 +16,27 @@ import { almacenNavegador } from "./filtro-pendientes.js";
 import { crearVistaColaAmbitoIndicios, crearVistaColaIndicios } from "./vista-cola-indicios.js";
 
 // Índice y decisiones propias de un municipio (también lo usa la página del municipio, #760).
-export async function cargarColaIndiciosMunicipio(pedir, municipio) {
-  const jsonIndice = await pedirJson(pedir, rutaIndiceIndicios(RUTA_PAQUETES_INDICIOS, municipio));
+// Con `caucesActivo` (#1010) pide también `cauces.json`: ausente, sin señal; no válido, sin
+// reordenar y con `caucesError` para la nota fija.
+export async function cargarColaIndiciosMunicipio(pedir, municipio, { caucesActivo = CONFIG.cauces.activo } = {}) {
+  const [jsonIndice, cauces] = await Promise.all([
+    pedirJson(pedir, rutaIndiceIndicios(RUTA_PAQUETES_INDICIOS, municipio)),
+    caucesActivo ? cargarCauces(pedir, RUTA_PAQUETES_INDICIOS, municipio) : null,
+  ]);
   const indice = validarIndiceIndicios(jsonIndice, municipio);
   // Sin índice válido no se piden las decisiones de ese municipio (la API responde 404).
   if (!indice.ok) return { municipio, modelo: null };
   const mis = validarMisDecisionesIndicios(await pedirJson(pedir, rutaMisDecisionesIndicios(municipio)), municipio);
-  return { municipio, modelo: modeloColaIndicios(indice.indice, mis) };
+  if (cauces === null) return { municipio, modelo: modeloColaIndicios(indice.indice, mis) };
+  const modelo = modeloColaIndicios(indice.indice, mis, cauces.cauces);
+  return { municipio, modelo: cauces.estado === "invalido" ? { ...modelo, caucesError: true } : modelo };
 }
 
-export async function arrancarInicioIndicios({ documento, pedir, municipios, crucesActivo = CONFIG.cruces.activo, almacen = almacenNavegador() }) {
+export async function arrancarInicioIndicios({ documento, pedir, municipios, crucesActivo = CONFIG.cruces.activo, caucesActivo = CONFIG.cauces.activo, almacen = almacenNavegador() }) {
   const raiz = documento.getElementById("lista");
-  const vista = crearVistaColaIndicios(documento, TEXTOS, TEXTOS_INDICIOS, crucesActivo ? TEXTOS_CRUCES : null, null, almacen);
+  const vista = crearVistaColaIndicios(documento, TEXTOS, TEXTOS_INDICIOS, crucesActivo ? TEXTOS_CRUCES : null, null, almacen, caucesActivo ? TEXTOS_CRUCE_CAUCE : null);
   vista.pintarCargando(raiz);
-  const resultados = await Promise.all(municipios.map((municipio) => cargarColaIndiciosMunicipio(pedir, municipio)));
+  const resultados = await Promise.all(municipios.map((municipio) => cargarColaIndiciosMunicipio(pedir, municipio, { caucesActivo })));
   vista.pintarCola(raiz, resultados);
   return resultados;
 }
@@ -43,13 +51,14 @@ export async function arrancarColaAmbitoIndicios({
   tandas,
   almacen = almacenNavegador(),
   generarSemilla,
+  caucesActivo = CONFIG.cauces.activo,
 }) {
   const raiz = documento.getElementById("lista");
-  const vista = crearVistaColaAmbitoIndicios(documento, TEXTOS, TEXTOS_INDICIOS, TEXTOS_COLA_AMBITO, almacen);
+  const vista = crearVistaColaAmbitoIndicios(documento, TEXTOS, TEXTOS_INDICIOS, TEXTOS_COLA_AMBITO, almacen, caucesActivo ? TEXTOS_CRUCE_CAUCE : null);
   vista.pintarCargando(raiz);
   const municipios = tandas.flatMap((t) => t.municipios.map((m) => m.ine));
-  const resultados = await Promise.all(municipios.map((ine) => cargarColaIndiciosMunicipio(pedir, ine)));
-  const datos = { tandas, ...filasDelAmbito(tandas, resultados) };
+  const resultados = await Promise.all(municipios.map((ine) => cargarColaIndiciosMunicipio(pedir, ine, { caucesActivo })));
+  const datos = { tandas, ...filasDelAmbito(tandas, resultados), caucesError: resultados.some((r) => r.modelo?.caucesError === true) };
   const muestra = parametrosMuestra(busqueda, generarSemilla);
   vista.pintarColaAmbito(raiz, datos, muestra);
   return { ...datos, muestra, resultados };
@@ -57,11 +66,11 @@ export async function arrancarColaAmbitoIndicios({
 
 // Con el ámbito del despliegue (historia #987): las tandas salen de `/ambito.json`, que se pide
 // antes que nada.
-export function iniciarColaAmbitoIndicios({ documento, pedir, busqueda, almacen, generarSemilla }) {
+export function iniciarColaAmbitoIndicios({ documento, pedir, busqueda, almacen, generarSemilla, caucesActivo }) {
   return arrancarConAmbito({
     documento,
     pedir,
     idRaiz: "lista",
-    arrancar: (ambito) => arrancarColaAmbitoIndicios({ documento, pedir, busqueda, tandas: tandasDe(ambito), almacen, generarSemilla }),
+    arrancar: (ambito) => arrancarColaAmbitoIndicios({ documento, pedir, busqueda, tandas: tandasDe(ambito), almacen, generarSemilla, ...(caucesActivo === undefined ? {} : { caucesActivo }) }),
   });
 }
