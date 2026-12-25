@@ -73,7 +73,7 @@ def test_campo_y_capa_fuera_de_la_lista() -> None:
 
 
 def test_la_ruta_con_referencia_sale_saneada() -> None:
-    path = "28043A00100001.zip"
+    path = "0000000ZZ0000Z.zip"
     problems = lot_problems(SHAPEFILE, inspection(unreadable=("1234567VK1234A.zip",)))
     assert all("1234567VK1234A" not in p for p in problems)
     assert path not in "".join(lot_problems(SHAPEFILE, inspection(symlinks=("12345A12345678.x",))))
