@@ -651,6 +651,16 @@ Solo tú, en tu equipo (también Claude Code en esa sesión si se lo pides). Nin
 6. Si imprime `REVISAR el almacenamiento de las fotos`, hay 50 o más registros con foto en el registro privado: revisa el ADR 0123 §7.
 7. Si queda un `.campo-anterior/` sin su `<ine>/` (un corte entre los dos renombrados), el comando se niega: devuélvelo a mano.
 
+### Capas de planeamiento y Catastro en la ficha (historia #1004)
+
+Las fichas de candidato y de indicio tienen dos casillas, «Planeamiento» y «Catastro», apagadas por defecto. Marcarlas pide teselas WMS oficiales (`idem.comunidad.madrid`, `ovc.catastro.meh.es`, ya en `img-src`) por la caja visible del mapa; sin marcarlas no se pide ninguna. Funcionan igual en el piloto y en una tanda en `revision`. Catastro llega a ver rótulos de parcela desde el zoom 15 (REGISTRY, «Capas WMS de la ficha del backoffice»).
+
+Comprobación en un navegador (pendiente de quien sirva el Worker con `wrangler dev` y la tanda `lote-1`): abrir una ficha de Ciempozuelos, activar cada casilla, acercar a zoom 15 o más y mirar la consola: no debe haber errores de CSP. Anota aquí la fecha, sin ids ni referencias.
+
+| Fecha | Comprobación | Resultado |
+|---|---|---|
+| 2026-12-25 | Teselas pedidas con `curl` con los parámetros de Leaflet (REGISTRY) | Ambos servicios responden `image/png`; Catastro vacío hasta el zoom 14. No se sirvió con `wrangler dev` (no instalado en la sesión que lo desarrolló): la comprobación de CSP en el navegador queda pendiente |
+
 ### Enlaces a mapas externos en las fichas (historia #682)
 
 Bajo el mapa de la ficha del candidato y de la del tramo de indicio hay cuatro botones que abren, en otra

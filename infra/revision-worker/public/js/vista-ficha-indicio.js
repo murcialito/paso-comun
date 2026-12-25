@@ -279,7 +279,7 @@ export function crearVistaFichaIndicio(documento, textos, nuevos, enlacesTextos 
     return raiz;
   }
 
-  function mapa(m, fondos, fondoInicial, alCambiarFondo, alCambiarCapa) {
+  function mapa(m, fondos, fondoInicial, alCambiarFondo, alCambiarCapa, capasTeselas = []) {
     const { raiz, cuerpo } = seccion("mapa", nuevos.seccion_mapa);
     const contenedor = el("div", "pc-ficha-mapa");
     contenedor.setAttribute("role", "region");
@@ -303,19 +303,24 @@ export function crearVistaFichaIndicio(documento, textos, nuevos, enlacesTextos 
     }
     const grupoCapas = el("fieldset", "pc-ficha-control");
     grupoCapas.appendChild(el("legend", null, textos.capasMapa));
-    const casilla = (id, titulo, clase, desactivada) => {
+    const casilla = (id, titulo, clase, desactivada, marcada = true) => {
       const etiqueta = el("label", "pc-ficha-opcion");
       const caja = documento.createElement("input");
       caja.setAttribute("type", "checkbox");
       caja.setAttribute("value", id);
       if (desactivada) caja.setAttribute("disabled", "");
-      else caja.setAttribute("checked", "");
+      else if (marcada) caja.setAttribute("checked", "");
       caja.addEventListener("change", () => alCambiarCapa?.(id, Boolean(caja.checked)));
       hijos(etiqueta, caja, el("span", `pc-ficha-muestra pc-ficha-muestra--${clase}`), el("span", null, titulo));
       grupoCapas.appendChild(etiqueta);
     };
     casilla("tramo", nuevos.capa_tramo, "tramo", false);
     for (const c of m.capas) casilla(c.id, c.titulo, c.id, c.sinDatos !== null || c.elementos.length === 0);
+    // Historia #1004: capas WMS oficiales superpuestas, apagadas por defecto, con su aviso fijo.
+    if (capasTeselas.length) {
+      for (const c of capasTeselas) casilla(c.id, c.titulo, `wms-${c.id}`, false, false);
+      grupoCapas.appendChild(el("p", "pc-ficha-nota-capas", textos.avisoCapasTeselas));
+    }
     hijos(controles, grupoFondo, grupoCapas);
 
     // Leyenda: la procedencia de cada capa en texto; una capa sin datos dice «Sin datos: <motivo>».
@@ -354,9 +359,9 @@ export function crearVistaFichaIndicio(documento, textos, nuevos, enlacesTextos 
   // --- API ------------------------------------------------------------------------------
 
   // #760 (CA15): título y aviso, el resumen llano (la ficha publicada) y después la decisión.
-  function pintarFicha(raiz, modelo, { fondos, fondoInicial, abiertas = true, alCambiarFondo, alCambiarCapa, decision = null, campo = null, cruces = null, volver = null } = {}) {
+  function pintarFicha(raiz, modelo, { fondos, fondoInicial, capasTeselas = [], abiertas = true, alCambiarFondo, alCambiarCapa, decision = null, campo = null, cruces = null, volver = null } = {}) {
     const opciones = { plegable: true, abiertas };
-    const m = mapa(modelo.mapa, fondos ?? [], fondoInicial, alCambiarFondo, alCambiarCapa);
+    const m = mapa(modelo.mapa, fondos ?? [], fondoInicial, alCambiarFondo, alCambiarCapa, capasTeselas);
     raiz.replaceChildren(
       cabecera(modelo.cabecera, volver),
       // El resumen llano (CA15) nace abierto también en móvil: es lo primero que se lee.

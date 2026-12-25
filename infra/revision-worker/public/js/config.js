@@ -44,6 +44,31 @@ export const FONDOS = Object.freeze([
 // En la ficha se lee el terreno: el fondo inicial es la ortofoto.
 export const FONDO_INICIAL = "ortofoto";
 
+// Capas superpuestas de teselas WMS oficiales (historia #1004, ADR 0086). Las carga el navegador
+// al marcarlas, sin descargar ni guardar nada: solo se ve la imagen en vivo. Sus hosts están en
+// `HOSTS_IMAGEN` y en el `img-src` de la CSP. Planeamiento: IDEM (CC BY 4.0). Catastro: WMS 1.1.1
+// con `SRS` (con 1.3.0 falla, REGISTRY «Catastro a una fecha»), sin `TIME`; solo backoffice.
+export const CAPAS_TESELAS = Object.freeze([
+  Object.freeze({
+    id: "planeamiento",
+    titulo: "Planeamiento",
+    url: "https://idem.comunidad.madrid/geoidem/UsoDelSuelo/wms",
+    capas: "VPLA_V_CLASIFICACION_REF_25",
+    version: "1.1.1",
+    atribucion: "CC BY 4.0 Comunidad de Madrid",
+    opacidad: 0.6,
+  }),
+  Object.freeze({
+    id: "catastro",
+    titulo: "Catastro",
+    url: "https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx",
+    capas: "PARCELA,TXTPARCELA",
+    version: "1.1.1",
+    atribucion: "Cartografía catastral, Dirección General del Catastro",
+    opacidad: 1,
+  }),
+]);
+
 // Textos fijos de la interfaz. Internos del backoffice, sin validación por hash (ADR 0086);
 // pasan el veto de palabras de `banned_words_in`.
 export const TEXTOS = Object.freeze({
@@ -170,6 +195,8 @@ export const TEXTOS = Object.freeze({
   }),
   fondo: "Fondo",
   capasMapa: "Capas",
+  // Historia #1004: aviso fijo junto a las casillas de planeamiento y Catastro.
+  avisoCapasTeselas: "Cartografía informativa de un servicio oficial; no es un deslinde ni prueba de propiedad.",
   leyendaProcedencia: "Procedencia de las capas",
   zonasEnMapa: "{n} en el mapa (del informe interno de discrepancias)",
   anchuraLegal: "Anchura legal: ",

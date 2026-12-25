@@ -5,7 +5,7 @@
 // Orden (CA9): parámetros → (solo si valen) paquete e índice → esquema, identificadores y bloques
 // → entrada del índice con la misma huella → pintar. Cualquier fallo: mensaje fijo, nada más.
 
-import { CALIFICATIVOS_CANDIDATOS, CONFIG, ENLACES_EXTERNOS_VALIDADOS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES, TEXTOS, TEXTOS_ENLACES_EXTERNOS, TEXTOS_NAVEGACION, MOTIVOS_RAPIDOS } from "./config.js";
+import { CALIFICATIVOS_CANDIDATOS, CONFIG, ENLACES_EXTERNOS_VALIDADOS, CAPAS_TESELAS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES, TEXTOS, TEXTOS_ENLACES_EXTERNOS, TEXTOS_NAVEGACION, MOTIVOS_RAPIDOS } from "./config.js";
 import { validarMisDecisiones } from "./cola.js";
 import { crearMapaFicha } from "./mapa-ficha.js";
 import { guiaDeLaFicha } from "./guia.js";
@@ -93,6 +93,7 @@ export async function arrancarFicha({ documento, pedir, busqueda, L = null, abie
   const pintada = vista.pintarFicha(raiz, modelo, {
     fondos: FONDOS,
     fondoInicial: FONDO_INICIAL,
+    capasTeselas: CAPAS_TESELAS,
     abiertas,
     alCambiarFondo: (id) => mapa?.ponerFondo(id),
     alCambiarCapa: (id, visible) => mapa?.mostrarCapa(id, visible),
@@ -104,6 +105,7 @@ export async function arrancarFicha({ documento, pedir, busqueda, L = null, abie
     mapa = crearMapaFicha(L, pintada.contenedorMapa, modelo.mapa, {
       fondos: FONDOS,
       fondoInicial: FONDO_INICIAL,
+      capasTeselas: CAPAS_TESELAS,
       documento,
       textos: TEXTOS,
       tema,

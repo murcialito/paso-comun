@@ -170,7 +170,7 @@ export function crearVistaFicha(documento, textos, enlacesTextos = null, { guia 
     return raiz;
   }
 
-  function mapa(m, fondos, fondoInicial, alCambiarFondo, alCambiarCapa) {
+  function mapa(m, fondos, fondoInicial, alCambiarFondo, alCambiarCapa, capasTeselas = []) {
     const { raiz, cuerpo } = seccion("mapa", textos.secciones.mapa);
     const contenedor = el("div", "pc-ficha-mapa");
     contenedor.setAttribute("role", "region");
@@ -194,13 +194,13 @@ export function crearVistaFicha(documento, textos, enlacesTextos = null, { guia 
     }
     const grupoCapas = el("fieldset", "pc-ficha-control");
     grupoCapas.appendChild(el("legend", null, textos.capasMapa));
-    const casilla = (id, titulo, clase, desactivada) => {
+    const casilla = (id, titulo, clase, desactivada, marcada = true) => {
       const etiqueta = el("label", "pc-ficha-opcion");
       const caja = documento.createElement("input");
       caja.setAttribute("type", "checkbox");
       caja.setAttribute("value", id);
       if (desactivada) caja.setAttribute("disabled", "");
-      else caja.setAttribute("checked", "");
+      else if (marcada) caja.setAttribute("checked", "");
       caja.addEventListener("change", () => alCambiarCapa?.(id, Boolean(caja.checked)));
       hijos(etiqueta, caja, el("span", `pc-ficha-muestra pc-ficha-muestra--${clase}`), el("span", null, titulo));
       grupoCapas.appendChild(etiqueta);
@@ -208,6 +208,11 @@ export function crearVistaFicha(documento, textos, enlacesTextos = null, { guia 
     casilla("tramo", textos.capas.tramo, "tramo", false);
     for (const c of m.capas) casilla(c.id, c.titulo, c.id, c.sinDatos !== null || c.elementos.length === 0);
     casilla("zonas", textos.capas.zonas, "zonas", m.zonas.sinDatos !== null || m.zonas.elementos.length === 0);
+    // Historia #1004: capas WMS oficiales superpuestas, apagadas por defecto, con su aviso fijo.
+    if (capasTeselas.length) {
+      for (const c of capasTeselas) casilla(c.id, c.titulo, `wms-${c.id}`, false, false);
+      grupoCapas.appendChild(el("p", "pc-ficha-nota-capas", textos.avisoCapasTeselas));
+    }
     hijos(controles, grupoFondo, grupoCapas);
 
     // Leyenda: la procedencia de cada capa, en texto (CA1).
@@ -600,9 +605,9 @@ export function crearVistaFicha(documento, textos, enlacesTextos = null, { guia 
 
   // Pinta la ficha entera en `raiz`. Devuelve el contenedor del mapa y el aviso de fondo.
   // #760 (CA15): el resumen llano va antes que la decisión.
-  function pintarFicha(raiz, modelo, { fondos, fondoInicial, abiertas = true, alCambiarFondo, alCambiarCapa, decision = null, campo = null, volver = null } = {}) {
+  function pintarFicha(raiz, modelo, { fondos, fondoInicial, capasTeselas = [], abiertas = true, alCambiarFondo, alCambiarCapa, decision = null, campo = null, volver = null } = {}) {
     const opciones = { plegable: true, abiertas };
-    const m = mapa(modelo.mapa, fondos ?? [], fondoInicial, alCambiarFondo, alCambiarCapa);
+    const m = mapa(modelo.mapa, fondos ?? [], fondoInicial, alCambiarFondo, alCambiarCapa, capasTeselas);
     raiz.replaceChildren(
       cabecera(modelo.cabecera, volver),
       resumen(modelo.resumen),

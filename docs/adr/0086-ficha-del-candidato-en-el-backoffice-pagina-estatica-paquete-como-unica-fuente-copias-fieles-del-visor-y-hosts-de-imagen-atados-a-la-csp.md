@@ -61,3 +61,7 @@ No bloquean; cambiarlos es tocar una constante y anotarlo aquí.
 ## Nota (historia #468)
 
 Desde #468 la ficha lee `paquete@2` (ADR 0080, enmienda «paquete@2»): `ESQUEMA_PAQUETE` es `paquete@2`, `SECCIONES` incluye `parcelas_franja` justo después de `convergencia` y un `paquete@1` se rechaza con el mensaje fijo de esquema. Hay que volver a desplegar la ficha y regenerar los paquetes.
+
+## Nota (historia #1004)
+
+La ficha del candidato y la del indicio admiten **capas WMS superpuestas** (`CAPAS_TESELAS` en `config.js`): planeamiento de la IDEM y parcelario de Catastro, apagadas por defecto, cargadas por el navegador como imágenes. Sus hosts ya estaban en `HOSTS_IMAGEN` y en el `img-src`, así que la CSP no cambia y no hay backend ni coste. Catastro es solo del backoffice (su licencia prohíbe difundir el original sin transformar). Las referencias o rótulos que el servicio estampa en la imagen se ven en el backoffice por decisión del fundador (2026-12-25); no se copian al DOM, a la configuración ni a lo que guarda el Worker. La referencia completa de 20 caracteres (`GetFeatureInfo`) exigiría `connect-src` y un ADR propio.

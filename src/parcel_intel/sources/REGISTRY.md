@@ -2319,6 +2319,22 @@ No es una fuente de datos ni se cachea en `data/`: son las claves públicas con 
 
 - **CSP del backoffice** (`img-src`): solo los hosts de los WMS oficiales ya registrados aquí: `https://www.ign.es` (PNOA actual e histórico, minutas y primera edición del MTN; secciones «PNOA — ortofoto actual e histórica» y «Catastrones»), `https://idem.comunidad.madrid` («Vuelos históricos de la Comunidad de Madrid») y `https://ovc.catastro.meh.es` (WMS de Catastro, «Catastro a una fecha», #236). La CSP casa por host, no por ruta. Un host nuevo lo añade la historia que lo necesite, con su entrada aquí y una nota en el ADR 0078.
 
+## Capas WMS de la ficha del backoffice (historia #1004)
+
+Dos capas de teselas WMS superpuestas en el mapa de la ficha del candidato y del indicio (solo backoffice, detrás de Access; nunca `site/`). Las carga el navegador al marcar la casilla, sin descargar ni guardar teselas; los hosts ya estaban en la CSP (`img-src`), así que no cambia ni la CSP ni `HOSTS_IMAGEN`. Decisión del fundador (2026-12-25): las referencias catastrales que el servicio estampe en la imagen se ven en el backoffice y en ningún otro sitio; nada de titularidad.
+
+| Capa | Servicio | Parámetros | Atribución |
+|---|---|---|---|
+| Planeamiento | `https://idem.comunidad.madrid/geoidem/UsoDelSuelo/wms` | WMS 1.1.1, `layers=VPLA_V_CLASIFICACION_REF_25`, `srs=EPSG:3857`, `image/png`, `transparent=true` | «CC BY 4.0 Comunidad de Madrid» (`AccessConstraints` del `GetCapabilities`) |
+| Catastro | `https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx` | WMS 1.1.1 con `SRS` (1.3.0 falla), `layers=PARCELA,TXTPARCELA`, `srs=EPSG:3857`, `image/png`, `transparent=true`, sin `TIME` | «Cartografía catastral, Dirección General del Catastro» |
+
+Verificado el 2026-12-25 pidiendo con `curl` la tesela de 256 px de Ciempozuelos (EPSG:3857, los mismos parámetros que envía `L.tileLayer.wms`) a cada zoom:
+
+- **Catastro**: `PARCELA,TXTPARCELA` devuelve una imagen vacía (1,5 kB) hasta el zoom 14 y trae contenido desde el **zoom 15** (zoom mínimo útil). Salen los límites de parcela y, impresos, el número de parcela (en rústica polígono/parcela; en urbana manzana/parcela: p. ej. «01», «02») y el sello «© D.G. del Catastro». **No sale la referencia catastral de 20 caracteres** (no hay capa que la imprima; exigiría `GetFeatureInfo`, fuera de alcance).
+- **Planeamiento**: trama de la clasificación del suelo con contenido de zoom 12 a 18 en esa zona; en el zoom 10 y en el 19 de esa tesela viene vacía. Se pinta con opacidad 0,6.
+- Servicio en vivo: no se guarda ninguna tesela ni se versiona imagen alguna.
+- **No verificado**: la ausencia de errores de CSP en un navegador (ver el runbook, «Capas de planeamiento y Catastro en la ficha»).
+
 ## Anchura legal curada de las vías pecuarias (historia #283)
 
 Dato curado en `curated/vias_pecuarias/<ine>/anchuras.json` (ADR 0073): la transcripción de las cuatro disposiciones de «Órdenes de clasificación leídas en el BOE — historia #281» (más arriba), con su orden, su estado y su procedencia (BOE, PDF, fecha de descarga 2026-11-27, condiciones de reutilización del BOE, uso interno). Ficheros: 28052, 28170 y 28180. Los otros cuatro municipios del ámbito no tienen fichero: «sin orden localizada en las fuentes consultadas» (#282, #284).

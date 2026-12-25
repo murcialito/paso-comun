@@ -3113,3 +3113,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Un umbral de longitud mínima (10 m, ADR 0149) puesto en `tramos-indicio` no basta si otra función vuelve a partir tramos (`_stretch_parts` de la retirada de trozos): una parte corta separada del corte sobrevivía y salía como `km 0,607–0,607`. Al introducir un mínimo, busca todas las funciones que producen tramos o partes y aplícalo en la común, con el contador aparte (`partes_no_significativas`) para no mezclarlo con el residuo de 25 m.
 - Un cambio de resultado con el mismo identificador de método rompe la trazabilidad: sube `retirada_trozos@3` → `@4` aunque el formato no cambie. Los ids y la huella no dependen del método de retirada, así que los traslados de revisiones casan igual.
   - **Aplica a**: `domain/piece_withdrawal.py` (`_stretch_parts`, `_cut`), `adapters/published_layers/discrepancy_sink.py`, `application/withdrawn_pieces_check.py`.
+## Historia #1004: capas WMS superpuestas en la ficha del backoffice
+
+- El veto de palabras (`banned_words_in`) es por subcadena y alcanza a todo texto de `infra/revision-worker/public/` (#394 CA5), comentarios incluidos: un aviso que diga «prueba de titularidad» no pasa. Se redacta con «propiedad» y se dice al fundador la desviación respecto al texto de la issue.
+- Una capa WMS de Leaflet (`L.tileLayer.wms`) se crea sin añadirla al mapa: no pide teselas hasta `addTo`. Con `version: "1.1.1"` Leaflet envía `srs` (Catastro falla con 1.3.0). El Leaflet falso de los tests necesita `tileLayer.wms` aparte.
+- La atribución del mapa se recompone siempre desde tres listas (fondo, capas del paquete, capas WMS activas); quitar una por una deja atribuciones huérfanas al cambiar de fondo.
+- El parcelario de Catastro viene vacío hasta el zoom 14; la ausencia de teselas ahí no es un fallo.
+  - **Aplica a**: `infra/revision-worker/public/js/mapa-ficha.js`, `config.js`, `vista-ficha*.js`, `test/leaflet-falso.mjs`.

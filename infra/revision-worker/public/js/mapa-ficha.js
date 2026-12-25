@@ -3,7 +3,9 @@
 // construido con textContent y cada atribución se escapa antes de añadirla (lección de #85).
 //
 //   crearMapaFicha(L, contenedor, modeloMapa, { fondos, fondoInicial, documento, textos,
-//                                               alFallarTesela }) -> { ponerFondo, mostrarCapa }
+//                                               capasTeselas, alFallarTesela }) -> { ponerFondo, mostrarCapa }
+//
+// `capasTeselas` (historia #1004): capas WMS superpuestas, apagadas hasta que se marcan.
 
 import { estilo, estiloTrazado } from "./estilos-capas.js";
 
@@ -51,7 +53,7 @@ export function estiloPieza(tema = "claro") {
 }
 
 export function crearMapaFicha(L, contenedor, modelo, opciones) {
-  const { fondos = [], fondoInicial, documento, textos, alFallarTesela, tema = "claro" } = opciones;
+  const { fondos = [], fondoInicial, documento, textos, alFallarTesela, tema = "claro", capasTeselas = [] } = opciones;
 
   const mapa = L.map(contenedor, { attributionControl: false, zoomControl: true });
   const control = L.control.attribution({ prefix: false, position: "bottomright" });
@@ -86,6 +88,28 @@ export function crearMapaFicha(L, contenedor, modelo, opciones) {
     if (c.sinDatos === null && c.elementos.length && c.atribucion) deCapas.push(c.atribucion);
   }
   let puestas = [];
+  let deFondo = [];
+  // Capas WMS superpuestas (#1004): se crean apagadas; no se pide ninguna tesela hasta marcarlas.
+  const wms = new Map();
+  for (const c of capasTeselas) {
+    const capa = L.tileLayer.wms(c.url, {
+      layers: c.capas,
+      version: c.version,
+      format: "image/png",
+      transparent: true,
+      tileSize: 256,
+      opacity: c.opacidad ?? 1,
+      crossOrigin: false,
+      className: `pc-capa-wms pc-capa-wms--${c.id}`,
+      zIndex: 3,
+    });
+    capa.on("tileerror", () => {
+      if (typeof alFallarTesela === "function") alFallarTesela();
+    });
+    wms.set(c.id, { capa, atribucion: c.atribucion, activa: false });
+  }
+  const deWms = () => [...wms.values()].filter((w) => w.activa).map((w) => w.atribucion);
+  const repintarAtribuciones = () => ponerAtribuciones([...deFondo, ...deCapas, ...deWms()]);
   function ponerAtribuciones(lista) {
     for (const t of puestas) control.removeAttribution(t);
     puestas = [...new Set(lista)].map(escaparTexto);
@@ -97,7 +121,8 @@ export function crearMapaFicha(L, contenedor, modelo, opciones) {
     const nuevo = teselas.get(id);
     if (!nuevo || fondoActual === id) return;
     if (fondoActual !== null) for (const capa of teselas.get(fondoActual).capas) mapa.removeLayer(capa);
-    ponerAtribuciones([...nuevo.fondo.atribuciones, ...deCapas]);
+    deFondo = nuevo.fondo.atribuciones;
+    repintarAtribuciones();
     for (const capa of nuevo.capas) capa.addTo(mapa);
     fondoActual = id;
   }
@@ -157,6 +182,14 @@ export function crearMapaFicha(L, contenedor, modelo, opciones) {
   anadir("tramo", [{ geometria: modelo.tramo.geometria }], porClave("candidato"));
 
   function mostrarCapa(id, visible) {
+    const teselaWms = wms.get(id);
+    if (teselaWms) {
+      teselaWms.activa = Boolean(visible);
+      if (visible && !mapa.hasLayer(teselaWms.capa)) teselaWms.capa.addTo(mapa);
+      if (!visible && mapa.hasLayer(teselaWms.capa)) mapa.removeLayer(teselaWms.capa);
+      repintarAtribuciones();
+      return;
+    }
     const grupo = grupos.get(id);
     if (!grupo) return;
     if (visible && !mapa.hasLayer(grupo)) grupo.addTo(mapa);
