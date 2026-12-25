@@ -3136,3 +3136,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Un documento que va junto a los paquetes (`cruces.json`, `cauces.json`) se separa de ellos en el lector del despliegue (`MunicipalPackageFiles`), no en la casación: si no, sale «sobra: no está en el índice» (lecciones de #746 y #989). Un campo nuevo por documento en `MunicipalPackageFiles` (`…_state`, `…_size`) es el patrón.
 - Los umbrales validados cambian el fichero interno de #1009 (`umbrales.validados` y su nota) pero no el método: validar no es cambiar la regla, así que `cruce_cauce@1` sigue.
   - **Aplica a**: `domain/watercourse_crossing_document.py`, `application/build_indicio_packages.py`, `application/prepare_batch_review.py`, `adapters/evidence_packages/deployment_directory.py`, `infra/revision-worker/public/js/pagina-municipio.js`, `infra/revision-worker/test/`.
+
+## Historia #1022: el Worker lee `cauces.json` `@2` y rotula el cruce transversal
+
+- Un tipo nuevo con textos propios lleva dict y marca propios (`WATERCOURSE_TRAVERSAL_REVIEW_TEXTS`): meter sus claves en el dict del tipo anterior habría cambiado su huella y apagado el interruptor ya encendido. Las funciones de huella y de comprobación se duplican por dict en vez de parametrizarse para no tocar las firmas que usan otros tests.
+- Para que los tramos de un tipo apagado «salgan como sin ellos» basta descartarlos al cargar (`tramosCruceCauce(doc, { transversal })`): cola, rótulo y ficha leen el mismo mapa y no hace falta un `if` por vista. El interruptor se prueba a nivel de `cargarCauces` con la opción, sin cambiar la firma de las páginas.
+- La validación por esquema usa una tabla `CLAVES_CAUCES[esquema]` y exige que `metodo` case con el esquema: así un `@1` con claves de `@2` (o al revés) cae en la lista blanca exacta, sin ramas especiales.
+- El veto de palabras de Python (`BANNED_WORDS`) no incluye «corte»; el test de Node de #1010 añade «corte» y «cortad» solo para los textos de «a lo largo». El texto del transversal, aprobado por el fundador, dice «darlo por corte»: se comprueba con el veto de Python, no con el ampliado.
+  - **Aplica a**: `domain/watercourse_crossing_review_texts.py`, `infra/revision-worker/public/js/cauces.js`, `infra/revision-worker/public/js/config.js`, `infra/revision-worker/test/cauces-transversal.test.mjs`.

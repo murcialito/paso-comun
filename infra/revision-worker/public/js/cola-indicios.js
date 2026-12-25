@@ -105,6 +105,7 @@ export function modeloColaIndicios(indice, mis, cauces = null) {
       calificativos,
       centro: c.centro ?? null,
       cruceCauce: cauces !== null && cauces.has(c.tramo_id),
+      tipoCauce: cauces?.get(c.tramo_id)?.tipo ?? null,
     };
   });
   // #820: los tramos con un calificativo informativo vigente van al final; el resto conserva el orden
