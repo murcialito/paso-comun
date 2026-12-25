@@ -137,5 +137,11 @@ export function crearLFalso() {
       return capa;
     },
   };
+  // Historia #1004: `L.tileLayer.wms` (capas superpuestas); registra url y parámetros WMS.
+  L.tileLayer.wms = (url, opciones) => {
+    const capa = new Capa("wms", url, opciones);
+    reg.tiles.push(capa);
+    return capa;
+  };
   return { L, reg };
 }

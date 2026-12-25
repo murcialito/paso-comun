@@ -6,7 +6,7 @@
 // blanca y huella contra el índice → pintar. Cualquier fallo: mensaje fijo, nada más. Es ciega:
 // solo pide `GET /api/indicios/mis-decisiones` (CA3).
 
-import { CONFIG, ENLACES_EXTERNOS_VALIDADOS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_CRUCES, TEXTOS_CRUCES_ORIGEN, TEXTOS_ENLACES_EXTERNOS, TEXTOS_INDICIOS, TEXTOS_NAVEGACION, CALIFICATIVOS_INDICIOS, MOTIVOS_RAPIDOS } from "./config.js";
+import { CONFIG, ENLACES_EXTERNOS_VALIDADOS, CAPAS_TESELAS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_CRUCES, TEXTOS_CRUCES_ORIGEN, TEXTOS_ENLACES_EXTERNOS, TEXTOS_INDICIOS, TEXTOS_NAVEGACION, CALIFICATIVOS_INDICIOS, MOTIVOS_RAPIDOS } from "./config.js";
 import { validarMisDecisionesIndicios } from "./cola-indicios.js";
 import { crucesDelIndicio, rutaCruces, validarCruces } from "./cruces.js";
 import { DECISIONES_INDICIOS } from "./decision.js";
@@ -105,6 +105,7 @@ export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = nul
   const pintada = vista.pintarFicha(raiz, modelo, {
     fondos: FONDOS,
     fondoInicial: FONDO_INICIAL,
+    capasTeselas: CAPAS_TESELAS,
     abiertas,
     alCambiarFondo: (id) => mapa?.ponerFondo(id),
     alCambiarCapa: (id, visible) => mapa?.mostrarCapa(id, visible),
@@ -117,6 +118,7 @@ export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = nul
     mapa = crearMapaFicha(L, pintada.contenedorMapa, modelo.mapa, {
       fondos: FONDOS,
       fondoInicial: FONDO_INICIAL,
+      capasTeselas: CAPAS_TESELAS,
       documento,
       textos: TEXTOS,
       tema,
