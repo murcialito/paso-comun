@@ -3137,6 +3137,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Los umbrales validados cambian el fichero interno de #1009 (`umbrales.validados` y su nota) pero no el método: validar no es cambiar la regla, así que `cruce_cauce@1` sigue.
   - **Aplica a**: `domain/watercourse_crossing_document.py`, `application/build_indicio_packages.py`, `application/prepare_batch_review.py`, `adapters/evidence_packages/deployment_directory.py`, `infra/revision-worker/public/js/pagina-municipio.js`, `infra/revision-worker/test/`.
 
+## Historia #1025: decisión de grupo en la API del Worker
+
+- Una decisión que cubre dos elementos se guarda como dos decisiones ordinarias, no como un tipo nuevo: exportación, importador y `curated/` quedan intactos y el grupo es solo presentación. Todo se comprueba antes del primer `put` (grupo, las dos huellas, puerta por tramo); el único fallo que queda es el segundo `put`, que responde 503 y deja el grupo «en 1 de 2» para repetir.
+- Un documento junto al índice que el Worker lee (`grupos.json`, como `traslados`) se valida entero con lista blanca y casación con el índice, y si no vale se ignora: responde como sin él. El 409 `grupo_desconocido` cubre «no hay», «no vale» y «el par no es un grupo»: no distingue, para no enseñar cuál de los tres es.
+- `mis-decisiones` solo añade claves a quien desempata (`disputas`, `conflictos_grupo`); a las demás personas no cambia ni el conjunto de claves, y sus tests comparan las claves, no solo los valores.
+- El doble `assetsFalso` de los tests sirve ahora `/paquetes-indicios/<ine>/grupos.json` con la opción `gruposIndicios`; un escenario para Python (`escenarios-exportacion-grupo.mjs`) sigue el patrón de #564 para probar el importador sin tocarlo.
+  - **Aplica a**: `infra/revision-worker/src/api.js`, `infra/revision-worker/src/grupos.js`, `infra/revision-worker/test/dobles.mjs`, `tests/acceptance/test_historia_1025.py`.
 ## Historia #1022: el Worker lee `cauces.json` `@2` y rotula el cruce transversal
 
 - Un tipo nuevo con textos propios lleva dict y marca propios (`WATERCOURSE_TRAVERSAL_REVIEW_TEXTS`): meter sus claves en el dict del tipo anterior habría cambiado su huella y apagado el interruptor ya encendido. Las funciones de huella y de comprobación se duplican por dict en vez de parametrizarse para no tocar las firmas que usan otros tests.
@@ -3148,6 +3155,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - «Cruza de lado a lado» no se deduce de la fracción dentro de una banda: hay que probar a la vez que hay metros dentro de la unión, que ningún extremo de ninguna parte la toca (borde incluido, `intersects`) y que quedan al menos dos trozos fuera con longitud. Tocar en un punto o acabar en la orilla no es cruce; un roce de esquina sí (se acepta y se documenta). Sin tope de longitud, tramos de 3 km a menos de 50 m de una red de arroyos salían transversales (tope de 1 km, #1021).
   - **Aplica a**: `domain/watercourse_crossing.py`, `adapters/shapely_geometry/line_area_traversal.py`.
 - Un test de integración sobre la caché real (`data/` fuera de git) no puede asumir `ROOT/data` en un worktree: lee `PASO_COMUN_DATA` (por defecto `ROOT/data`) y se salta si falta; se pasa en solo lectura con la salida en un temporal.
+
+## Historia #1023: `cauces.json` `@2` con el tipo de cruce
+
+- La regla de emisión (`@2` solo si hay algún `transversal`, `@1` en los demás) mantiene intactos los bytes y la `huella_despliegue@1` de lo ya desplegado: el dorado `@1` (`tests/fixtures/cauces_dorado/`) se generó con el código anterior al cambio, no con el nuevo. Un test de otra historia que fijaba «el documento no lleva transversales» (#1021 CA4) pasa a esperar el `@2`.
+- Con un esquema desconocido la barrera devuelve solo el motivo del esquema: validar las claves de un `@3` contra la lista de un `@1` llena el mensaje de ruido que no ayuda a la revisora.
+- La banda del documento se recorta con `min(max(round(banda), metros_dentro), longitud_m)`, como la barrera exige; el fichero interno guarda los 2 decimales.
+  - **Aplica a**: `domain/watercourse_crossing_document.py`, `tests/acceptance/test_historia_1023.py`, `tests/fixtures/cauces_dorado/`.
 
 ## Historia #1028: descarga local de viales de OSM por clase
 

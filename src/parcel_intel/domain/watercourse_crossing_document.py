@@ -1,13 +1,14 @@
-"""Documento `cruces_cauce_backoffice@1`: los tramos con cruce de cauce de un municipio para la
-cola del backoffice (historia #1011, hija B de #1006, ADR 0169 §4).
+"""Documento `cruces_cauce_backoffice@1`/`@2`: los tramos con cruce de cauce de un municipio para
+la cola del backoffice (historia #1011, hija B de #1006, ADR 0169 §4; `@2` en #1023, ADR 0170).
 
-Convierte la señal `cruce_cauce` (#1009; solo los `a_lo_largo` hasta la hija B de #1017)
-en `cauces.json`, que va junto a `indice.json` de los
-paquetes de indicios. Solo ids públicos de tramo, fracción con 2 decimales y metros enteros
-(`floor(x + 0,5)`); sin geometría, sin ids de franja y sin la fecha de cálculo (para que la huella
-del despliegue no cambie cada día). La barrera `watercourse_crossings_problems` es de lista blanca
-y espeja a `validarCauces` del Worker (#1010); sus mensajes llevan la ruta de la clave, nunca el
-valor. Solo stdlib.
+Convierte la señal `cruce_cauce` en `cauces.json`, que va junto a `indice.json` de los
+paquetes de indicios. Un municipio con algún tramo `transversal` escribe `@2` (todos sus cruces,
+con `tipo` y `metros_banda`); sin transversales escribe el `@1` de siempre, byte a byte.
+Solo ids públicos de tramo, fracción con 2 decimales y metros enteros (`floor(x + 0,5)`); sin
+geometría, sin ids de franja y sin la fecha de cálculo (para que la huella del despliegue no
+cambie cada día). La barrera `watercourse_crossings_problems` es de lista blanca por esquema y
+espeja a `validarCauces` del Worker (#1010, #1022); sus mensajes llevan la ruta de la clave,
+nunca el valor. Solo stdlib.
 """
 
 import math
@@ -21,19 +22,50 @@ from parcel_intel.domain.watercourse_crossing import (
     MIN_INSIDE_FRACTION,
     MIN_INSIDE_M,
     THRESHOLDS_VALIDATED,
+    TRANSVERSAL_BAND_M,
+    TRANSVERSAL_MIN_BAND_FRACTION,
+    TRANSVERSAL_MIN_LENGTH_M,
+    WATERCOURSE_CROSSING_METHOD,
     WATERCOURSE_CROSSING_METHOD_V1,
     WatercourseCrossingAssessment,
 )
 
 WATERCOURSE_CROSSINGS_FILE_NAME: Final = "cauces.json"
 WATERCOURSE_CROSSINGS_SCHEMA: Final = "cruces_cauce_backoffice@1"
+WATERCOURSE_CROSSINGS_SCHEMA_V2: Final = "cruces_cauce_backoffice@2"
+_METHOD_BY_SCHEMA: Final = {
+    WATERCOURSE_CROSSINGS_SCHEMA: WATERCOURSE_CROSSING_METHOD_V1,
+    WATERCOURSE_CROSSINGS_SCHEMA_V2: WATERCOURSE_CROSSING_METHOD,
+}
+CROSSING_KINDS: Final = ("a_lo_largo", "transversal")
 WATERCOURSE_CROSSINGS_MAX_BYTES: Final = 200_000
 WATERCOURSE_NAME_MAX: Final = 120
 
 _DOCUMENT_KEYS: Final = ("esquema", "municipio", "metodo", "umbrales", "capa", "tramos")
-_THRESHOLD_KEYS: Final = ("fraccion_minima", "metros_minimos", "validados")
+_THRESHOLD_KEYS: Final = {
+    WATERCOURSE_CROSSINGS_SCHEMA: ("fraccion_minima", "metros_minimos", "validados"),
+    WATERCOURSE_CROSSINGS_SCHEMA_V2: (
+        "fraccion_minima",
+        "metros_minimos",
+        "banda_m",
+        "fraccion_banda_minima",
+        "longitud_minima_m",
+        "validados",
+    ),
+}
 _LAYER_KEYS: Final = ("sha256", "fecha_descarga")
-_STRETCH_KEYS: Final = ("tramo_id", "fraccion", "metros_dentro", "longitud_m", "cauce")
+_STRETCH_KEYS: Final = {
+    WATERCOURSE_CROSSINGS_SCHEMA: ("tramo_id", "fraccion", "metros_dentro", "longitud_m", "cauce"),
+    WATERCOURSE_CROSSINGS_SCHEMA_V2: (
+        "tramo_id",
+        "tipo",
+        "fraccion",
+        "metros_dentro",
+        "metros_banda",
+        "longitud_m",
+        "cauce",
+    ),
+}
 _SHA256_RE: Final = re.compile(r"[0-9a-f]{64}")
 _DATE_RE: Final = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 _KEY_RE: Final = re.compile(r"[a-z_]{1,30}")
@@ -54,17 +86,18 @@ def _safe_name(name: str | None) -> str | None:
 def build_watercourse_crossings(
     assessment: WatercourseCrossingAssessment, items: Sequence[ReviewableIndicio]
 ) -> dict[str, object] | None:
-    """El documento, o `None` si no hay capa o ningún tramo es `cruce_cauce`. Los tramos van en
-    el orden de `items` (el del índice); un tramo de la señal que no está en `items` es un error
-    de programación."""
+    """El documento, o `None` si no hay capa o ningún tramo es `cruce_cauce`. Con algún
+    `transversal` es `@2` con todos los cruces; si no, el `@1` de siempre (solo `a_lo_largo`). Los
+    tramos van en el orden de `items` (el del índice); un tramo de la señal que no está en
+    `items` es un error de programación."""
     layer = assessment.layer
     if layer is None:
         return None
-    crossing = {
-        s.tramo_id: s
-        for s in assessment.stretches
-        if s.status == "cruce_cauce" and s.kind == "a_lo_largo"
-    }
+    all_crossings = {s.tramo_id: s for s in assessment.stretches if s.status == "cruce_cauce"}
+    v2 = any(s.kind == "transversal" for s in all_crossings.values())
+    crossing = (
+        all_crossings if v2 else {k: s for k, s in all_crossings.items() if s.kind == "a_lo_largo"}
+    )
     if not crossing:
         return None
     ordered = [item.tramo_id for item in items if item.tramo_id in crossing]
@@ -75,24 +108,40 @@ def build_watercourse_crossings(
         stretch = crossing[tramo_id]
         length = metres(stretch.length_m)
         inside = min(metres(stretch.inside_m or 0.0), length)
-        stretches.append(
-            {
+        entry: dict[str, object] = {
+            "tramo_id": tramo_id,
+            "fraccion": min(1.0, max(0.0, round(stretch.fraction or 0.0, 2))),
+            "metros_dentro": inside,
+            "longitud_m": length,
+            "cauce": _safe_name(stretch.watercourse),
+        }
+        if v2:
+            band = min(max(metres(stretch.band_m or 0.0), inside), length)
+            entry = {
                 "tramo_id": tramo_id,
-                "fraccion": min(1.0, max(0.0, round(stretch.fraction or 0.0, 2))),
+                "tipo": stretch.kind,
+                "fraccion": entry["fraccion"],
                 "metros_dentro": inside,
+                "metros_banda": band,
                 "longitud_m": length,
-                "cauce": _safe_name(stretch.watercourse),
+                "cauce": entry["cauce"],
             }
-        )
+        stretches.append(entry)
+    thresholds: dict[str, object] = {
+        "fraccion_minima": _number(MIN_INSIDE_FRACTION),
+        "metros_minimos": _number(MIN_INSIDE_M),
+    }
+    if v2:
+        thresholds["banda_m"] = _number(TRANSVERSAL_BAND_M)
+        thresholds["fraccion_banda_minima"] = _number(TRANSVERSAL_MIN_BAND_FRACTION)
+        thresholds["longitud_minima_m"] = _number(TRANSVERSAL_MIN_LENGTH_M)
+    thresholds["validados"] = THRESHOLDS_VALIDATED
+    schema = WATERCOURSE_CROSSINGS_SCHEMA_V2 if v2 else WATERCOURSE_CROSSINGS_SCHEMA
     return {
-        "esquema": WATERCOURSE_CROSSINGS_SCHEMA,
+        "esquema": schema,
         "municipio": assessment.municipality_code,
-        "metodo": WATERCOURSE_CROSSING_METHOD_V1,
-        "umbrales": {
-            "fraccion_minima": _number(MIN_INSIDE_FRACTION),
-            "metros_minimos": _number(MIN_INSIDE_M),
-            "validados": THRESHOLDS_VALIDATED,
-        },
+        "metodo": _METHOD_BY_SCHEMA[schema],
+        "umbrales": thresholds,
         "capa": {"sha256": layer.sha256, "fecha_descarga": layer.downloaded_on.isoformat()},
         "tramos": stretches,
     }
@@ -126,8 +175,8 @@ def _object(value: object, keys: Sequence[str], path: str) -> list[str]:
     return found
 
 
-def _stretch_problems(value: object, path: str) -> list[str]:
-    found = _object(value, _STRETCH_KEYS, path)
+def _stretch_problems(value: object, path: str, schema: str) -> list[str]:
+    found = _object(value, _STRETCH_KEYS[schema], path)
     if not isinstance(value, dict):
         return found
     tramo_id = value.get("tramo_id")
@@ -147,6 +196,15 @@ def _stretch_problems(value: object, path: str) -> list[str]:
     inside, length = value.get("metros_dentro"), value.get("longitud_m")
     if _is_int(inside) and _is_int(length) and inside > length:  # type: ignore[operator]
         found.append(f"{path}.metros_dentro: no puede pasar de longitud_m")
+    if schema == WATERCOURSE_CROSSINGS_SCHEMA_V2:
+        if "tipo" in value and value["tipo"] not in CROSSING_KINDS:
+            found.append(f"{path}.tipo: debe ser a_lo_largo o transversal")
+        band = value.get("metros_banda")
+        if "metros_banda" in value and not (_is_int(band) and band >= 0):  # type: ignore[operator]
+            found.append(f"{path}.metros_banda: debe ser un entero no negativo")
+        elif _is_int(band) and _is_int(inside) and _is_int(length):
+            if band < inside or band > length:  # type: ignore[operator]
+                found.append(f"{path}.metros_banda: debe estar entre metros_dentro y longitud_m")
     if "cauce" in value:
         name = value["cauce"]
         if name is None:
@@ -165,18 +223,23 @@ def watercourse_crossings_problems(document: object) -> list[str]:
     found = _object(document, _DOCUMENT_KEYS, "")
     if not isinstance(document, dict):
         return found
-    if document.get("esquema") != WATERCOURSE_CROSSINGS_SCHEMA:
-        found.append(f"esquema: debe ser {WATERCOURSE_CROSSINGS_SCHEMA}")
+    schema = document.get("esquema")
+    if not isinstance(schema, str) or schema not in _METHOD_BY_SCHEMA:
+        found.append(
+            f"esquema: debe ser {WATERCOURSE_CROSSINGS_SCHEMA} o {WATERCOURSE_CROSSINGS_SCHEMA_V2}"
+        )
+        return found
     municipality = document.get("municipio")
     if not (isinstance(municipality, str) and len(municipality) == 5 and municipality.isdigit()):
         found.append("municipio: debe ser un código INE de 5 dígitos")
-    if document.get("metodo") != WATERCOURSE_CROSSING_METHOD_V1:
-        found.append(f"metodo: debe ser {WATERCOURSE_CROSSING_METHOD_V1}")
+    if document.get("metodo") != _METHOD_BY_SCHEMA[schema]:
+        found.append("metodo: no casa con el esquema")
     thresholds = document.get("umbrales")
     if "umbrales" in document:
-        found += _object(thresholds, _THRESHOLD_KEYS, "umbrales")
+        keys = _THRESHOLD_KEYS[schema]
+        found += _object(thresholds, keys, "umbrales")
         if isinstance(thresholds, dict):
-            for key in ("fraccion_minima", "metros_minimos"):
+            for key in keys[:-1]:
                 if key in thresholds and not _is_number(thresholds[key]):
                     found.append(f"umbrales.{key}: debe ser un número")
             if "validados" in thresholds and not isinstance(thresholds["validados"], bool):
@@ -198,7 +261,7 @@ def watercourse_crossings_problems(document: object) -> list[str]:
         else:
             seen: set[object] = set()
             for position, stretch in enumerate(stretches):
-                found += _stretch_problems(stretch, f"tramos[{position}]")
+                found += _stretch_problems(stretch, f"tramos[{position}]", schema)
                 tramo_id = stretch.get("tramo_id") if isinstance(stretch, dict) else None
                 if isinstance(tramo_id, str):
                     if tramo_id in seen:
