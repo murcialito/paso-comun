@@ -410,3 +410,37 @@ def test_huerfana_listada_en_sin_traslado_no_bloquea_pero_la_no_listada_si() -> 
         INE, reviewables(), IndicioReviewSet(reviews[:1], ReviewerRoster(), (), (listed,))
     )
     assert only_listed.is_current() and len(only_listed.orphans) == 1
+
+
+# -- Motivo de rechazo de lista cerrada (historia #1047) ----------------------------------------
+
+
+def test_1047_el_motivo_solo_vale_con_un_rechazo_y_de_la_lista() -> None:
+    from dataclasses import replace
+
+    from parcel_intel.domain.indicio_review import (
+        INDICIO_REJECTION_REASONS,
+        rejection_reason_problem,
+    )
+
+    rechazo = _review(ID_A, INDICIO_AB, "ana", status="rejected", sha=None, note="Motivo.")
+    assert rechazo.rejection_reason is None  # los rechazos de antes siguen valiendo
+    for reason in INDICIO_REJECTION_REASONS:
+        assert replace(rechazo, rejection_reason=reason).rejection_reason == reason
+    with pytest.raises(InvalidIndicioReviewError, match="fuera de la lista cerrada"):
+        replace(rechazo, rejection_reason="Cruza la finca")  # type: ignore[arg-type]
+    aprobada = _review(ID_A, INDICIO_AB, "ana")
+    with pytest.raises(InvalidIndicioReviewError, match="solo con una revisión rechazado"):
+        replace(aprobada, rejection_reason="otro")
+    assert rejection_reason_problem(None, False) is None
+    assert rejection_reason_problem("otro", True) is None
+    assert rejection_reason_problem(3, True) == "motivo fuera de la lista cerrada"
+
+
+def test_1047_el_traslado_copia_el_motivo_con_la_revision_entera() -> None:
+    from dataclasses import replace
+
+    old = replace(_old("rejected", None), rejection_reason="cruce_de_cauce")
+    state = _with(old, transfers=(_moved(),))
+    copy = _by_id(state)[ID_A].transferred[0]
+    assert copy.tramo_id == ID_A and copy.rejection_reason == "cruce_de_cauce"

@@ -75,7 +75,7 @@ export function pedirFalso(respuestas = {}) {
 
 export const busquedaDe = (id, municipio = INE) => `?municipio=${municipio}&tramo=${id}`;
 
-export async function pintarFichaIndicio({ id = TRAMO_A, respuestas = {}, busqueda, abiertas = true, conMapa = true } = {}) {
+export async function pintarFichaIndicio({ id = TRAMO_A, respuestas = {}, busqueda, abiertas = true, conMapa = true, motivoRechazoActivo = false } = {}) {
   const documento = documentoFalso();
   const pedir = pedirFalso({ [RUTA_MIS]: mis(), ...respuestas });
   const { L, reg } = crearLFalso();
@@ -85,6 +85,8 @@ export async function pintarFichaIndicio({ id = TRAMO_A, respuestas = {}, busque
     busqueda: busqueda ?? busquedaDe(id),
     L: conMapa ? L : null,
     abiertas,
+    // #1047: estos casos no eligen motivo; la ficha con el motivo se prueba en motivo-rechazo.test.mjs.
+    motivoRechazoActivo,
   });
   return { documento, raiz: documento.elementos.ficha, pedir, reg, resultado };
 }

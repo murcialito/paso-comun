@@ -17,6 +17,7 @@ from typing import cast
 
 import requests
 
+from parcel_intel.adapters.ai_settings.json_reader import JsonAiSettingsSource
 from parcel_intel.adapters.backoffice_export.field_check_json_file import FieldCheckExportFiles
 from parcel_intel.adapters.backoffice_export.import_summary_json import ImportSummaryFiles
 from parcel_intel.adapters.backoffice_export.indicio_json_file import IndicioExportFiles
@@ -200,6 +201,7 @@ from parcel_intel.adapters.osm import client as osm_client
 from parcel_intel.adapters.osm.adapter import MIN_INTERVAL_S as OSM_MIN_INTERVAL_S
 from parcel_intel.adapters.osm.adapter import OverpassBarrierAdapter
 from parcel_intel.adapters.osm.roads import OverpassRoadAdapter
+from parcel_intel.adapters.osm_road_overlap_files import JsonOsmRoadOverlapWriter
 from parcel_intel.adapters.parcel_strip_files import (
     GeoJsonParcelStripCalibrationReader,
     GeoJsonParcelStripReader,
@@ -351,6 +353,7 @@ from parcel_intel.adapters.strip_occupation_files import (
     GeoJsonStripOccupationReader,
     GeoJsonStripOccupationWriter,
 )
+from parcel_intel.adapters.tanda_transfer_files import FileTandaTransferSink
 from parcel_intel.adapters.trail_layers import (
     GeoJsonCadastralRoadWriter,
     GeoJsonNamedPlaceLayerReader,
@@ -408,6 +411,12 @@ from parcel_intel.application.assemble_backoffice_deployment import (
     strip_package_set_problems,
 )
 from parcel_intel.application.assess_built_zones import AssessBuiltZonesUseCase
+from parcel_intel.application.assess_indicio_containment import AssessIndicioContainmentUseCase
+from parcel_intel.application.assess_osm_road_overlaps import (
+    AssessOsmRoadOverlapsUseCase,
+    MunicipalRoadOverlapOutcome,
+    RecordOsmRoadOverlapsUseCase,
+)
 from parcel_intel.application.assess_planning_stretches import AssessPlanningStretchesUseCase
 from parcel_intel.application.assess_road_crossings import AssessRoadCrossingsUseCase
 from parcel_intel.application.assess_watercourse_crossings import (
@@ -608,6 +617,10 @@ from parcel_intel.application.sentinel_ndvi_signal import ComputeSentinelNdviSig
 from parcel_intel.application.summarize_batch import SummarizeBatchUseCase
 from parcel_intel.application.sync_private_data import SyncPrivateDataUseCase
 from parcel_intel.application.transfer_reviews import MunicipalTransferResult, TransferReviews
+from parcel_intel.application.transfer_tanda import (
+    TandaTransferOutcome,
+    TransferTandaReviewsUseCase,
+)
 from parcel_intel.application.upload_evidence_packages import (
     MunicipalUpload,
     UploadEvidencePackagesUseCase,
@@ -619,13 +632,14 @@ from parcel_intel.application.upload_publication_inputs import (
     HISTORIC_LABEL,
     UploadPublicationInputsUseCase,
 )
-from parcel_intel.cli import bocm_historico
+from parcel_intel.cli import bocm_historico, reglas_candidatas
 from parcel_intel.domain import dossier_frames, field_case_texts
 from parcel_intel.domain import field_case as field_case_domain
 from parcel_intel.domain import indicio_planning_context as planning_context_module
 from parcel_intel.domain import inventory_status as inventory_status_module
 from parcel_intel.domain import report_document as report_document_module
 from parcel_intel.domain import report_letter as report_letter_module
+from parcel_intel.domain.ai_settings import AiOff
 from parcel_intel.domain.archive_citation import (
     ARCHIVE_FUNDS,
     ArchiveCatalog,
@@ -846,6 +860,7 @@ from parcel_intel.domain.withdrawn_context import (
     WithdrawnContextNotes,
     compute_withdrawn_context_text_hash,
 )
+from parcel_intel.ports.backoffice_deployment import MunicipalPackageFiles
 from parcel_intel.ports.candidate_fingerprint_source import CandidateFingerprintSource
 from parcel_intel.ports.comparison_series import ComparisonSeriesSource
 from parcel_intel.ports.errors import (
@@ -877,6 +892,7 @@ from parcel_intel.ports.errors import (
     NamedPlaceDownloadError,
     NamedPlaceLicenseMissingError,
     NamedPlaceTextsNotApprovedError,
+    OsmRoadOverlapWriteError,
     PavedRoadLayerInvalidError,
     PlanningLayerInvalidError,
     PrivateDataStoreError,
@@ -940,6 +956,7 @@ INTERNAL_COMMANDS: frozenset[str] = frozenset(
         "nomenclator-ngbe-municipios",
         "osm-barreras-municipios",
         "osm-viales-municipios",
+        "viales-osm",
         "sentinel-ndvi-municipios",
         "resumen-tanda",
         "camino-actual-municipios",
@@ -967,6 +984,7 @@ INTERNAL_COMMANDS: frozenset[str] = frozenset(
         "bocm-historico-estado",
         "bocm-historico-criba",
         "bocm-historico-validar",
+        "candidatas-reglas",
     }
 )
 """Subcomandos que solo escriben en `data/derived/` (o solo imprimen): admiten `--tanda`."""
@@ -1047,12 +1065,18 @@ REVIEW_DEPLOYMENT_COMMANDS: frozenset[str] = frozenset(
         "preparar-despliegue-backoffice",
         "revision-tanda",
         "datos-privados subir-paquetes-revision",
+        "trasladar-tanda",
     }
 )
 """Subcomandos que llevan los paquetes de indicios de una tanda en `revision` al despliegue del
 backoffice (historia #988, ADR 0168): `--tanda` solo admite tandas en `revision` (hace falta la
 fase en la tabla y además la opción explícita) y mantienen la guarda de `--municipio*`. Nada
 de esto escribe en `site/` ni en `curated/`."""
+
+REVIEW_TANDA_MUNICIPALITY_COMMANDS: frozenset[str] = frozenset({"trasladar-tanda"})
+"""Los de `REVIEW_DEPLOYMENT_COMMANDS` cuyo `--municipio` acota la tanda en `revision`: su guarda
+de `--municipio*` solo rechaza los de una tanda en preparación; el propio comando rechaza (2) los
+que no son de la tanda pedida (#1043, ADR 0175)."""
 
 REVIEW_SCOPE_REFUSED = (
     "tanda {tanda} en {estado}: solo una tanda en revisión entra en el despliegue del "
@@ -1112,8 +1136,14 @@ def _scope_codes(args: argparse.Namespace) -> list[str]:
     return codes
 
 
-def _reject_preparation(codes: Iterable[str]) -> int | None:
+def _reject_preparation(codes: Iterable[str], *, allow_review: bool = False) -> int | None:
     refused = unpublished_codes(codes)
+    if allow_review:
+        refused = tuple(
+            (ine, tanda)
+            for ine, tanda in refused
+            if scope_batch(tanda).stage is not ScopeStage.REVIEW
+        )
     if not refused:
         return None
     for ine, tanda in refused:
@@ -1141,11 +1171,14 @@ def _municipality_args(args: argparse.Namespace, dests: Iterable[str]) -> list[s
 
 
 def _guard_publishing(
-    func: Callable[[argparse.Namespace], int], dests: tuple[str, ...]
+    func: Callable[[argparse.Namespace], int],
+    dests: tuple[str, ...],
+    *,
+    allow_review: bool = False,
 ) -> Callable[[argparse.Namespace], int]:
     @functools.wraps(func)
     def guarded(args: argparse.Namespace) -> int:
-        refused = _reject_preparation(_municipality_args(args, dests))
+        refused = _reject_preparation(_municipality_args(args, dests), allow_review=allow_review)
         return refused if refused is not None else func(args)
 
     return guarded
@@ -1182,7 +1215,13 @@ def _install_scope_guards(parser: argparse.ArgumentParser) -> None:
     for name, leaf in _leaf_parsers(parser):
         func = leaf.get_default("func")
         if name in PUBLISHING_COMMANDS | REVIEW_DEPLOYMENT_COMMANDS and func is not None:
-            leaf.set_defaults(func=_guard_publishing(func, _municipality_dests(leaf)))
+            leaf.set_defaults(
+                func=_guard_publishing(
+                    func,
+                    _municipality_dests(leaf),
+                    allow_review=name in REVIEW_TANDA_MUNICIPALITY_COMMANDS,
+                )
+            )
 
 
 REPOSITORY_URL = "https://github.com/murcialito/paso-comun"
@@ -1242,7 +1281,15 @@ FIELD_PHOTOS_REVIEW_THRESHOLD = 50
 almacenamiento de las fotos (ADR de #514 §7)."""
 
 
+AI_SETTINGS_PATH = Path("config/ia.json")
+"""Interruptor único de la capa de IA (ADR 0174). Solo `author` y los comandos de IA lo leen."""
+AI_OFF_MESSAGE = "La IA está apagada (config/ia.json): no se ha llamado a ningún modelo."
+
+
 def _author(args: argparse.Namespace) -> int:
+    if isinstance(JsonAiSettingsSource(AI_SETTINGS_PATH).settings(), AiOff):
+        print(AI_OFF_MESSAGE, file=sys.stderr)
+        return 1
     try:
         article_text = args.text.read_text(encoding="utf-8")
     except OSError as error:
@@ -2370,6 +2417,84 @@ def _osm_viales_municipios(args: argparse.Namespace) -> int:
         return 1
     for line in lines:
         print(line)
+    return 1 if failed else 0
+
+
+def build_osm_road_overlap_use_case(
+    published_dir: Path,
+    revisables_dir: Path | None,
+    output_dir: Path,
+    cache_dir: Path,
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    osm_http_get: HttpGet = osm_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+) -> RecordOsmRoadOverlapsUseCase:
+    """Composition root de `viales-osm` (historia #1029, ADR 0171). Siempre sin red: el límite
+    del IGN y los viales de OSM salen de la caché cruda (`osm-viales-municipios` los descargó en
+    local). Escribe un fichero INTERNO por municipio; no toca nada publicado."""
+    ign_fetcher = CachedRawFetcher(ign_http_get, cache_dir, today, sleep=sleep, offline=True)
+    osm_fetcher = CachedRawFetcher(
+        osm_http_get, cache_dir / OSM_ROADS_CACHE_DIR, today, sleep=sleep, offline=True
+    )
+    projection = PyprojMetricProjection()
+    return RecordOsmRoadOverlapsUseCase(
+        source=build_indicio_source(published_dir, revisables_dir),
+        assessor=AssessOsmRoadOverlapsUseCase(
+            roads=OverpassRoadAdapter(osm_fetcher, sleep),
+            boundaries=_OfflineBoundaries(
+                IgnAdministrativeUnitsAdapter(
+                    AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
+                )
+            ),
+            projection=projection,
+            proximity=ShapelyLineProximityCover(),
+        ),
+        store=JsonOsmRoadOverlapWriter(output_dir),
+        today=today,
+    )
+
+
+def _print_osm_road_overlap_outcome(outcome: MunicipalRoadOverlapOutcome, output_dir: Path) -> None:
+    code = outcome.municipality_code
+    if outcome.outcome == "fallo":
+        print(f"FALLO {code}: {outcome.error}", file=sys.stderr)
+        return
+    if outcome.assessment is None:
+        print(f"{code}: sin indicios publicados; no se escribe fichero")
+        return
+    counts = outcome.assessment.counts()
+    by_class = " ".join(f"{name}={n}" for name, n in counts.by_class.items() if n)
+    print(
+        f"{code}: vial={counts.vial} (alta={counts.vial_high}) no={counts.no} "
+        f"sin_datos={counts.no_data}; por clase: {by_class or 'ninguna'} "
+        f"-> {output_dir / f'{code}.json'}"
+    )
+    if outcome.warning is not None:
+        print(f"AVISO {code}: {outcome.warning}", file=sys.stderr)
+
+
+def _viales_osm(args: argparse.Namespace) -> int:
+    codes: list[str] = _scope_codes(args)
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible), --tanda o --ambito.", file=sys.stderr)
+        return 1
+    use_case = build_osm_road_overlap_use_case(
+        args.publicado, args.revisables, args.salida, args.cache
+    )
+    try:
+        outcomes = use_case.execute(codes)
+    except OsmRoadOverlapWriteError as error:
+        print(f"FALLO: {error.detail}", file=sys.stderr)
+        return 1
+    failed = any(outcome.outcome == "fallo" for outcome in outcomes)
+    for outcome in outcomes:
+        if failed and outcome.outcome == "evaluado":
+            continue  # todo o nada: nada se ha escrito
+        _print_osm_road_overlap_outcome(outcome, args.salida)
+    if failed:
+        print("No se ha escrito ningún fichero (todo o nada).", file=sys.stderr)
     return 1 if failed else 0
 
 
@@ -5032,6 +5157,110 @@ def _print_transfer_result(result: MunicipalTransferResult, *, list_pending: boo
         print(f"  escrito curated/{path}")
 
 
+def build_transfer_tanda_use_case(
+    previous_dir: Path,
+    packages_dir: Path,
+    *,
+    dry_run: bool,
+    crossings: Path | None,
+    discrepancies: Path | None,
+) -> TransferTandaReviewsUseCase:
+    """Composition root de `trasladar-tanda` (historia #1043, ADR 0175). Solo ficheros locales:
+    lee los paquetes de indicios desplegados (`previous_dir`) y los nuevos (`packages_dir`), los
+    cruces de `revision-tanda` y, si se pide, el informe de discrepancias; escribe solo
+    `<packages_dir>/<ine>/traslados_tanda.json` (nada con `dry_run`)."""
+    unused = Path("sin-uso")
+    previous = FileBackofficeDeploymentDirectory(
+        unused, unused, unused, review_indicio_packages_dir=previous_dir
+    )
+    current = FileBackofficeDeploymentDirectory(
+        unused, unused, unused, review_indicio_packages_dir=packages_dir
+    )
+    return TransferTandaReviewsUseCase(
+        previous=previous.read_review_indicio_packages,
+        current=current.read_review_indicio_packages,
+        sink=None if dry_run else FileTandaTransferSink(packages_dir),
+        crossings=JsonInfrastructureCrossingReader(crossings) if crossings is not None else None,
+        discrepancies=(
+            GeoJsonDiscrepancyReportReader(discrepancies) if discrepancies is not None else None
+        ),
+    )
+
+
+TANDA_TRANSFER_MUNICIPALITY_REFUSED = (
+    "municipio {ine} fuera de la tanda {tanda}: solo se traslada la tanda pedida"
+)
+TANDA_TRANSFER_SAME_DIRECTORY = (
+    "ERROR --anterior y --paquetes son el mismo directorio: el mapa se calcula entre dos "
+    "despliegues distintos. No se ha escrito nada."
+)
+TANDA_TRANSFER_FORBIDDEN_DIRECTORY = (
+    "ERROR {option}: los paquetes de una tanda son internos; nunca bajo site/, curated/ ni "
+    "infra/. No se ha escrito nada."
+)
+
+
+def _print_tanda_transfer(result: TandaTransferOutcome, *, dry_run: bool) -> None:
+    """Una línea por municipio con pares y recuentos por motivo; sin ids."""
+    code = result.municipality_code
+    for note in result.notes:
+        print(f"AVISO {code}: {note}", file=sys.stderr)
+    if result.outcome == "fallo":
+        print(f"FALLO {code}: {result.error}", file=sys.stderr)
+    elif result.outcome == "sin_anterior":
+        print(f"{code}: sin paquetes desplegados; nada que trasladar")
+    elif result.outcome == "sin_cambios":
+        print(f"{code}: nada que trasladar")
+    else:
+        reasons = ", ".join(f"{reason} {n}" for reason, n in result.not_transferred.items())
+        print(
+            f"{code}: {result.pairs} pares, {sum(result.not_transferred.values())} sin traslado "
+            f"({reasons or 'ninguno'})"
+            + (" [ensayo: nada escrito]" if dry_run else f" -> {result.written}")
+        )
+
+
+def _trasladar_tanda(args: argparse.Namespace) -> int:
+    """Historia #1043 (hija A de #1037, ADR 0175): calcula, para los municipios de una tanda en
+    `revision`, qué tramo nuevo corresponde a cada tramo desplegado y deja `traslados_tanda.json`
+    junto a los paquetes nuevos. Interno y local; sin red ni LLM. Salidas: 0 bien, 1 fallo o uso,
+    2 tanda que no está en `revision` o municipio de fuera de la tanda (sin leer nada)."""
+    refused = _reject_not_in_review([args.tanda])
+    if refused is not None:
+        return refused
+    members = batch_codes(args.tanda)
+    outside = [code for code in dict.fromkeys(args.municipio) if code not in members]
+    for code in outside:
+        shown = code if code.isascii() and code.isdigit() and len(code) == 5 else "(no válido)"
+        print(
+            TANDA_TRANSFER_MUNICIPALITY_REFUSED.format(ine=shown, tanda=args.tanda),
+            file=sys.stderr,
+        )
+    if outside:
+        return 2
+    previous_dir: Path = args.anterior
+    packages_dir: Path = args.paquetes
+    if previous_dir.resolve() == packages_dir.resolve():
+        print(TANDA_TRANSFER_SAME_DIRECTORY, file=sys.stderr)
+        return 1
+    for option, path in (("--anterior", previous_dir), ("--paquetes", packages_dir)):
+        if is_forbidden_review_output(path):
+            print(TANDA_TRANSFER_FORBIDDEN_DIRECTORY.format(option=option), file=sys.stderr)
+            return 1
+    codes = tuple(dict.fromkeys(args.municipio)) or members
+    use_case = build_transfer_tanda_use_case(
+        previous_dir,
+        packages_dir,
+        dry_run=args.ensayo,
+        crossings=args.cruces,
+        discrepancies=args.discrepancias,
+    )
+    results = use_case.execute(args.tanda, codes)
+    for result in results:
+        _print_tanda_transfer(result, dry_run=args.ensayo)
+    return 1 if any(result.outcome == "fallo" for result in results) else 0
+
+
 def _trasladar_revisiones(args: argparse.Namespace) -> int:
     codes: list[str] = _scope_codes(args)
     codes.extend(code for code in args.municipio if code not in codes)
@@ -7381,6 +7610,7 @@ def build_indicio_packages_use_case(
         ),
         imagery=WmsReviewImageryPlanner(),
         watercourse=_watercourse_assessor(published_dir),
+        containment=AssessIndicioContainmentUseCase(PyprojMetricProjection()),
     )
 
 
@@ -7418,6 +7648,12 @@ def _paquete_indicios(args: argparse.Namespace) -> int:
                 print(f"{code}: {result.watercourse_crossings} tramos con cruce de cauce")
             if result.watercourse_warning is not None:
                 print(f"AVISO {code}: {result.watercourse_warning}")
+            if result.groups:
+                print(
+                    f"{code}: {result.groups} grupos de tramos ({result.ambiguous_groups} ambiguos)"
+                )
+            if result.groups_warning is not None:
+                print(f"AVISO {code}: {result.groups_warning}")
         elif result.outcome == "sin_indicios":
             print(f"{code}: sin indicios publicados")
         else:
@@ -7626,6 +7862,8 @@ def _armar_backoffice(args: argparse.Namespace) -> int:
         print(f"franjas {item.municipality_code}: {item.files} ficheros, {item.size_bytes} bytes")
     if result.transfer_municipalities:
         print(_transfers_line(result))
+    if result.tanda_transfer_municipalities:
+        print(f"municipios con traslados de tanda: {result.tanda_transfer_municipalities}")
     print(f"despliegue: {result.total_files} paquetes e índices -> {args.salida}/")
     return 0
 
@@ -7812,8 +8050,12 @@ def _preparar_despliegue_backoffice(args: argparse.Namespace) -> int:
         )
     if result.watercourse_crossings or result.watercourse_warnings:
         print(_watercourse_line(result))
+    if result.groups or result.groups_warnings:
+        print(_groups_line(result))
     if result.transfer_municipalities:
         print(_transfers_line(result))
+    if result.tanda_transfer_municipalities:
+        print(f"municipios con traslados de tanda: {result.tanda_transfer_municipalities}")
     print(f"total: {summary.ficheros} ficheros, {summary.bytes} bytes")
     return 0
 
@@ -7830,6 +8072,17 @@ def _watercourse_line(result: PreparationResult) -> str:
     if result.watercourse_without_layer:
         extras.append(f"{result.watercourse_without_layer} sin capa publicada")
     return f"{line} ({', '.join(extras)})" if extras else line
+
+
+def _groups_line(result: PreparationResult) -> str:
+    """Línea de los grupos de tramos (#1024, ADR 0172): solo recuentos, nunca ids."""
+    line = (
+        f"grupos de tramos: {result.groups} en {result.groups_municipalities} municipios "
+        f"({result.ambiguous_groups} ambiguos)"
+    )
+    if result.groups_warnings:
+        line += f" ({result.groups_warnings} municipios sin grupos por aviso)"
+    return line
 
 
 def build_prepare_batch_review(args: argparse.Namespace) -> PrepareBatchReviewUseCase:
@@ -7893,6 +8146,13 @@ def _revision_tanda(args: argparse.Namespace) -> int:
             )
     for code, count in sorted(result.watercourse.items()):
         print(f"{code}: {count} tramos con cruce de cauce -> {args.salida / 'cruces_cauce'}/")
+    if result.groups:
+        print(
+            f"grupos de tramos: {sum(result.groups.values())} en {len(result.groups)} municipios "
+            f"({sum(result.ambiguous_groups.values())} ambiguos)"
+        )
+        for code, count in sorted(result.groups.items()):
+            print(f"{code}: {count} grupos de tramos ({result.ambiguous_groups[code]} ambiguos)")
     for code, reason in result.warnings:
         print(f"AVISO {code}: {reason}")
     for code, reason in result.failures:
@@ -8930,6 +9190,44 @@ def _datos_privados_subir_paquetes(args: argparse.Namespace) -> int:
     return 1 if any(result.status == "fallo" for result in results) else 0
 
 
+TANDA_TRANSFER_UPLOAD_MISSING = (
+    "los paquetes desplegados llevan traslados de tanda y los nuevos no: pasa trasladar-tanda"
+)
+TANDA_TRANSFER_UPLOAD_NO_DEPLOYED = (
+    "AVISO sin paquetes desplegados locales: no se puede saber si faltan traslados de tanda; "
+    "pasa `datos-privados sincronizar` si la tanda ya se desplegó"
+)
+
+
+def _tanda_transfer_upload_guard(
+    deployed_dir: Path,
+) -> Callable[[str, MunicipalPackageFiles], str | None]:
+    """Guarda de `subir-paquetes-revision` (#1046): si los paquetes desplegados del municipio
+    llevan `traslados_tanda.json` y los nuevos no, el municipio falla sin subir nada. Sin
+    directorio desplegado local avisa una vez y sigue."""
+    if not deployed_dir.is_dir():
+        print(TANDA_TRANSFER_UPLOAD_NO_DEPLOYED, file=sys.stderr)
+        return lambda _code, _files: None
+    previous = FileBackofficeDeploymentDirectory(
+        Path("sin-uso"),
+        Path("sin-uso"),
+        Path("sin-uso"),
+        review_indicio_packages_dir=deployed_dir,
+    )
+
+    def guard(code: str, files: MunicipalPackageFiles) -> str | None:
+        deployed = previous.read_review_indicio_packages(code)
+        if (
+            deployed is not None
+            and deployed.tanda_transfers_state != "ausente"
+            and files.tanda_transfers_state == "ausente"
+        ):
+            return TANDA_TRANSFER_UPLOAD_MISSING
+        return None
+
+    return guard
+
+
 def _datos_privados_subir_paquetes_revision(args: argparse.Namespace) -> int:
     """Historia #989 (hija 3 de #970, ADR 0168): sube al repo privado los paquetes de indicios de
     las tandas en `revision` (fuente `backoffice_paquetes_revision`), para que el despliegue
@@ -8965,6 +9263,7 @@ def _datos_privados_subir_paquetes_revision(args: argparse.Namespace) -> int:
             kind=REVIEW_PACKAGES,
             validate=indicio_package_set_problems,
             read=directory.read_review_indicio_packages,
+            guard=_tanda_transfer_upload_guard(args.anterior),
         )
         try:
             results = use_case.execute(
@@ -9491,6 +9790,8 @@ def _print_import_result(
             print(_stale_line(item.stale, item.missing))
         for qualifier, count in item.qualifiers:  # #760 indicios, #839 candidatos
             print(f"  {count} con calificativo {qualifier}")
+        for reason, count in item.rejection_reasons:  # #1047: solo indicios y solo los presentes
+            print(f"  {count} con motivo de rechazo {reason}")
         for warning in item.warnings:
             print(warning)
 
@@ -10403,6 +10704,49 @@ def _build_parser() -> argparse.ArgumentParser:
         "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
     )
     osm_roads_parser.set_defaults(func=_osm_viales_municipios)
+
+    viales_osm_parser = subparsers.add_parser(
+        "viales-osm",
+        help=(
+            "Señal interna vial_osm@1: tramos cuyo eje va en su mayor parte pegado a un vial "
+            "motorizable de OSM, con la caché de osm-viales-municipios (no se publica; ODbL)"
+        ),
+    )
+    viales_osm_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    viales_osm_parser.add_argument(
+        "--ambito", action="store_true", help="Los municipios de las tandas publicadas"
+    )
+    viales_osm_parser.add_argument(
+        "--publicado",
+        type=Path,
+        default=Path("site/datos"),
+        help="Capas publicadas (solo lectura): discrepancias/<ine>.geojson; una tanda en "
+        "revisión: data/derived/revision/datos",
+    )
+    viales_osm_parser.add_argument(
+        "--revisables",
+        type=Path,
+        default=DEFAULT_REVISABLES_DIR,
+        help="Colección revisable interna de los indicios (solo lectura; #870). Sin fichero, "
+        "solo lo publicado",
+    )
+    viales_osm_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    viales_osm_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/viales_osm/interno"),
+        help="Directorio de salida de los ficheros internos <codigo_ine>.json (nunca bajo site/ "
+        "ni curated/)",
+    )
+    viales_osm_parser.set_defaults(func=_viales_osm)
 
     sentinel_parser = subparsers.add_parser(
         "sentinel-ndvi-municipios",
@@ -11465,6 +11809,59 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Solo los recuentos, sin la lista de los no trasladados",
     )
     trasladar_parser.set_defaults(func=_trasladar_revisiones)
+
+    trasladar_tanda_parser = subparsers.add_parser(
+        "trasladar-tanda",
+        help="Calcula qué tramo nuevo corresponde a cada tramo desplegado de una tanda en "
+        "revisión y deja traslados_tanda.json junto a los paquetes nuevos (#1043, ADR 0175; "
+        "solo local; sin leer decisiones)",
+    )
+    trasladar_tanda_parser.add_argument(
+        "--tanda",
+        type=_scope_batch_id,
+        required=True,
+        help="Tanda en `revision`; una que no lo está sale con 2 (ADR 0168)",
+    )
+    trasladar_tanda_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos de la tanda (repetible); sin él, todos los de la tanda. "
+        "Uno de fuera de la tanda sale con 2",
+    )
+    trasladar_tanda_parser.add_argument(
+        "--anterior",
+        type=Path,
+        default=DEFAULT_BACKOFFICE_REVIEW_PACKAGES_DIR,
+        help="Paquetes de indicios DESPLEGADOS (<ine>/ por municipio), los que deja "
+        "`datos-privados sincronizar`",
+    )
+    trasladar_tanda_parser.add_argument(
+        "--paquetes",
+        type=Path,
+        default=DEFAULT_REVIEW_PACKAGES_DIR,
+        help="Paquetes de indicios NUEVOS que dejó `revision-tanda`; aquí se escribe el mapa",
+    )
+    trasladar_tanda_parser.add_argument(
+        "--cruces",
+        type=Path,
+        default=DEFAULT_REVIEW_OUTPUT_DIR / "cruces",
+        help="Ficheros internos cruces_infraestructura@2 NUEVOS (la salida de `revision-tanda`): "
+        "motivo retirado_por_cruce (ADR 0150 §6)",
+    )
+    trasladar_tanda_parser.add_argument(
+        "--discrepancias",
+        type=Path,
+        default=None,
+        help="Informe interno de discrepancias NUEVO (opcional): motivo cubierto_por_red_ign "
+        "(ADR 0151)",
+    )
+    trasladar_tanda_parser.add_argument(
+        "--ensayo",
+        action="store_true",
+        help="No escribe nada: solo los recuentos por motivo, sin ids",
+    )
+    trasladar_tanda_parser.set_defaults(func=_trasladar_tanda)
 
     revision_campo_parser = subparsers.add_parser(
         "revision-campo",
@@ -13655,6 +14052,13 @@ def _build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_REVIEW_PACKAGES_DIR,
         help="Paquetes de indicios que dejó `revision-tanda` (<ine>/ por municipio)",
     )
+    subir_revision_parser.add_argument(
+        "--anterior",
+        type=Path,
+        default=DEFAULT_BACKOFFICE_REVIEW_PACKAGES_DIR,
+        help="Paquetes de indicios DESPLEGADOS (<ine>/ por municipio): si llevan "
+        "traslados_tanda.json y los nuevos no, el municipio falla (#1046)",
+    )
     subir_revision_parser.set_defaults(func=_datos_privados_subir_paquetes_revision)
     subir_cruces_parser = privados_subparsers.add_parser(
         "subir-cruces",
@@ -13762,6 +14166,7 @@ def _build_parser() -> argparse.ArgumentParser:
     avisos_parser.set_defaults(func=_avisos)
 
     bocm_historico.register(subparsers)
+    reglas_candidatas.register(subparsers)
 
     _add_tanda_to_internal(parser)
     _install_scope_guards(parser)

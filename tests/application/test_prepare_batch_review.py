@@ -44,7 +44,13 @@ class _Packages:
         outcome = "fallo" if code == "28003" else "escrito"
         return (
             SimpleNamespace(
-                outcome=outcome, packages=4, watercourse_crossings=0, watercourse_warning=None
+                outcome=outcome,
+                packages=4,
+                watercourse_crossings=0,
+                watercourse_warning=None,
+                groups=0,
+                ambiguous_groups=0,
+                groups_warning=None,
             ),
         )
 
@@ -115,6 +121,9 @@ class _CrossingPackages:
                 packages=4,
                 watercourse_crossings=self.crossings,
                 watercourse_warning=self.warning,
+                groups=0,
+                ambiguous_groups=0,
+                groups_warning=None,
             ),
         )
 
@@ -179,3 +188,25 @@ def test_sin_colaborador_de_cauces_no_pide_la_capa() -> None:
         _CrossingPackages(1),  # type: ignore[arg-type]
     ).execute("lote", ("28001",))
     assert layers.layer_ids == []
+
+
+class _GroupPackages:
+    def execute(self, codes: Sequence[str]) -> Any:
+        return (
+            SimpleNamespace(
+                outcome="escrito",
+                packages=4,
+                watercourse_crossings=0,
+                watercourse_warning=None,
+                groups=2,
+                ambiguous_groups=1,
+                groups_warning=None,
+            ),
+        )
+
+
+def test_los_grupos_de_tramos_se_cuentan_por_municipio() -> None:
+    """#1024: los recuentos de grupos y de ambiguos por INE salen del resultado."""
+    result = _use_case(_Layers(), _Discrepancies(), _GroupPackages()).execute("lote", ("28001",))
+    assert result.failures == ()
+    assert dict(result.groups) == {"28001": 2} and dict(result.ambiguous_groups) == {"28001": 1}

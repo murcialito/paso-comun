@@ -388,6 +388,8 @@ _ALLOWED = {
     "domain/barrier_measurement.py",
     "application/measure_barrier_signal.py",
     "application/list_candidate_reviews.py",
+    # Desde #1048: el catálogo de señales de revisión la nombra solo como señal fuera del minado.
+    "domain/review_signals.py",
 }
 _ALLOWED_PREFIX = "adapters/barrier_signal_files/"
 _CLI_OWN = {

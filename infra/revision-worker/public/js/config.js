@@ -360,6 +360,15 @@ export const CONFIG = Object.freeze({
     // vayan a la par. Apagado, los tramos `transversal` de `cauces.json` se descartan al cargar.
     transversal: Object.freeze({ activo: true }),
   }),
+  // Motivo de rechazo de lista cerrada en la ficha de un indicio (historia #1047, parte de #1040):
+  // encendido porque `INDICIO_REJECTION_REASON_TEXT_VALIDATION` tiene la marca del fundador
+  // (2026-12-25) con la huella de los textos de hoy; a la par de `EXIGIR_MOTIVO_RECHAZO_INDICIOS` del Worker (un test
+  // exige que las tres cosas vayan juntas). Apagado, la ficha no pinta el grupo ni envía `motivo`.
+  motivoRechazo: Object.freeze({ activo: true }),
+  // Grupos de tramos contenidos en la cola (historia #1026, hija C de #1018, ADR 0170): apagado
+  // mientras `INDICIO_GROUP_REVIEW_TEXT_VALIDATION` no tenga la marca del fundador; un test exige
+  // que vayan a la par. Apagado, no se pide `grupos.json` y la cola sale como antes.
+  grupos: Object.freeze({ activo: false }),
 });
 
 // Copia de `FIELD_CHECK_REVIEW_TEXTS` de `domain/field_check_review_texts.py`; un test compara las dos.
@@ -447,6 +456,37 @@ export const TEXTOS_CRUCE_CAUCE = Object.freeze({
   error_cola: "No se pudo leer el fichero de cruces de cauce: la cola va en su orden de siempre",
 });
 
+// --- Historia #1047: motivo de rechazo de un indicio ---------------------------------------------
+
+// Lista cerrada de motivos (copia de `INDICIO_REJECTION_REASONS` de `domain/indicio_review.py` y de
+// `MOTIVOS_RECHAZO_INDICIOS` de `src/colecciones.js`; un test las compara) y sus textos: copia
+// exacta de `INDICIO_REJECTION_REASON_TEXTS` de `domain/indicio_rejection_reason_texts.py` (marca
+// `INDICIO_REJECTION_REASON_TEXT_VALIDATION`, que da el fundador). Con
+// `CONFIG.motivoRechazo.activo` apagado no se usan.
+export const MOTIVOS_RECHAZO_INDICIOS = Object.freeze([
+  "cruce_de_cauce",
+  "via_o_carretera",
+  "camino_desplazado",
+  "tramos_solapados",
+  "trozo_corto_o_artefacto",
+  "zona_edificada_o_urbana",
+  "trazado_no_coincide",
+  "otro",
+]);
+export const TEXTOS_MOTIVO_RECHAZO = Object.freeze({
+  leyenda: "Motivo del rechazo",
+  ayuda: "Elige el que mejor encaje. Solo se guarda el motivo de la lista, no se publica y sirve para contar los rechazos. Si ninguno encaja, elige «Otro» y explícalo en la nota.",
+  obligatorio: "Para rechazar un indicio elige un motivo de la lista.",
+  "motivo.cruce_de_cauce": "Cruce de río o arroyo",
+  "motivo.via_o_carretera": "Va por una carretera o vial",
+  "motivo.camino_desplazado": "Camino desplazado (la vía oficial está mal dibujada)",
+  "motivo.tramos_solapados": "Tramos solapados o duplicados",
+  "motivo.trozo_corto_o_artefacto": "Trozo corto o artefacto del método",
+  "motivo.zona_edificada_o_urbana": "Zona edificada o urbana",
+  "motivo.trazado_no_coincide": "El trazado real no coincide con la vía y no sé por qué (para revisar a mano)",
+  "motivo.otro": "Otro",
+});
+
 // Cruce de cauce transversal (#1022): copia exacta de `WATERCOURSE_TRAVERSAL_REVIEW_TEXTS` de
 // `domain/watercourse_crossing_review_texts.py` (marca `WATERCOURSE_TRAVERSAL_REVIEW_TEXT_VALIDATION`).
 // `{cauce}` lleva el nombre del cauce; `motivo_sin_nombre` es el mismo texto sin él.
@@ -454,6 +494,22 @@ export const TEXTOS_CRUCE_CAUCE_TRANSVERSAL = Object.freeze({
   rotulo_cola: "Cruce de cauce (transversal)",
   motivo: "La vía cruza el río o arroyo {cauce} de lado a lado sin que haya un camino cartografiado en la orilla. Es lo normal donde no hay puente ni vado: compruébalo antes de darlo por corte.",
   motivo_sin_nombre: "La vía cruza el río o arroyo de lado a lado sin que haya un camino cartografiado en la orilla. Es lo normal donde no hay puente ni vado: compruébalo antes de darlo por corte.",
+});
+
+// Grupos de tramos contenidos (#1026): copia exacta de `INDICIO_GROUP_REVIEW_TEXTS` de
+// `domain/indicio_group_review_texts.py` (marca `INDICIO_GROUP_REVIEW_TEXT_VALIDATION`, aún vacía).
+// Con `CONFIG.grupos.activo` apagado no se usan. `cuerpo` lleva `{corto}` y `{largo}`.
+export const TEXTOS_GRUPOS = Object.freeze({
+  marca_fila: "2 fuentes",
+  titulo: "Mismo trozo visto por dos fuentes",
+  cuerpo: "Este tramo de {corto} queda casi entero (90 % o más) a 10 m o menos de otro tramo de {largo} de la misma vía, que sale de comparar con otra fuente. Se revisan juntos: tu decisión se registra en los dos.",
+  en_1_de_2: "Tu decisión está registrada en uno solo de los dos tramos. Al confirmar se registra en los dos.",
+  conflicto_propio: "Tus decisiones sobre los dos tramos no coinciden. Decide de nuevo: la nueva se registra en los dos.",
+  conflicto_personas: "Hay decisiones distintas sobre los dos tramos de este grupo. Resuélvelo desde la ficha de cada tramo.",
+  tramo_saltado: "Uno de los dos tramos ya tenía la revisión completa: la decisión se ha registrado solo en el otro.",
+  incompleto_fila: "en 1 de 2 tramos",
+  estado_conflicto: "En conflicto",
+  estado_conflicto_corto: "en conflicto",
 });
 
 // Rótulos de interfaz de la cola única de indicios del ámbito (historia #969). Sin marca del
