@@ -642,6 +642,14 @@ Antes de pasar una tanda a `publicada`, sus decisiones (que solo están en R2) l
 - **e)** `cerrar-tanda --tanda <id> --exportaciones <dir>` (o el modo `cerrar_tanda` del workflow `exportar-decisiones` del privado cuando exista, #1082): escribe `curated/indicios/<ine>/{revisiones,traslados}/` y `curated/campo/<ine>/`. La PR la fusiona siempre el fundador.
 - **f)** El cambio de fase y la publicación de `site/datos` van en una PR posterior del fundador (#1083). Entre (e) y esa PR no se fusiona ningún cambio de criterio: si `publicar-discrepancias` da otros ids o huellas, falla por ADR 0148 §7 y se vuelve al paso (a) en una historia nueva.
 
+**Lanzarlo desde el workflow `exportar-decisiones` del repo privado (historia #1082, ADR 0179 §6).** El modo `cerrar_tanda` hace (b), (c) y (e) sin pasos a mano:
+
+0. Antes de lanzarlo, el paso 0 del ADR 0179 §9: que `estado/backoffice.json` del privado liste en `municipios_revision` exactamente los municipios de la tanda y nada más, y haber hecho (a) y (d) en local.
+1. Copiar la plantilla actualizada al privado (`docs/plantillas/paso-comun-datos/exportar-decisiones.yml` a `.github/workflows/exportar-decisiones.yml` y `comprobar-rutas-decisiones.sh` a `.github/scripts/comprobar-rutas-decisiones.sh`). Lo hace una sesión local de Claude Code solo si el fundador lo pide en esa sesión (ADR 0055 §5); ningún workflow ni agente del público toca el privado.
+2. En el privado: Actions, «Exportar decisiones», `Run workflow` (`workflow_dispatch`) con `cerrar_tanda=<id>` (p. ej. `lote-1`). Vacía, el workflow es el de siempre.
+3. Qué hace: `exportar` descarga por municipio `/api/indicios/exportar?raices_tanda=1` y `/api/campo/exportar?raices_tanda=1` y nada más; `importar` comprueba que `municipios_revision` es la tanda, baja `backoffice_paquetes_revision` (la vigente y las sustituidas) y ejecuta `cerrar-tanda`; `abrir-pr` abre la PR `decisiones-backoffice` con la App, con los recuentos por municipio y sin ids. La barrera de rutas admite además los traslados nuevos `curated/indicios/<ine>/traslados/<AAAA-MM-DD>-<criterio>.json` de esos municipios. No se escribe la clave del intento.
+4. Si `cerrar-tanda` sale con error (cola abierta, tanda que no está en revisión, exportación o paquete no válidos, aprobación caducada) no hay PR ni ficheros y se abre la issue de aviso con la fase `cierre`; el detalle, en local con `--ensayo`. La PR la fusiona siempre el fundador.
+
 Mientras la tanda siga en `revision`, nada de lo escrito se publica: el armado no calcula `traslados_backoffice@1` para los municipios en revisión y `revision-indicios --municipio <ine>` sigue saliendo con 2. El cierre se hace una vez por tanda.
 
 ### Exportar e importar las decisiones de indicios (historia #566, ADR de #513 §9)

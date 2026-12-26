@@ -11,6 +11,7 @@ se prueba el par por tramo con un `grupos.json` sintético (anotado en la PR).""
 from pathlib import Path
 
 import pytest
+import yaml
 
 from tests.infra.nodo_revision import assert_node_tests_pass
 
@@ -59,7 +60,16 @@ def test_ca8_la_exportacion_no_emite_copias() -> None:
     assert_node_tests_pass(r"^H1045 CA8:", 2)
     workflow = ROOT / "docs" / "plantillas" / "paso-comun-datos" / "exportar-decisiones.yml"
     if workflow.exists():
-        assert "municipios_revision" not in workflow.read_text(encoding="utf-8")
+        # Desde #1082 solo el modo `cerrar_tanda` lee `municipios_revision`; el modo normal, no.
+        doc = yaml.safe_load(workflow.read_text(encoding="utf-8"))
+        normales = [
+            p["run"]
+            for nombre, job in doc["jobs"].items()
+            if nombre != "avisar"  # los textos fijos de la issue de fallo
+            for p in job["steps"]
+            if "run" in p and "cierre" not in p.get("id", "") and p.get("id") != "tanda_cierre"
+        ]
+        assert normales and not any("municipios_revision" in run for run in normales)
     assert not any(
         "traslados/tanda" in p.read_text(encoding="utf-8", errors="ignore")
         for p in (ROOT / "site").rglob("*.js")
