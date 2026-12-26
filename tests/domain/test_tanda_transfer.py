@@ -21,6 +21,7 @@ from parcel_intel.domain.tanda_transfer import (
     TANDA_TRANSFER_MAX_CHAIN,
     InvalidTandaTransferError,
     compose_tanda_transfers,
+    compose_tanda_transfers_counted,
     package_criterion,
     package_transfer_elements,
     serialized_tanda_transfer,
@@ -396,3 +397,12 @@ def test_el_documento_encadenado_pasa_la_barrera() -> None:
     )
     assert tanda_transfer_problems(document) == ()
     assert tanda_transfer_index_problems(document, new_index) == ()
+
+
+def test_mismo_id_otra_huella_se_cuenta_como_referencia_descartada() -> None:
+    previous = tanda_transfer_document(fx.INE, fx.BATCH, "c@3", "c@4", [_transfer(A, A, "1")], [])
+    pairs, _, dropped = compose_tanda_transfers_counted(previous, [_transfer(A, C)], [], set())
+    assert _origins(pairs) == {C: [A]} and dropped == 1
+    # Un id distinto no descarta nada.
+    _, _, none = compose_tanda_transfers_counted(_map_ab(), [_transfer(B, C)], [], set())
+    assert none == 0

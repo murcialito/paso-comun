@@ -24,6 +24,8 @@ from parcel_intel.domain.review_transfer import (
 )
 from parcel_intel.domain.tanda_transfer import (
     InvalidTandaTransferError,
+    build_tanda_transfer_document,
+    compose_tanda_transfers_counted,
     package_criterion,
     package_transfer_elements,
     tanda_transfer_document,
@@ -48,6 +50,11 @@ STALE_MAP = (
 )
 PREVIOUS_MAP_INVALID = (
     "el mapa de traslados de los paquetes desplegados no pasa la barrera; no se escribe"
+)
+DROPPED_ORIGINS = (
+    "{n} referencias de origen con el mismo id y otra huella se han descartado al encadenar: "
+    "una aprobación hecha sobre la huella descartada ya no viaja (los rechazos sí); hay que "
+    "volver a aprobarla"
 )
 NO_CURRENT_PACKAGES = (
     "el municipio no tiene paquetes nuevos; ejecuta revision-tanda con el criterio nuevo"
@@ -139,16 +146,22 @@ class TransferTandaReviewsUseCase:
                 self._road_covered(code),
                 self._footprints(code, new, notes),
             )
-        document = tanda_transfer_document(
-            code,
-            batch_id,
-            package_criterion(previous.documents),
-            package_criterion(current.documents),
-            transfers,
-            no_transfers,
-            previous=previous_map,
-            unchanged={e.element_id for e in old if (e.element_id, e.fingerprint) in unchanged},
-        )
+        origin_criterion = package_criterion(previous.documents)
+        target_criterion = package_criterion(current.documents)
+        if previous_map is None:
+            document = tanda_transfer_document(
+                code, batch_id, origin_criterion, target_criterion, transfers, no_transfers
+            )
+        else:
+            kept_ids = {e.element_id for e in old if (e.element_id, e.fingerprint) in unchanged}
+            composed, listed, dropped = compose_tanda_transfers_counted(
+                previous_map, transfers, no_transfers, kept_ids
+            )
+            if dropped:
+                notes.append(DROPPED_ORIGINS.format(n=dropped))
+            document = build_tanda_transfer_document(
+                code, batch_id, origin_criterion, target_criterion, composed, listed
+            )
         if tanda_transfer_problems(document) or tanda_transfer_index_problems(
             document, current.index
         ):

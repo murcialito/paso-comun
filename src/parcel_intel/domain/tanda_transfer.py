@@ -191,7 +191,7 @@ def tanda_transfer_document(
         composed_pairs, composed_unmatched = compose_tanda_transfers(
             previous, transfers, no_transfers, unchanged
         )
-        return _document(
+        return build_tanda_transfer_document(
             code, batch_id, origin_criterion, target_criterion, composed_pairs, composed_unmatched
         )
     pairs: list[dict[str, object]] = [
@@ -206,10 +206,12 @@ def tanda_transfer_document(
         {"tramo_id": n.origin_id, "motivo": n.reason}
         for n in sorted(no_transfers, key=lambda n: n.origin_id)
     ]
-    return _document(code, batch_id, origin_criterion, target_criterion, pairs, unmatched)
+    return build_tanda_transfer_document(
+        code, batch_id, origin_criterion, target_criterion, pairs, unmatched
+    )
 
 
-def _document(
+def build_tanda_transfer_document(
     code: str,
     batch_id: str,
     origin_criterion: str,
@@ -247,8 +249,23 @@ def compose_tanda_transfers(
     no_transfers: Sequence[NoTransfer],
     unchanged: Collection[str],
 ) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
+    """`compose_tanda_transfers_counted` sin el recuento de referencias descartadas."""
+    pairs, unmatched, _ = compose_tanda_transfers_counted(
+        previous, transfers, no_transfers, unchanged
+    )
+    return pairs, unmatched
+
+
+def compose_tanda_transfers_counted(
+    previous: Mapping[str, object] | None,
+    transfers: Sequence[ReviewTransfer],
+    no_transfers: Sequence[NoTransfer],
+    unchanged: Collection[str],
+) -> tuple[list[dict[str, object]], list[dict[str, object]], int]:
     """Encadena el mapa anterior (A -> B, ya validado) con la pasada B -> C: (pares,
-    `sin_traslado`), ordenados por destino y por id.
+    `sin_traslado`, referencias descartadas), ordenados por destino y por id. El tercer valor
+    cuenta las referencias de origen de un par descartadas por repetir id con otra huella: su
+    aprobación sobre la huella descartada ya no viaja (un rechazo sí).
 
     - Par B -> C: `origenes` = [B] + los del par anterior cuyo destino era B (del más reciente
       al más antiguo). Un id repetido se queda con su primera aparición.
@@ -267,17 +284,26 @@ def compose_tanda_transfers(
             if destination is not None and isinstance(destination.get("tramo_id"), str):
                 prev_pairs[str(destination["tramo_id"])] = pair
         prev_unmatched = [i for i in _list(previous.get("sin_traslado")) if isinstance(i, Mapping)]
-    claimed: set[str] = set()
+    claimed: dict[str, object] = {}
+    dropped = 0
     pairs: list[dict[str, object]] = []
     unmatched: list[dict[str, object]] = []
 
     def claim(refs: list[dict[str, object]]) -> list[dict[str, object]]:
+        nonlocal dropped
         kept: list[dict[str, object]] = []
         for ref in refs:
             ref_id = ref.get("tramo_id")
-            if isinstance(ref_id, str) and ref_id not in claimed:
-                claimed.add(ref_id)
+            if not isinstance(ref_id, str):
+                continue
+            if ref_id not in claimed:
+                claimed[ref_id] = ref.get("tramo_sha256")
                 kept.append(ref)
+            elif ref.get("tramo_sha256") is not None and claimed[ref_id] not in (
+                None,
+                ref.get("tramo_sha256"),
+            ):
+                dropped += 1
         return kept
 
     for destination_id in sorted(i for i in unchanged if i in prev_pairs):
@@ -309,7 +335,7 @@ def compose_tanda_transfers(
     pairs = [p for p in pairs if p["origenes"]]
     pairs.sort(key=lambda p: str(_mapping(p["destino"]).get("tramo_id")))  # type: ignore[union-attr]
     unmatched.sort(key=lambda u: str(u["tramo_id"]))
-    return pairs, unmatched
+    return pairs, unmatched, dropped
 
 
 def serialized_tanda_transfer(document: Mapping[str, object]) -> str:

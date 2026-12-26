@@ -221,3 +221,29 @@ def test_ca5_con_los_dos_mapas_arma_y_sube_de_punta_a_punta(
     assert isinstance(publisher, FakePrivateDataPublisher)
     assert _upload(new, deployed) == 0
     assert len(publisher.assets) == 1
+
+
+def test_ca3_mismo_id_en_a_y_b_avisa_del_recuento_sin_ids(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Revisión de #1071: en A->B->C con B del mismo id que A (otra huella) solo cabe una referencia por id; `trasladar-tanda` avisa con el recuento (sin ids) de que una aprobación sobre la huella anterior ya no viaja."""
+    from tests.acceptance.test_historia_1043 import _parse, _table
+
+    clear_env(monkeypatch)
+    _table(monkeypatch)
+    deployed, new = tmp_path / "desplegados", tmp_path / "nuevos"
+    fx.write(deployed, fx.new_tramos(), fx.NEW_CRITERION)
+    (deployed / fx.INE / MAP).write_text(json.dumps(_first_map()), encoding="utf-8")
+    fx.write(new, _third_generation(), "discrepancia_trazados@6")
+    args = _parse(
+        "trasladar-tanda", "--tanda", BATCH, "--anterior", str(deployed), "--paquetes", str(new),
+        "--cruces", str(tmp_path / "sin-cruces"),
+    )  # fmt: skip
+    capsys.readouterr()
+    assert int(args.func(args)) == 0
+    err = capsys.readouterr().err
+    assert f"AVISO {fx.INE}: 1 referencias de origen con el mismo id y otra huella" in err
+    assert fx.tramo_id("B") not in err
+    document: Any = json.loads((new / fx.INE / MAP).read_text(encoding="utf-8"))
+    pair = next(p for p in document["pares"] if p["destino"]["tramo_id"] == fx.tramo_id("B"))
+    assert [o["tramo_id"] for o in pair["origenes"]] == [fx.tramo_id("B")]

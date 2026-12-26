@@ -621,6 +621,10 @@ de más de 8 hacen fallar ese municipio con un mensaje fijo, sin escribir. `dato
 **se niega** (ese municipio, sin subir nada) si los paquetes desplegados (`--anterior`) llevan `traslados_tanda.json` y
 los nuevos no: pasa `trasladar-tanda`. Sin directorio desplegado local avisa y sigue.
 
+Si `trasladar-tanda` imprime `AVISO …: N referencias de origen con el mismo id y otra huella se han descartado`, un tramo
+conservó su id en dos regeneraciones seguidas y solo cabe una referencia por id: **una aprobación hecha sobre la huella
+anterior ya no viaja** (un traslado directo en un paso sí la habría llevado); los rechazos viajan. Hay que volver a aprobar ese tramo.
+
 - Ni secretos, ni variables, ni permisos, ni jobs nuevos respecto a antes de #989.
 - `exportar-decisiones` no lee `municipios_revision`: las decisiones de una tanda en revisión se
   quedan en el Worker hasta que pase a `publicada` (otra historia).
