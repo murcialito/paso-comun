@@ -3273,3 +3273,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - La dirección de un polígono no es la de su borde más cercano (remates, aristas cortas y oblicuas de las puntas). Se mide en una ventana con el tensor de orientación (ángulo doble ponderado por la longitud recortada a un disco): no depende del sentido ni del vértice de partida, y con coherencia baja (cruce, esquina, punta) devuelve None y no se descarta nada. Usar la misma función en los dos lados cuando los dos son polígonos hace que un polígono consigo mismo nunca se descarte sin depender de umbrales.
 - `test_ca4` de la historia 14 prohíbe en `discrepancy.py` el texto de cualquier tolerancia (`"5.0"` está dentro de `"25.0"`): los literales nuevos van solo en `discrepancy_criterion.py`.
   - **Aplica a**: `domain/polygon_direction.py`, `domain/discrepancy.py` (`_misaligned`), `domain/discrepancy_criterion.py`.
+
+## Historia #1079: bajar versiones sustituidas del repo privado
+
+- El catálogo privado es inmutable: las entradas con `sustituido_por` siguen existiendo y se pueden bajar con `datos-privados sincronizar --fuente X --sustituidas <dir>` a `<dir>/<municipio_ine>/<id_entrada>/`. El caso de uso reescribe la entrada con `dataclasses.replace` (`destination` nuevo, `replaced_by=None`), de modo que sha256, procedencia y registro local son los de siempre; el destino por id evita el conflicto entre dos versiones del mismo municipio.
+- Una opción que cambia qué se baja sin `--fuente` es un riesgo (bajar todo): se rechaza con 2 en la CLI antes de construir el almacén, y la ruta se valida (relativa, sin `..`).
+  - **Aplica a**: `application/sync_private_data.py`, `cli/main.py` (`_datos_privados_sincronizar`).

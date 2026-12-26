@@ -1208,7 +1208,8 @@ uv run python -m parcel_intel.cli.main anotaciones-catastro-historico --municipi
 # se pasa a mano en local con PASO_COMUN_DATOS_PRIVADOS=1.
 # Excepción (historia #651, ADR de #649): con `CI` o `GITHUB_ACTIONS` definidas y `GITHUB_REPOSITORY` exactamente `murcialito/paso-comun-datos` (el workflow del propio repo privado) sigue;
 # con cualquier otro valor (ausente, otro repo, mayúsculas o espacios) se niega como arriba. Los tres importadores de decisiones (`importar-decisiones`, `importar-decisiones-indicios`, `importar-campo`) usan la misma guarda desde #708 (ADR 0127); `datos-privados subir-paquetes` y `avisos` siguen cerrados con `CI` aunque sea ese repo.
-uv run python -m parcel_intel.cli.main datos-privados sincronizar [--datos data] [--fuente catastro_historico ...]
+# `--sustituidas <dir>` (historia #1079, hija 2 de #1077; ruta relativa a `--datos`, sin `..`): además de las vigentes, baja las entradas con `sustituido_por` de las fuentes de `--fuente` a `<dir>/<municipio_ine>/<id_entrada>/` con las mismas comprobaciones (sha256, procedencia, registro local); segunda pasada: «ya estaba». Sin `--fuente` sale con 2 sin llamar a `gh`; una sustituida sin `municipio_ine` falla esa entrada. Guardas de `CI` sin cambios.
+uv run python -m parcel_intel.cli.main datos-privados sincronizar [--datos data] [--fuente catastro_historico ...] [--sustituidas raw/sustituidas]
 
 # Subir los paquetes de evidencia de los candidatos al repo privado (historia #652, hija B de #649; ADR 0122): por municipio valida los paquetes con la misma barrera que `armar-backoffice`
 # (`package_document_problems`, `index_package_problems`, tope de bytes), arma `<id>.tar.gz` reproducible (miembros en la raíz y ordenados, mtime 0, uid/gid 0, modo 0644, gzip sin nombre ni fecha)

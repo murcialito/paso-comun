@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import cast
 
 import requests
@@ -9439,10 +9439,22 @@ def _datos_privados_sincronizar(args: argparse.Namespace) -> int:
     if _private_repo_guard_active():
         print(PRIVATE_DATA_REFUSAL, file=sys.stderr)
         return 1
+    replaced_root: str | None = args.sustituidas
+    if replaced_root is not None:
+        parts = PurePosixPath(replaced_root).parts
+        if not args.fuente:
+            print("--sustituidas exige --fuente", file=sys.stderr)
+            return 2
+        if not parts or PurePosixPath(replaced_root).is_absolute() or ".." in parts:
+            print("--sustituidas: ruta relativa a --datos, sin '..'", file=sys.stderr)
+            return 2
     use_case = build_private_data_sync(args.datos)
     sources = frozenset(args.fuente) if args.fuente else None
     try:
-        summary = use_case.execute(sources)
+        if replaced_root is None:
+            summary = use_case.execute(sources)
+        else:
+            summary = use_case.execute(sources, replaced_root)
     except PrivateDataUnavailable:
         print(PRIVATE_DATA_NO_ACCESS)
         return 0
@@ -14003,6 +14015,13 @@ def _build_parser() -> argparse.ArgumentParser:
         default=[],
         type=_source_argument,
         help="Solo las entradas de esta fuente (repetible); sin ella, todas",
+    )
+    sincronizar_parser.add_argument(
+        "--sustituidas",
+        default=None,
+        help="Ruta relativa a --datos donde bajar también las versiones sustituidas de las "
+        "fuentes de --fuente, en <ruta>/<municipio_ine>/<id_entrada>/ (historia #1079); "
+        "exige --fuente",
     )
     sincronizar_parser.set_defaults(func=_datos_privados_sincronizar)
     subir_parser = privados_subparsers.add_parser(
