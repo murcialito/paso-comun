@@ -9,9 +9,9 @@ sale de aquí contiene geometría ni ids de OSM, solo números por tramo.
 La regla es doble para que un cruce no cuente: `near_m` son los metros del eje (todas sus partes)
 a como mucho `ROAD_DISTANCE_M` de la **unión** de los viales de las nueve clases (lo solapado
 cuenta una vez); marca `vial` si `near_m` es al menos `MIN_NEAR_FRACTION` de la longitud **y** al
-menos `MIN_NEAR_M` metros. Un cruce perpendicular da ~2·d = 20 m cerca y uno a 45° ~28 m: no
-llegan a 50 m. Los tres valores son iniciales y no están validados (`THRESHOLDS_VALIDATED`):
-los fija el fundador tras la medición de #1029.
+menos `MIN_NEAR_M` metros. Un cruce perpendicular da ~2·d = 30 m cerca y uno a 45° ~42 m: no
+llegan a 30 m. Los tres valores (15 m, 0,5 y 30 m) los validó el fundador el 2026-12-26 tras la
+medición de #1029 (`THRESHOLDS_VALIDATED`).
 
 Solo stdlib.
 """
@@ -29,14 +29,14 @@ from parcel_intel.domain.street_directory_citation import LineProximity
 
 OSM_ROAD_OVERLAP_METHOD: Final = "vial_osm@1"
 OSM_ROAD_OVERLAP_FORMAT: Final = "viales_osm_interno@1"
-ROAD_DISTANCE_M: Final = 10.0
-"""Distancia al vial, en metros. Valor inicial, no validado."""
+ROAD_DISTANCE_M: Final = 15.0
+"""Distancia al vial, en metros. Validado por el fundador (2026-12-26)."""
 MIN_NEAR_FRACTION: Final = 0.5
-"""Fracción mínima del eje cerca de la unión de los viales. Valor inicial, no validado."""
-MIN_NEAR_M: Final = 50.0
-"""Metros mínimos cerca de la unión de los viales. Valor inicial, no validado."""
-THRESHOLDS_VALIDATED: Final = False
-THRESHOLDS_NOTE: Final = "valores iniciales no validados"
+"""Fracción mínima del eje cerca de la unión de los viales. Validada (2026-12-26)."""
+MIN_NEAR_M: Final = 30.0
+"""Metros mínimos cerca de la unión de los viales. Validado por el fundador (2026-12-26)."""
+THRESHOLDS_VALIDATED: Final = True
+THRESHOLDS_NOTE: Final = "umbrales validados por el fundador el 2026-12-26"
 
 RoadOverlapStatus = Literal["vial", "no", "sin_datos"]
 RoadOverlapNoDataReason = Literal["sin_cache", "sin_limite", "sin_linea", "fuera_de_caja"]
