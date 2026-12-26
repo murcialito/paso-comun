@@ -38,3 +38,7 @@
 - `candidatos_con_decisiones` sigue contando los elementos con alguna decisión directa en R2, de modo que el `resumen` cuadra con ADR 0094 §2 (≥ exportados + no exportados).
 - `check_export_mode(label, group, regime, noun, carried=())` aplica la tabla a la unión de las copias vigentes y el grupo (por persona gana el grupo). `BackofficeExport` y `IndicioBackofficeExport` solo exigen «modalidad conocida y grupo no mayor que su modalidad» (`check_export_group`); la comprobación completa la hacen los casos de uso con las copias de `curated/`.
 - Corrección de paso: los casos de uso de importación reconstruían el `CandidateReviewSet` / `IndicioReviewSet` final sin `transfers` ni `no_transfers`, así que el estado resuelto tras importar ignoraba los traslados y el aviso de modalidad saltaba. Ahora los conservan.
+
+## Nota de enmienda del ADR 0175 (historia #1043)
+
+El ADR 0175 enmienda §1, §2 y §5 solo para una tanda en `revision`, que no tiene nada en `curated/`: allí el Worker construye las copias desde R2 con el mapa `traslados_tanda@1` (los pares los calcula `trasladar-tanda` sin leer decisiones), con la forma de §2 y la resolución de §5, y se aplican al leer. Para las tandas publicadas nada cambia: siguen las copias resueltas del armado.

@@ -1458,6 +1458,15 @@ class WatercourseCrossingWriteError(Exception):
         self.detail = detail
 
 
+class TandaTransferFileError(Exception):
+    """El mapa de traslados de una tanda en revisión no se puede escribir -- historia #1043,
+    ADR 0175. El detalle es fijo; nunca repite un valor."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(f"Mapa de traslados de tanda no escrito: {detail}")
+        self.detail = detail
+
+
 class OsmRoadOverlapWriteError(Exception):
     """No se pudo escribir el fichero interno `vial_osm@1` (historia #1029, ADR 0171). Texto
     fijo, sin rutas ni valores."""
