@@ -3280,3 +3280,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Una decisión con `calificativos` sobre un `rechazado` en indicios (solo califica `aprobado`) se descarta al listar R2: el test no ve la entrada y parece un fallo de la exportación.
 - Las raíces de las copias de tanda ya contaban como `fuera_del_indice` (están sobre un id que no está en el índice). Con `raices_tanda=1` se restan solo las emitidas; las que no resuelven siguen contando como hoy.
   - **Aplica a**: `infra/revision-worker/src/api.js` (`exportar`, `exportarCampo`), `decisiones.js` (`copiasDeTanda`), `test/raices-tanda.test.mjs`.
+## Historia #1079: bajar versiones sustituidas del repo privado
+
+- El catálogo privado es inmutable: las entradas con `sustituido_por` siguen existiendo y se pueden bajar con `datos-privados sincronizar --fuente X --sustituidas <dir>` a `<dir>/<municipio_ine>/<id_entrada>/`. El caso de uso reescribe la entrada con `dataclasses.replace` (`destination` nuevo, `replaced_by=None`), de modo que sha256, procedencia y registro local son los de siempre; el destino por id evita el conflicto entre dos versiones del mismo municipio.
+- Una opción que cambia qué se baja sin `--fuente` es un riesgo (bajar todo): se rechaza con 2 en la CLI antes de construir el almacén, y la ruta se valida (relativa, sin `..`).
+  - **Aplica a**: `application/sync_private_data.py`, `cli/main.py` (`_datos_privados_sincronizar`).
