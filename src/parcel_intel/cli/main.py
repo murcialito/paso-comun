@@ -854,12 +854,14 @@ from parcel_intel.domain.strip_occupation import MunicipalOccupationReport
 from parcel_intel.domain.strip_package import queue_signals
 from parcel_intel.domain.strip_parcel_sources import StripSignalName
 from parcel_intel.domain.strip_review import ReviewedStripIndicio
+from parcel_intel.domain.tanda_transfer import TANDA_TRANSFER_FILE_NAME
 from parcel_intel.domain.watercourse_easement import MunicipalWatercourseEasementLayer
 from parcel_intel.domain.width_signal import MunicipalWidthReport
 from parcel_intel.domain.withdrawn_context import (
     WithdrawnContextNotes,
     compute_withdrawn_context_text_hash,
 )
+from parcel_intel.ports.backoffice_deployment import MunicipalPackageFiles
 from parcel_intel.ports.candidate_fingerprint_source import CandidateFingerprintSource
 from parcel_intel.ports.comparison_series import ComparisonSeriesSource
 from parcel_intel.ports.errors import (
@@ -9185,6 +9187,44 @@ def _datos_privados_subir_paquetes(args: argparse.Namespace) -> int:
     return 1 if any(result.status == "fallo" for result in results) else 0
 
 
+TANDA_TRANSFER_UPLOAD_MISSING = (
+    "los paquetes desplegados llevan traslados de tanda y los nuevos no: pasa trasladar-tanda"
+)
+TANDA_TRANSFER_UPLOAD_NO_DEPLOYED = (
+    "AVISO sin paquetes desplegados locales: no se puede saber si faltan traslados de tanda; "
+    "pasa `datos-privados sincronizar` si la tanda ya se desplegó"
+)
+
+
+def _tanda_transfer_upload_guard(
+    deployed_dir: Path,
+) -> Callable[[str, MunicipalPackageFiles], str | None]:
+    """Guarda de `subir-paquetes-revision` (#1046): si los paquetes desplegados del municipio
+    llevan `traslados_tanda.json` y los nuevos no, el municipio falla sin subir nada. Sin
+    directorio desplegado local avisa una vez y sigue."""
+    if not deployed_dir.is_dir():
+        print(TANDA_TRANSFER_UPLOAD_NO_DEPLOYED, file=sys.stderr)
+        return lambda _code, _files: None
+    previous = FileBackofficeDeploymentDirectory(
+        Path("sin-uso"),
+        Path("sin-uso"),
+        Path("sin-uso"),
+        review_indicio_packages_dir=deployed_dir,
+    )
+
+    def guard(code: str, files: MunicipalPackageFiles) -> str | None:
+        deployed = previous.read_review_indicio_packages(code)
+        if (
+            deployed is not None
+            and TANDA_TRANSFER_FILE_NAME in deployed.documents
+            and TANDA_TRANSFER_FILE_NAME not in files.documents
+        ):
+            return TANDA_TRANSFER_UPLOAD_MISSING
+        return None
+
+    return guard
+
+
 def _datos_privados_subir_paquetes_revision(args: argparse.Namespace) -> int:
     """Historia #989 (hija 3 de #970, ADR 0168): sube al repo privado los paquetes de indicios de
     las tandas en `revision` (fuente `backoffice_paquetes_revision`), para que el despliegue
@@ -9220,6 +9260,7 @@ def _datos_privados_subir_paquetes_revision(args: argparse.Namespace) -> int:
             kind=REVIEW_PACKAGES,
             validate=indicio_package_set_problems,
             read=directory.read_review_indicio_packages,
+            guard=_tanda_transfer_upload_guard(args.anterior),
         )
         try:
             results = use_case.execute(
@@ -14007,6 +14048,13 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=DEFAULT_REVIEW_PACKAGES_DIR,
         help="Paquetes de indicios que dejó `revision-tanda` (<ine>/ por municipio)",
+    )
+    subir_revision_parser.add_argument(
+        "--anterior",
+        type=Path,
+        default=DEFAULT_BACKOFFICE_REVIEW_PACKAGES_DIR,
+        help="Paquetes de indicios DESPLEGADOS (<ine>/ por municipio): si llevan "
+        "traslados_tanda.json y los nuevos no, el municipio falla (#1046)",
     )
     subir_revision_parser.set_defaults(func=_datos_privados_subir_paquetes_revision)
     subir_cruces_parser = privados_subparsers.add_parser(

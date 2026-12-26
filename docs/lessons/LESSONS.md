@@ -3240,3 +3240,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - La raíz de un par con origen = destino no se oculta como propia (la copia la sustituye por `efectiva`); la raíz sobre otro id sí, por `raices`.
 - Un `exportar` sobre una tanda en revisión cuenta el id de origen como `fuera_del_indice`, igual que con copias de `curated/`: es el comportamiento de antes, no un fallo del mapa.
   - **Aplica a**: `infra/revision-worker/src/decisiones.js`, `infra/revision-worker/src/api.js`, `infra/revision-worker/src/colecciones.js`, `infra/revision-worker/test/traslados-tanda.test.mjs`.
+
+## Historia #1046: encadenar mapas `traslados_tanda@1` y guarda de subida
+
+- «Sin cambios» se calcula con la **intersección** de (id, huella) entre los dos lados, no con el conjunto de los nuevos: con el conjunto entero se conservaría un par cuyo destino cambió de huella y la barrera contra el índice nuevo lo rechaza.
+- Con mapa desplegado, una regeneración sin cambios **también escribe** el mapa (conservado): si no, los paquetes nuevos perderían los pares y `subir-paquetes-revision` se negaría.
+- Un id de origen sale una sola vez (barrera y Worker): si B tiene el mismo id que su origen A (otra huella), la cadena se queda con la referencia más reciente; una aprobación con la huella de A ya no viaja (un rechazo sí), igual que cuando una aprobación caduca.
+- La guarda de subida va en el caso de uso como `guard` con motivo fijo (los `validate` solo dan «N problemas») y se evalúa tras la barrera de formato.
+  - **Aplica a**: `src/parcel_intel/domain/tanda_transfer.py`, `src/parcel_intel/application/transfer_tanda.py`, `src/parcel_intel/application/upload_evidence_packages.py`.

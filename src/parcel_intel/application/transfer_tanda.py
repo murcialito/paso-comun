@@ -17,6 +17,8 @@ from parcel_intel.domain.review_transfer import (
     NO_TRANSFER_REASONS,
     CrossingFootprint,
     InvalidReviewTransferError,
+    NoTransfer,
+    ReviewTransfer,
     TransferElement,
     match_elements,
 )
@@ -41,7 +43,9 @@ from parcel_intel.ports.tanda_transfer import TandaTransferSink
 
 TandaTransferStatus = Literal["trasladado", "sin_cambios", "sin_anterior", "fallo"]
 
-PREVIOUS_HAS_MAP = "el despliegue anterior ya lleva traslados de tanda; encadenar es la hija D"
+PREVIOUS_MAP_INVALID = (
+    "el mapa de traslados de los paquetes desplegados no pasa la barrera; no se escribe"
+)
 NO_CURRENT_PACKAGES = (
     "el municipio no tiene paquetes nuevos; ejecuta revision-tanda con el criterio nuevo"
 )
@@ -108,27 +112,29 @@ class TransferTandaReviewsUseCase:
         previous = self._previous(code)
         if previous is None:
             return TandaTransferOutcome(code, "sin_anterior")
-        if TANDA_TRANSFER_FILE_NAME in previous.documents:
-            raise _Failed(PREVIOUS_HAS_MAP)
         current = self._current(code)
         if current is None:
             raise _Failed(NO_CURRENT_PACKAGES)
         if previous.index is None or current.index is None:
             raise _Failed(UNREADABLE_PACKAGES)
+        previous_map = self._previous_map(previous)
         old = package_transfer_elements(previous.index, previous.documents)
         new = package_transfer_elements(current.index, current.documents)
         unchanged = {(e.element_id, e.fingerprint) for e in new}
         reviewed = {e.element_id for e in old if (e.element_id, e.fingerprint) not in unchanged}
-        if not reviewed:
+        if not reviewed and previous_map is None:
             return TandaTransferOutcome(code, "sin_cambios")
-        transfers, no_transfers = match_elements(
-            "indicios",
-            old,
-            new,
-            reviewed,
-            self._road_covered(code),
-            self._footprints(code, new, notes),
-        )
+        transfers: Sequence[ReviewTransfer] = ()
+        no_transfers: Sequence[NoTransfer] = ()
+        if reviewed:
+            transfers, no_transfers = match_elements(
+                "indicios",
+                old,
+                new,
+                reviewed,
+                self._road_covered(code),
+                self._footprints(code, new, notes),
+            )
         document = tanda_transfer_document(
             code,
             batch_id,
@@ -136,22 +142,43 @@ class TransferTandaReviewsUseCase:
             package_criterion(current.documents),
             transfers,
             no_transfers,
+            previous=previous_map,
+            unchanged={e.element_id for e in old if (e.element_id, e.fingerprint) in unchanged},
         )
         if tanda_transfer_problems(document) or tanda_transfer_index_problems(
             document, current.index
         ):
             raise _Failed(INVALID_DOCUMENT)
-        counts: Counter[str] = Counter(n.reason for n in no_transfers)
+        pairs = document["pares"]
+        unmatched = document["sin_traslado"]
+        assert isinstance(pairs, list) and isinstance(unmatched, list)
+        counts: Counter[str] = Counter(str(n["motivo"]) for n in unmatched)
         by_reason = {r: counts[r] for r in NO_TRANSFER_REASONS if counts[r]}
         written = self._sink.write(code, document) if self._sink is not None else None
         return TandaTransferOutcome(
             code,
             "trasladado",
-            pairs=len(transfers),
+            pairs=len(pairs),
             not_transferred=by_reason,
             notes=tuple(notes),
             written=written,
         )
+
+    def _previous_map(self, previous: MunicipalPackageFiles) -> Mapping[str, object] | None:
+        """El mapa que ya llevan los paquetes desplegados, validado contra su índice (la
+        barrera de A contra el índice anterior). Sin mapa, `None`; ilegible o inválido, el
+        municipio falla."""
+        if TANDA_TRANSFER_FILE_NAME not in previous.documents:
+            return None
+        document = previous.documents[TANDA_TRANSFER_FILE_NAME]
+        if (
+            document is None
+            or previous.index is None
+            or tanda_transfer_problems(document)
+            or tanda_transfer_index_problems(document, previous.index)
+        ):
+            raise _Failed(PREVIOUS_MAP_INVALID)
+        return document
 
     def _road_covered(self, code: str) -> frozenset[str]:
         """Ids anteriores que la red asfaltada del IGN cubre (ADR 0151). Sin fuente, ninguno;

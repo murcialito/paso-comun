@@ -332,9 +332,11 @@ test("H1045 CA6: un mapa mal formado, de otro municipio, incoherente con el índ
 });
 
 test("H1045 CA6: una cadena más larga que MAX_CADENA_TANDA se ignora entero", () => {
-  const larga = mapa([par(1, { origenes: [{ tramo_id: o(1), tramo_sha256: O(1) }, { tramo_id: o(2), tramo_sha256: O(2) }] })]);
-  assert.equal(MAX_CADENA_TANDA, 1);
-  assert.equal(validarTrasladosTanda(larga, INE, huellasIndice), null);
+  const ref = (k) => ({ tramo_id: `00000000000000c${k}`, tramo_sha256: O(1) });
+  const de = (n) => mapa([par(1, { origenes: Array.from({ length: n }, (_, k) => ref(k)) })]);
+  assert.equal(MAX_CADENA_TANDA, 8);
+  assert.notEqual(validarTrasladosTanda(de(MAX_CADENA_TANDA), INE, huellasIndice), null);
+  assert.equal(validarTrasladosTanda(de(MAX_CADENA_TANDA + 1), INE, huellasIndice), null);
   assert.equal(validarTrasladosTanda(mapa([par(1, { origenes: [] })]), INE, huellasIndice), null);
 });
 
@@ -429,4 +431,16 @@ test("H1045 CA10: sin mapa, decidir solo añade el fetch del mapa", async () => 
 
 test("H1045 CA6: la colección de indicios es la única con ruta de mapa de tanda", () => {
   assert.equal(INDICIOS.rutaTrasladosTanda(INE), `/traslados/tanda/${INE}.json`);
+});
+
+// --- H1046 CA1: una cadena A -> B -> C --------------------------------------------------------
+
+test("H1046 CA1: con origenes [B, A] una decisión tomada sobre A se ve sobre C", async () => {
+  const B = (k) => `00000000000000d${k}`;
+  const cadena = mapa([par(1, { origenes: [{ tramo_id: B(1), tramo_sha256: O(1) }, { tramo_id: o(1), tramo_sha256: O(2) }] })]);
+  const { e, yo } = await montar({ traslados: { [`tanda/${INE}`]: cadena } });
+  poner(e, o(1), "pc-1", T1, "rechazado", O(2), { nota: NOTA });
+  const m = await leer(await yo("pc-1").mias());
+  const copia = m.decisiones.filter((x) => x.tramo_id === d(1));
+  assert.deepEqual(copia.map((x) => x.decision), ["rechazado"]);
 });

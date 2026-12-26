@@ -18,7 +18,7 @@ Solo stdlib y `domain`.
 
 import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import Final
 
 from parcel_intel.domain.review_transfer import (
@@ -36,8 +36,9 @@ from parcel_intel.domain.strip_axis import axis_key
 TANDA_TRANSFER_SCHEMA: Final = "traslados_tanda@1"
 TANDA_TRANSFER_FILE_NAME: Final = "traslados_tanda.json"
 TANDA_TRANSFER_MAX_BYTES: Final = 2_000_000
-TANDA_TRANSFER_MAX_CHAIN: Final = 1
-"""Orígenes por par. La hija D (#1046) lo sube al encadenar mapas."""
+TANDA_TRANSFER_MAX_CHAIN: Final = 8
+"""Orígenes por par: tantas regeneraciones encadenadas (#1046). El Worker repite el valor
+(`MAX_CADENA_TANDA`) y un test los compara."""
 TANDA_TRANSFER_MAX_ITEMS: Final = 20_000
 """Tope de pares y de `sin_traslado`: muy por encima de un municipio real, muy por debajo del
 tope de bytes."""
@@ -179,10 +180,21 @@ def tanda_transfer_document(
     target_criterion: str,
     transfers: Sequence[ReviewTransfer],
     no_transfers: Sequence[NoTransfer],
+    *,
+    previous: Mapping[str, object] | None = None,
+    unchanged: Collection[str] = (),
 ) -> dict[str, object]:
     """El documento `traslados_tanda@1`: pares ordenados por `destino.tramo_id`, `sin_traslado`
-    por `tramo_id`. Sin personas, decisiones ni texto libre."""
-    pairs = [
+    por `tramo_id`. Sin personas, decisiones ni texto libre. Con `previous` (mapa anterior ya
+    validado) encadena con `compose_tanda_transfers` (#1046)."""
+    if previous is not None:
+        composed_pairs, composed_unmatched = compose_tanda_transfers(
+            previous, transfers, no_transfers, unchanged
+        )
+        return _document(
+            code, batch_id, origin_criterion, target_criterion, composed_pairs, composed_unmatched
+        )
+    pairs: list[dict[str, object]] = [
         {
             "destino": {"tramo_id": t.target_id, "tramo_sha256": t.target_fingerprint},
             "origenes": [{"tramo_id": t.origin_id, "tramo_sha256": t.origin_fingerprint}],
@@ -190,10 +202,21 @@ def tanda_transfer_document(
         }
         for t in sorted(transfers, key=lambda t: t.target_id)
     ]
-    unmatched = [
+    unmatched: list[dict[str, object]] = [
         {"tramo_id": n.origin_id, "motivo": n.reason}
         for n in sorted(no_transfers, key=lambda n: n.origin_id)
     ]
+    return _document(code, batch_id, origin_criterion, target_criterion, pairs, unmatched)
+
+
+def _document(
+    code: str,
+    batch_id: str,
+    origin_criterion: str,
+    target_criterion: str,
+    pairs: list[dict[str, object]],
+    unmatched: list[dict[str, object]],
+) -> dict[str, object]:
     return {
         "esquema": TANDA_TRANSFER_SCHEMA,
         "metodo": TRANSFER_METHOD,
@@ -205,6 +228,88 @@ def tanda_transfer_document(
         "pares": pairs,
         "sin_traslado": unmatched,
     }
+
+
+CHAIN_TOO_LONG: Final = "la cadena de traslados de tanda supera el máximo admitido"
+
+
+def _list(value: object) -> list[object]:
+    return value if isinstance(value, list) else []
+
+
+def _refs(value: object) -> list[dict[str, object]]:
+    return [dict(r) for r in value if isinstance(r, Mapping)] if isinstance(value, list) else []
+
+
+def compose_tanda_transfers(
+    previous: Mapping[str, object] | None,
+    transfers: Sequence[ReviewTransfer],
+    no_transfers: Sequence[NoTransfer],
+    unchanged: Collection[str],
+) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
+    """Encadena el mapa anterior (A -> B, ya validado) con la pasada B -> C: (pares,
+    `sin_traslado`), ordenados por destino y por id.
+
+    - Par B -> C: `origenes` = [B] + los del par anterior cuyo destino era B (del más reciente
+      al más antiguo). Un id repetido se queda con su primera aparición.
+    - Un tramo sin cambios (id en `unchanged`) que era destino de un par anterior lo conserva.
+    - B sin pareja: sus orígenes anteriores pasan a `sin_traslado` con el mismo motivo.
+    - Los `sin_traslado` anteriores se conservan, salvo un id que ya sea origen de un par.
+    - Más de `TANDA_TRANSFER_MAX_CHAIN` orígenes en un par: `InvalidTandaTransferError`.
+    Un id de origen sale una sola vez en todo el resultado."""
+    prev_pairs: dict[str, Mapping[str, object]] = {}
+    prev_unmatched: list[Mapping[str, object]] = []
+    if previous is not None:
+        for pair in _list(previous.get("pares")):
+            if not isinstance(pair, Mapping):
+                continue
+            destination = _mapping(pair.get("destino"))
+            if destination is not None and isinstance(destination.get("tramo_id"), str):
+                prev_pairs[str(destination["tramo_id"])] = pair
+        prev_unmatched = [i for i in _list(previous.get("sin_traslado")) if isinstance(i, Mapping)]
+    claimed: set[str] = set()
+    pairs: list[dict[str, object]] = []
+    unmatched: list[dict[str, object]] = []
+
+    def claim(refs: list[dict[str, object]]) -> list[dict[str, object]]:
+        kept: list[dict[str, object]] = []
+        for ref in refs:
+            ref_id = ref.get("tramo_id")
+            if isinstance(ref_id, str) and ref_id not in claimed:
+                claimed.add(ref_id)
+                kept.append(ref)
+        return kept
+
+    for destination_id in sorted(i for i in unchanged if i in prev_pairs):
+        pair = prev_pairs[destination_id]
+        pairs.append({**pair, "origenes": claim(_refs(pair.get("origenes")))})
+    for t in sorted(transfers, key=lambda t: t.target_id):
+        origins: list[dict[str, object]] = [
+            {"tramo_id": t.origin_id, "tramo_sha256": t.origin_fingerprint}
+        ]
+        origins += _refs(prev_pairs.get(t.origin_id, {}).get("origenes"))
+        origins = claim(origins)
+        if len(origins) > TANDA_TRANSFER_MAX_CHAIN:
+            raise InvalidTandaTransferError(CHAIN_TOO_LONG)
+        pairs.append(
+            {
+                "destino": {"tramo_id": t.target_id, "tramo_sha256": t.target_fingerprint},
+                "origenes": origins,
+                "solape": t.overlap,
+            }
+        )
+    for n in sorted(no_transfers, key=lambda n: n.origin_id):
+        refs: list[dict[str, object]] = [{"tramo_id": n.origin_id}]
+        refs += _refs(prev_pairs.get(n.origin_id, {}).get("origenes"))
+        for ref in claim(refs):
+            unmatched.append({"tramo_id": ref["tramo_id"], "motivo": n.reason})
+    for item in prev_unmatched:
+        for ref in claim([{"tramo_id": item.get("tramo_id")}]):
+            unmatched.append({"tramo_id": ref["tramo_id"], "motivo": item.get("motivo")})
+    pairs = [p for p in pairs if p["origenes"]]
+    pairs.sort(key=lambda p: str(_mapping(p["destino"]).get("tramo_id")))  # type: ignore[union-attr]
+    unmatched.sort(key=lambda u: str(u["tramo_id"]))
+    return pairs, unmatched
 
 
 def serialized_tanda_transfer(document: Mapping[str, object]) -> str:
