@@ -9,7 +9,7 @@ from parcel_intel.application.transfer_tanda import (
     NO_CROSSINGS_FILE,
     NO_CURRENT_PACKAGES,
     NO_DISCREPANCY_REPORT,
-    PREVIOUS_HAS_MAP,
+    PREVIOUS_MAP_INVALID,
     STALE_MAP,
     TandaTransferOutcome,
     TransferTandaReviewsUseCase,
@@ -121,7 +121,89 @@ def test_ca5_anterior_con_mapa_falla_con_mensaje_fijo() -> None:
     )
     sink = Sink()
     outcome = _run(_use_case(old, new, sink))
-    assert (outcome.outcome, outcome.error) == ("fallo", PREVIOUS_HAS_MAP)
+    assert (outcome.outcome, outcome.error) == ("fallo", PREVIOUS_MAP_INVALID)
+    assert sink.written == {}
+
+
+def _with_map(
+    tramos: list[fx.Tramo], criterion: str, document: Mapping[str, object]
+) -> MunicipalPackageFiles:
+    return replace(
+        fx.files(tramos, criterion),
+        tanda_transfers=dict(document),
+        tanda_transfers_state="legible",
+    )
+
+
+def _first_map() -> Mapping[str, object]:
+    old, new = _scenario()
+    sink = Sink()
+    assert _run(_use_case(old, new, sink)).outcome == "trasladado"
+    return sink.written[fx.INE]
+
+
+def _third_generation() -> list[fx.Tramo]:
+    return [
+        fx.Tramo(fx.tramo_id("A"), fx.indicio("A"), fx.sha("A")),
+        fx.Tramo(fx.tramo_id("B"), fx.indicio("B"), fx.sha("B-new2")),
+        fx.Tramo(
+            fx.tramo_id("C3"),
+            fx.indicio("C3"),
+            fx.sha("C-new2"),
+            previous=(fx.indicio("C2"),),
+        ),
+    ]
+
+
+def test_ca1_ca3_segunda_regeneracion_encadena_los_origenes() -> None:
+    deployed = _with_map(fx.new_tramos(), fx.NEW_CRITERION, _first_map())
+    current = fx.files(_third_generation(), "discrepancia_trazados@6")
+    sink = Sink()
+    outcome = _run(_use_case(deployed, current, sink))
+    assert outcome.outcome == "trasladado"
+    document: Any = sink.written[fx.INE]
+    origins = {
+        p["destino"]["tramo_id"]: [o["tramo_id"] for o in p["origenes"]] for p in document["pares"]
+    }
+    assert origins[fx.tramo_id("C3")] == [fx.tramo_id("C2"), fx.tramo_id("C")]
+    assert origins[fx.tramo_id("B")] == [fx.tramo_id("B")]
+    listed = [n["tramo_id"] for n in document["sin_traslado"]]
+    assert set(fx.EXPECTED_NOT_TRANSFERRED) <= set(listed)
+    all_origins = listed + [o for ids in origins.values() for o in ids]
+    assert len(all_origins) == len(set(all_origins))
+    assert sum(outcome.not_transferred.values()) == len(listed)
+
+
+def test_ca2_regeneracion_sin_cambios_conserva_el_mapa_anterior() -> None:
+    first = _first_map()
+    deployed = _with_map(fx.new_tramos(), fx.NEW_CRITERION, first)
+    current = fx.files(fx.new_tramos(), fx.NEW_CRITERION)
+    sink = Sink()
+    outcome = _run(_use_case(deployed, current, sink))
+    assert outcome.outcome == "trasladado"
+    document: Any = sink.written[fx.INE]
+    assert document["pares"] == first["pares"]
+    assert document["sin_traslado"] == first["sin_traslado"]
+
+
+def test_ca4_mapa_anterior_invalido_o_cadena_demasiado_larga_falla_sin_escribir() -> None:
+    first: Any = copy.deepcopy(dict(_first_map()))
+    bad = copy.deepcopy(first)
+    bad["pares"][0]["destino"]["tramo_sha256"] = fx.sha("otra")
+    current = fx.files(_third_generation(), "discrepancia_trazados@6")
+    sink = Sink()
+    outcome = _run(_use_case(_with_map(fx.new_tramos(), fx.NEW_CRITERION, bad), current, sink))
+    assert (outcome.outcome, outcome.error) == ("fallo", PREVIOUS_MAP_INVALID)
+    long_chain = copy.deepcopy(first)
+    pair = next(p for p in long_chain["pares"] if p["destino"]["tramo_id"] == fx.tramo_id("C2"))
+    pair["origenes"] = [
+        {"tramo_id": fx.tramo_id(f"z{k}"), "tramo_sha256": fx.sha(f"z{k}")} for k in range(8)
+    ]
+    outcome = _run(
+        _use_case(_with_map(fx.new_tramos(), fx.NEW_CRITERION, long_chain), current, sink)
+    )
+    assert outcome.outcome == "fallo" and outcome.error is not None
+    assert "supera el máximo" in outcome.error
     assert sink.written == {}
 
 

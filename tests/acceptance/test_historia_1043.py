@@ -282,10 +282,10 @@ def test_ca4_una_prueba_por_regla_de_la_barrera() -> None:
         assert tanda_transfer_index_problems(_mutated(change), INDEX), name
 
 
-def test_ca5_anterior_con_mapa_falla_ese_municipio_sin_escribir(
+def test_ca5_anterior_con_mapa_invalido_falla_ese_municipio_sin_escribir(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """CA5. Un anterior que ya lleva `traslados_tanda.json` hace fallar ese municipio con el mensaje fijo, sin escribir."""
+    """CA5. Un anterior con un `traslados_tanda.json` que no pasa la barrera hace fallar ese municipio con el mensaje fijo, sin escribir (desde #1046 un mapa anterior válido se encadena)."""
     _table(monkeypatch)
     old, new = _write_sides(tmp_path)
     (old / fx.INE / MAP_PATH).write_text("{}", encoding="utf-8")
@@ -293,9 +293,7 @@ def test_ca5_anterior_con_mapa_falla_ese_municipio_sin_escribir(
     capsys.readouterr()
     assert _run(old, new, tmp_path=tmp_path) == 1
     assert _tree(new) == before
-    assert "el despliegue anterior ya lleva traslados de tanda; encadenar es la hija D" in (
-        capsys.readouterr().err
-    )
+    assert "no pasa la barrera" in capsys.readouterr().err
 
 
 def test_ca5_municipio_sin_paquetes_anteriores_sale_sin_anterior(
@@ -359,8 +357,7 @@ def test_ca7_el_runbook_describe_los_pasos_en_orden() -> None:
         found = steps.find(fragment, position)
         assert found >= 0, fragment
         position = found + len(fragment)
-    assert "no volver a regenerar" in steps.lower()
-    assert "hija D" in steps and "sesión local que el fundador pida" in steps
+    assert "sesión local que el fundador pida" in steps
 
 
 def test_ca7_comandos_documenta_trasladar_tanda() -> None:

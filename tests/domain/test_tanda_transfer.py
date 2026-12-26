@@ -20,6 +20,8 @@ from parcel_intel.domain.tanda_transfer import (
     TANDA_TRANSFER_MAX_BYTES,
     TANDA_TRANSFER_MAX_CHAIN,
     InvalidTandaTransferError,
+    compose_tanda_transfers,
+    compose_tanda_transfers_counted,
     package_criterion,
     package_transfer_elements,
     serialized_tanda_transfer,
@@ -305,3 +307,102 @@ def test_ca4_cada_regla_de_coherencia_con_el_indice(
 def test_origen_repetido_dentro_de_los_pares() -> None:
     document = _mutated(lambda d: d["pares"][1]["origenes"][0].update({"tramo_id": T_OLD}))
     assert any("origen repetido" in p for p in tanda_transfer_index_problems(document, INDEX))
+
+
+# --- Encadenar mapas (#1046) -------------------------------------------------------------------
+
+A, B, C, X = (fx.tramo_id(k) for k in "ABCX")
+
+
+def _transfer(origin: str, target: str, label: str = "") -> ReviewTransfer:
+    return ReviewTransfer(
+        "indicios",
+        origin,
+        fx.indicio(origin),
+        fx.sha(f"o-{origin}{label}"),
+        target,
+        fx.indicio(target),
+        fx.sha(f"d-{target}{label}"),
+        0.9,
+    )
+
+
+def _map_ab() -> Document:
+    return tanda_transfer_document(
+        fx.INE, fx.BATCH, "c@3", "c@4", [_transfer(A, B)], [NoTransfer("indicios", X, "sin_pareja")]
+    )
+
+
+def _origins(pairs: list[dict[str, object]]) -> dict[str, list[str]]:
+    found: Any = pairs
+    return {p["destino"]["tramo_id"]: [o["tramo_id"] for o in p["origenes"]] for p in found}
+
+
+def test_cadena_maxima_8() -> None:
+    assert TANDA_TRANSFER_MAX_CHAIN == 8
+
+
+def test_compone_origenes_del_mas_reciente_al_mas_antiguo() -> None:
+    pairs, unmatched = compose_tanda_transfers(_map_ab(), [_transfer(B, C)], [], set())
+    assert _origins(pairs) == {C: [B, A]}
+    assert unmatched == [{"tramo_id": X, "motivo": "sin_pareja"}]
+    assert pairs[0]["origenes"][1]["tramo_sha256"] == fx.sha(f"o-{A}")  # type: ignore[index]
+
+
+def test_sin_mapa_anterior_es_el_documento_de_siempre() -> None:
+    pairs, unmatched = compose_tanda_transfers(None, [_transfer(B, C)], [], set())
+    assert _origins(pairs) == {C: [B]} and unmatched == []
+
+
+def test_sin_cambios_conserva_pares_y_sin_traslado() -> None:
+    previous = _map_ab()
+    pairs, unmatched = compose_tanda_transfers(previous, [], [], {B})
+    assert pairs == previous["pares"] and unmatched == previous["sin_traslado"]
+
+
+def test_b_sin_pareja_lleva_sus_origenes_a_sin_traslado_con_el_mismo_motivo() -> None:
+    no = [NoTransfer("indicios", B, "tipo_distinto")]
+    pairs, unmatched = compose_tanda_transfers(_map_ab(), [], no, set())
+    assert pairs == []
+    assert {u["tramo_id"]: u["motivo"] for u in unmatched} == {
+        A: "tipo_distinto",
+        B: "tipo_distinto",
+        X: "sin_pareja",
+    }
+    ids = [u["tramo_id"] for u in unmatched]
+    assert len(ids) == len(set(ids))
+
+
+def test_un_id_de_origen_sale_una_sola_vez() -> None:
+    # B tiene el mismo id que A (misma id, otra huella): el origen se queda en una referencia.
+    previous = tanda_transfer_document(fx.INE, fx.BATCH, "c@3", "c@4", [_transfer(A, A, "1")], [])
+    pairs, _ = compose_tanda_transfers(previous, [_transfer(A, C)], [], set())
+    assert _origins(pairs) == {C: [A]}
+
+
+def test_cadena_por_encima_del_tope_falla_con_mensaje_fijo() -> None:
+    previous = _map_ab()
+    previous["pares"][0]["origenes"] = [
+        {"tramo_id": fx.tramo_id(f"o{k}"), "tramo_sha256": fx.sha(f"o{k}")}
+        for k in range(TANDA_TRANSFER_MAX_CHAIN)
+    ]
+    with pytest.raises(InvalidTandaTransferError, match="supera el máximo"):
+        compose_tanda_transfers(previous, [_transfer(B, C)], [], set())
+
+
+def test_el_documento_encadenado_pasa_la_barrera() -> None:
+    new_index = fx.index([fx.Tramo(C, fx.indicio(C), fx.sha(f"d-{C}"))], code=fx.INE)
+    document = tanda_transfer_document(
+        fx.INE, fx.BATCH, "c@4", "c@5", [_transfer(B, C)], [], previous=_map_ab(), unchanged=()
+    )
+    assert tanda_transfer_problems(document) == ()
+    assert tanda_transfer_index_problems(document, new_index) == ()
+
+
+def test_mismo_id_otra_huella_se_cuenta_como_referencia_descartada() -> None:
+    previous = tanda_transfer_document(fx.INE, fx.BATCH, "c@3", "c@4", [_transfer(A, A, "1")], [])
+    pairs, _, dropped = compose_tanda_transfers_counted(previous, [_transfer(A, C)], [], set())
+    assert _origins(pairs) == {C: [A]} and dropped == 1
+    # Un id distinto no descarta nada.
+    _, _, none = compose_tanda_transfers_counted(_map_ab(), [_transfer(B, C)], [], set())
+    assert none == 0

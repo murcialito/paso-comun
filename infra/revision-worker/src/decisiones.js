@@ -439,7 +439,7 @@ export function conTraslados(personas, virtuales, sha) {
 
 export const ESQUEMA_TRASLADOS_TANDA = "traslados_tanda@1";
 export const MAX_TRASLADOS_TANDA = 2_000_000; // TANDA_TRANSFER_MAX_BYTES
-export const MAX_CADENA_TANDA = 1; // TANDA_TRANSFER_MAX_CHAIN
+export const MAX_CADENA_TANDA = 8; // TANDA_TRANSFER_MAX_CHAIN
 export const MAX_ELEMENTOS_TANDA = 20_000; // TANDA_TRANSFER_MAX_ITEMS
 export const METODO_TRASLADO_TANDA = "traslado_revision@1"; // TRANSFER_METHOD
 // `TANDA_NO_TRANSFER_REASONS`: los de `NO_TRANSFER_REASONS` sin `no_vigente`.

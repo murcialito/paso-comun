@@ -611,10 +611,19 @@ cambian y las decisiones que las revisoras ya tomaron (solo están en R2) quedar
   exportación no emite copias. Si no aparece nada, el mapa no valía entero (otra huella o municipio, origen repetido, más de
   un origen por par o más de 2.000.000 bytes): el Worker lo ignora sin mensaje.
 
-**No volver a regenerar la tanda (`revision-tanda`) sin pasar `trasladar-tanda` antes** hasta que esté la hija D (#1046): un
-segundo mapa no se compone con el primero. Si el desplegado ya lleva `traslados_tanda.json`, `trasladar-tanda` falla ese
-municipio en vez de perderlo en silencio. Hasta la hija B (#1044), la subida (e) y el armado no conocen el fichero nuevo
-(lo rechazan como fichero que no está en el índice): los pasos (a) a (d) ya se pueden ensayar, la subida y el despliegue esperan.
+**Regenerar otra vez una tanda que ya lleva mapa (#1046).** Se repiten los mismos pasos (a) a (g): `datos-privados
+sincronizar` baja los paquetes desplegados (con su `traslados_tanda.json`), `revision-tanda` genera los nuevos y
+`trasladar-tanda` valida el mapa desplegado contra el índice desplegado y lo **compone** con la pasada nueva: cada
+destino C lleva `origenes` = [B, A, …] del más reciente al más antiguo (hasta 8), así que una decisión tomada sobre A sigue
+viéndose sobre C. Si la regeneración no cambia nada, los pares y `sin_traslado` anteriores se conservan en los paquetes
+nuevos. Un B sin pareja lleva a `sin_traslado` también sus orígenes anteriores. Un mapa desplegado inválido o una cadena
+de más de 8 hacen fallar ese municipio con un mensaje fijo, sin escribir. `datos-privados subir-paquetes-revision`
+**se niega** (ese municipio, sin subir nada) si los paquetes desplegados (`--anterior`) llevan `traslados_tanda.json` y
+los nuevos no: pasa `trasladar-tanda`. Sin directorio desplegado local avisa y sigue.
+
+Si `trasladar-tanda` imprime `AVISO …: N referencias de origen con el mismo id y otra huella se han descartado`, un tramo
+conservó su id en dos regeneraciones seguidas y solo cabe una referencia por id: **una aprobación hecha sobre la huella
+anterior ya no viaja** (un traslado directo en un paso sí la habría llevado); los rechazos viajan. Hay que volver a aprobar ese tramo.
 
 - Ni secretos, ni variables, ni permisos, ni jobs nuevos respecto a antes de #989.
 - `exportar-decisiones` no lee `municipios_revision`: las decisiones de una tanda en revisión se
