@@ -383,17 +383,19 @@ def _is_head(piece: AxisPiece) -> bool:
 def _misaligned(ctx: _Context, pieces: Sequence[AxisPiece]) -> list[bool]:
     """Por muestra, ¿el segmento más cercano de la contraparte cruza el eje con más de
     `COVER_MAX_ANGLE_DEG`? (historia #1039, ADR 0177). Ángulo entre rectas (0° a 90°). Sin
-    candidato o con una muestra sin dirección, no (no hay nada que descartar). En una franja
+    candidato, con una contraparte que es una franja (el borde de un polígono no es una dirección de
+    paso) o con una muestra sin dirección, no (no hay nada que descartar). En una franja
     (`pieces`, una por muestra) las cabeceras (borde que cruza el eje: su sección transversal es
     None o supera `COVER_HEAD_SECTION_FACTOR` anchuras `2·h`) no tienen dirección de eje y no se
     descartan."""
     min_cos = math.cos(math.radians(COVER_MAX_ANGLE_DEG))
     result: list[bool] = []
     for i, (sample, index) in enumerate(zip(ctx.samples, ctx.nearest, strict=True)):
-        if index is None or (pieces and _is_head(pieces[i])):
+        candidate = None if index is None else ctx.candidates[index].shape
+        if candidate is None or isinstance(candidate, Geometry) or (pieces and _is_head(pieces[i])):
             result.append(False)
             continue
-        segment = nearest_segment(sample.point, ctx.candidates[index].shape)
+        segment = nearest_segment(sample.point, candidate)
         ux, uy = sample.end[0] - sample.start[0], sample.end[1] - sample.start[1]
         if segment is None or (ux == 0.0 and uy == 0.0):
             result.append(False)
@@ -717,6 +719,29 @@ def _compare_v4(
     Con `angle_rule` (solo el cálculo del @5, historia #1039), la cobertura del par en `current`
     (`v1_new`) excluye las muestras de `_misaligned`; solo `current` y lo que se deriva de él
     son válidos entonces, el resto es un subproducto."""
+    setup = _v4_setup(subject, counterpart_source, counterpart_trails, cover_trails)
+    if setup is None:
+        return TrailComparison(current=None, previous=None)
+    return _v4_from(setup, subject, counterpart_source, cover_trails, angle_rule=angle_rule)
+
+
+@dataclass(frozen=True)
+class _V4Setup:
+    """Contextos del sujeto (el actual y el anterior) y sus piezas, calculados una sola vez para
+    el @4 y para el @5 de `compare_trail_versions`."""
+
+    pieces: tuple[AxisPiece, ...]
+    ctx: _Context
+    old: _Context
+    with_cover: bool
+
+
+def _v4_setup(
+    subject: ComparableTrail,
+    counterpart_source: SourceRef,
+    counterpart_trails: Sequence[ComparableTrail],
+    cover_trails: Sequence[ComparableTrail],
+) -> _V4Setup | None:
     _check_inputs(subject, counterpart_source, counterpart_trails)
     _check_cover(cover_trails)
     with_cover = bool(cover_trails) and third_party_cover_applies(subject, counterpart_source)
@@ -732,9 +757,22 @@ def _compare_v4(
         moved = False
     ctx = _context(subject, counterpart_source, counterpart_trails, samples)
     if ctx is None:
-        return TrailComparison(current=None, previous=None)
+        return None
     old = _context(subject, counterpart_source, counterpart_trails, legacy) if moved else ctx
     assert old is not None  # mismo número de muestras que `ctx`
+    return _V4Setup(pieces=pieces, ctx=ctx, old=old, with_cover=with_cover)
+
+
+def _v4_from(
+    setup: _V4Setup,
+    subject: ComparableTrail,
+    counterpart_source: SourceRef,
+    cover_trails: Sequence[ComparableTrail],
+    *,
+    angle_rule: bool,
+) -> TrailComparison:
+    pieces, ctx, old, with_cover = setup.pieces, setup.ctx, setup.old, setup.with_cover
+    shape = subject.shape
 
     v1_new = [d <= ctx.tolerance for d in ctx.distances]
     if angle_rule:
@@ -871,13 +909,14 @@ def compare_trail_versions(
     (`road_from_kind` None): ningún cambio de @4 a @5 se debe a la carretera, y `cambio_criterio`
     no los cuenta en `cubierto_por_red_ign`. `unpaved_strip_m` es el del cálculo del @5, o 0 si
     no ve indicio."""
-    v4 = _compare_v4(subject, counterpart_source, counterpart_trails, cover_trails)
+    setup = _v4_setup(subject, counterpart_source, counterpart_trails, cover_trails)
+    if setup is None:
+        return TrailComparison(current=None, previous=None)
+    v4 = _v4_from(setup, subject, counterpart_source, cover_trails, angle_rule=False)
     previous = v4.current
     v5 = v4
     if subject.ref.source.kind in COVER_ANGLE_SUBJECTS:
-        v5 = _compare_v4(
-            subject, counterpart_source, counterpart_trails, cover_trails, angle_rule=True
-        )
+        v5 = _v4_from(setup, subject, counterpart_source, cover_trails, angle_rule=True)
     current: Discrepancy | None = None
     if v5.current is not None:
         current = (
