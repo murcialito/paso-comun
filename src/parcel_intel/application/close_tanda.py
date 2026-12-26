@@ -525,9 +525,10 @@ class CloseTandaUseCase:
         """`transfer_problem` con el índice desplegado como `present`, `reconcile_indicios` y
         `reconcile_field_checks` sobre sus tramos. Devuelve las revisiones huérfanas."""
         present = {e.element_id: e.indicio for e in elements}
-        problem = transfer_problem(
-            review_set.transfers, present, {r.tramo_id for r in review_set.reviews}
-        )
+        origins = {r.tramo_id for r in review_set.reviews} | {
+            c.element_id for c in field_set.checks if c.collection == "indicios"
+        }
+        problem = transfer_problem(review_set.transfers, present, origins)
         if problem is not None:
             raise _Failure(BAD_TRANSFERS)
         items = tuple(
