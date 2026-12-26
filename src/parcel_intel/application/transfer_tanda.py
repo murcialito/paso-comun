@@ -21,7 +21,6 @@ from parcel_intel.domain.review_transfer import (
     match_elements,
 )
 from parcel_intel.domain.tanda_transfer import (
-    TANDA_TRANSFER_FILE_NAME,
     InvalidTandaTransferError,
     package_criterion,
     package_transfer_elements,
@@ -41,6 +40,10 @@ from parcel_intel.ports.tanda_transfer import TandaTransferSink
 
 TandaTransferStatus = Literal["trasladado", "sin_cambios", "sin_anterior", "fallo"]
 
+STALE_MAP = (
+    "sin cambios, pero el directorio nuevo ya lleva un traslados_tanda.json de una ejecución "
+    "anterior: bórralo, el armado lo rechazaría"
+)
 PREVIOUS_HAS_MAP = "el despliegue anterior ya lleva traslados de tanda; encadenar es la hija D"
 NO_CURRENT_PACKAGES = (
     "el municipio no tiene paquetes nuevos; ejecuta revision-tanda con el criterio nuevo"
@@ -108,7 +111,7 @@ class TransferTandaReviewsUseCase:
         previous = self._previous(code)
         if previous is None:
             return TandaTransferOutcome(code, "sin_anterior")
-        if TANDA_TRANSFER_FILE_NAME in previous.documents:
+        if previous.tanda_transfers_state != "ausente":
             raise _Failed(PREVIOUS_HAS_MAP)
         current = self._current(code)
         if current is None:
@@ -120,7 +123,8 @@ class TransferTandaReviewsUseCase:
         unchanged = {(e.element_id, e.fingerprint) for e in new}
         reviewed = {e.element_id for e in old if (e.element_id, e.fingerprint) not in unchanged}
         if not reviewed:
-            return TandaTransferOutcome(code, "sin_cambios")
+            stale = current.tanda_transfers_state != "ausente"
+            return TandaTransferOutcome(code, "sin_cambios", notes=(STALE_MAP,) if stale else ())
         transfers, no_transfers = match_elements(
             "indicios",
             old,

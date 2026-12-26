@@ -7861,6 +7861,8 @@ def _armar_backoffice(args: argparse.Namespace) -> int:
         print(f"franjas {item.municipality_code}: {item.files} ficheros, {item.size_bytes} bytes")
     if result.transfer_municipalities:
         print(_transfers_line(result))
+    if result.tanda_transfer_municipalities:
+        print(f"municipios con traslados de tanda: {result.tanda_transfer_municipalities}")
     print(f"despliegue: {result.total_files} paquetes e índices -> {args.salida}/")
     return 0
 
@@ -8051,6 +8053,8 @@ def _preparar_despliegue_backoffice(args: argparse.Namespace) -> int:
         print(_groups_line(result))
     if result.transfer_municipalities:
         print(_transfers_line(result))
+    if result.tanda_transfer_municipalities:
+        print(f"municipios con traslados de tanda: {result.tanda_transfer_municipalities}")
     print(f"total: {summary.ficheros} ficheros, {summary.bytes} bytes")
     return 0
 

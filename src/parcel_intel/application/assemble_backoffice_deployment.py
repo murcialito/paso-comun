@@ -65,6 +65,12 @@ from parcel_intel.domain.strip_review_texts import (
     StripReviewTextsError,
     check_strip_review_texts,
 )
+from parcel_intel.domain.tanda_transfer import (
+    TANDA_TRANSFER_FILE_NAME,
+    TANDA_TRANSFER_MAX_BYTES,
+    tanda_transfer_index_problems,
+    tanda_transfer_problems,
+)
 from parcel_intel.domain.watercourse_crossing_document import (
     WATERCOURSE_CROSSINGS_FILE_NAME,
     WATERCOURSE_CROSSINGS_MAX_BYTES,
@@ -89,6 +95,9 @@ from parcel_intel.ports.errors import (
 from parcel_intel.ports.field_check_source import FieldCheckSource
 from parcel_intel.ports.indicio_review_source import IndicioReviewSource
 
+PUBLISHED_WITH_MAP = "solo vale en una tanda en revisión, no en un municipio publicado"
+BOTH_TRANSFERS = "el municipio ya lleva traslados_backoffice@1; no puede llevar los dos"
+
 
 @dataclass(frozen=True)
 class AssembleResult:
@@ -105,6 +114,8 @@ class AssembleResult:
     ignored_review_codes: tuple[str, ...] = ()
     """INE con paquetes en el directorio de revisión que no son de una tanda en revisión pedida:
     no se copian (#988)."""
+    tanda_transfer_municipalities: int = 0
+    """Municipios en revisión cuyo `traslados_tanda.json` viaja al despliegue (#1044)."""
 
 
 @dataclass(frozen=True)
@@ -170,6 +181,7 @@ class AssembleBackofficeDeploymentUseCase:
     ) -> AssembleResult:
         problems = list(self._directory.source_problems())
         transfer_inputs: list[tuple[TransferCollection, str, MunicipalPackageFiles]] = []
+        tanda_codes: list[str] = []
         if problems:
             raise BackofficeDeploymentRejectedError(tuple(problems))
         review_codes = tuple(
@@ -203,7 +215,8 @@ class AssembleBackofficeDeploymentUseCase:
             if indicio_files is None:
                 raise BackofficeDeploymentMissingIndicioPackagesError(code)
             problems += [
-                f"indicios {code}/{item}" for item in self._indicio_problems(indicio_files)
+                f"indicios {code}/{item}"
+                for item in self._indicio_problems(indicio_files, published=True)
             ]
             transfer_inputs.append(("indicios", code, indicio_files))
         for code in review_codes:
@@ -211,6 +224,8 @@ class AssembleBackofficeDeploymentUseCase:
             if review_files is None:
                 raise BackofficeDeploymentMissingIndicioPackagesError(code)
             problems += [f"indicios {code}/{item}" for item in self._indicio_problems(review_files)]
+            if review_files.tanda_transfers_state != "ausente":
+                tanda_codes.append(code)
         for code in strip_codes:
             strip_files = self._directory.read_strip_packages(code)
             if strip_files is None:
@@ -226,6 +241,11 @@ class AssembleBackofficeDeploymentUseCase:
                     transfers[(collection, code)] = backoffice_transfers_document(built)
                     decisions += len(built.decisions)
                     checks += len(built.field_checks)
+        problems += [
+            f"indicios {code}/{TANDA_TRANSFER_FILE_NAME}: {BOTH_TRANSFERS}"
+            for code in tanda_codes
+            if any(key[1] == code for key in transfers)
+        ]
         if problems:
             raise BackofficeDeploymentRejectedError(tuple(problems))
         deployed = self._directory.assemble(
@@ -263,6 +283,7 @@ class AssembleBackofficeDeploymentUseCase:
             len({code for _, code in transfers}),
             reviews,
             ignored,
+            len(tanda_codes),
         )
 
     @staticmethod
@@ -365,7 +386,7 @@ class AssembleBackofficeDeploymentUseCase:
         return strip_package_set_problems(files)
 
     @staticmethod
-    def _indicio_problems(files: MunicipalPackageFiles) -> list[str]:
+    def _indicio_problems(files: MunicipalPackageFiles, published: bool = False) -> list[str]:
         if files.index is None:
             return [f"{INDEX_FILE_NAME}: falta o no es un JSON legible"]
         found = [f"{INDEX_FILE_NAME}: {p}" for p in indicio_package_problems(files.index, "indice")]
@@ -381,6 +402,7 @@ class AssembleBackofficeDeploymentUseCase:
         found += AssembleBackofficeDeploymentUseCase._crossings_problems(files)
         found += AssembleBackofficeDeploymentUseCase._watercourse_problems(files)
         found += AssembleBackofficeDeploymentUseCase._groups_problems(files)
+        found += AssembleBackofficeDeploymentUseCase._tanda_problems(files, published)
         return found
 
     @staticmethod
@@ -399,6 +421,27 @@ class AssembleBackofficeDeploymentUseCase:
             )
         if files.index is not None:
             found += indicio_groups_index_problems(files.groups, files.index)
+        return found
+
+    @staticmethod
+    def _tanda_problems(files: MunicipalPackageFiles, published: bool) -> list[str]:
+        """Barrera, tope y casación con el índice de `traslados_tanda.json` (#1044, ADR 0175).
+        Mensajes fijos, sin valores. Solo vale en una tanda en `revision`."""
+        name = TANDA_TRANSFER_FILE_NAME
+        if files.tanda_transfers_state == "ausente":
+            return []
+        if published:
+            return [f"{name}: {PUBLISHED_WITH_MAP}"]
+        if files.tanda_transfers is None:
+            return [f"{name}: no es un JSON legible"]
+        found = [f"{name}: {p}" for p in tanda_transfer_problems(files.tanda_transfers)]
+        if files.tanda_transfers_size > TANDA_TRANSFER_MAX_BYTES:
+            found.append(f"{name}: pesa más del tope de {TANDA_TRANSFER_MAX_BYTES} bytes")
+        if files.index is not None and not found:
+            found += [
+                f"{name}: {p}"
+                for p in tanda_transfer_index_problems(files.tanda_transfers, files.index)
+            ]
         return found
 
     @staticmethod
