@@ -40,6 +40,17 @@ _RULE_KEYS: Final = ("metodo", "umbral_m", "umbral_red_ign_m", "clases_planeamie
 _CROSSING_KEYS: Final = ("indicio", "origen", "via", "km", "metros", "punto", "tramos")
 
 
+def _km_pair(start: float, end: float) -> list[int]:
+    """El par de km en metros enteros. Un cruce de menos de un metro que al redondear quedaría
+    con inicio igual a fin se ensancha al metro que lo contiene (`floor`, `floor + 1`), para
+    que el par siga siendo un intervalo válido; el resto se redondea como siempre."""
+    first, last = metres(start), metres(end)
+    if last > first:
+        return [first, last]
+    low = math.floor(start)
+    return [low, max(low + 1, math.ceil(end))]
+
+
 def build_indicio_crossings(
     file: PublishedIndicioFile,
     items: Sequence[ReviewableIndicio],
@@ -65,7 +76,7 @@ def build_indicio_crossings(
             "indicio": crossing.indicio_id,
             "origen": crossing.origin,
             "via": crossing.route_id,
-            "km": [[metres(start), metres(end)] for start, end in crossing.km],
+            "km": [_km_pair(start, end) for start, end in crossing.km],
             "metros": metres(crossing.length_m),
             "punto": [round(crossing.lonlat[0], 6), round(crossing.lonlat[1], 6)],
             "tramos": list(published.get(crossing.indicio_id, [])),
