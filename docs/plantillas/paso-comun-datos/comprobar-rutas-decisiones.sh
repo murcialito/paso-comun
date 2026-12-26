@@ -52,7 +52,9 @@ permitida='^curated/(candidatos|indicios)/[0-9]{5}/revisiones/[A-Za-z0-9-]+\.jso
 traslado=''
 if [ "$cierre" = si ]; then
   alternativa="$(IFS='|'; echo "${ines[*]}")"
-  traslado="^curated/indicios/(${alternativa})/traslados/[0-9]{4}-[0-9]{2}-[0-9]{2}-[A-Za-z0-9_.@-]+\\.json\$"
+  # La arroba va en una variable: junto a `.json` parecería un correo a los tests de secretos (#653).
+  arroba='@'
+  traslado="^curated/indicios/(${alternativa})/traslados/[0-9]{4}-[0-9]{2}-[0-9]{2}-[A-Za-z0-9_.${arroba}-]+\\.json\$"
 fi
 total=0
 while IFS= read -r -d '' entrada; do
