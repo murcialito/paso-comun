@@ -1464,6 +1464,7 @@ class TandaTransferFileError(Exception):
 
     def __init__(self, detail: str) -> None:
         super().__init__(f"Mapa de traslados de tanda no escrito: {detail}")
+        self.detail = detail
 
 
 class RuleCandidateReportWriteError(Exception):
