@@ -64,6 +64,7 @@ from parcel_intel.domain.geometry import (
     shape_bbox,
     shape_segments,
 )
+from parcel_intel.domain.polygon_direction import polygon_pass_direction
 from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.strip_cover import strip_cover, strip_sections_of
 from parcel_intel.domain.strip_pseudo_axis import AxisPiece, shifted, strip_axis_pieces
@@ -380,29 +381,48 @@ def _is_head(piece: AxisPiece) -> bool:
     return section is None or section > COVER_HEAD_SECTION_FACTOR * 2.0 * piece.half_width_m
 
 
-def _misaligned(ctx: _Context, pieces: Sequence[AxisPiece]) -> list[bool]:
-    """Por muestra, ¿el segmento más cercano de la contraparte cruza el eje con más de
-    `COVER_MAX_ANGLE_DEG`? (historia #1039, ADR 0177). Ángulo entre rectas (0° a 90°). Sin
-    candidato, con una contraparte que es una franja (el borde de un polígono no es una dirección de
-    paso) o con una muestra sin dirección, no (no hay nada que descartar). En una franja
-    (`pieces`, una por muestra) las cabeceras (borde que cruza el eje: su sección transversal es
-    None o supera `COVER_HEAD_SECTION_FACTOR` anchuras `2·h`) no tienen dirección de eje y no se
-    descartan."""
+def _misaligned(ctx: _Context, pieces: Sequence[AxisPiece], covered: Sequence[bool]) -> list[bool]:
+    """Por muestra, ¿la contraparte más cercana cruza el eje con más de `COVER_MAX_ANGLE_DEG`?
+    (historia #1039, ADR 0177). Ángulo entre rectas (0° a 90°). Solo se mira en las muestras
+    `covered` (en las demás no hay nada que descartar), y tampoco sin candidato o con una muestra
+    sin dirección. En una franja (`pieces`, una por muestra) las cabeceras (borde que cruza el eje:
+    su sección transversal es None o supera `COVER_HEAD_SECTION_FACTOR` anchuras `2·h`) no tienen
+    dirección de eje y no se descartan. Con una contraparte lineal, la pieza del sujeto frente al
+    segmento más cercano. Con una poligonal (historia #1074, ADR 0178), la dirección de paso del
+    polígono (`polygon_pass_direction`) frente a la del sujeto en el mismo punto si es una franja,
+    o la de su pieza si es una línea; si alguna no está definida, no se descarta."""
     min_cos = math.cos(math.radians(COVER_MAX_ANGLE_DEG))
+    subject_shape = ctx.subject.shape
     result: list[bool] = []
     for i, (sample, index) in enumerate(zip(ctx.samples, ctx.nearest, strict=True)):
         candidate = None if index is None else ctx.candidates[index].shape
-        if candidate is None or isinstance(candidate, Geometry) or (pieces and _is_head(pieces[i])):
+        if not covered[i] or candidate is None or (pieces and _is_head(pieces[i])):
             result.append(False)
             continue
-        segment = nearest_segment(sample.point, candidate)
-        ux, uy = sample.end[0] - sample.start[0], sample.end[1] - sample.start[1]
-        if segment is None or (ux == 0.0 and uy == 0.0):
+        u: Point | None
+        v: Point | None
+        if isinstance(candidate, Geometry):
+            v = polygon_pass_direction(sample.point, candidate)
+            if isinstance(subject_shape, Geometry):
+                u = polygon_pass_direction(sample.point, subject_shape)
+            else:
+                u = (sample.end[0] - sample.start[0], sample.end[1] - sample.start[1])
+        else:
+            segment = nearest_segment(sample.point, candidate)
+            u = (sample.end[0] - sample.start[0], sample.end[1] - sample.start[1])
+            v = (
+                None
+                if segment is None
+                else (
+                    segment[1][0] - segment[0][0],
+                    segment[1][1] - segment[0][1],
+                )
+            )
+        if u is None or v is None or (u[0] == 0.0 and u[1] == 0.0):
             result.append(False)
             continue
-        vx, vy = segment[1][0] - segment[0][0], segment[1][1] - segment[0][1]
-        norm = math.hypot(ux, uy) * math.hypot(vx, vy)
-        result.append(norm > 0.0 and abs(ux * vx + uy * vy) / norm < min_cos)
+        norm = math.hypot(u[0], u[1]) * math.hypot(v[0], v[1])
+        result.append(norm > 0.0 and abs(u[0] * v[0] + u[1] * v[1]) / norm < min_cos)
     return result
 
 
@@ -776,7 +796,8 @@ def _v4_from(
 
     v1_new = [d <= ctx.tolerance for d in ctx.distances]
     if angle_rule:
-        v1_new = [c and not m for c, m in zip(v1_new, _misaligned(ctx, pieces), strict=True)]
+        misaligned = _misaligned(ctx, pieces, v1_new)
+        v1_new = [c and not m for c, m in zip(v1_new, misaligned, strict=True)]
     v1_old = (
         v1_new if old is ctx and not angle_rule else [d <= old.tolerance for d in old.distances]
     )

@@ -285,6 +285,8 @@ uv run python -m parcel_intel.cli.main catastro-shapefile-informe --entrada data
 # la cadena entera en el mismo orden (también `candidatos-corte` → `prioridad-red` → `medir-candidatos` → `revision-candidatos`).
 # Regla del ángulo del @5 (historia #1039, ADR 0177): en los sujetos vía pecuaria, una muestra del eje solo cuenta como cubierta si el segmento más cercano del IGN o de Catastro
 # forma como mucho 60° con la dirección local del eje (`COVER_MAX_ANGLE_DEG`); solo en el criterio actual y en la convergencia, no en el @4 ni en los antecesores. Mismo orden de regeneración que el @4.
+# Con una contraparte poligonal (los caminos de Catastro) se compara su dirección de paso junto a la muestra (historia #1074, ADR 0178: tensor de orientación de las aristas en un disco de 25 m)
+# con la del eje (la del sujeto en el mismo punto si es una franja); en un cruce, una esquina o una punta sin dirección clara la muestra no se descarta.
 # Cobertura de un tercero (historia #845, ADR 0151, dentro del mismo @4): en el par vía pecuaria → Catastro `VT`, una carretera ASFALTADA del IGN (`camino_asfaltado`) que recorre la
 # franja por dentro la cubre con la regla de franja de #542 y el margen del IGN (5 m desde el borde); los caminos de tierra no. Nunca convierte una ausencia o un desplazamiento en
 # `SOLAPE` (solo los quita si cubre todo) y `fraccion_solapada` cuenta solo Catastro. El registro afectado lleva `margen_borde_red_ign_m`, `longitud_cubierta_por_red_ign_m` y
