@@ -56,6 +56,8 @@ export function crearControlDecision({ vista, pedir, municipio, candidato, huell
     rutaNota = rutaMiNota,
     esquemaNota = "mi_nota@1",
     calificable = "aprobado",
+    motivosRechazo = null,
+    textosMotivoRechazo = null,
   } = coleccion;
   const propia = mis?.propias.get(candidato) ?? null;
   const disputa = mis?.disputas?.get(candidato) ?? null;
@@ -83,9 +85,13 @@ export function crearControlDecision({ vista, pedir, municipio, candidato, huell
       campoId,
       campoHuella,
       calificable,
+      motivosRechazo,
+      motivoRechazo: vista.leerMotivoRechazo?.() ?? null,
     });
     if (!preparada.ok) {
-      estado.mensaje = { tipo: "error", texto: TEXTOS[preparada.motivo] ?? TEXTOS_NAVEGACION[preparada.motivo] ?? TEXTOS.errores.general };
+      // `motivoObligatorio` (#1047) es un texto de la lista aprobada: `textosMotivoRechazo.obligatorio`.
+      const fijo = preparada.motivo === "motivoObligatorio" ? textosMotivoRechazo?.obligatorio : undefined;
+      estado.mensaje = { tipo: "error", texto: fijo ?? TEXTOS[preparada.motivo] ?? TEXTOS_NAVEGACION[preparada.motivo] ?? TEXTOS.errores.general };
       pintar();
       return { estado: "no_enviada", motivo: preparada.motivo };
     }
@@ -116,6 +122,7 @@ export function crearControlDecision({ vista, pedir, municipio, candidato, huell
       estado.mensaje = { tipo: "ok", texto: TEXTOS.decisionRegistrada + TEXTOS.estadosCortos[decision] };
       vista.limpiarNota();
       vista.limpiarCalificativos?.();
+      vista.limpiarMotivoRechazo?.();
       pintar();
       return { estado: "registrada", decision, decidido_en: cuerpo.decidido_en };
     }

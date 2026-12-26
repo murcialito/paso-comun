@@ -24,6 +24,15 @@ class MunicipalPackageFiles:
     """`cauces.json` (#1011) ya leído, si es legible; no cuenta como paquete en `documents`."""
     watercourse_crossings_state: Literal["ausente", "legible", "ilegible"] = "ausente"
     watercourse_crossings_size: int = 0
+    groups: Mapping[str, object] | None = None
+    """`grupos.json` (#1024) ya leído, si es legible; no cuenta como paquete en `documents`."""
+    groups_state: Literal["ausente", "legible", "ilegible"] = "ausente"
+    groups_size: int = 0
+    tanda_transfers: Mapping[str, object] | None = None
+    """`traslados_tanda.json` (#1044) ya leído, si es legible; no cuenta como paquete en
+    `documents`."""
+    tanda_transfers_state: Literal["ausente", "legible", "ilegible"] = "ausente"
+    tanda_transfers_size: int = 0
 
 
 @dataclass(frozen=True)

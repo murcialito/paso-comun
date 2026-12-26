@@ -62,11 +62,13 @@ class UploadEvidencePackagesUseCase:
         kind: UploadKind = CANDIDATE_PACKAGES,
         validate: Callable[[str, MunicipalPackageFiles], list[str]] = candidate_package_problems,
         read: Callable[[str], MunicipalPackageFiles | None] | None = None,
+        guard: Callable[[str, MunicipalPackageFiles], str | None] | None = None,
     ) -> None:
         """`kind`, `validate` y `read` eligen la fuente (historia #776: paquetes de franjas con
         la barrera de #774); por defecto, los paquetes de candidatos de #652."""
         self._kind = kind
         self._validate = validate
+        self._guard = guard
         self._read = read if read is not None else directory.read_packages
         self._directory = directory
         self._archiver = archiver
@@ -85,6 +87,9 @@ class UploadEvidencePackagesUseCase:
         if files is None:
             return MunicipalUpload(code, "fallo", reason=REASON_NO_PACKAGES)
         problems = self._validate(code, files)
+        reason = self._guard(code, files) if self._guard is not None and not problems else None
+        if reason is not None:
+            return MunicipalUpload(code, "fallo", reason=reason)
         if problems:
             return MunicipalUpload(
                 code, "fallo", reason=f"{len(problems)} problemas en los paquetes"

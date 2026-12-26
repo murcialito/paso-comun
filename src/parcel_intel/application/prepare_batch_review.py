@@ -31,6 +31,10 @@ class BatchReviewResult:
     """Tramos con cruce de cauce por INE (solo los municipios con `cauces.json`)."""
     warnings: tuple[tuple[str, str], ...] = ()
     """`(ine, motivo fijo)` de lo accesorio que no se pudo hacer (capa de cauces); no es fallo."""
+    groups: Mapping[str, int] = field(default_factory=dict)
+    """Grupos de tramos contenidos por INE (solo los municipios con `grupos.json`, #1024)."""
+    ambiguous_groups: Mapping[str, int] = field(default_factory=dict)
+    """Tramos ambiguos por INE (solo los municipios con `grupos.json`)."""
 
 
 class PrepareBatchReviewUseCase:
@@ -52,12 +56,21 @@ class PrepareBatchReviewUseCase:
         failures: list[tuple[str, str]] = []
         watercourse: dict[str, int] = {}
         warnings: list[tuple[str, str]] = []
+        groups: dict[str, int] = {}
+        ambiguous: dict[str, int] = {}
         for code in codes:
-            reason = self._prepare(code, indicios, watercourse, warnings)
+            reason = self._prepare(code, indicios, watercourse, warnings, groups, ambiguous)
             if reason is not None:
                 failures.append((code, reason))
         return BatchReviewResult(
-            batch_id, tuple(codes), indicios, tuple(failures), watercourse, tuple(warnings)
+            batch_id,
+            tuple(codes),
+            indicios,
+            tuple(failures),
+            watercourse,
+            tuple(warnings),
+            groups,
+            ambiguous,
         )
 
     def _publish_easement(self, code: str, warnings: list[tuple[str, str]]) -> None:
@@ -89,6 +102,8 @@ class PrepareBatchReviewUseCase:
         indicios: dict[str, int],
         watercourse: dict[str, int],
         warnings: list[tuple[str, str]],
+        groups: dict[str, int],
+        ambiguous: dict[str, int],
     ) -> str | None:
         try:
             layers = self._layers.execute((code,))
@@ -121,4 +136,9 @@ class PrepareBatchReviewUseCase:
                 self._record_watercourse(code, warnings)
             if result.watercourse_warning is not None:
                 warnings.append((code, result.watercourse_warning))
+            if result.groups:
+                groups[code] = result.groups
+                ambiguous[code] = result.ambiguous_groups
+            if result.groups_warning is not None:
+                warnings.append((code, result.groups_warning))
         return None

@@ -3136,6 +3136,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Un documento que va junto a los paquetes (`cruces.json`, `cauces.json`) se separa de ellos en el lector del despliegue (`MunicipalPackageFiles`), no en la casación: si no, sale «sobra: no está en el índice» (lecciones de #746 y #989). Un campo nuevo por documento en `MunicipalPackageFiles` (`…_state`, `…_size`) es el patrón.
 - Los umbrales validados cambian el fichero interno de #1009 (`umbrales.validados` y su nota) pero no el método: validar no es cambiar la regla, así que `cruce_cauce@1` sigue.
   - **Aplica a**: `domain/watercourse_crossing_document.py`, `application/build_indicio_packages.py`, `application/prepare_batch_review.py`, `adapters/evidence_packages/deployment_directory.py`, `infra/revision-worker/public/js/pagina-municipio.js`, `infra/revision-worker/test/`.
+## Motivo de rechazo de lista cerrada en indicios (#1047)
 
 ## Lección de #1033: una versión del criterio que es función de la anterior
 
@@ -3145,6 +3146,34 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `domain/convergence.py` y cualquier llamada nueva a `compare_trail`.
 - Al subir la versión, los tests que comparan «el criterio de antes» contra `PREVIOUS_CRITERION` o desempaquetan `ancestors` (`v2, v1 = …`) cambian de forma, no solo de etiqueta; y los que usan `@4` como valor «distinto» pasan a ser iguales tras la sustitución (lección de #542). Calcula los ids `@4` de un escenario sintético con un `git worktree` de `main` (`PYTHONPATH=src:.`) y cópialos al test.
   - **Aplica a**: cualquier subida de `discrepancia_trazados`.
+## Historia #1024: grupos de tramos contenidos (`tramo_contenido@1`, `grupos.json`)
+
+- Un par de tramos «contenidos» no es lo mismo que un par que la unión por casi igualdad (ADR 0140) no ha juntado: medido sobre el piloto, 7 de los 16 grupos tienen Hausdorff ≤ 100 m y aun así están separados (no se ha investigado la causa). Al medir una regla nueva de agrupación, cuenta también cuántos pares ya cumplían el criterio de la anterior.
+- Una regla que mira pares dentro de una vía es cuadrática en el número de tramos de esa vía: se filtra por vía, por contrapartes y por longitud antes de la caja ampliada, y solo después se llama a `overlap_fraction`. El orden de los filtros decide el coste, no el de la medida.
+- El documento junto a los paquetes (`cruces.json`, `cauces.json`, `grupos.json`) sigue el mismo patrón en tres sitios: sink (nombre admitido, barrera y tope), lector del despliegue (`MunicipalPackageFiles` con `…_state` y `…_size`) y barrera de `armar-backoffice`/`subir-paquetes-revision`. Un documento nuevo olvidado en cualquiera de los tres sale como «sobra: no está en el índice» o se cuela sin validar.
+- `dump_compact` ordena las claves: un test que compare el orden de las claves de un `.json` escrito falla aunque el documento esté bien. Compara conjuntos de claves; el orden que importa es el de las listas.
+  - **Aplica a**: `domain/indicio_containment.py`, `domain/indicio_groups_document.py`, `application/build_indicio_packages.py`, `adapters/evidence_packages/deployment_directory.py`, `adapters/evidence_packages/indicio_json_sink.py`, `tests/acceptance/test_historia_1024.py`.
+## Historia #1043: `trasladar-tanda` y `traslados_tanda@1` (hija A de #1037)
+
+- Un comando de `REVIEW_DEPLOYMENT_COMMANDS` con `--municipio` choca con la guarda de `--municipio*` de #963: `unpublished_codes` rechaza también los municipios de una tanda en `revision`, que aquí son justo lo que acota la opción. La salida es un conjunto aparte (`REVIEW_TANDA_MUNICIPALITY_COMMANDS`) que solo rechaza los de una tanda en `preparacion`; el propio comando rechaza (2) los de fuera de la tanda. Los tests de #988 que recorren todas las hojas de `REVIEW_DEPLOYMENT_COMMANDS` con `--municipio*` lo saltan para ese comando.
+- Los dos lados de una comparación entre despliegues se leen de **paquetes** (índice + un fichero por tramo), no de revisables: la vía con eje secundario sale del paquete (`propiedades.tramo.eje.n`, solo con eje) y la del índice (`via`); `package_transfer_elements` debe dar lo mismo que `indicio_element` y un test lo fija con un eje secundario y un tramo sin eje.
+- Sin las decisiones a la vista, «todo tramo anterior cuyo (id, huella) cambia cuenta como revisado»: es la opción conservadora (un n→1 nunca elige por el fundador) y se paga con más `ambiguo_varios_origenes`; el ensayo del lote 1 lo mide antes de fusionar el criterio nuevo.
+- Hasta que el mapa viaje (hija B), el directorio de paquetes con `traslados_tanda.json` no pasa la casación de `subir-paquetes-revision` ni la del armado («sobra: no está en el índice»): el patrón de `cruces.json` y `cauces.json` es separarlo en el lector del despliegue (`MunicipalPackageFiles`). Regenerar con `revision-tanda` borra el directorio del municipio y con él el mapa: se recalcula con `trasladar-tanda`.
+- `ruff format .` en un worktree puede reformatear ficheros ajenos (aquí, ADR antiguos y `scripts/construir_sitio.py`): formatea solo los ficheros tocados y mira `git status` antes de commitear.
+  - **Aplica a**: `domain/tanda_transfer.py`, `application/transfer_tanda.py`, `cli/main.py` (`REVIEW_TANDA_MUNICIPALITY_COMMANDS`), `adapters/evidence_packages/deployment_directory.py`, `tests/acceptance/test_historia_988.py`.
+- Los tests que escanean el Worker (`#463`, `#564`, `tests/infra/test_revision_worker.py`) fijan que solo toca `ASSETS`, `DECISIONES` y `REVISION_DOBLE` y que `wrangler.toml` solo lleva `REVISION_DOBLE`: un interruptor nuevo del Worker no puede ser una variable de entorno. Va como constante de `colecciones.js` y como opción de `crearApi`/`crearManejador` (por defecto, la constante), de modo que los tests lo encienden sin tocar la constante ni el despliegue.
+- Una lista cerrada que viaja con la decisión necesita cuatro copias comparadas por test (dominio Python, `colecciones.js`, `config.js` y los textos), y los textos de la lista son los que lleva la marca del fundador: con la marca en `None`, el interruptor del front y el del Worker van a la par apagados y un test lo exige (`H1047 CA6`).
+- Un motivo opcional con lista blanca se valida en los tres bordes (Worker, lector de la exportación y lector de `curated/`) y en la entidad; en el lector de `curated/` el mensaje de un valor fuera de la lista es fijo y no lo repite. El traslado (ADR 0148) copia la revisión con `dataclasses.replace`, así que el motivo viaja solo; el fichero `traslados_backoffice@1` del backoffice (lista blanca exacta) no lo lleva: una copia trasladada se ve como rechazo sin motivo.
+  - **Aplica a**: `domain/indicio_review.py`, `adapters/backoffice_export/indicio_json_file.py`, `adapters/curated_indicios/`, `infra/revision-worker/src/{colecciones,decisiones,api,worker}.js`, `public/js/{config,decision,vista-decision,pagina-decision,pagina-ficha-indicio}.js`.
+
+## Historia #1048: `candidatas-reglas`, minado de reglas candidatas con las señales de la feature
+
+- Si un caso de uso lee dos veces los mismos ficheros (el listado reconcilia con un `IndicioReviewSet` y el recuento pide otro), las revisiones son objetos distintos: contarlas por identidad (`is`, `id()`) las dejaba todas como «no decisivas» y el informe salía coherente (la suma cuadraba) pero falso. Las revisiones son dataclasses congeladas: se comparan por valor. Un test con una segunda lectura (`replace(r)`) lo vigila; la suma de clases no basta.
+- El recuento por clases necesita `no_decisiva` (una revisión en un tramo que no fija su estado: la primera de las dos del régimen doble): sin ella la invariante «leídas = suma» no se cumple con datos reales (68 de 191 en el piloto del 2026-12-25).
+- La barrera de un informe interno sin ids rechaza `/` en cualquier cadena y `[0-9a-f]{16}` en cualquier sitio: ni una ruta (`curated/indicios`) puede ser un nombre de fuente, y un sha256 solo se admite en las claves de huella, con un nodo propio en la lista blanca. Las claves dinámicas (municipio, entrada) también pasan por patrón y barrera.
+- Minar condiciones sobre decenas de señales es barato con máscaras de bits por (señal, valor): cada condición es un `&` y un `bit_count()`, y el piloto (124 tramos, 666 condiciones) tarda lo de leer los ficheros. Con 24 rechazos y umbrales 5 / 0,75 el informe sale sin candidatas de rechazo; es un resultado válido y el informe lo dice con `descartadas_cercanas`.
+- Un comando que se niega en CI importa `PRIVATE_DATA_ENV_GUARD` de `cli/main.py` dentro de la función: `main.py` importa el módulo del comando al construir el parser y un import al nivel del módulo sería circular.
+  - **Aplica a**: `domain/rule_mining.py`, `domain/rule_candidate_report.py`, `domain/review_signals.py`, `application/mine_rule_candidates.py`, `cli/reglas_candidatas.py`.
 ## Historia #1025: decisión de grupo en la API del Worker
 
 - Una decisión que cubre dos elementos se guarda como dos decisiones ordinarias, no como un tipo nuevo: exportación, importador y `curated/` quedan intactos y el grupo es solo presentación. Todo se comprueba antes del primer `put` (grupo, las dos huellas, puerta por tramo); el único fallo que queda es el segundo `put`, que responde 503 y deja el grupo «en 1 de 2» para repetir.
@@ -3164,6 +3193,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `domain/watercourse_crossing.py`, `adapters/shapely_geometry/line_area_traversal.py`.
 - Un test de integración sobre la caché real (`data/` fuera de git) no puede asumir `ROOT/data` en un worktree: lee `PASO_COMUN_DATA` (por defecto `ROOT/data`) y se salta si falta; se pasa en solo lectura con la salida en un temporal.
 
+## Historia #1023: `cauces.json` `@2` con el tipo de cruce
+
+- La regla de emisión (`@2` solo si hay algún `transversal`, `@1` en los demás) mantiene intactos los bytes y la `huella_despliegue@1` de lo ya desplegado: el dorado `@1` (`tests/fixtures/cauces_dorado/`) se generó con el código anterior al cambio, no con el nuevo. Un test de otra historia que fijaba «el documento no lleva transversales» (#1021 CA4) pasa a esperar el `@2`.
+- Con un esquema desconocido la barrera devuelve solo el motivo del esquema: validar las claves de un `@3` contra la lista de un `@1` llena el mensaje de ruido que no ayuda a la revisora.
+- La banda del documento se recorta con `min(max(round(banda), metros_dentro), longitud_m)`, como la barrera exige; el fichero interno guarda los 2 decimales.
+  - **Aplica a**: `domain/watercourse_crossing_document.py`, `tests/acceptance/test_historia_1023.py`, `tests/fixtures/cauces_dorado/`.
+
 ## Historia #1028: descarga local de viales de OSM por clase
 
 - Una descarga nueva de OSM no puede compartir directorio de caché con la de barreras: la clave de la caché es la URL canónica y los dos comandos validan distinto (los viales rechazan un `node`; las barreras lo admiten). `osm_viales/` aparte garantiza que `build_query` y la caché de barreras no cambian (CA4: la consulta de barreras de los 7 límites del piloto va fijada byte a byte en un test).
@@ -3172,8 +3208,57 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Los reintentos del adapter de viales reutilizan las constantes del de barreras (`MAX_ATTEMPTS`, `RETRY_PAUSE_S`, `RETRYABLE_STATUSES`), no una copia; el motivo offline es propio («sin caché de viales de OSM; ejecuta osm-viales-municipios en local»).
   - **Aplica a**: `adapters/osm/roads.py`, `adapters/osm/query.py` (`build_road_query`), `adapters/osm/parsing.py` (`parse_roads`), `application/download_osm_roads.py`, `cli/main.py` (`osm-viales-municipios`), `tests/acceptance/test_historia_1028.py`.
 
+## Historia #1029: señal interna `vial_osm@1`
+
+- Una señal por umbral absoluto de metros falla en los tramos cortos: el caso del fundador en Titulcia mide 34 m y va entero por el vial (fracción 1,00), pero los 50 m mínimos lo dejan en `no`. Al elegir un mínimo de metros hay que mirar la distribución de longitudes de los tramos reales y los casos que el fundador ya conoce, no solo el cruce teórico de 20 m.
+- «Cerca del vial» a 10 m no recoge un trazado que va paralelo a más distancia (Ciempozuelos: 0,25 a 10 m, 0,42 a 25 m): la geometría de OSM y la del indicio no coinciden al metro. La tabla de sensibilidad se saca con un script fuera del repo sobre el caso de uso, parametrizando las constantes del dominio, y el comando solo usa las constantes.
+- Descargas parciales: si falta cualquiera de las nueve clases el municipio entero es `sin_datos/sin_cache`, nunca `no`; el motivo de un tramo sin línea medible se decide antes que el del municipio.
+- Validación (2026-12-26): el fundador fijó `vial_osm@1` en 15 m, fracción 0,5 y mínimo 30 m (`THRESHOLDS_VALIDATED = True`, nota «umbrales validados por el fundador el 2026-12-26»). Validar valores no sube la versión del método; los tests de bordes y la lista cerrada del fichero interno deben seguir los valores vigentes.
+- `OsmRoadDownload` ganó `content_sha256` (sha256 del cuerpo cacheado) para dejar la procedencia de cada descarga en el fichero interno sin releer la caché.
+  - **Aplica a**: `domain/osm_road_overlap.py`, `application/assess_osm_road_overlaps.py`, `adapters/osm_road_overlap_files/`, `adapters/osm/roads.py`, `cli/main.py` (`viales-osm`), `tests/acceptance/test_historia_1029.py`.
+## Historia #1053: capa de IA con visión enchufable y apagable
+
+- Un interruptor de IA falla cerrado: fichero ausente, clave de más o valor inválido es «apagada», con un motivo fijo y sin leer la clave del proveedor ni escribir el registro. Se comprueba antes que la caché y que el tope.
+- El tope se mira ANTES de cada llamada con una estimación máxima a precio de hora punta (1024 tokens por imagen, bytes del texto y `max_tokens`); una respuesta inválida también se registra con su coste, porque se pagó. El registro guarda solo recuentos y huellas, nunca imágenes ni textos.
+- Lo que sale hacia un tercero se limita con una lista blanca (vuelos CC BY 4.0 del IGN) y una barrera de texto en el dominio, no confiando en quien arma la petición; un test exige que cada vuelo de la lista tenga la fuente y la atribución esperadas.
+- Un error que lanza el dominio al construir una entidad (`InvalidVisionReviewRequestError`) vive en el dominio: `ports/errors.py` no se puede importar desde ahí.
+- `review propose` de la historia es el comando `author`; el test de «ningún otro comando lee el fichero» busca `ia.json` en `src/`.
+  - **Aplica a**: `domain/vision_review.py`, `domain/llm_budget.py`, `application/guarded_vision_review.py`, `adapters/deepseek/vision.py`, `config/ia.json`.
+
 ## 2026-12-25 — estado del backoffice con `municipios_revision`
 
 - Una clave nueva que escribe la plantilla de un workflow del privado en un fichero de formato cerrado (`estado/backoffice.json`) tiene que entrar en el lector de ese formato en la misma historia. #989 añadió `municipios_revision` a la plantilla, pero `parse_release_state` seguía exigiendo las claves exactas. Los despliegues forzados no leen el estado y salían bien; los programados fallaban con «claves: faltan o sobran claves». Ahora la clave es opcional (un estado anterior a #989 también se lee) y se valida como las otras listas de municipios.
 - Para comprobar un cambio de la plantilla que escribe estado, no basta con un despliegue forzado: hay que pasar también uno sin `forzar`, o un test que lea el estado tal y como lo escribe la plantilla.
   - **Aplica a**: `domain/backoffice_release.py` (`parse_release_state`), `docs/plantillas/paso-comun-datos/desplegar-backoffice.yml`, `tests/domain/test_backoffice_release.py`.
+## Historia #1026: una fila por grupo de tramos contenidos en la cola de indicios
+
+- `grupos.json` solo se puede validar contra el índice (ids presentes, ningún tramo en dos grupos), así que `cargarGrupos` recibe el índice (o su promesa) y la petición sale en paralelo con la del índice: encender el interruptor no añade una vuelta de red. Apagado no se pide y las rutas pedidas son las de siempre (un test compara las rutas y el árbol del DOM).
+- Un grupo es una sola fila en la posición del largo, no una fila más: el corto desaparece del modelo, el recuento del resumen es por fila y los campos nuevos (`grupo`, `incompleto`) solo existen en las filas de grupo, para no cambiar ni un `deepEqual` de los tests de antes. La partición estable no se toca: el grupo es de cruce de cauce o informativo si lo es cualquiera de sus tramos.
+- El estado de grupo sigue una precedencia con casos que se confunden: una decisión vigente en un solo tramo gana a «caducada» de la otra (sale con la decisión y «en 1 de 2 tramos»), y «completo» exige los dos cerrados. «Pendiente» pasa a incluir `conflicto` e `incompleto` en `esPendiente`; sin grupos esos estados no existen y nada cambia.
+- `conflictos_grupo` de `mis-decisiones` (#1025) solo llega a quien desempata; el front lo guarda como conjunto de pares sin orden (`claveGrupo`) y solo añade la clave al resultado si el JSON la trae, para no alterar lo que ya se compara.
+- Los textos nuevos de la fila (`incompleto_fila`, `estado_conflicto`, `estado_conflicto_corto`) entran en la huella de `INDICIO_GROUP_REVIEW_TEXTS` junto a los propuestos en la madre: la marca queda `None` y `CONFIG.grupos.activo` en `false` hasta que el fundador los vea en la PR de la hija D.
+  - **Aplica a**: `domain/indicio_group_review_texts.py`, `infra/revision-worker/public/js/grupos.js`, `infra/revision-worker/public/js/cola-indicios.js`, `infra/revision-worker/public/js/pagina-cola-indicios.js`, `infra/revision-worker/public/js/filtro-pendientes.js`.
+
+## Historia #1044: el mapa `traslados_tanda@1` viaja al despliegue del backoffice
+
+- El mapa va a una ruta propia del despliegue (`public/traslados/tanda/<ine>.json`), no a `paquetes-indicios/`: el armado copia los paquetes salvo `traslados_tanda.json` y lo escribe aparte en la misma sustitución todo o nada. Al sacar el fichero de `documents` en el lector, el código que lo buscaba allí (`PREVIOUS_HAS_MAP` de `trasladar-tanda`) tiene que mirar `tanda_transfers_state`, y su test debe construir el `MunicipalPackageFiles` con ese campo, no con un documento extra.
+- `trasladar-tanda` con `sin_cambios` no borra un mapa de una ejecución anterior y la barrera de índice lo rechazaría después: ahora el resultado lleva un aviso (`STALE_MAP`) en lugar de borrar nada.
+- El municipio publicado con mapa se rechaza con un parámetro `published` de `_indicio_problems`; `subir-paquetes-revision` (que comparte la función) nunca lo pasa. El caso «mapa y `traslados_backoffice@1`» solo se alcanza con un municipio de la tanda en revisión que también se arma como candidatos: se prueba con un directorio doble.
+  - **Aplica a**: `ports/backoffice_deployment.py`, `adapters/evidence_packages/deployment_directory.py`, `application/assemble_backoffice_deployment.py`, `application/transfer_tanda.py`.
+## Historia #1045: el Worker construye las copias de una tanda en revisión con el mapa y las decisiones de R2
+
+- Las copias se construyen **al leer**, no al exportar: `copiasDeTanda` (puras) recibe el mapa validado y lo que R2 ya listó, y devuelve la misma forma que `validarTraslados`. Así cola, ficha, cierre, desempate y campo no cambian de código: solo cambia de dónde sale `traslados(col, ine, alcance)`. El `traslados_backoffice@1` va primero; el mapa de tanda solo se lee si ese no existe o no vale (un `fetch` menos).
+- Se elige **primero la última** entrada de la persona entre los orígenes y **después** se acepta (rechazo, o aprobación con la huella del origen): al revés, una aprobación caducada reciente dejaría viajar un rechazo viejo que la propia persona ya había superado.
+- El alcance importa para el presupuesto: los puntos que ya listan todo el municipio reutilizan `entradas`/`registros`; los de un elemento (`decidir`, `decidir-grupo`, `mi-nota`) listan solo el prefijo de cada origen de su par. El índice solo se vuelve a leer si el mapa existe y el llamador no lo tenía (`mi-nota`), y `traslados` devuelve `huellas` para no leerlo dos veces.
+- Cuidado con el orden: `misDecisiones`, `exportar` y el campo listan **antes** de llamar a `traslados` (necesita las entradas). Reordenar no cambia respuestas, pero sí el orden de las operaciones de R2.
+- La raíz de un par con origen = destino no se oculta como propia (la copia la sustituye por `efectiva`); la raíz sobre otro id sí, por `raices`.
+- Un `exportar` sobre una tanda en revisión cuenta el id de origen como `fuera_del_indice`, igual que con copias de `curated/`: es el comportamiento de antes, no un fallo del mapa.
+  - **Aplica a**: `infra/revision-worker/src/decisiones.js`, `infra/revision-worker/src/api.js`, `infra/revision-worker/src/colecciones.js`, `infra/revision-worker/test/traslados-tanda.test.mjs`.
+
+## Historia #1046: encadenar mapas `traslados_tanda@1` y guarda de subida
+
+- «Sin cambios» se calcula con la **intersección** de (id, huella) entre los dos lados, no con el conjunto de los nuevos: con el conjunto entero se conservaría un par cuyo destino cambió de huella y la barrera contra el índice nuevo lo rechaza.
+- Con mapa desplegado, una regeneración sin cambios **también escribe** el mapa (conservado): si no, los paquetes nuevos perderían los pares y `subir-paquetes-revision` se negaría.
+- Un id de origen sale una sola vez (barrera y Worker): si B tiene el mismo id que su origen A (otra huella), la cadena se queda con la referencia más reciente. Pérdida **estructural y no equivalente a un paso directo** (A->C con la misma huella cambiada sí llevaría la aprobación): una aprobación con la huella de A deja de viajar al regenerar por segunda vez; el rechazo sí. No se puede callar: `trasladar-tanda` imprime un AVISO con el recuento (sin ids) y el runbook lo explica.
+- La guarda de subida va en el caso de uso como `guard` con motivo fijo (los `validate` solo dan «N problemas») y se evalúa tras la barrera de formato.
+  - **Aplica a**: `src/parcel_intel/domain/tanda_transfer.py`, `src/parcel_intel/application/transfer_tanda.py`, `src/parcel_intel/application/upload_evidence_packages.py`.

@@ -10,8 +10,10 @@
 import {
   MAX_CUERPO,
   MAX_TRASLADOS,
+  MAX_TRASLADOS_TANDA,
   claveDecision,
   conTraslados,
+  copiasDeTanda,
   decisivas,
   entradaDe,
   esIne,
@@ -25,10 +27,11 @@ import {
   validarCuerpo,
   validarCuerpoGrupo,
   validarTraslados,
+  validarTrasladosTanda,
   enDisputa,
   esDesempatadora,
 } from "./decisiones.js";
-import { CANDIDATOS, FRANJAS, INDICIOS } from "./colecciones.js";
+import { CANDIDATOS, EXIGIR_MOTIVO_RECHAZO_INDICIOS, FRANJAS, INDICIOS } from "./colecciones.js";
 import {
   COLECCIONES_CAMPO,
   PREFIJO_CAMPO,
@@ -86,7 +89,9 @@ async function leerCuerpo(request, max) {
 const tipoJson = (request) =>
   (request.headers.get("Content-Type") ?? "").split(";")[0].trim().toLowerCase() === "application/json";
 
-export function crearApi({ ahoraMs, aleatorio }) {
+// `exigirMotivoRechazo` (#1047): el interruptor de «motivo obligatorio al rechazar un indicio»; por
+// defecto, la constante de `colecciones.js`. Los tests lo encienden sin tocar la constante.
+export function crearApi({ ahoraMs, aleatorio, exigirMotivoRechazo = EXIGIR_MOTIVO_RECHAZO_INDICIOS }) {
   return async function manejarApi(request, env, revisora) {
     const url = new URL(request.url);
     const ruta = url.pathname;
@@ -131,22 +136,77 @@ export function crearApi({ ahoraMs, aleatorio }) {
     }
 
     // Historia #943 (ADR 0164): copias que `curated/` lleva al elemento actual, del fichero que deja
-    // el armado en `/traslados/`. Un `gastar()` y un `ASSETS.fetch`. Sin fichero, o si no vale entero
-    // (esquema, municipio, colección, claves, formas, tope de bytes), sale vacío: como sin traslados.
-    async function traslados(col, ine) {
-      if (col.rutaTraslados === undefined) return SIN_TRASLADOS;
+    // el armado en `/traslados/`. Un `gastar()` y un `ASSETS.fetch`. `null` si no hay fichero o si
+    // no vale entero (esquema, municipio, colección, claves, formas, tope de bytes).
+    async function trasladosFichero(col, ine) {
       gastar();
       const r = await env.ASSETS.fetch(new Request(url.origin + col.rutaTraslados(ine)));
+      if (r.status !== 200) return null;
+      const texto = await r.text();
+      if (texto.length > MAX_TRASLADOS || new TextEncoder().encode(texto).length > MAX_TRASLADOS) return null;
+      let doc;
+      try {
+        doc = JSON.parse(texto);
+      } catch {
+        return null;
+      }
+      return validarTraslados(doc, col, ine);
+    }
+
+    // Historia #1045 (ADR 0175): copias de una tanda en revisión, construidas al leer con las
+    // decisiones de R2 sobre el id de origen y el mapa `traslados_tanda@1`. `alcance`: `huellas`
+    // (el índice ya leído, o se lee aquí solo si el mapa existe); `entradas` y `registros` (todo lo
+    // listado del municipio) o `ids` (los destinos de un elemento o un grupo: se lista el prefijo
+    // de cada origen de su par, un `gastar()` por página). Sin mapa o si no vale, `SIN_TRASLADOS`.
+    async function trasladosTanda(col, ine, alcance) {
+      gastar();
+      const r = await env.ASSETS.fetch(new Request(url.origin + col.rutaTrasladosTanda(ine)));
       if (r.status !== 200) return SIN_TRASLADOS;
       const texto = await r.text();
-      if (texto.length > MAX_TRASLADOS || new TextEncoder().encode(texto).length > MAX_TRASLADOS) return SIN_TRASLADOS;
+      if (texto.length > MAX_TRASLADOS_TANDA || new TextEncoder().encode(texto).length > MAX_TRASLADOS_TANDA) return SIN_TRASLADOS;
       let doc;
       try {
         doc = JSON.parse(texto);
       } catch {
         return SIN_TRASLADOS;
       }
-      return validarTraslados(doc, col, ine) ?? SIN_TRASLADOS;
+      const huellas = alcance.huellas ?? (await indice(col, ine));
+      if (huellas === null) return SIN_TRASLADOS;
+      const mapa = validarTrasladosTanda(doc, ine, huellas);
+      if (mapa === null) return SIN_TRASLADOS;
+      let entradas = alcance.entradas;
+      if (entradas === undefined) {
+        entradas = [];
+        const vistos = new Set();
+        for (const id of alcance.ids ?? []) {
+          for (const o of mapa.pares.get(id)?.origenes ?? []) {
+            if (vistos.has(o.id)) continue;
+            vistos.add(o.id);
+            entradas.push(...(await listar(col, `${col.prefijo}/${ine}/${o.id}/`)));
+          }
+        }
+      }
+      let campoPorId;
+      if (alcance.registros !== undefined) {
+        campoPorId = new Map();
+        for (const e of ultimosPorPersonaYElemento(alcance.registros)) {
+          if (e.coleccion !== "indicios") continue;
+          const k = `indicios|${e.id}`;
+          if (!campoPorId.has(k)) campoPorId.set(k, new Map());
+          campoPorId.get(k).set(e.alias.toLowerCase(), e);
+        }
+      }
+      return { ...copiasDeTanda(mapa, ine, ultimasPorPersona(entradas), campoPorId), huellas };
+    }
+
+    // Copias de un elemento actual: primero el `traslados_backoffice@1` del armado; si no vale,
+    // el mapa de tanda (solo indicios). Sin ninguno, sale vacío: como sin traslados.
+    async function traslados(col, ine, alcance = {}) {
+      if (col.rutaTraslados === undefined) return SIN_TRASLADOS;
+      const propios = await trasladosFichero(col, ine);
+      if (propios !== null) return propios;
+      if (col.rutaTrasladosTanda === undefined) return SIN_TRASLADOS;
+      return trasladosTanda(col, ine, alcance);
     }
 
     // Historia #1025: `grupos.json` del municipio, validado contra el índice (`huellas`). Un `gastar()`
@@ -207,12 +267,16 @@ export function crearApi({ ahoraMs, aleatorio }) {
       const tieneNota = v.nota !== undefined;
       if (tieneNota && notaProblema(v.nota) !== null) return error(422, "nota_no_valida");
       if (v.decision === "rechazado" && !tieneNota) return error(422, "nota_no_valida");
+      // #1047: con el interruptor, rechazar un indicio exige un motivo de la lista cerrada.
+      if (exigirMotivoRechazo === true && col.motivosRechazo !== undefined && v.decision === "rechazado" && v.motivo === undefined) {
+        return error(422, "motivo_obligatorio");
+      }
 
       const huellas = await indice(col, v.municipio);
       if (huellas === null) return error(404, "municipio_desconocido");
       if (huellas.get(v.id) !== v.sha) return error(409, "huella_caducada");
 
-      const tr = await traslados(col, v.municipio);
+      const tr = await traslados(col, v.municipio, { huellas, ids: [v.id] });
       const previas = await listar(col, `${col.prefijo}/${v.municipio}/${v.id}/`);
       const personas = conTraslados(ultimasPorPersona(previas).get(v.id), tr.decisiones.get(v.id), v.sha);
       const { cerrado, desempate } = puerta(otrasVigentes(personas, revisora, v.sha), revisora);
@@ -233,8 +297,10 @@ export function crearApi({ ahoraMs, aleatorio }) {
       };
       if (tieneNota) documento.nota = v.nota;
       if (v.calificativos !== undefined) documento.calificativos = v.calificativos;
+      if (v.motivo !== undefined) documento.motivo = v.motivo;
       const metadatos = { decision: v.decision, sha: v.sha, nota: tieneNota ? "1" : "0" };
       if (v.calificativos !== undefined) metadatos.calificativos = v.calificativos.join(",");
+      if (v.motivo !== undefined) metadatos.motivo = v.motivo;
       gastar();
       const guardado = await env.DECISIONES.put(
         claveDecision(
@@ -289,7 +355,7 @@ export function crearApi({ ahoraMs, aleatorio }) {
       if (g === null || g.get(a.id)?.otro !== b.id) return error(409, "grupo_desconocido");
       if (huellas.get(a.id) !== a.sha || huellas.get(b.id) !== b.sha) return error(409, "huella_caducada");
 
-      const tr = await traslados(col, v.municipio);
+      const tr = await traslados(col, v.municipio, { huellas, ids: [a.id, b.id] });
       const abiertos = [];
       const saltados = [];
       let desempate = false;
@@ -358,8 +424,8 @@ export function crearApi({ ahoraMs, aleatorio }) {
       if (ine === null) return error(400, "peticion_no_valida");
       const huellas = await indice(col, ine);
       if (huellas === null) return error(404, "municipio_desconocido");
-      const tr = await traslados(col, ine);
       const entradas = await listar(col, `${col.prefijo}/${ine}/`);
+      const tr = await traslados(col, ine, { huellas, entradas });
       const porCandidato = ultimasPorPersona(entradas);
       const yo = revisora.alias.toLowerCase();
       const propias = [];
@@ -388,6 +454,7 @@ export function crearApi({ ahoraMs, aleatorio }) {
             vigente: huellas.get(candidato) === mia.sha,
           };
           if (mia.calificativos !== undefined) propia.calificativos = mia.calificativos;
+          if (mia.motivo !== undefined) propia.motivo = mia.motivo;
           propias.push(propia);
         }
         const sha = huellas.get(candidato);
@@ -439,11 +506,11 @@ export function crearApi({ ahoraMs, aleatorio }) {
       }
       const base = { esquema: col.esquemaNota, municipio: ine, [col.campoId]: id };
       const yo = revisora.alias.toLowerCase();
-      const tr = await traslados(col, ine);
+      const tr = await traslados(col, ine, { ids: [id] });
       const copia = tr.decisiones.get(id);
       const entradas = await listar(col, `${col.prefijo}/${ine}/${id}/`);
       // Con una copia mía hace falta la huella del índice para el desempate entre ella y una directa.
-      const sha = copia?.has(yo) ? (await indice(col, ine))?.get(id) : undefined;
+      const sha = copia?.has(yo) ? (tr.huellas ?? (await indice(col, ine)))?.get(id) : undefined;
       const mia = conTraslados(ultimasPorPersona(entradas).get(id), copia, sha)?.get(yo);
       if (mia === undefined) return json(200, { ...base, decision: null, nota: null });
       // La nota de una copia vive en su decisión raíz de R2 (`origen.id`, mismo alias, instante y decisión).
@@ -483,6 +550,7 @@ export function crearApi({ ahoraMs, aleatorio }) {
         nota,
       };
       if (mia.calificativos !== undefined) cuerpo.calificativos = mia.calificativos;
+      if (mia.motivo !== undefined) cuerpo.motivo = mia.motivo;
       return json(200, cuerpo);
     }
 
@@ -495,8 +563,8 @@ export function crearApi({ ahoraMs, aleatorio }) {
       if (huellas === null) return error(404, "municipio_desconocido");
       // Historia #944 (ADR 0164): se resuelve con las efectivas (directas y copias trasladadas) pero
       // solo se emiten las directas; las copias ya están en `curated/` por el traslado.
-      const tr = await traslados(col, ine);
       const entradas = await listar(col, `${col.prefijo}/${ine}/`);
+      const tr = await traslados(col, ine, { huellas, entradas });
       const doble = env.REVISION_DOBLE === "1";
       const no = Object.fromEntries(col.motivos.map((m) => [m, 0]));
       const salen = [];
@@ -532,6 +600,7 @@ export function crearApi({ ahoraMs, aleatorio }) {
             modalidad: r.modalidad,
           };
           if (e.calificativos !== undefined) sale.calificativos = e.calificativos;
+          if (e.motivo !== undefined) sale.motivo = e.motivo;
           salen.push(sale);
         }
       }
@@ -673,9 +742,12 @@ export function crearApi({ ahoraMs, aleatorio }) {
       if (ine === null) return error(400, "peticion_no_valida");
       const indices = await indicesCampo(ine);
       if (indices === null) return error(404, "municipio_desconocido");
-      const trC = await traslados(CANDIDATOS, ine);
-      const trI = await traslados(INDICIOS, ine);
       const entradas = await listarCampo(ine);
+      const trC = await traslados(CANDIDATOS, ine);
+      const trI = await traslados(INDICIOS, ine, {
+        huellas: new Map([...indices.indicios].map(([id, x]) => [id, x.sha])),
+        registros: entradas,
+      });
       const yo = revisora.alias.toLowerCase();
       const propios = conTrasladosCampo(ultimosPorPersonaYElemento(entradas, yo), [trC, trI], yo, (c, id) => indices[c].get(id)?.sha);
       const registros = propios.map((e) => ({
@@ -695,9 +767,12 @@ export function crearApi({ ahoraMs, aleatorio }) {
       if (ine === null) return error(400, "peticion_no_valida");
       const indices = await indicesCampo(ine);
       if (indices === null) return error(404, "municipio_desconocido");
-      const trC = await traslados(CANDIDATOS, ine);
-      const trI = await traslados(INDICIOS, ine);
       const entradas = await listarCampo(ine);
+      const trC = await traslados(CANDIDATOS, ine);
+      const trI = await traslados(INDICIOS, ine, {
+        huellas: new Map([...indices.indicios].map(([id, x]) => [id, x.sha])),
+        registros: entradas,
+      });
       const no = { huella_caducada: 0, fuera_del_indice: 0 };
       const registros = [];
       // Historia #944 (ADR 0164): las comprobaciones sustituidas por una copia trasladada no salen.

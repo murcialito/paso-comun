@@ -79,6 +79,8 @@ async function fichaIndicio({ id = TRAMO_A, respuestas = {}, busqueda, guia = nu
     guia,
     campoActivo: false,
     crucesActivo: false,
+    // #1047: estos casos no eligen motivo; la ficha con el motivo se prueba en motivo-rechazo.test.mjs.
+    motivoRechazoActivo: false,
   });
   return { raiz: documento.elementos.ficha, pedir, reg, resultado };
 }

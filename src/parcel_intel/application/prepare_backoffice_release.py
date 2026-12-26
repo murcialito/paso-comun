@@ -78,9 +78,15 @@ class PreparationResult:
     watercourse_municipalities: int = 0
     watercourse_warnings: int = 0
     watercourse_without_layer: int = 0
+    groups: int = 0
+    """Grupos de tramos de los `grupos.json` escritos (#1024)."""
+    groups_municipalities: int = 0
+    ambiguous_groups: int = 0
+    groups_warnings: int = 0
     transferred_decisions: int = 0
     transferred_field_checks: int = 0
     transfer_municipalities: int = 0
+    tanda_transfer_municipalities: int = 0
     review_indicios: tuple[MunicipalDeployment, ...] = ()
 
 
@@ -133,6 +139,7 @@ class PrepareBackofficeReleaseUseCase:
         without: list[str] = []
         crossings = warnings = 0
         watercourse = watercourse_towns = watercourse_warnings = without_layer = 0
+        groups = groups_towns = ambiguous_groups = groups_warnings = 0
         for result in self._indicio_packages.execute(indicio_codes):
             if result.outcome == "fallo":
                 return PreparationResult("generacion", failed_municipality=result.municipality_code)
@@ -143,6 +150,10 @@ class PrepareBackofficeReleaseUseCase:
             watercourse_towns += result.watercourse_crossings > 0
             watercourse_warnings += result.watercourse_warning is not None
             without_layer += result.watercourse_without_layer
+            groups += result.groups
+            groups_towns += result.groups > 0
+            ambiguous_groups += result.ambiguous_groups
+            groups_warnings += result.groups_warning is not None
         candidates = (
             self._directory.package_municipalities() if candidate_codes is None else candidate_codes
         )
@@ -207,9 +218,14 @@ class PrepareBackofficeReleaseUseCase:
             watercourse_municipalities=watercourse_towns,
             watercourse_warnings=watercourse_warnings,
             watercourse_without_layer=without_layer,
+            groups=groups,
+            groups_municipalities=groups_towns,
+            ambiguous_groups=ambiguous_groups,
+            groups_warnings=groups_warnings,
             transferred_decisions=armed.transferred_decisions,
             transferred_field_checks=armed.transferred_field_checks,
             transfer_municipalities=armed.transfer_municipalities,
+            tanda_transfer_municipalities=armed.tanda_transfer_municipalities,
             review_indicios=armed.review_indicio_municipalities,
         )
 

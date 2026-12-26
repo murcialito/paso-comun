@@ -582,6 +582,49 @@ Cómo llega al despliegue horario una tanda en `revision`, sin credenciales nuev
   `data/derived/revision/datos/` (si hay capa derivada) y deja `paquetes_indicios/<ine>/cauces.json` en los municipios con
   algún tramo marcado. `subir-paquetes-revision` y `armar-backoffice` lo validan con la misma barrera; no hace falta tocar
   las plantillas del privado: el despliegue horario genera su propio `cauces.json` desde `site/datos/servidumbre_cauces/`.
+- **Grupos de tramos (#1024, ADR 0172).** `paquete-indicios`, `preparar-despliegue-backoffice` y `revision-tanda` dejan `grupos.json` junto a `indice.json` en los municipios con algún par de tramos contenidos (misma vía, otra fuente de contraste, el corto casi entero dentro del largo). `armar-backoffice` y `subir-paquetes-revision` lo validan con la misma barrera; no hace falta tocar las plantillas del privado. El Worker todavía no lo lee (hijas B, C y D de #1018): la huella del despliegue cambia una vez en los municipios con grupos.
+
+#### Regenerar una tanda en revisión con un criterio nuevo (historia #1043, ADR 0175)
+
+Cuando el criterio de discrepancia cambia (p. ej. `discrepancia_trazados@5`, #1033), los ids y las huellas de la tanda
+cambian y las decisiones que las revisoras ya tomaron (solo están en R2) quedarían sobre ids que ya no se sirven.
+`trasladar-tanda` calcula, sin leer decisiones, qué tramo nuevo corresponde a cada tramo desplegado. El orden es este:
+
+- **a)** `datos-privados sincronizar`, **justo antes** y en una sesión local que el fundador pida (CLAUDE.md, ADR 0055): deja
+  en `data/derived/backoffice/paquetes_indicios_revision/<ine>/` los paquetes desplegados, que son lo que sirve el Worker y la
+  huella con la que se tomaron las decisiones. Con una sincronización vieja, las aprobaciones no viajarían (huella distinta).
+- **b)** `revision-tanda --tanda <id>` con el criterio nuevo: deja los paquetes nuevos en `data/derived/revision/paquetes_indicios/`
+  y los cruces en `data/derived/revision/cruces/`.
+- **c)** `uv run python -m parcel_intel.cli.main trasladar-tanda --tanda <id> --ensayo`: no escribe nada; da por municipio los
+  pares y los recuentos por motivo, sin ids. Un n→1 sale siempre `ambiguo_varios_origenes` (no se sabe qué origen tiene
+  decisión): un recuento alto de ese motivo es lo que hay que mirar antes de seguir.
+- **d)** Si cuadra, `uv run python -m parcel_intel.cli.main trasladar-tanda --tanda <id>`: escribe
+  `data/derived/revision/paquetes_indicios/<ine>/traslados_tanda.json` junto a los paquetes nuevos.
+- **e)** `datos-privados subir-paquetes-revision --tanda <id>`, en una sesión local que el fundador pida (paso 3 de arriba).
+- **f)** El despliegue horario del privado (ADR 0122) los lleva al Worker.
+- **g)** Comprobación en el backoffice con una revisora (historia #1045): el Worker construye las copias al leer, con el
+  mapa `/traslados/tanda/<ine>.json` y las decisiones de R2 sobre el id viejo. Qué mirar: (1) una decisión tomada antes
+  sobre un tramo con pareja aparece en el tramo nuevo, con su calificativo, su instante y su nota en la ficha; (2) la
+  decisión sobre el id viejo ya no sale como propia; (3) una aprobación tomada con la huella anterior viaja solo si la
+  huella del origen coincide, y un rechazo viaja siempre; un `dudoso` no; (4) un tramo con dos revisoras de acuerdo sale
+  cerrado y una disputa aparece al desempate. El mapa nunca se sirve al navegador (`/traslados` es ruta reservada) y la
+  exportación no emite copias. Si no aparece nada, el mapa no valía entero (otra huella o municipio, origen repetido, más de
+  un origen por par o más de 2.000.000 bytes): el Worker lo ignora sin mensaje.
+
+**Regenerar otra vez una tanda que ya lleva mapa (#1046).** Se repiten los mismos pasos (a) a (g): `datos-privados
+sincronizar` baja los paquetes desplegados (con su `traslados_tanda.json`), `revision-tanda` genera los nuevos y
+`trasladar-tanda` valida el mapa desplegado contra el índice desplegado y lo **compone** con la pasada nueva: cada
+destino C lleva `origenes` = [B, A, …] del más reciente al más antiguo (hasta 8), así que una decisión tomada sobre A sigue
+viéndose sobre C. Si la regeneración no cambia nada, los pares y `sin_traslado` anteriores se conservan en los paquetes
+nuevos. Un B sin pareja lleva a `sin_traslado` también sus orígenes anteriores. Un mapa desplegado inválido o una cadena
+de más de 8 hacen fallar ese municipio con un mensaje fijo, sin escribir. `datos-privados subir-paquetes-revision`
+**se niega** (ese municipio, sin subir nada) si los paquetes desplegados (`--anterior`) llevan `traslados_tanda.json` y
+los nuevos no: pasa `trasladar-tanda`. Sin directorio desplegado local avisa y sigue.
+
+Si `trasladar-tanda` imprime `AVISO …: N referencias de origen con el mismo id y otra huella se han descartado`, un tramo
+conservó su id en dos regeneraciones seguidas y solo cabe una referencia por id: **una aprobación hecha sobre la huella
+anterior ya no viaja** (un traslado directo en un paso sí la habría llevado); los rechazos viajan. Hay que volver a aprobar ese tramo.
+
 - Ni secretos, ni variables, ni permisos, ni jobs nuevos respecto a antes de #989.
 - `exportar-decisiones` no lee `municipios_revision`: las decisiones de una tanda en revisión se
   quedan en el Worker hasta que pase a `publicada` (otra historia).
@@ -758,3 +801,12 @@ ninguna decisión registrada**, porque las decisiones están en R2. Una decisió
 registró y la página lo dice; al volver, recargar y comprobar el estado antes de repetirla. No se toca
 la configuración de Access ni se redespliega. Si el fundador anota una prueba en un partido, va como
 fila en el §10.
+
+### Motivo de rechazo de un indicio (historia #1047, patrón del ADR 0156)
+
+Al rechazar un indicio la revisora elige un motivo de una lista cerrada (cruce de río o arroyo; va por carretera o vial; camino desplazado; tramos solapados o duplicados; trozo corto o artefacto del método; zona edificada o urbana; el trazado real no coincide con la vía y no sé por qué; otro). Nunca texto libre. El motivo viaja con la decisión: R2 (`decision_indicio@1`, clave `motivo`), `exportacion_indicios@1` y `curated/indicios/<ine>/revisiones/<alias>.json` con `importar-decisiones-indicios`.
+
+- **Interruptor.** Encendido desde la marca del fundador (2026-12-25, comentario de #1047): `INDICIO_REJECTION_REASON_TEXT_VALIDATION` lleva la huella de los textos de hoy y `CONFIG.motivoRechazo.activo` (`config.js`) y `EXIGIR_MOTIVO_RECHAZO_INDICIOS` (`colecciones.js`) están en `true`: la ficha pinta la lista y el Worker exige motivo al rechazar (422 `motivo_obligatorio`). Un cambio de texto caduca la marca y exige apagar las dos constantes hasta un visto bueno nuevo; un test exige que vayan a la par.
+- **Rechazos anteriores.** No se reescriben: quedan sin motivo y cuentan aparte. Para etiquetarlos, la revisora los vuelve a rechazar desde la ficha (decisión nueva, ADR 0156 §4); nada se toca a mano en `curated/`.
+- **Alcance.** Solo indicios. Los tramos a verificar mantienen sus calificativos informativos (ADR 0156) y las franjas no se rechazan con motivo.
+

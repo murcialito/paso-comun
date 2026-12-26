@@ -69,6 +69,7 @@ class OsmRoadDownload:
     roads: tuple[OsmRoad, ...]
     provenance: Provenance
     data_timestamp: str
+    content_sha256: str | None = None  # sha256 del cuerpo cacheado (#1029; None si no se sabe)
 
     def __post_init__(self) -> None:
         if self.road_class not in get_args(OsmRoadClass):
