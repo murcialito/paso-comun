@@ -469,14 +469,20 @@ def chain_listed_reasons(
 ) -> dict[str, str]:
     """Motivo de `sin_traslado` por id de origen, siguiendo la cadena de traslados (#1090): un
     id que algún fichero traslada A → B, con B (o un eslabón posterior) en un `sin_traslado`,
-    queda listado con ese motivo. La misma cadena que cuenta `transfer_problem` como destino
-    listado. Un id listado directamente conserva su propio motivo."""
+    queda listado con ese motivo. Es la regla de cadena de `transfer_problem`. Un id listado
+    directamente conserva su propio motivo."""
     reasons: dict[str, str] = {
         n.origin_id: n.reason for n in no_transfers if n.collection == collection
     }
+    return _follow_chain([t for t in transfers if t.collection == collection], reasons)
+
+
+def _follow_chain(
+    transfers: Sequence[ReviewTransfer], reasons: Mapping[str, str]
+) -> dict[str, str]:
     onward: dict[str, set[str]] = {}
     for transfer in transfers:
-        if transfer.collection == collection and transfer.origin_id != transfer.target_id:
+        if transfer.origin_id != transfer.target_id:
             onward.setdefault(transfer.origin_id, set()).add(transfer.target_id)
     found: dict[str, str] = dict(reasons)
     for start in sorted(onward):
@@ -517,11 +523,14 @@ def transfer_problem(
         earlier = {t.target_id for t in transfers[:position]}
         if transfer.origin_id not in origins_with_data and transfer.origin_id not in earlier:
             return ORIGIN_WITHOUT_REVIEW
-        later = {t.origin_id for t in transfers[position + 1 :]}
+        later_transfers = transfers[position + 1 :]
+        later = {t.origin_id for t in later_transfers}
         if transfer.target_id in present:
             if present[transfer.target_id] != transfer.target_indicio:
                 return TARGET_INDICIO_MISMATCH
-        elif transfer.target_id not in later and transfer.target_id not in listed:
+        elif transfer.target_id not in later and transfer.target_id not in _follow_chain(
+            later_transfers, dict.fromkeys(listed, "")
+        ):
             return TARGET_NOT_PUBLISHED
     return None
 
