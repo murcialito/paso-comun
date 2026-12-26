@@ -7,7 +7,11 @@ from datetime import UTC, datetime
 import pytest
 
 from parcel_intel.application.list_indicio_reviews import MunicipalIndicioReviewListing
-from parcel_intel.domain.indicio_review import IndicioReviewSet, reconcile_indicios
+from parcel_intel.domain.indicio_review import (
+    IndicioReviewSet,
+    IndicioReviewState,
+    reconcile_indicios,
+)
 from parcel_intel.domain.review_transfer import NoTransfer, ReviewTransfer, chain_listed_reasons
 from tests.application.test_import_indicio_decisions import _prior
 from tests.fixtures.campo import INE
@@ -26,7 +30,9 @@ def _t(origin: str, target: str) -> ReviewTransfer:
     return ReviewTransfer("indicios", origin, OLD, SHA, target, OLD, SHA, 1.0)
 
 
-def _state(ids: tuple[str, ...], transfers: tuple[ReviewTransfer, ...], listed: tuple[str, ...]):
+def _state(
+    ids: tuple[str, ...], transfers: tuple[ReviewTransfer, ...], listed: tuple[str, ...]
+) -> IndicioReviewState:
     t9 = datetime(2026, 12, 9, 10, tzinfo=UTC)
     reviews = tuple(dataclasses.replace(_prior("ana", t9), tramo_id=i, indicio=OLD) for i in ids)
     no = tuple(NoTransfer("indicios", i, "sin_pareja") for i in listed)

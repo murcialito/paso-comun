@@ -471,12 +471,14 @@ def chain_listed_reasons(
     id que algún fichero traslada A → B, con B (o un eslabón posterior) en un `sin_traslado`,
     queda listado con ese motivo. La misma cadena que cuenta `transfer_problem` como destino
     listado. Un id listado directamente conserva su propio motivo."""
-    reasons = {n.origin_id: n.reason for n in no_transfers if n.collection == collection}
+    reasons: dict[str, str] = {
+        n.origin_id: n.reason for n in no_transfers if n.collection == collection
+    }
     onward: dict[str, set[str]] = {}
     for transfer in transfers:
         if transfer.collection == collection and transfer.origin_id != transfer.target_id:
             onward.setdefault(transfer.origin_id, set()).add(transfer.target_id)
-    found = dict(reasons)
+    found: dict[str, str] = dict(reasons)
     for start in sorted(onward):
         if start in found:
             continue
