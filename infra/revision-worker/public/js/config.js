@@ -361,10 +361,10 @@ export const CONFIG = Object.freeze({
     transversal: Object.freeze({ activo: true }),
   }),
   // Motivo de rechazo de lista cerrada en la ficha de un indicio (historia #1047, parte de #1040):
-  // apagado hasta que `INDICIO_REJECTION_REASON_TEXT_VALIDATION` tenga la marca del fundador con la
-  // huella de los textos de hoy; a la par de `EXIGIR_MOTIVO_RECHAZO_INDICIOS` del Worker (un test
+  // encendido porque `INDICIO_REJECTION_REASON_TEXT_VALIDATION` tiene la marca del fundador
+  // (2026-12-25) con la huella de los textos de hoy; a la par de `EXIGIR_MOTIVO_RECHAZO_INDICIOS` del Worker (un test
   // exige que las tres cosas vayan juntas). Apagado, la ficha no pinta el grupo ni envía `motivo`.
-  motivoRechazo: Object.freeze({ activo: false }),
+  motivoRechazo: Object.freeze({ activo: true }),
   // Grupos de tramos contenidos en la cola (historia #1026, hija C de #1018, ADR 0170): apagado
   // mientras `INDICIO_GROUP_REVIEW_TEXT_VALIDATION` no tenga la marca del fundador; un test exige
   // que vayan a la par. Apagado, no se pide `grupos.json` y la cola sale como antes.

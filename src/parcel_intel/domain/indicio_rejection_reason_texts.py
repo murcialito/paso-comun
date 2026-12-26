@@ -14,6 +14,7 @@ backoffice no consulta esta marca (lección «sin bloqueo», #682). Solo stdlib.
 """
 
 import hashlib
+from datetime import date
 from typing import Final
 
 from parcel_intel.domain.indicio_review import INDICIO_REJECTION_REASONS
@@ -40,10 +41,14 @@ INDICIO_REJECTION_REASON_TEXTS: Final[dict[str, str]] = {
 """Todos los textos, por clave; todos entran en la huella. Las claves `motivo.<código>` son las
 de `INDICIO_REJECTION_REASONS`, en su orden."""
 
-INDICIO_REJECTION_REASON_TEXT_VALIDATION: TextValidation | None = None
-"""Marca de aprobación del fundador de `INDICIO_REJECTION_REASON_TEXTS`. `None` hasta que dé su
-visto bueno a los textos de arriba: mientras tanto, `CONFIG.motivoRechazo.activo` y
-`EXIGIR_MOTIVO_RECHAZO_INDICIOS` siguen en `false` y el backoffice sale como antes."""
+INDICIO_REJECTION_REASON_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 12, 25),
+    validation_url="https://github.com/murcialito/paso-comun/issues/1047#issuecomment-8075698622",
+    text_hash="c9ddc8f1e2327b32eeada72f176f291157db939d821e5c46fe9d342bc1d972f3",
+)
+"""Marca de aprobación del fundador de `INDICIO_REJECTION_REASON_TEXTS` (2026-12-25, comentario
+de #1047). `CONFIG.motivoRechazo.activo` y `EXIGIR_MOTIVO_RECHAZO_INDICIOS` están en `true` solo
+mientras su huella sea la de los textos de hoy."""
 
 
 class IndicioRejectionReasonTextsError(ValueError):

@@ -42,7 +42,7 @@ const despues = {
     })),
   ],
 };
-const e = await escenario({ claves, revisoras: await revisorasPara(personas), indicesIndicios: { [ine]: antes } });
+const e = await escenario({ exigirMotivoRechazo: false, claves, revisoras: await revisorasPara(personas), indicesIndicios: { [ine]: antes } });
 for (const [id, sha, decision, quien] of decisiones) {
   e.tiempo.avanzar(2000);
   const r = await e.pedir("/api/indicios/decisiones", {
