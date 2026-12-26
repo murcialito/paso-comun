@@ -1467,6 +1467,20 @@ class TandaTransferFileError(Exception):
         self.detail = detail
 
 
+class OsmRoadOverlapWriteError(Exception):
+    """No se pudo escribir el fichero interno `vial_osm@1` (historia #1029, ADR 0171). Texto
+    fijo, sin rutas ni valores."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
+
+
+class OsmRoadOverlapFileError(Exception):
+    """El fichero interno `vial_osm@1` existe pero no vale (historia #1029). Texto fijo, sin
+    rutas ni valores."""
+
+
 class RuleCandidateReportWriteError(Exception):
     """No se pudo escribir el informe interno de reglas candidatas -- historia #1048.
     Texto fijo, sin rutas ni valores."""

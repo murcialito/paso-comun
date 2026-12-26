@@ -163,6 +163,21 @@ uv run python -m parcel_intel.cli.main osm-barreras-municipios [--municipio 2804
 # y una clase ausente de la caché: `sin caché de viales de OSM; ejecuta osm-viales-municipios en local`. Un municipio fuera del ámbito sale con 1 antes de pedir nada. Lo lee la señal `vial_osm@1` (#1029).
 uv run python -m parcel_intel.cli.main osm-viales-municipios [--municipio 28043 ...] [--ambito] [--tanda lote-1 ...] [--sin-red] [--cache data/raw]
 
+# Señal interna `vial_osm@1` por tramo publicado (historia #1029, hija H2 de #1019, ADR 0171): para cada feature de la colección revisable (`tramo_id` público), los metros del eje (todas sus partes) a <= 10 m
+# de la UNIÓN de los viales de OSM de las nueve clases (lo solapado cuenta una vez; `LineProximityCoverPort` con un objetivo por clase presente). `vial` si esos metros son al menos 0,5 de la longitud Y al
+# menos 50 m (inclusivos); si no, `no`, con fracción y metros; la `clase` dominante es la de más metros (empate: la primera de `OSM_ROAD_CLASSES`). Un cruce perpendicular (~20 m) o a 45° (~28 m) no llega a
+# 50 m. Valores iniciales NO validados (`validados: false`, nota «valores iniciales no validados»); los fija el fundador tras la medición de #1029. `sin_datos` con motivo cerrado: `sin_cache` (falta cualquiera
+# de las 9 descargas: nunca `no` con datos parciales; imprime `AVISO` y sale con 0), `sin_limite` (sin límite del IGN en la caché), `sin_linea` (feature sin líneas medibles) y `fuera_de_caja` (la caja del tramo
+# ampliada 10 m no cabe en la descargada). SIEMPRE sin red ni LLM: lee el límite del IGN y `osm_viales/` de la caché cruda (los dejó `osm-viales-municipios`) con los adapters en modo sin red. Escribe
+# `<salida>/<ine>.json` (`viales_osm_interno@1`, método `vial_osm@1`, interno, fuera de git, bytes reproducibles, todo o nada entre municipios) con lista cerrada de claves: `umbrales`, `osm` (base, licencia,
+# atribución, `solo_uso_interno` y las descargas con clase, sha256, URL y fecha) o `null`, `huella_indicios` (`publication_fingerprint`), `calculado_en`, `recuento` (vial, vial_alta, no, sin_datos, por_clase,
+# por_motivo) y por tramo `tramo_id`, `huella` (`huella_indicio@1`), estado, motivo, `longitud_m`, `metros_cerca`, `fraccion` y `clase`; sin geometría, ids de OSM, ids `ti-…`, datos de parcela ni nombres.
+# Una `--salida` bajo `site/` o `curated/` sale con 1 sin escribir (ODbL, ADR 0121). Un municipio sin indicios publicados no escribe fichero y no falla. No toca `confidence`, `huella_indicio@1` ni `site/`.
+# Salida por municipio: `<ine>: vial=N (alta=K) no=N sin_datos=N; por clase: track=N … -> <ruta>` (`alta` = tramos `vial` con confianza publicada alta). Para una tanda en revisión:
+# `--publicado data/derived/revision/datos`.
+uv run python -m parcel_intel.cli.main viales-osm --municipio 28043 [--municipio ...] [--ambito] [--tanda lote-1] [--publicado site/datos] [--revisables data/derived/discrepancias/revisables] [--cache data/raw] [--salida data/derived/viales_osm/interno]
+# Interno: admite `--tanda`. Lo lee H3 (`viales.json` del backoffice) con `OsmRoadOverlapSource`.
+
 # Descarga local de Sentinel-2 L2A por municipio y campaña agrícola (historia #953, hija A de #949, ADR 0165). SOLO local: con `CI` o `GITHUB_ACTIONS` definidas se niega (sale con 1) antes de pedir
 # nada. Por municipio: lee el límite del IGN de la caché cruda (sin red; si falta, error con el comando que lo descarga), amplía su caja 200 m y la redondea hacia fuera a múltiplos de 20 m
 # (ventana en EPSG:25830), busca en STAC Earth Search las escenas de la campaña (`--campana 2026` = 2025-10-01..2026-09-30; `limit` 100 y paginación `next` por cuerpo; se omiten las escenas con
