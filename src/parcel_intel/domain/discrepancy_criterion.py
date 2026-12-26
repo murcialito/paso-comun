@@ -105,7 +105,8 @@ CRITERION = CriterionRef(identifier="discrepancia_trazados", version=5)
 DESPLAZAMIENTO cuyo sujeto mide menos de `DISPLACEMENT_MIN_LENGTH_M` no es indicio y el resto
 multiplica su confianza por `min(1, L / MIN_SIGNIFICANT_LENGTH_M)`; en los sujetos de
 `COVER_ANGLE_SUBJECTS` (historia #1039), una muestra solo cubre si el segmento más cercano forma
-como mucho `COVER_MAX_ANGLE_DEG` con su eje; todo lo demás es el @4 con otra etiqueta. @4
+como mucho `COVER_MAX_ANGLE_DEG` con su eje (con una contraparte poligonal, su dirección de paso:
+historia #1074, ADR 0178); todo lo demás es el @4 con otra etiqueta. @4
 (historia #846, ADR 0147): el @3 con el pseudo-eje de franja con holgura al borde opuesto
 (`strip_pseudo_axis.py`), más la cobertura de un tercero de la historia #845 (ADR 0151): en los
 pares de `THIRD_PARTY_COVER_PAIRS`, una carretera asfaltada del IGN que recorre la franja por
@@ -143,9 +144,19 @@ COVER_MAX_ANGLE_DEG = 60.0
 # sección transversal por su punto medio supera este múltiplo de la anchura estimada `2·h`: en
 # un lado, la sección es la anchura; en una cabecera, el largo de la franja. Razonado, no calibrado.
 COVER_HEAD_SECTION_FACTOR = 2.5
+# Radio de la ventana con que se mide la dirección de paso de un polígono en la regla del ángulo
+# (historia #1074, ADR 0178): más que la anchura de un camino de Catastro (5-10 m) y que la de una
+# vereda (20 m), para que dominen los dos lados largos; local en caminos curvos de varios km.
+# Razonado, no calibrado.
+COVER_POLYGON_DIRECTION_RADIUS_M = 25.0
+# Coherencia mínima (|resultante| / longitud) del tensor de orientación. Por debajo, el polígono no
+# tiene dirección junto a la muestra (cruce en X o en T, esquina en L, plaza) y no se descarta nada.
+# Razonada, no calibrada.
+COVER_POLYGON_DIRECTION_MIN_COHERENCE = 0.5
 COVER_ANGLE_SUBJECTS: frozenset[SourceKind] = frozenset({"via_pecuaria_oficial"})
 """Sujetos cuya muestra solo cuenta como cubierta si el segmento más cercano de la contraparte
-forma como mucho `COVER_MAX_ANGLE_DEG` con su eje (historia #1039, ADR 0177). Solo el criterio
+forma como mucho `COVER_MAX_ANGLE_DEG` con su eje (historia #1039, ADR 0177; con una contraparte
+poligonal, su dirección de paso, historia #1074, ADR 0178). Solo el criterio
 actual; el anterior y los antecesores no lo aplican. La cobertura por franja ya exige su ángulo."""
 
 # --- Cubrimiento por franja (historia #542, ADR 0102; #703, ADR 0126). Razonados, no calibrados.
