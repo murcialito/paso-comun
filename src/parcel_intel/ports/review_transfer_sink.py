@@ -10,3 +10,7 @@ class ReviewTransferSink(Protocol):
     def write(self, document: ReviewTransferFile) -> str:
         """Devuelve la ruta relativa escrita. Lanza `ReviewTransferFileError` si ya existe."""
         ...
+
+    def exists(self, document: ReviewTransferFile) -> bool:
+        """`True` si `write(document)` fallaría por un fichero que ya existe (#1081)."""
+        ...

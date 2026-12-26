@@ -86,8 +86,10 @@ class ExportedFieldRecord:
         if RECORD_ID_RE.fullmatch(self.record_id) is None:
             raise InvalidFieldExportError(f"{where}: registro_id no cumple ^[0-9a-f]{{16}}$")
         if self.collection == "indicios":
-            if not is_tramo_id(self.indicio):
-                raise InvalidFieldExportError(f"{where}: indicio ausente o sin la forma de id")
+            # Sin `indicio` solo en la raíz de una copia de tanda (#1081, ADR 0179 §4): el origen ya
+            # no está en el índice, y el lector normal sigue exigiéndolo.
+            if self.indicio is not None and not is_tramo_id(self.indicio):
+                raise InvalidFieldExportError(f"{where}: indicio sin la forma de id")
         elif self.indicio is not None:
             raise InvalidFieldExportError(f"{where}: indicio solo se admite en indicios")
 
