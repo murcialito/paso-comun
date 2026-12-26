@@ -34,3 +34,7 @@ En el backoffice, los tramos a verificar (colección `candidatos`) solo se aprue
 - `exportacion@2`: obligaría al fundador a copiar a mano la plantilla del flujo privado, sin ganar nada sobre una clave opcional.
 - Un comando del CLI sobre `curated/` para los rechazos provisionales: allí la nota es un texto fijo y no se puede encontrar.
 - Una ruta del Worker que lea todas las notas de un municipio: choca con el tope de 20 operaciones por petición, y `mi-nota` ya da lo mismo sin superficie nueva.
+
+## Nota de #1047: el mismo patrón para el motivo de rechazo de un indicio
+
+Sin ADR nuevo. El motivo de rechazo de un indicio (lista cerrada de 8 valores, aprobada por el fundador el 2026-12-25; obligatorio al rechazar cuando se encienda el interruptor) usa este patrón: una clave opcional `motivo`, solo con `rechazado`, en la decisión (`decision_indicio@1`, sin versión nueva), en `exportacion_indicios@1` sin versión nueva y en la entrada de `curated/indicios/<ine>/revisiones/<alias>.json`, con lista blanca en el Worker, el lector de la exportación y el lector de `curated/`. Los rechazos ya hechos no se reescriben y quedan sin motivo. Las decisiones de grupo (#1018) copian el motivo a los dos tramos igual que la nota y el traslado (ADR 0148) copia la revisión entera. Un motivo nuevo exige una historia y tocar las constantes de Python, del Worker y del front.

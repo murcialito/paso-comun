@@ -133,3 +133,35 @@ def test_json_roto_no_se_repite(tmp_path: Path) -> None:
 def test_revisoras_no_valido(tmp_path: Path) -> None:
     (tmp_path / "revisoras.json").write_text('{"x": 1}', encoding="utf-8")
     assert _detail(tmp_path).startswith("revisoras.json: ")
+
+
+def test_1047_motivo_fuera_de_la_lista_o_con_una_aprobacion_se_rechaza(tmp_path: Path) -> None:
+    from parcel_intel.adapters.curated_candidates.files import InvalidReviewFile  # noqa: F401
+    from parcel_intel.adapters.curated_indicios.files import parse_indicio_reviews
+
+    def text(**extra: object) -> str:
+        entry = {
+            "tramo": "a1b2c3d4e5f60718",
+            "indicio": "aa00bb11cc22dd33",
+            "review": "rechazado",
+            "reviewed_by": "ana",
+            "reviewed_at": "2026-12-03T10:00:00+00:00",
+            "review_note": "Motivo en el registro privado del backoffice.",
+            **extra,
+        }
+        return json.dumps({"municipio": "28043", "revisiones": [entry]})
+
+    (ok,) = parse_indicio_reviews(text(motivo="otro"), "28043", "ana")
+    assert ok.rejection_reason == "otro"
+    (sin,) = parse_indicio_reviews(text(), "28043", "ana")
+    assert sin.rejection_reason is None
+    for malo in ("Texto libre con CENTINELA1047", "", 3, ["otro"]):
+        with pytest.raises(Exception) as error:  # noqa: PT011 (InvalidReviewFile)
+            parse_indicio_reviews(text(motivo=malo), "28043", "ana")
+        assert "CENTINELA1047" not in str(error.value)
+    with pytest.raises(Exception, match="solo con una revisión rechazado"):  # noqa: PT011
+        parse_indicio_reviews(
+            text(review="aprobado", huella_sha256="a" * 64, review_note=None, motivo="otro"),
+            "28043",
+            "ana",
+        )

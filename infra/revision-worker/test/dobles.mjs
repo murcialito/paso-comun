@@ -255,7 +255,7 @@ export function reloj(inicio = INICIO_MS) {
 }
 
 // Escenario completo: manejador con dobles, entorno y ASSETS falsos.
-export async function escenario({ claves, env = {}, pedir, revisoras, paquetes = null, indices = {}, indicesIndicios = {}, indicesFranjas = {}, traslados = {}, gruposIndicios = {} } = {}) {
+export async function escenario({ claves, env = {}, pedir, revisoras, paquetes = null, indices = {}, indicesIndicios = {}, indicesFranjas = {}, traslados = {}, gruposIndicios = {}, exigirMotivoRechazo } = {}) {
   const tiempo = reloj();
   const certs = pedir ?? pedirCertsFalso({ claves: [claves] });
   const assets = assetsFalso({ paquetes, indices, indicesIndicios, indicesFranjas, traslados, gruposIndicios });
@@ -275,7 +275,7 @@ export async function escenario({ claves, env = {}, pedir, revisoras, paquetes =
     for (let i = 0; i < n; i += 1) bytes[i] = (contador * 37 + i * 11) % 256;
     return bytes;
   };
-  const manejar = crearManejador({ pedir: certs, subtle, ahoraMs: tiempo.ahoraMs, aleatorio });
+  const manejar = crearManejador({ pedir: certs, subtle, ahoraMs: tiempo.ahoraMs, aleatorio, exigirMotivoRechazo });
   return {
     tiempo,
     certs,

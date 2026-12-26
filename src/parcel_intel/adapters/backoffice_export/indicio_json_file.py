@@ -53,8 +53,10 @@ from parcel_intel.domain.indicio_backoffice_export import (
 from parcel_intel.domain.indicio_review import (
     INDICIO_QUALIFIERS,
     IndicioQualifier,
+    IndicioRejectionReason,
     is_tramo_id,
     qualifiers_problem,
+    rejection_reason_problem,
 )
 from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE, PARCEL_LOCATOR_RE
 from parcel_intel.domain.review_resolution import ReviewMode
@@ -73,6 +75,8 @@ _DECISION_KEYS = frozenset(
     }
 )
 _OPTIONAL_DECISION_KEY = "calificativos"  # #760, ADR 0134 §7: solo con `aprobado`
+_REASON_DECISION_KEY = "motivo"  # #1047: solo con `rechazado`, de la lista cerrada
+_OPTIONAL_DECISION_KEYS = frozenset({_OPTIONAL_DECISION_KEY, _REASON_DECISION_KEY})
 _SUMMARY_KEYS = frozenset(
     {"tramos_con_decisiones", "tramos_exportados", "decisiones_exportadas", "no_exportados"}
 )
@@ -88,6 +92,7 @@ class RawIndicioDecision(TypedDict):
     decision_id: str
     modalidad: ReviewMode
     calificativos: tuple[IndicioQualifier, ...]
+    motivo: IndicioRejectionReason | None
 
 
 class RawIndicioSummary(TypedDict):
@@ -109,7 +114,9 @@ def _decision(raw: object, position: int) -> RawIndicioDecision:
     where = f"decisión {position}"
     data = _object(raw, where)
     _check_keys(
-        {k: v for k, v in data.items() if k != _OPTIONAL_DECISION_KEY}, _DECISION_KEYS, where
+        {k: v for k, v in data.items() if k not in _OPTIONAL_DECISION_KEYS},
+        _DECISION_KEYS,
+        where,
     )
     tramo_id = data["tramo_id"]
     if not is_tramo_id(tramo_id):
@@ -130,6 +137,7 @@ def _decision(raw: object, position: int) -> RawIndicioDecision:
     if mode not in get_args(ReviewMode):
         raise _Invalid(f"{where}: modalidad no reconocida")
     qualifiers = _qualifiers(data, decision == "aprobado", where)
+    reason = _reason(data, decision == "rechazado", where)
     return RawIndicioDecision(
         tramo_id=cast(str, tramo_id),
         tramo_sha256=cast(str, sha),
@@ -139,7 +147,22 @@ def _decision(raw: object, position: int) -> RawIndicioDecision:
         decision_id=cast(str, decision_id),
         modalidad=cast(ReviewMode, mode),
         calificativos=qualifiers,
+        motivo=reason,
     )
+
+
+def _reason(data: dict[str, object], rejected: bool, where: str) -> IndicioRejectionReason | None:
+    """`motivo` opcional (#1047): un texto de la lista cerrada, solo con `rechazado`. Ausente →
+    `None`. Motivos fijos, sin valores: lo que no está en la lista no entra nunca."""
+    if _REASON_DECISION_KEY not in data:
+        return None
+    raw = data[_REASON_DECISION_KEY]
+    if not isinstance(raw, str):
+        raise _Invalid(f"{where}: motivo debe ser un texto")
+    problem = rejection_reason_problem(raw, rejected)
+    if problem is not None:
+        raise _Invalid(f"{where}: {problem}")
+    return cast(IndicioRejectionReason, raw)
 
 
 def _qualifiers(
@@ -241,6 +264,7 @@ def build_indicio_export(raw: RawIndicioExport) -> IndicioBackofficeExport:
                 decision_id=d["decision_id"],
                 mode=d["modalidad"],
                 qualifiers=d["calificativos"],
+                rejection_reason=d["motivo"],
             )
             for d in raw["decisiones"]
         ),
