@@ -36,8 +36,8 @@ def _file(collection: str = "indicios", **changes: Any) -> ReviewTransferFile:
         "collection": collection,
         "municipality_code": INE,
         "date": "2026-12-21",
-        "origin_criterion": "discrepancia_trazados v3",
-        "target_criterion": "discrepancia_trazados v4",
+        "origin_criterion": "discrepancia_trazados v4",
+        "target_criterion": "discrepancia_trazados v5",
         "threshold": 0.5,
         "commit": "a" * 40,
         "previous_candidates": "data/derived/candidatos/anterior",
@@ -55,8 +55,8 @@ def test_ida_y_vuelta_y_nombre_por_fecha_y_criterio(tmp_path: Path) -> None:
     document = _file()
     sink = CuratedReviewTransferFiles(tmp_path)
     written = sink.write(document)
-    assert written == "indicios/28043/traslados/2026-12-21-discrepancia_trazados-v4.json"
-    assert file_name(document) == "2026-12-21-discrepancia_trazados-v4.json"
+    assert written == "indicios/28043/traslados/2026-12-21-discrepancia_trazados-v5.json"
+    assert file_name(document) == "2026-12-21-discrepancia_trazados-v5.json"
     text = (tmp_path / written).read_text(encoding="utf-8")
     parsed = parse_transfer_file(text, "indicios", INE, file_name(document))
     assert parsed == document
@@ -106,7 +106,7 @@ def test_motivos_fijos_sin_valores(
     target[path[-1]] = value
     directory = tmp_path / "indicios" / INE / "traslados"
     directory.mkdir(parents=True)
-    (directory / "2026-12-21-discrepancia_trazados-v4.json").write_text(
+    (directory / "2026-12-21-discrepancia_trazados-v5.json").write_text(
         json.dumps(document), encoding="utf-8"
     )
     with pytest.raises(IndicioReviewFileError) as error:

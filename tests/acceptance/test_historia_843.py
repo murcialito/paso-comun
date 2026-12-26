@@ -76,7 +76,7 @@ def _compute(*spans: tuple[float, float], rings: tuple[Any, ...] = WORLD) -> st.
 
 
 def _report(*indicios: st.IndicioStretches) -> MunicipalIndicioStretchReport:
-    return MunicipalIndicioStretchReport(INE, "discrepancia_trazados@4", indicios, (), ())
+    return MunicipalIndicioStretchReport(INE, "discrepancia_trazados@5", indicios, (), ())
 
 
 def _write(tmp_path: Path, data: dict[str, Any]) -> Path:

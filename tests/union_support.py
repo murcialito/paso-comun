@@ -94,7 +94,7 @@ def record(
 def report(*records: DiscrepancyRecord) -> MunicipalDiscrepancyReport:
     return MunicipalDiscrepancyReport(
         municipality_code=INE,
-        criterion_id="discrepancia_trazados@4",
+        criterion_id="discrepancia_trazados@5",
         layers=(),
         records=records,
         redacted=True,

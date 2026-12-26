@@ -95,14 +95,17 @@ CADASTRAL_REFERENCE = re.compile(r"\b\d{7}[A-Z]{2}\d{4}[A-Z](?:\d{4}[A-Z]{2})?\b
 # registro, públicos y `ids_anteriores`; el criterio va en el id, ADR 0044 §3); geometrías,
 # imágenes y textos son los mismos. El de la procedencia de discrepancias se recalculó en #843:
 # el bloque `tramos` pasa a `tramos_indicio@4`, con `umbrales.longitud_descarte_m` y la clave
-# `sin_tramos_significativos` (ADR 0149); la capa no cambia.
+# `sin_tramos_significativos` (ADR 0149); la capa no cambia. Los cinco se recalcularon en #1033
+# (ADR 0176) con la misma regla que en #846: candidatos, solo la etiqueta (`@4`/`v4` → `@5`/`v5`);
+# discrepancias y el manifiesto de indicios, la etiqueta y los ids (en el escenario no hay
+# DESPLAZAMIENTO de menos de 50 m: `cambio_criterio` sale todo «sin cambios»).
 BEFORE = {
-    "candidatos.geojson": "9630ec88c42e2fe19a4f1f4c7823af2ff5d1fc1937e3f0b3a950fb9f9b09fe3c",
-    "candidatos.procedencia": "36c7569b2b2def3d5099a00254f65296a954ee6e9024b70fbfd60069703a6b5e",
+    "candidatos.geojson": "7f6b22e1232871ad172f54f2b54c0d3459d650e07c2538978f9ae6fe3c67b8fa",
+    "candidatos.procedencia": "ab6dd44c28229f0cf3b0e917def1f779fda9a4cbbf36ad9cf6e7687e1ebf36f0",
     "comparacion_v2": "1748369478be2601494a0b0972ea5485a90e16fcd704d085f859d3a4b4baac86",
-    "discrepancias.geojson": "e8568dbf8c74d6b5432922bb9d8c8b197536bb80ca58f5a6e6ab89bf24a5e7c4",
-    "discrepancias.procedencia": "015343f44a24ada880426981bb177212503a84d17f7641bdb9127d31d0b58a45",
-    "comparacion_indicios_v2": "7a3784b4a76ea8e785bdf51ae7e961b4e08a360445d7a49a13a96d93cc91abb7",
+    "discrepancias.geojson": "8dd177df643d9c0f4c25b9b8c786df928b0459d369e91377c1ae95569bd792d7",
+    "discrepancias.procedencia": "f66f582bfd9f1264734d7d5558aae07fff65f9c6d5e7875f65e1ac7cb22c5f93",
+    "comparacion_indicios_v2": "83ff0a3e217b46514858f7171f5a9e1b10f5b94ef74db714b96c3fc574c86b80",
 }
 
 

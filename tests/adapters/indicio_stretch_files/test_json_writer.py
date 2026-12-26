@@ -47,7 +47,7 @@ def report() -> st.MunicipalIndicioStretchReport:
     )
     return st.MunicipalIndicioStretchReport(
         "28043",
-        "discrepancia_trazados@4",
+        "discrepancia_trazados@5",
         (with_axis, without),
         (AXIS, AxisFailure("vp-2804398", "ramificado")),
         (PROV,),

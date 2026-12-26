@@ -135,8 +135,8 @@ def test_ca1_y_peine_y_ramal_de_ramal() -> None:
         *[(b, a) for a, b in _edges((X, Y), (X + 500, Y), (X + 800, Y), (X + 1000, Y))],
     )
     assert shuffled == nested
-    report = st.MunicipalIndicioStretchReport(INE, "discrepancia_trazados@4", (), (nested,), ())
-    again = st.MunicipalIndicioStretchReport(INE, "discrepancia_trazados@4", (), (shuffled,), ())
+    report = st.MunicipalIndicioStretchReport(INE, "discrepancia_trazados@5", (), (nested,), ())
+    again = st.MunicipalIndicioStretchReport(INE, "discrepancia_trazados@5", (), (shuffled,), ())
     assert report_to_json_text(report) == report_to_json_text(again)
     [entry] = json.loads(report_to_json_text(report))["ejes"]
     assert entry["eje"] == "si" and entry["detalle"] is None
@@ -367,7 +367,7 @@ def _aranjuez(with_road: bool) -> st.IndicioStretches:
 def test_ca4_aranjuez_la_carretera_no_da_tramo_y_el_desvio_es_un_tramo_del_ramal() -> None:
     """CA4 (interno). Fixture sintética de Aranjuez (ver CA4 de #902): el trozo que cubre la carretera no da tramo y el desvío sale como tramo del ramal.
 
-    CA4 de #902: Dado el caso de Aranjuez con fixture sintética recortada a partir de la forma real (eje principal por el que va una carretera asfaltada del IGN frente a Catastro y un ramal donde el camino se desvía), cuando se calculan los tramos con `discrepancia_trazados@4` (cobertura del ADR 0151) y el descarte de #843, entonces el trozo cubierto por la carretera no da ningún tramo y el desvío sale como un tramo del ramal, separado de cualquier tramo del principal; publicado, lleva su propia etiqueta de ramal."""
+    CA4 de #902: Dado el caso de Aranjuez con fixture sintética recortada a partir de la forma real (eje principal por el que va una carretera asfaltada del IGN frente a Catastro y un ramal donde el camino se desvía), cuando se calculan los tramos con `discrepancia_trazados@5` (cobertura del ADR 0151) y el descarte de #843, entonces el trozo cubierto por la carretera no da ningún tramo y el desvío sale como un tramo del ramal, separado de cualquier tramo del principal; publicado, lleva su propia etiqueta de ramal."""
     # Sin la carretera: un tramo del principal (la parte sin Catastro) y otro del ramal.
     before = _aranjuez(with_road=False)
     assert before.kind == "SOLAPE"
@@ -450,7 +450,7 @@ def _file_text() -> str:
     )
     indicio = _compute(*pieces)
     report = st.MunicipalIndicioStretchReport(
-        INE, "discrepancia_trazados@4", (indicio,), (_t_axis(),), (syn.IDEM,)
+        INE, "discrepancia_trazados@5", (indicio,), (_t_axis(),), (syn.IDEM,)
     )
     return report_to_json_text(report)
 
@@ -459,7 +459,7 @@ def _check(document: dict[str, Any]) -> str | None:
     file = parse_stretch_file(json.dumps(document), INE)
     try:
         st.check_stretch_file(
-            file, INE, "discrepancia_trazados@4", [("a" * 16, "SOLAPE", "ign_red_transporte", 2)]
+            file, INE, "discrepancia_trazados@5", [("a" * 16, "SOLAPE", "ign_red_transporte", 2)]
         )
     except st.StretchFileMismatchError as error:
         return error.reason

@@ -20,7 +20,7 @@ pseudo-eje no sale de la franja: donde la sección es más estrecha que `h` más
 
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from types import MappingProxyType
 from typing import Literal
@@ -30,6 +30,7 @@ from parcel_intel.domain.discrepancy_criterion import (
     CONFIDENCE_SCALE_M,
     CRITERION,
     DECIMALS,
+    DISPLACEMENT_MIN_LENGTH_M,
     METRIC_SRID,
     MIN_SIGNIFICANT_LENGTH_M,
     PREVIOUS_CRITERION,
@@ -510,18 +511,18 @@ class TrailComparison:
     """Un sujeto con el criterio actual, el anterior y los antecesores (ADR 0102, ADR 0126,
     ADR 0147)."""
 
-    current: Discrepancy | None  # criterio CRITERION (@4)
-    # Criterio PREVIOUS_CRITERION (@3), idéntico al de antes: con el pseudo-eje anterior.
+    current: Discrepancy | None  # criterio CRITERION (@5)
+    # Criterio PREVIOUS_CRITERION (@4), idéntico al publicado: con el pseudo-eje con holgura.
     previous: Discrepancy | None
-    # Bbox (EPSG:25830) de las piezas del pseudo-eje actual cubiertas con @4 y no con @3;
-    # None si ninguna.
+    # Bbox (EPSG:25830) de las piezas del pseudo-eje actual cubiertas con el criterio actual y no
+    # con el anterior; None si ninguna (siempre con @5, que no cambia la cobertura).
     newly_covered_bbox: BBox | None = None
     # Metros (pesos 0,5·L/n) que siguen sin cubrir con @4 pero que un camino SIN asfaltar
     # recorre por dentro de la franja: solo se cuentan, nunca tapan el indicio (decisión del
     # fundador en #542). Solo en sujetos fuera de `STRIP_COVER_UNPAVED_SUBJECTS` (#703); 0 si
     # no aplica.
     unpaved_strip_m: float = 0.0
-    # Un resultado por criterio de `ANCESTOR_CRITERIA` (@2, @1), en su orden y con el
+    # Un resultado por criterio de `ANCESTOR_CRITERIA` (@3, @2, @1), en su orden y con el
     # pseudo-eje anterior; vacío si no hay muestras o si @1 no ve discrepancia (ADR 0126 §5).
     ancestors: tuple[Discrepancy | None, ...] = ()
     # Metros (pesos) que cubre la carretera asfaltada del IGN como tercero y no el par (historia
@@ -651,15 +652,15 @@ def _with_strip(
     )
 
 
-def compare_trail_versions(
+def _compare_v4(
     subject: ComparableTrail,
     counterpart_source: SourceRef,
     counterpart_trails: Sequence[ComparableTrail],
-    *,
-    cover_trails: Sequence[ComparableTrail] = (),
+    cover_trails: Sequence[ComparableTrail],
 ) -> TrailComparison:
-    """El criterio actual (@4), el anterior (@3) y los antecesores (@2, @1) con las mismas
-    secciones (ADR 0102 §4, ADR 0126 §3, ADR 0147 §4).
+    """El @4 (en `current`, con la etiqueta `PREVIOUS_CRITERION`), el @3 (en `previous`) y el @2 y
+    el @1 (en `ancestors`) con las mismas secciones (ADR 0102 §4, ADR 0126 §3, ADR 0147 §4):
+    exactamente el cálculo de `compare_trail_versions` antes del @5 (historia #1033, ADR 0176).
 
     `cover_trails` (historia #845, ADR 0151): tramos asfaltados (`paved_road`) de
     `THIRD_PARTY_COVER_SOURCE` en EPSG:25830 (si no, `ValueError` o `NonMetricCrsError` antes de
@@ -698,7 +699,7 @@ def compare_trail_versions(
 
     v1_new = [d <= ctx.tolerance for d in ctx.distances]
     v1_old = v1_new if old is ctx else [d <= old.tolerance for d in old.distances]
-    v2_criterion, v1_criterion = ANCESTOR_CRITERIA
+    v3_criterion, v2_criterion, v1_criterion = ANCESTOR_CRITERIA
     base = _classify(old, v1_old, v1_criterion, None)
     if base is None and (old is ctx or _classify(ctx, v1_new, v1_criterion, None) is None):
         return TrailComparison(current=None, previous=None)
@@ -714,11 +715,11 @@ def compare_trail_versions(
         return _with_road(ctx, pieces, own, strip, current, cover_trails)
 
     if not isinstance(shape, Geometry) or not strip_cover_applies(subject, counterpart_source):
-        current = _classify(ctx, v1_new, CRITERION, None)
+        current = _classify(ctx, v1_new, PREVIOUS_CRITERION, None)
         road = road_of(v1_new, None, current)
         return TrailComparison(
             current=current if road is None else road.current,
-            previous=None if base is None else _classify(old, v1_old, PREVIOUS_CRITERION, None),
+            previous=None if base is None else _classify(old, v1_old, v3_criterion, None),
             newly_covered_bbox=None
             if road is None
             else _samples_bbox(
@@ -755,11 +756,11 @@ def compare_trail_versions(
         covered_v2, strip_v2 = _with_strip(old, v1_old, *paved_cover, margin)
         v2 = _classify(old, covered_v2, v2_criterion, strip_v2)
         covered_v3, strip_v3 = _with_strip(old, v1_old, *all_cover, margin)
-        previous = _classify(old, covered_v3, PREVIOUS_CRITERION, strip_v3)
+        previous = _classify(old, covered_v3, v3_criterion, strip_v3)
     else:
         covered_v3, _ = _with_strip(old, v1_old, *all_cover, margin)
     covered_v4, strip_v4 = _with_strip(ctx, v1_new, *all_cover, margin)
-    current = _classify(ctx, covered_v4, CRITERION, strip_v4)
+    current = _classify(ctx, covered_v4, PREVIOUS_CRITERION, strip_v4)
     road = road_of(covered_v4, strip_v4, current)
     if road is not None:
         current, covered_v4 = road.current, list(road.covered)
@@ -784,10 +785,66 @@ def compare_trail_versions(
     )
 
 
+def significant_displacement(discrepancy: Discrepancy) -> Discrepancy | None:
+    """Paso 11 del criterio, solo @5 (historia #1033, ADR 0176): el resultado @4 con la etiqueta
+    `CRITERION`. Un DESPLAZAMIENTO cuyo `longitud_sujeto_m` (de la evidencia, ya redondeada) es
+    menor que `DISPLACEMENT_MIN_LENGTH_M` no es indicio (None); el resto multiplica su confianza
+    por `min(1, L / MIN_SIGNIFICANT_LENGTH_M)`, redondeada a `DECIMALS`. Ningún otro campo cambia:
+    basta la evidencia publicada para reproducirlo."""
+    if discrepancy.kind != "DESPLAZAMIENTO":
+        return replace(discrepancy, criterion=CRITERION)
+    length = discrepancy.measurement("longitud_sujeto_m")
+    if length < DISPLACEMENT_MIN_LENGTH_M:
+        return None
+    factor = min(1.0, length / MIN_SIGNIFICANT_LENGTH_M)
+    return replace(
+        discrepancy, criterion=CRITERION, confidence=_rounded(discrepancy.confidence * factor)
+    )
+
+
+def compare_trail_versions(
+    subject: ComparableTrail,
+    counterpart_source: SourceRef,
+    counterpart_trails: Sequence[ComparableTrail],
+    *,
+    cover_trails: Sequence[ComparableTrail] = (),
+    displacement_floor: bool = True,
+) -> TrailComparison:
+    """El criterio actual (@5), el anterior (@4) y los antecesores (@3, @2, @1) (ADR 0102 §4,
+    ADR 0126 §3, ADR 0147 §4, ADR 0176 §6).
+
+    El @4, el @3, el @2 y el @1 se calculan como en `_compare_v4` (ver allí `cover_trails`, la
+    franja y los dos pseudo-ejes). El @5 es `significant_displacement` aplicado al @4: todo lo que
+    no es DESPLAZAMIENTO es el @4 con otra etiqueta, por construcción. Con
+    `displacement_floor=False` (la convergencia, ADR 0176 §5) el @5 es el @4 con la etiqueta
+    `CRITERION` y nada más. La cobertura no cambia entre @4 y @5, así que `newly_covered_bbox`
+    es None y `road_covered_m` es 0 (`road_from_kind` None): ningún cambio de @4 a @5 se debe a la
+    carretera, y `cambio_criterio` no los cuenta en `cubierto_por_red_ign`. `unpaved_strip_m` es
+    el del @4, o 0 si el @5 no ve indicio."""
+    v4 = _compare_v4(subject, counterpart_source, counterpart_trails, cover_trails)
+    previous = v4.current
+    current: Discrepancy | None = None
+    if previous is not None:
+        current = (
+            significant_displacement(previous)
+            if displacement_floor
+            else replace(previous, criterion=CRITERION)
+        )
+    return TrailComparison(
+        current=current,
+        previous=previous,
+        newly_covered_bbox=None,
+        unpaved_strip_m=v4.unpaved_strip_m if current is not None else 0.0,
+        ancestors=(v4.previous, *v4.ancestors) if v4.ancestors else (),
+    )
+
+
 def compare_trail(
     subject: ComparableTrail,
     counterpart_source: SourceRef,
     counterpart_trails: Sequence[ComparableTrail],
+    *,
+    displacement_floor: bool = True,
 ) -> Discrepancy | None:
     """¿Está el trazado `subject` (fuente A) en la fuente B? Compara en UN
     sentido; recorrer los dos sentidos y todos los pares de fuentes es del
@@ -798,9 +855,12 @@ def compare_trail(
     (CA12). Lanza `NonMetricCrsError` si algún trazado no está en
     EPSG:25830 y `ValueError` si alguna contraparte no es de
     `counterpart_source`. Algoritmo en ADR 0025 y en la historia #14 (§1c), con el
-    cubrimiento por franja del ADR 0102: es `compare_trail_versions(...).current`.
+    cubrimiento por franja del ADR 0102: es `compare_trail_versions(...).current`, con el paso 11
+    del @5 salvo `displacement_floor=False` (la convergencia, ADR 0176 §5).
     """
-    return compare_trail_versions(subject, counterpart_source, counterpart_trails).current
+    return compare_trail_versions(
+        subject, counterpart_source, counterpart_trails, displacement_floor=displacement_floor
+    ).current
 
 
 DESCRIPTION_TEMPLATES: Mapping[DiscrepancyKind, str] = MappingProxyType(

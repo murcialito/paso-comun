@@ -396,7 +396,7 @@ def test_ca9_la_publicacion_real_pierde_los_pares_duplicados() -> None:
     # queda en 58 y 63 elementos. Los recuentos de #759 sin #792 eran (8, 7, 68) y (3, 3, 82).
     # Tras #793 (regeneración del 2026-12-13) salen 3 indicios más de 28013, todos sus tramos
     # fuera del municipio, y con ellos un par: 28013 queda en 55 elementos.
-    # Tras la regeneración @4 (PR #924, criterio discrepancia_trazados v4) cambian los indicios de
+    # Tras la regeneración @4 (PR #924, criterio discrepancia_trazados v5) cambian los indicios de
     # fondo: 28013 sale con 60 elementos, 28052 con 4 pares exactos unidos y 64, y 28170 con 5. En
     # 28170 un tramo unido se retira después por un rechazo vigente (revisión trasladada, #847):
     # el recuento de la unión lo cuenta y la capa no lo publica.

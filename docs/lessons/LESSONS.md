@@ -3138,6 +3138,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `domain/watercourse_crossing_document.py`, `application/build_indicio_packages.py`, `application/prepare_batch_review.py`, `adapters/evidence_packages/deployment_directory.py`, `infra/revision-worker/public/js/pagina-municipio.js`, `infra/revision-worker/test/`.
 ## Motivo de rechazo de lista cerrada en indicios (#1047)
 
+## Lección de #1033: una versión del criterio que es función de la anterior
+
+- Si la versión nueva solo quita o reescala resultados de la anterior, calcúlala **sobre** el resultado anterior ya redondeado (`significant_displacement(@4)`), no dentro de `_classify`: así `@5 = @4` en todo lo demás por construcción, el predecesor es el id publicado sin grabar muestras, y el cálculo viejo se queda intacto en `_compare_v4` con sus etiquetas desplazadas un puesto (`@4` en `current`, `@3` en `previous`). La regla usa la medida de la evidencia, no la geometría: 49,9996 m redondea a 50,0 y se conserva.
+  - **Aplica a**: cualquier subida de `discrepancia_trazados` que sea un filtro o un factor.
+- Un consumidor del criterio que no pregunta «¿es indicio?» sino «¿muestra la fuente un trazado?» (la convergencia, `appears`) no debe heredar el filtro: se le da un interruptor explícito (`displacement_floor=False`) y un test que fije que sigue siendo «No».
+  - **Aplica a**: `domain/convergence.py` y cualquier llamada nueva a `compare_trail`.
+- Al subir la versión, los tests que comparan «el criterio de antes» contra `PREVIOUS_CRITERION` o desempaquetan `ancestors` (`v2, v1 = …`) cambian de forma, no solo de etiqueta; y los que usan `@4` como valor «distinto» pasan a ser iguales tras la sustitución (lección de #542). Calcula los ids `@4` de un escenario sintético con un `git worktree` de `main` (`PYTHONPATH=src:.`) y cópialos al test.
+  - **Aplica a**: cualquier subida de `discrepancia_trazados`.
 ## Historia #1024: grupos de tramos contenidos (`tramo_contenido@1`, `grupos.json`)
 
 - Un par de tramos «contenidos» no es lo mismo que un par que la unión por casi igualdad (ADR 0140) no ha juntado: medido sobre el piloto, 7 de los 16 grupos tienen Hausdorff ≤ 100 m y aun así están separados (no se ha investigado la causa). Al medir una regla nueva de agrupación, cuenta también cuántos pares ya cumplían el criterio de la anterior.

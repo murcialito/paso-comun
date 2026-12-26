@@ -1,7 +1,7 @@
 """Ayudantes SINTÉTICOS para el traslado de revisiones (historia #847, ADR 0148).
 
-Construyen colecciones publicadas de indicios «antes» (`discrepancia_trazados v3`) y «después»
-(`v4`) con la forma de la fixture de #563 (`tests/fixtures/backoffice_indicios`), y candidatos
+Construyen colecciones publicadas de indicios «antes» (`discrepancia_trazados v4`) y «después»
+(`v5`) con la forma de la fixture de #563 (`tests/fixtures/backoffice_indicios`), y candidatos
 con `tests/fixtures/candidatos_revision`. Nada es real: ids, alias y fechas están inventados.
 """
 
@@ -18,8 +18,8 @@ from tests.fixtures.candidatos_revision import generar as cand
 from tests.fixtures.indicios_revision import reviewables
 
 INE = bo.INE
-OLD_CRITERION = "discrepancia_trazados v3"
-NEW_CRITERION = "discrepancia_trazados v4"
+OLD_CRITERION = "discrepancia_trazados v4"
+NEW_CRITERION = "discrepancia_trazados v5"
 VIA = "vp-2804301"
 OTHER_VIA = "vp-2804302"
 WHEN = "2026-12-03T10:00:00+01:00"

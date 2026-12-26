@@ -358,14 +358,14 @@ def _predecessor_ids(
 
 
 def _predecessors(outcomes: Sequence[_Outcome]) -> dict[tuple[SourceKind, str, SourceKind], str]:
-    """Predecesor (criterio anterior, @2) de cada clave."""
+    """Predecesor (criterio anterior, `PREVIOUS_CRITERION`) de cada clave."""
     return _predecessor_ids(outcomes, lambda outcome: outcome.previous)
 
 
 def _ancestor_ids(
     outcomes: Sequence[_Outcome],
 ) -> list[dict[tuple[SourceKind, str, SourceKind], str]]:
-    """Ids de cada criterio de `ANCESTOR_CRITERIA` (hoy @1), en su orden."""
+    """Ids de cada criterio de `ANCESTOR_CRITERIA` (hoy @3, @2 y @1), en su orden."""
 
     def picker(position: int) -> Callable[[_Outcome], Discrepancy | None]:
         def pick(outcome: _Outcome) -> Discrepancy | None:

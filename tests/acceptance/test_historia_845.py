@@ -2,7 +2,7 @@
 Los docstrings copian el criterio literal.
 
 Ajuste del diseño, explicado también en la PR y en el ADR 0151: **la cobertura se pliega en
-`discrepancia_trazados@4`** en lugar de subir a `@5`. Ni `@4` (#846) ni `prioridad_red@2` se
+`discrepancia_trazados@5`** en lugar de subir a `@5`. Ni `@4` (#846) ni `prioridad_red@2` se
 llegaron a publicar y todo entra en la misma regeneración única, así que donde los criterios
 dicen «`@5`» se lee «`@4` con la cobertura», donde dicen «`@4`» se lee «`@4` sin la cobertura» (el
 de `main` antes de esta historia) y donde dicen «`@3`» sigue siendo el publicado:
@@ -39,6 +39,7 @@ from parcel_intel.adapters.discrepancy_files.geojson_reader import (
 )
 from parcel_intel.adapters.discrepancy_files.geojson_writer import report_to_geojson_text
 from parcel_intel.domain import convergence
+from parcel_intel.domain import discrepancy as discrepancy_module
 from parcel_intel.domain.discrepancy import (
     ComparableTrail,
     Discrepancy,
@@ -83,6 +84,10 @@ LENGTH = 120.0
 AXIS_Y = WIDTH / 2
 # Ids públicos del escenario parcial (CA5) calculados con el código de `main` antes de esta
 # historia: el `@3` (predecesor publicado) y los `@2` y `@1`.
+# Ids @4 de `_partial_report` (con la carretera) y de `_detect(None)` (sin ella), calculados con el
+# código de `main` (f7385b0c) antes de #1033 (ADR 0176): son los predecesores del @5.
+OLD_V4_ID = "fb46f2ff810b1623"
+OLD_V4_ID_SIN_CARRETERA = "c8f9ae255410024e"
 OLD_V3_ID = "5a170276f8f61f80"
 OLD_V2_ID = "fd10b4bf827587c6"
 OLD_V1_ID = "506ec6af8ea83423"
@@ -119,6 +124,12 @@ def _compare(cover: Sequence[ComparableTrail] = ()) -> TrailComparison:
     return compare_trail_versions(_subject(), CATASTRO, _catastro_first_half(), cover_trails=cover)
 
 
+def _compare_v4(cover: Sequence[ComparableTrail] = ()) -> TrailComparison:
+    """El cálculo @4, donde entra la carretera (#845). Desde #1033 (ADR 0176) el @5 no cambia la
+    cobertura y deja `road_covered_m` a 0: los metros de la carretera se miran aquí."""
+    return discrepancy_module._compare_v4(_subject(), CATASTRO, _catastro_first_half(), cover)
+
+
 def _second_half_uncovered(discrepancy: Discrepancy | None) -> bool:
     if discrepancy is None or discrepancy.kind != "SOLAPE":
         return False
@@ -143,10 +154,13 @@ def test_ca1_carretera_dentro_cubre_la_segunda_mitad() -> None:
     # Lo que queda sin cubrir (la cabecera lejana, 0,5 × 19 m) pesa menos que la tolerancia.
     assert 0.5 * WIDTH < pair_tolerance_m("via_pecuaria_oficial", "catastro_vt")
     assert STRIP_SECTION_MAX_M == 150.0
-    assert with_road.road_covered_m > 0.0
-    assert with_road.road_from_kind == "SOLAPE"
-    # El anterior no cambia: la carretera solo entra en el criterio actual.
-    assert with_road.previous == without.previous
+    assert with_road.road_covered_m == 0.0  # #1033: el @5 no cubre nada que no cubra el @4
+    road_v4 = _compare_v4([_road((60.0, AXIS_Y), (LENGTH, AXIS_Y))])
+    assert road_v4.road_covered_m > 0.0
+    assert road_v4.road_from_kind == "SOLAPE"
+    # Los anteriores a @4 no cambian: la carretera solo entra desde @4 (desde #1033, el @4 es
+    # `previous` y la ve; el @3 es `ancestors[0]`).
+    assert with_road.previous is None
     assert with_road.ancestors == without.ancestors
 
 
@@ -158,7 +172,7 @@ def test_ca2_carretera_en_diagonal_cubre_y_a_20_m_no() -> None:
     assert third_party_cover_margin_m() == 5.0
     diagonal = _compare([_road((60.0, AXIS_Y + 12.0), (LENGTH, AXIS_Y + 1.0))])
     assert diagonal.current is None
-    assert diagonal.road_covered_m > 0.0
+    assert _compare_v4([_road((60.0, AXIS_Y + 12.0), (LENGTH, AXIS_Y + 1.0))]).road_covered_m > 0.0
 
     far = _compare([_road((60.0, AXIS_Y + 20.0), (LENGTH, AXIS_Y + 20.0))])
     assert far == _compare()
@@ -291,11 +305,13 @@ def test_ca5_cobertura_parcial_deja_solo_lo_no_cubierto() -> None:
     assert [ref.trail_id for ref in d_after.cover_trails] == ["IGN-R"]
     assert [e.trail_id for e in after.cover_trails] == ["IGN-R"]
     assert [ref.trail_id for ref in d_after.counterpart_trails] == ["9001"]  # solo Catastro
-    # Plegado en @4: el predecesor es el @3 publicado, calculado con el código anterior.
+    # Plegado en @4: el predecesor era el @3 publicado. Desde #1033 (@5) es el @4 publicado y
+    # el @3 pasa a `predecesores_anteriores`; todos calculados con el código anterior.
     assert d_after.criterion == CRITERION
-    assert after.predecessor_public_id == OLD_V3_ID
-    assert after.earlier_public_ids == (OLD_V2_ID, OLD_V1_ID)
-    assert before.predecessor_public_id == OLD_V3_ID
+    assert after.predecessor_public_id == OLD_V4_ID
+    assert after.earlier_public_ids == (OLD_V3_ID, OLD_V2_ID, OLD_V1_ID)
+    assert before.predecessor_public_id == OLD_V4_ID_SIN_CARRETERA
+    assert before.earlier_public_ids[0] == OLD_V3_ID
 
     text = report_to_geojson_text(_partial_report())
     assert '"trazados_cobertura"' in text
@@ -307,19 +323,19 @@ def test_ca5_cobertura_parcial_deja_solo_lo_no_cubierto() -> None:
 
 def test_ca6_informe_de_otro_criterio_rechazado(tmp_path: Path) -> None:
     """CA6. Dado un informe de discrepancias `@4` (o `@3`), cuando lo leen `publicar-discrepancias` o `candidatos-corte` (por `criterio_discrepancias`), o cuando una entrada de publicación (ADR 0146) lo lleva, entonces se rechaza con el mensaje fijo de #846 que pide regenerar, o el municipio no se republica con su motivo. Cuidado con los tests que usan `@4` como valor «distinto» (lección de #542)."""
-    assert CRITERION.version == 4  # plegado en @4: lo que se rechaza es el @3 y anteriores
+    assert CRITERION.version == 5  # #1033: lo que se rechaza es el @4 y anteriores
     text = report_to_geojson_text(_partial_report())
-    for version in (3, 2, 1):
+    for version in (4, 3, 2, 1):
         path = tmp_path / f"v{version}.geojson"
         path.write_text(
-            text.replace("discrepancia_trazados@4", f"discrepancia_trazados@{version}"),
+            text.replace("discrepancia_trazados@5", f"discrepancia_trazados@{version}"),
             encoding="utf-8",
         )
         with pytest.raises(DiscrepancyFileFormatError, match="criterio distinto de"):
             read_discrepancies(path)
-    current = tmp_path / "v4.geojson"
+    current = tmp_path / "v5.geojson"
     current.write_text(text, encoding="utf-8")
-    assert read_discrepancies(current).criterion_id == "discrepancia_trazados@4"
+    assert read_discrepancies(current).criterion_id == "discrepancia_trazados@5"
 
 
 # --- CA7 -----------------------------------------------------------------------------------
@@ -445,21 +461,18 @@ def test_ca9_ausencia_solo_desaparece_si_la_carretera_cubre_todo() -> None:
     )
     assert compare_trail_versions(_subject(narrow), CATASTRO, far_catastro).current is not None
     assert with_full.current is None
-    assert with_full.road_from_kind == "AUSENTE_EN_FUENTE"
+    full_v4 = discrepancy_module._compare_v4(_subject(narrow), CATASTRO, far_catastro, full_narrow)
+    assert full_v4.current is None and full_v4.road_from_kind == "AUSENTE_EN_FUENTE"
+    assert with_full.road_from_kind is None  # #1033: el @5 no cubre nada que no cubra el @4
 
     report = _detect([_ign([(0.0, 5.0), (LENGTH, 5.0)])], catastro=[], via=narrow)
     assert _vs_catastro(report) == []
     change = report.criterion_change
     assert change is not None
-    [row] = change.road_covered
-    assert (row.source_a, row.source_b, row.kind, row.count) == (
-        "via_pecuaria_oficial",
-        "catastro_vt",
-        "AUSENTE_EN_FUENTE",
-        1,
-    )
-    assert row.metres > 0.0
-    assert change.road_covered_previous_ids  # el id @3 publicado (y la cadena)
+    # Con #845 el bloque (@3 → @4) contaba aquí 1 AUSENTE_EN_FUENTE cubierto por la red del IGN y
+    # su id @3. Desde #1033 compara @4 con @5, que ya llevan la carretera: no cuenta nada.
+    assert change.road_covered == ()
+    assert change.road_covered_previous_ids == ()
 
 
 # --- CA10 ----------------------------------------------------------------------------------

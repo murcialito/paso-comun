@@ -591,10 +591,14 @@ def appears(
 ) -> bool:
     """¿Muestra la fuente un trazado en el tramo? Sí si `compare_trail` no ve discrepancia
     o ve un `SOLAPE` que cubre al menos `appears_min_fraction` del tramo. Un
-    `DESPLAZAMIENTO` o una ausencia (nada a menos de la tolerancia del par) es «No»."""
+    `DESPLAZAMIENTO` o una ausencia (nada a menos de la tolerancia del par) es «No».
+
+    Sin el paso 11 del @5 (`displacement_floor=False`, historia #1033, ADR 0176 §5): aquí se
+    pregunta si la fuente muestra el trazado, no si hay indicio, así que un tramo corto
+    desplazado sigue siendo «No»."""
     threshold = check_appears_min_fraction(appears_min_fraction)
     subject = ComparableTrail(TrailRef(stretch.stretch_id, stretch.origin), stretch.shape)
-    discrepancy = compare_trail(subject, source_ref, candidates)
+    discrepancy = compare_trail(subject, source_ref, candidates, displacement_floor=False)
     if discrepancy is None:
         return True
     return discrepancy.kind == "SOLAPE" and (

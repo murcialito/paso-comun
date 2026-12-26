@@ -15,7 +15,8 @@ Todo es SINTÉTICO salvo los literales de REGISTRY.md (#211):
   y fija los ids nuevos (`CA8_RECORD_IDS_V2`). Desde #703 (ADR 0126) el criterio es `@3`: los
   ids @3 son `CA8_RECORD_IDS_V3`, y con @2 y @1 los registros dan los ids anteriores. Desde #846
   (ADR 0147) el criterio es `@4` (`CA8_RECORD_IDS_V4`); las franjas sintéticas no tienen piezas
-  movidas, así que con @3 los registros dan los ids `CA8_RECORD_IDS_V3`.
+  movidas, así que con @3 los registros dan los ids `CA8_RECORD_IDS_V3`. Desde #1033 (ADR 0176)
+  es `@5` (`CA8_RECORD_IDS_V5`), y con @4 los registros dan `CA8_RECORD_IDS_V4`.
 """
 
 import dataclasses
@@ -186,6 +187,19 @@ CA8_RECORD_IDS_V4 = frozenset(
         "96e7a2e7ccf99cbe",
         "a5a72ff11d10e723",
         "af12d1100535b651",
+    }
+)
+
+# Los mismos 6 registros con el criterio @5 (historia #1033, ADR 0176): sin DESPLAZAMIENTO de
+# menos de 50 m, los mismos registros con otra etiqueta.
+CA8_RECORD_IDS_V5 = frozenset(
+    {
+        "2869c771ba74139d",
+        "2b6ad67ca749897e",
+        "66963d7a65780479",
+        "95320e0d2e981011",
+        "9d94de830ef10efe",
+        "d4db593d52b4866a",
     }
 )
 
@@ -530,7 +544,7 @@ def test_ca3_tolerancia_propia_de_la_escala_1_25000() -> None:
     old = {CATASTRO: 5.0, IGN: 5.0, VIA: 10.0, PLANIMETRIA: 40.0, MTN50: 50.0}
     for kind, tolerance in old.items():
         assert SOURCE_PRECISION[kind].positional_tolerance_m == tolerance
-    assert CRITERION.version == 4  # #542, #703 y #846 la subieron, sin tocar las tolerancias
+    assert CRITERION.version == 5  # #542, #703, #846 y #1033 la subieron, sin tocar las tolerancias
 
     oracles: dict[SourceKind, tuple[float, float]] = {
         CATASTRO: (30.41381265149110, 91.2414379544733),
@@ -937,21 +951,25 @@ def test_ca8_lote_sin_capa_de_minutas_igual_que_antes(tmp_path: Path) -> None:
         assert layers[MINUTA]["procedencia"] is None
         features = document["features"]
         assert len(features) == len(CA8_RECORD_IDS)
-        assert {feature["id"] for feature in features} == CA8_RECORD_IDS_V4
+        assert {feature["id"] for feature in features} == CA8_RECORD_IDS_V5
         assert {feature["properties"]["criterio"] for feature in features} == {
-            "discrepancia_trazados@4"
+            "discrepancia_trazados@5"
         }
         if variant == "publicable":
             continue  # la zona redactada no permite recalcular el id (se calculó antes)
-        # #542, #703 y #846: con los criterios anteriores, los mismos registros dan los ids
-        # de antes.
+        # #542, #703, #846 y #1033: con los criterios anteriores, los mismos registros dan los
+        # ids de antes.
         report = read_report(out / variant / "28043.geojson")
         assert {
-            record_id(dataclasses.replace(r.discrepancy, criterion=PREVIOUS_CRITERION))  # @3
+            record_id(dataclasses.replace(r.discrepancy, criterion=PREVIOUS_CRITERION))  # @4
+            for r in report.records
+        } == CA8_RECORD_IDS_V4
+        assert {
+            record_id(dataclasses.replace(r.discrepancy, criterion=ANCESTOR_CRITERIA[0]))  # @3
             for r in report.records
         } == CA8_RECORD_IDS_V3
         assert {
-            record_id(dataclasses.replace(r.discrepancy, criterion=ANCESTOR_CRITERIA[0]))  # @2
+            record_id(dataclasses.replace(r.discrepancy, criterion=ANCESTOR_CRITERIA[1]))  # @2
             for r in report.records
         } == CA8_RECORD_IDS_V2
         assert {

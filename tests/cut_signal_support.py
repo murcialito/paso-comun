@@ -71,7 +71,7 @@ def base_record(
 
 
 def report_of(*records: DiscrepancyRecord) -> MunicipalDiscrepancyReport:
-    return MunicipalDiscrepancyReport("28043", "discrepancia_trazados@4", (), records, False)
+    return MunicipalDiscrepancyReport("28043", "discrepancia_trazados@5", (), records, False)
 
 
 class ReportSource:

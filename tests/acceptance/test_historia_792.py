@@ -325,7 +325,7 @@ def test_ca7_el_resumen_declara_las_astillas_excluidas(
 def test_ca8_el_criterio_de_comparacion_no_cambia() -> None:
     """No cambia el criterio de comparación ni su versión (`criterion_label()` igual): va en
     el id público (ADR 0044 §3)."""
-    assert criterion_label() == "discrepancia_trazados@4"
+    assert criterion_label() == "discrepancia_trazados@5"
 
 
 @pytest.mark.integration

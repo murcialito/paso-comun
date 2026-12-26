@@ -36,7 +36,7 @@ from tests.km_support import k0
 
 C = PlanningContextCategory
 R1, R2 = "1" * 16, "2" * 16
-CRITERION = "discrepancia_trazados@4"
+CRITERION = "discrepancia_trazados@5"
 EXPECTED = [(R1, (100.0, 50.0)), (R2, (30.0,))]
 PROV = Provenance(
     "cat",

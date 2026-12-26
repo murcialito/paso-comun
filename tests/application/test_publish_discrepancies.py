@@ -137,7 +137,7 @@ def _record(
 def _internal(code: str, *records: DiscrepancyRecord) -> MunicipalDiscrepancyReport:
     return MunicipalDiscrepancyReport(
         municipality_code=code,
-        criterion_id="discrepancia_trazados@4",
+        criterion_id="discrepancia_trazados@5",
         layers=(),
         records=records,
         redacted=False,

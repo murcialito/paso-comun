@@ -55,7 +55,6 @@ from parcel_intel.domain.discrepancy_criterion import (
     STRIP_COVER_UNPAVED_SUBJECTS,
 )
 from parcel_intel.domain.discrepancy_criterion import CRITERION as CURRENT_CRITERION
-from parcel_intel.domain.discrepancy_criterion import PREVIOUS_CRITERION as CRITERION
 from parcel_intel.domain.discrepancy_policy import redact_for_publication
 from parcel_intel.domain.discrepancy_report import (
     DiscrepancyRecord,
@@ -121,20 +120,34 @@ def _lines(*parts: tuple[Point, ...]) -> MultiLineGeometry:
     return MultiLineGeometry(lines=tuple(parts), srid=25830)
 
 
-# Desde #846 (ADR 0147) el criterio actual es @4: @3, el de esta historia, es
-# `TrailComparison.previous`, @2 es `ancestors[0]` y @1 `ancestors[1]`. Aquí `CRITERION` es @3 y
-# `PREVIOUS_CRITERION` es @2, y `_compare` devuelve la vista @3 frente a @2 (`_v3_view`). Las
-# franjas de estos tests no tienen piezas movidas: @4 = @3 salvo el criterio.
-PREVIOUS_CRITERION = ANCESTOR_CRITERIA[0]
+# Desde #1033 (ADR 0176) el criterio actual es @5 y el anterior @4: @3, el de esta historia, es
+# `ancestors[0]`, @2 es `ancestors[1]` y @1 `ancestors[2]` (desde #846, @3 era `previous`). Aquí
+# `CRITERION` es @3 y `PREVIOUS_CRITERION` es @2, y `_compare` devuelve la vista @3 frente a @2
+# (`_v3_view`). Las franjas de estos tests no tienen piezas movidas ni DESPLAZAMIENTO: @5 = @4 =
+# @3 salvo el criterio.
+CRITERION, PREVIOUS_CRITERION = ANCESTOR_CRITERIA[:2]
 
 
 def _v3_view(comparison: TrailComparison) -> TrailComparison:
     return TrailComparison(
-        current=comparison.previous,
-        previous=comparison.ancestors[0] if comparison.ancestors else None,
+        current=comparison.ancestors[0] if comparison.ancestors else None,
+        previous=comparison.ancestors[1] if comparison.ancestors else None,
         unpaved_strip_m=comparison.unpaved_strip_m,
-        ancestors=comparison.ancestors[1:],
+        ancestors=comparison.ancestors[2:],
     )
+
+
+def _raw_compare(
+    road: MultiLineGeometry,
+    *,
+    paved: bool = False,
+    a: SourceRef = VIA,
+    b: SourceRef = IGN,
+    subject: Geometry | None = None,
+) -> TrailComparison:
+    counterpart = ComparableTrail(TrailRef("R", b), road, paved_road=paved)
+    shape = subject if subject is not None else _strip()
+    return compare_trail_versions(ComparableTrail(TrailRef("S", a), shape), b, [counterpart])
 
 
 def _compare(
@@ -145,11 +158,7 @@ def _compare(
     b: SourceRef = IGN,
     subject: Geometry | None = None,
 ) -> TrailComparison:
-    counterpart = ComparableTrail(TrailRef("R", b), road, paved_road=paved)
-    shape = subject if subject is not None else _strip()
-    return _v3_view(
-        compare_trail_versions(ComparableTrail(TrailRef("S", a), shape), b, [counterpart])
-    )
+    return _v3_view(_raw_compare(road, paved=paved, a=a, b=b, subject=subject))
 
 
 def _relabelled(discrepancy: Discrepancy | None) -> Discrepancy | None:
@@ -192,11 +201,11 @@ def test_ca1_camino_que_recorre_la_franja_entera_deja_solo_las_cabeceras() -> No
     assert not _only_headers(previous)
     assert 31.6 in {y for _, y in _zone_points(previous)}
 
-    # «Cambia de zona», con 200 m perdidos, de @2 a @3 (la vista de arriba). Desde #846 el bloque
-    # `cambio_criterio` compara @3 con @4, y en esta franja sin piezas movidas no cambia nada.
+    # «Cambia de zona», con 200 m perdidos, de @2 a @3 (la vista de arriba). Desde #1033 el bloque
+    # `cambio_criterio` compara @4 con @5, y en esta franja (un SOLAPE) no cambia nada.
     report = detection.detect_municipal_discrepancies(INE, *_layers(_lines(FULL)))
     change = report.criterion_change
-    assert change is not None and change.previous_criterion == "discrepancia_trazados@3"
+    assert change is not None and change.previous_criterion == "discrepancia_trazados@4"
     [row] = [r for r in change.rows if r.source_a == "via_pecuaria_oficial"]
     assert (row.previous_count, row.unchanged, row.disappeared) == (1, 1, 0)
     assert row.lost_m == pytest.approx(0.0)
@@ -360,20 +369,24 @@ def test_ca6_informe_v3_predecesores_y_cadena_de_ids(tmp_path: Path) -> None:
     Un informe @2 no se lee: el error pide regenerar."""
     road = _lines(CENTRAL)
     report = detection.detect_municipal_discrepancies(INE, *_layers(road, cat=True))
-    # Desde #846 el informe es @4: `predecesor` es el @3 y `predecesores_anteriores` los @2 y @1.
-    assert report.criterion_id == "discrepancia_trazados@4"
+    # Desde #1033 el informe es @5: `predecesor` es el @4 y `predecesores_anteriores` los @3, @2 y
+    # @1.
+    assert report.criterion_id == "discrepancia_trazados@5"
     assert all(r.discrepancy.criterion == CURRENT_CRITERION for r in report.records)
 
     [record] = _vias(report)
     comparison = _compare(road)
     assert comparison.current is not None and comparison.previous is not None
     assert comparison.ancestors[0] is not None
-    assert ANCESTOR_CRITERIA[1:] == (dataclasses.replace(CRITERION, version=1),)
+    assert ANCESTOR_CRITERIA[2:] == (dataclasses.replace(CRITERION, version=1),)
+    v4 = _raw_compare(road).previous
+    assert v4 is not None
+    v4_id = detection.indicio_public_base_id(v4)
     v3_id = detection.indicio_public_base_id(comparison.current)
     v2_id = detection.indicio_public_base_id(comparison.previous)
     v1_id = detection.indicio_public_base_id(comparison.ancestors[0])
-    assert record.predecessor_public_id == v3_id
-    assert record.earlier_public_ids == (v2_id, v1_id) and v1_id != v2_id
+    assert record.predecessor_public_id == v4_id
+    assert record.earlier_public_ids == (v3_id, v2_id, v1_id) and v1_id != v2_id
 
     # Escribir y leer conserva la cadena; el informe lleva `predecesores_anteriores`.
     path = tmp_path / f"{INE}.geojson"
@@ -382,35 +395,41 @@ def test_ca6_informe_v3_predecesores_y_cadena_de_ids(tmp_path: Path) -> None:
     by_subject = {
         f["properties"]["trazados"][0]["id"]: f["properties"] for f in document["features"]
     }
-    assert by_subject["VP-1"]["predecesor"] == v3_id
-    assert by_subject["VP-1"]["predecesores_anteriores"] == [v2_id, v1_id]
+    assert by_subject["VP-1"]["predecesor"] == v4_id
+    assert by_subject["VP-1"]["predecesores_anteriores"] == [v3_id, v2_id, v1_id]
     assert report_to_geojson_text(read_report(path)) == path.read_text(encoding="utf-8")
 
-    # `cambio_criterio`: @3 → @4, sin ids; el camino de tierra solo se cuenta en Catastro VT.
+    # `cambio_criterio`: @4 → @5, sin ids; el camino de tierra solo se cuenta en Catastro VT.
     change = report.criterion_change
-    assert change is not None and change.previous_criterion == "discrepancia_trazados@3"
+    assert change is not None and change.previous_criterion == "discrepancia_trazados@4"
     block = json.dumps(document["properties"]["cambio_criterio"])
-    assert v2_id not in block and v1_id not in block and "VP-1" not in block
+    assert (
+        v4_id not in block
+        and v3_id not in block
+        and v2_id not in block
+        and v1_id not in block
+        and "VP-1" not in block
+    )
     assert [(u.source_a, u.count) for u in change.unpaved_inside] == [("catastro_vt", 1)]
 
-    # Capa publicada: (predecesor @3, @2, @1), sin repetidos (desde #846).
+    # Capa publicada: (predecesor @4, @3, @2, @1), sin repetidos (desde #1033).
     public = redact_for_publication(report)
     only_via = dataclasses.replace(public, records=tuple(_vias(public)))
-    assert _publish(only_via) == [(v3_id, v2_id, v1_id)]
+    assert _publish(only_via) == [(v4_id, v3_id, v2_id, v1_id)]
     # Si el predecesor no era publicable, solo los anteriores.
     no_v3 = dataclasses.replace(
         only_via,
         records=tuple(dataclasses.replace(r, predecessor_public_id=None) for r in only_via.records),
     )
-    assert _publish(no_v3) == [(v2_id, v1_id)]
+    assert _publish(no_v3) == [(v3_id, v2_id, v1_id)]
     # Sin repetidos aunque un anterior coincidiera con el predecesor.
     same = dataclasses.replace(
         only_via,
         records=tuple(
-            dataclasses.replace(r, earlier_public_ids=(v3_id,)) for r in only_via.records
+            dataclasses.replace(r, earlier_public_ids=(v4_id,)) for r in only_via.records
         ),
     )
-    assert _publish(same) == [(v3_id,)]
+    assert _publish(same) == [(v4_id,)]
 
     # Un id @1 en los ids anteriores de dos indicios hace fallar el municipio.
     twins = detection.detect_municipal_discrepancies(
