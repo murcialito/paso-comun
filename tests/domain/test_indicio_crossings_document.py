@@ -146,3 +146,35 @@ def test_852_el_documento_lleva_el_origen_y_no_filtra_red_ign() -> None:
     ]
     assert built["regla"]["umbral_red_ign_m"] == 5.0  # type: ignore[index]
     assert indicio_crossings_problems(built) == []
+
+
+def test_cruce_de_menos_de_un_metro_sigue_siendo_un_intervalo_valido() -> None:
+    from parcel_intel.domain.indicio_crossings_document import build_indicio_crossings
+    from parcel_intel.domain.infrastructure_crossing import (
+        StoredInfrastructureCrossing,
+        StoredInfrastructureCrossings,
+    )
+    from tests.fixtures.indicios_revision import INDICIO_D, published_file, reviewables
+    from tests.union_support import united_document
+
+    document = united_document()
+    stored = StoredInfrastructureCrossings(
+        "28043",
+        "retirada_trozos@3",
+        "a" * 64,
+        0,
+        (
+            StoredInfrastructureCrossing(
+                INDICIO_D, "vp-28043001", ((100.84, 101.12),), 2.98, (-3.4, 40.1), origin="red_ign"
+            ),
+            StoredInfrastructureCrossing(
+                INDICIO_D, "vp-28043001", ((200.0, 240.4),), 40.4, (-3.4, 40.1), origin="red_ign"
+            ),
+        ),
+    )
+    built = build_indicio_crossings(published_file(document), reviewables(document), stored)
+    assert built is not None
+    rows = built["cruces"]
+    assert isinstance(rows, list)
+    assert [r["km"] for r in rows] == [[[100, 102]], [[200, 240]]]
+    assert indicio_crossings_problems(built) == []
