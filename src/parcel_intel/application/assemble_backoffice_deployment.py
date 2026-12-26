@@ -38,6 +38,12 @@ from parcel_intel.domain.indicio_crossings_document import (
     crossings_index_problems,
     indicio_crossings_problems,
 )
+from parcel_intel.domain.indicio_groups_document import (
+    INDICIO_GROUPS_FILE_NAME,
+    INDICIO_GROUPS_MAX_BYTES,
+    indicio_groups_index_problems,
+    indicio_groups_problems,
+)
 from parcel_intel.domain.indicio_package import (
     INDICIO_PACKAGE_MAX_BYTES,
     index_indicio_package_problems,
@@ -374,6 +380,25 @@ class AssembleBackofficeDeploymentUseCase:
         ]
         found += AssembleBackofficeDeploymentUseCase._crossings_problems(files)
         found += AssembleBackofficeDeploymentUseCase._watercourse_problems(files)
+        found += AssembleBackofficeDeploymentUseCase._groups_problems(files)
+        return found
+
+    @staticmethod
+    def _groups_problems(files: MunicipalPackageFiles) -> list[str]:
+        """Barrera, tope y casación con el índice de `grupos.json` (#1024, ADR 0172)."""
+        name = INDICIO_GROUPS_FILE_NAME
+        if files.groups_state == "ausente":
+            return []
+        if files.groups is None:
+            return [f"{name}: no es un JSON legible"]
+        found = [f"{name}: {p}" for p in indicio_groups_problems(files.groups)]
+        if files.groups_size > INDICIO_GROUPS_MAX_BYTES:
+            found.append(
+                f"{name}: pesa {files.groups_size} bytes, por encima del tope de "
+                f"{INDICIO_GROUPS_MAX_BYTES}"
+            )
+        if files.index is not None:
+            found += indicio_groups_index_problems(files.groups, files.index)
         return found
 
     @staticmethod

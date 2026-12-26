@@ -3138,6 +3138,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `domain/watercourse_crossing_document.py`, `application/build_indicio_packages.py`, `application/prepare_batch_review.py`, `adapters/evidence_packages/deployment_directory.py`, `infra/revision-worker/public/js/pagina-municipio.js`, `infra/revision-worker/test/`.
 ## Motivo de rechazo de lista cerrada en indicios (#1047)
 
+## Historia #1024: grupos de tramos contenidos (`tramo_contenido@1`, `grupos.json`)
+
+- Un par de tramos «contenidos» no es lo mismo que un par que la unión por casi igualdad (ADR 0140) no ha juntado: medido sobre el piloto, 7 de los 16 grupos tienen Hausdorff ≤ 100 m y aun así están separados (no se ha investigado la causa). Al medir una regla nueva de agrupación, cuenta también cuántos pares ya cumplían el criterio de la anterior.
+- Una regla que mira pares dentro de una vía es cuadrática en el número de tramos de esa vía: se filtra por vía, por contrapartes y por longitud antes de la caja ampliada, y solo después se llama a `overlap_fraction`. El orden de los filtros decide el coste, no el de la medida.
+- El documento junto a los paquetes (`cruces.json`, `cauces.json`, `grupos.json`) sigue el mismo patrón en tres sitios: sink (nombre admitido, barrera y tope), lector del despliegue (`MunicipalPackageFiles` con `…_state` y `…_size`) y barrera de `armar-backoffice`/`subir-paquetes-revision`. Un documento nuevo olvidado en cualquiera de los tres sale como «sobra: no está en el índice» o se cuela sin validar.
+- `dump_compact` ordena las claves: un test que compare el orden de las claves de un `.json` escrito falla aunque el documento esté bien. Compara conjuntos de claves; el orden que importa es el de las listas.
+  - **Aplica a**: `domain/indicio_containment.py`, `domain/indicio_groups_document.py`, `application/build_indicio_packages.py`, `adapters/evidence_packages/deployment_directory.py`, `adapters/evidence_packages/indicio_json_sink.py`, `tests/acceptance/test_historia_1024.py`.
 ## Historia #1043: `trasladar-tanda` y `traslados_tanda@1` (hija A de #1037)
 
 - Un comando de `REVIEW_DEPLOYMENT_COMMANDS` con `--municipio` choca con la guarda de `--municipio*` de #963: `unpublished_codes` rechaza también los municipios de una tanda en `revision`, que aquí son justo lo que acota la opción. La salida es un conjunto aparte (`REVIEW_TANDA_MUNICIPALITY_COMMANDS`) que solo rechaza los de una tanda en `preparacion`; el propio comando rechaza (2) los de fuera de la tanda. Los tests de #988 que recorren todas las hojas de `REVIEW_DEPLOYMENT_COMMANDS` con `--municipio*` lo saltan para ese comando.

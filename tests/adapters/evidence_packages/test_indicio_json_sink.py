@@ -85,3 +85,55 @@ def test_el_json_es_compacto_y_con_salto_final(tmp_path: Path) -> None:
     text = (tmp_path / "out" / INE / "indice.json").read_text(encoding="utf-8")
     assert text.endswith("\n") and ": " not in text.split('"nombre_municipio"')[0]
     assert json.loads(text)["esquema"] == "indice_paquetes_indicios@1"
+
+
+# --- grupos.json (historia #1024, ADR 0170) ---------------------------------------------------
+
+
+def _groups_document() -> dict[str, object]:
+    from tests.fixtures.backoffice_indicios.generar import ID_B
+
+    return {
+        "esquema": "grupos_tramos_backoffice@1",
+        "municipio": INE,
+        "metodo": "tramo_contenido@1",
+        "umbrales": {
+            "fraccion_minima": 0.9,
+            "tolerancia_m": 10,
+            "longitud_minima_m": 50,
+            "proporcion_minima": 0.5,
+        },
+        "tramos_ambiguos": 0,
+        "grupos": [
+            {
+                "largo": ID_A,
+                "corto": ID_B,
+                "fraccion": 0.95,
+                "longitud_largo_m": 376,
+                "longitud_corto_m": 260,
+            }
+        ],
+    }
+
+
+def test_grupos_json_valido_se_escribe_junto_al_indice(tmp_path: Path) -> None:
+    documents = _documents(tmp_path)
+    documents["grupos.json"] = _groups_document()
+    written = JsonIndicioPackageSink(tmp_path / "out").write(INE, documents)
+    assert written.files == 6
+    assert (tmp_path / "out" / INE / "grupos.json").is_file()
+
+
+def test_grupos_json_malo_o_grande_rechaza_sin_escribir(tmp_path: Path) -> None:
+    out = tmp_path / "out"
+    documents = _documents(tmp_path)
+    documents["grupos.json"] = {**_groups_document(), "extra": "VALOR-SECRETO"}
+    with pytest.raises(IndicioPackageRejectedError) as error:
+        JsonIndicioPackageSink(out).write(INE, documents)
+    assert any("grupos.json" in p for p in error.value.problems)
+    assert "VALOR-SECRETO" not in str(error.value)
+    assert not (out / INE).exists()
+    documents["grupos.json"] = {**_groups_document(), "grupos": [{"x": "y" * 200_001}]}
+    with pytest.raises(IndicioPackageRejectedError) as error:
+        JsonIndicioPackageSink(out).write(INE, documents)
+    assert any("por encima del tope de 200000" in p for p in error.value.problems)

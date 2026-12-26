@@ -20,6 +20,11 @@ from parcel_intel.domain.indicio_crossings_document import (
     INDICIO_CROSSINGS_MAX_BYTES,
     indicio_crossings_problems,
 )
+from parcel_intel.domain.indicio_groups_document import (
+    INDICIO_GROUPS_FILE_NAME,
+    INDICIO_GROUPS_MAX_BYTES,
+    indicio_groups_problems,
+)
 from parcel_intel.domain.indicio_package import (
     INDICIO_INDEX_FILE_NAME,
     INDICIO_PACKAGE_MAX_BYTES,
@@ -46,10 +51,12 @@ def serialize(
         document = documents[name]
         crossings = name == INDICIO_CROSSINGS_FILE_NAME
         watercourse = name == WATERCOURSE_CROSSINGS_FILE_NAME
+        groups = name == INDICIO_GROUPS_FILE_NAME
         if name not in (
             INDICIO_INDEX_FILE_NAME,
             INDICIO_CROSSINGS_FILE_NAME,
             WATERCOURSE_CROSSINGS_FILE_NAME,
+            INDICIO_GROUPS_FILE_NAME,
         ) and not (name.endswith(".json") and TRAMO_ID_RE.fullmatch(name.removesuffix(".json"))):
             problems.append(f"{name}: nombre de fichero no válido")
             continue
@@ -57,6 +64,8 @@ def serialize(
             found: Sequence[str] = indicio_crossings_problems(document)
         elif watercourse:
             found = watercourse_crossings_problems(document)
+        elif groups:
+            found = indicio_groups_problems(document)
         else:
             found = indicio_package_problems(
                 document, "indice" if name == INDICIO_INDEX_FILE_NAME else "paquete"
@@ -69,6 +78,8 @@ def serialize(
             if crossings
             else WATERCOURSE_CROSSINGS_MAX_BYTES
             if watercourse
+            else INDICIO_GROUPS_MAX_BYTES
+            if groups
             else INDICIO_PACKAGE_MAX_BYTES
         )
         if size > limit:
