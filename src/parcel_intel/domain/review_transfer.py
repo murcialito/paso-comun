@@ -464,6 +464,36 @@ def _later(a: datetime | None, b: datetime | None) -> bool:
     return a is not None and (b is None or a > b)
 
 
+def chain_listed_reasons(
+    transfers: Sequence[ReviewTransfer], no_transfers: Iterable[NoTransfer], collection: str
+) -> dict[str, str]:
+    """Motivo de `sin_traslado` por id de origen, siguiendo la cadena de traslados (#1090): un
+    id que algún fichero traslada A → B, con B (o un eslabón posterior) en un `sin_traslado`,
+    queda listado con ese motivo. La misma cadena que cuenta `transfer_problem` como destino
+    listado. Un id listado directamente conserva su propio motivo."""
+    reasons = {n.origin_id: n.reason for n in no_transfers if n.collection == collection}
+    onward: dict[str, set[str]] = {}
+    for transfer in transfers:
+        if transfer.collection == collection and transfer.origin_id != transfer.target_id:
+            onward.setdefault(transfer.origin_id, set()).add(transfer.target_id)
+    found = dict(reasons)
+    for start in sorted(onward):
+        if start in found:
+            continue
+        seen = {start}
+        pending = sorted(onward[start])
+        while pending:
+            current = pending.pop(0)
+            if current in seen:
+                continue
+            seen.add(current)
+            if current in reasons:
+                found[start] = reasons[current]
+                break
+            pending.extend(sorted(onward.get(current, ())))
+    return found
+
+
 def transfer_problem(
     transfers: Sequence[ReviewTransfer],
     present: Mapping[str, str | None],
