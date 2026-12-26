@@ -3273,3 +3273,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - La dirección de un polígono no es la de su borde más cercano (remates, aristas cortas y oblicuas de las puntas). Se mide en una ventana con el tensor de orientación (ángulo doble ponderado por la longitud recortada a un disco): no depende del sentido ni del vértice de partida, y con coherencia baja (cruce, esquina, punta) devuelve None y no se descarta nada. Usar la misma función en los dos lados cuando los dos son polígonos hace que un polígono consigo mismo nunca se descarte sin depender de umbrales.
 - `test_ca4` de la historia 14 prohíbe en `discrepancy.py` el texto de cualquier tolerancia (`"5.0"` está dentro de `"25.0"`): los literales nuevos van solo en `discrepancy_criterion.py`.
   - **Aplica a**: `domain/polygon_direction.py`, `domain/discrepancy.py` (`_misaligned`), `domain/discrepancy_criterion.py`.
+
+## Historia #1078: raíces de tanda en la exportación del Worker
+
+- El Worker valida las huellas con `esHuella` (hex): una huella de test hecha con `String.fromCharCode(96 + k)` pasa de la `f` y el mapa de tanda entero se ignora sin avisar (la cola queda como sin mapa). Genera huellas de test en hex.
+- Una decisión con `calificativos` sobre un `rechazado` en indicios (solo califica `aprobado`) se descarta al listar R2: el test no ve la entrada y parece un fallo de la exportación.
+- Las raíces de las copias de tanda ya contaban como `fuera_del_indice` (están sobre un id que no está en el índice). Con `raices_tanda=1` se restan solo las emitidas; las que no resuelven siguen contando como hoy.
+  - **Aplica a**: `infra/revision-worker/src/api.js` (`exportar`, `exportarCampo`), `decisiones.js` (`copiasDeTanda`), `test/raices-tanda.test.mjs`.
