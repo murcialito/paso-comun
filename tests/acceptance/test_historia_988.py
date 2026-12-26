@@ -257,7 +257,10 @@ def _call_with_municipality(command: str, option: str, ine: str) -> int:
     extra: list[str] = []
     for action in leaf._actions:
         if action.required and action.option_strings and option not in action.option_strings:
-            extra += [action.option_strings[0], *([] if action.nargs == 0 else ["x"])]
+            value = (
+                BATCH if action.option_strings[0] == "--tanda" else "x"
+            )  # #1043: `--tanda` obligatoria
+            extra += [action.option_strings[0], *([] if action.nargs == 0 else [value])]
     args = parser.parse_args([*command.split(), *extra, option, ine])
     return int(leaf.get_default("func")(args))
 
@@ -297,6 +300,9 @@ def test_ca3_municipio_de_una_tanda_sin_publicar_por_municipio_sale_con_2(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """CA3. Dado un municipio de una tanda en `preparacion` o en `revision`, cuando se pasa por `--municipio*` a cualquiera de ellos, entonces sale con 2 (la guarda de #963 no cambia)."""
+    if stage is ScopeStage.REVIEW and command in cli.REVIEW_TANDA_MUNICIPALITY_COMMANDS:
+        # #1043 (ADR 0175): en `trasladar-tanda`, `--municipio` acota la tanda en `revision`.
+        pytest.skip("el municipio de una tanda en revisión es lo que acota este comando")
     _table(monkeypatch, stage)
     capsys.readouterr()
     assert _call_with_municipality(command, option, INE_REVIEW) == 2
@@ -334,6 +340,7 @@ def test_ca5_cada_hoja_esta_en_una_sola_clase_y_solo_las_de_revision_tienen_tand
         "preparar-despliegue-backoffice",
         "revision-tanda",
         "datos-privados subir-paquetes-revision",  # #989
+        "trasladar-tanda",  # #1043
     }
     for name, leaf in leaves.items():
         options = {o for a in leaf._actions for o in a.option_strings}

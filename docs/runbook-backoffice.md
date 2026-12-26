@@ -582,6 +582,33 @@ Cómo llega al despliegue horario una tanda en `revision`, sin credenciales nuev
   `data/derived/revision/datos/` (si hay capa derivada) y deja `paquetes_indicios/<ine>/cauces.json` en los municipios con
   algún tramo marcado. `subir-paquetes-revision` y `armar-backoffice` lo validan con la misma barrera; no hace falta tocar
   las plantillas del privado: el despliegue horario genera su propio `cauces.json` desde `site/datos/servidumbre_cauces/`.
+
+#### Regenerar una tanda en revisión con un criterio nuevo (historia #1043, ADR 0175)
+
+Cuando el criterio de discrepancia cambia (p. ej. `discrepancia_trazados@5`, #1033), los ids y las huellas de la tanda
+cambian y las decisiones que las revisoras ya tomaron (solo están en R2) quedarían sobre ids que ya no se sirven.
+`trasladar-tanda` calcula, sin leer decisiones, qué tramo nuevo corresponde a cada tramo desplegado. El orden es este:
+
+- **a)** `datos-privados sincronizar`, **justo antes** y en una sesión local que el fundador pida (CLAUDE.md, ADR 0055): deja
+  en `data/derived/backoffice/paquetes_indicios_revision/<ine>/` los paquetes desplegados, que son lo que sirve el Worker y la
+  huella con la que se tomaron las decisiones. Con una sincronización vieja, las aprobaciones no viajarían (huella distinta).
+- **b)** `revision-tanda --tanda <id>` con el criterio nuevo: deja los paquetes nuevos en `data/derived/revision/paquetes_indicios/`
+  y los cruces en `data/derived/revision/cruces/`.
+- **c)** `uv run python -m parcel_intel.cli.main trasladar-tanda --tanda <id> --ensayo`: no escribe nada; da por municipio los
+  pares y los recuentos por motivo, sin ids. Un n→1 sale siempre `ambiguo_varios_origenes` (no se sabe qué origen tiene
+  decisión): un recuento alto de ese motivo es lo que hay que mirar antes de seguir.
+- **d)** Si cuadra, `uv run python -m parcel_intel.cli.main trasladar-tanda --tanda <id>`: escribe
+  `data/derived/revision/paquetes_indicios/<ine>/traslados_tanda.json` junto a los paquetes nuevos.
+- **e)** `datos-privados subir-paquetes-revision --tanda <id>`, en una sesión local que el fundador pida (paso 3 de arriba).
+- **f)** El despliegue horario del privado (ADR 0122) los lleva al Worker.
+- **g)** Comprobación en el backoffice con una revisora: una decisión tomada antes sobre un tramo con pareja aparece en el
+  tramo nuevo.
+
+**No volver a regenerar la tanda (`revision-tanda`) sin pasar `trasladar-tanda` antes** hasta que esté la hija D (#1046): un
+segundo mapa no se compone con el primero. Si el desplegado ya lleva `traslados_tanda.json`, `trasladar-tanda` falla ese
+municipio en vez de perderlo en silencio. Hasta la hija B (#1044), la subida (e) y el armado no conocen el fichero nuevo
+(lo rechazan como fichero que no está en el índice): los pasos (a) a (d) ya se pueden ensayar, la subida y el despliegue esperan.
+
 - Ni secretos, ni variables, ni permisos, ni jobs nuevos respecto a antes de #989.
 - `exportar-decisiones` no lee `municipios_revision`: las decisiones de una tanda en revisión se
   quedan en el Worker hasta que pase a `publicada` (otra historia).
