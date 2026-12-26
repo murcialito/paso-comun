@@ -115,6 +115,9 @@ export const INDICIOS = Object.freeze({
   ),
   rutaIndice: (ine) => `/paquetes-indicios/${ine}/indice.json`,
   rutaTraslados: (ine) => `/traslados/indicios/${ine}.json`,
+  // Historia #1045 (ADR 0175): mapa de pares de una tanda en revisión (`traslados_tanda@1`); solo
+  // lo lee el Worker, y solo si no hay `traslados_backoffice@1` del municipio.
+  rutaTrasladosTanda: (ine) => `/traslados/tanda/${ine}.json`,
   // Historia #1025 (ADR de #1018): `grupos.json` junto al índice (pares de tramos que se revisan
   // juntos) y el cuerpo de `POST /api/indicios/decisiones-grupo`.
   rutaGrupos: (ine) => `/paquetes-indicios/${ine}/grupos.json`,

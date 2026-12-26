@@ -582,6 +582,7 @@ Cómo llega al despliegue horario una tanda en `revision`, sin credenciales nuev
   `data/derived/revision/datos/` (si hay capa derivada) y deja `paquetes_indicios/<ine>/cauces.json` en los municipios con
   algún tramo marcado. `subir-paquetes-revision` y `armar-backoffice` lo validan con la misma barrera; no hace falta tocar
   las plantillas del privado: el despliegue horario genera su propio `cauces.json` desde `site/datos/servidumbre_cauces/`.
+- **Grupos de tramos (#1024, ADR 0172).** `paquete-indicios`, `preparar-despliegue-backoffice` y `revision-tanda` dejan `grupos.json` junto a `indice.json` en los municipios con algún par de tramos contenidos (misma vía, otra fuente de contraste, el corto casi entero dentro del largo). `armar-backoffice` y `subir-paquetes-revision` lo validan con la misma barrera; no hace falta tocar las plantillas del privado. El Worker todavía no lo lee (hijas B, C y D de #1018): la huella del despliegue cambia una vez en los municipios con grupos.
 
 #### Regenerar una tanda en revisión con un criterio nuevo (historia #1043, ADR 0175)
 
@@ -601,8 +602,14 @@ cambian y las decisiones que las revisoras ya tomaron (solo están en R2) quedar
   `data/derived/revision/paquetes_indicios/<ine>/traslados_tanda.json` junto a los paquetes nuevos.
 - **e)** `datos-privados subir-paquetes-revision --tanda <id>`, en una sesión local que el fundador pida (paso 3 de arriba).
 - **f)** El despliegue horario del privado (ADR 0122) los lleva al Worker.
-- **g)** Comprobación en el backoffice con una revisora: una decisión tomada antes sobre un tramo con pareja aparece en el
-  tramo nuevo.
+- **g)** Comprobación en el backoffice con una revisora (historia #1045): el Worker construye las copias al leer, con el
+  mapa `/traslados/tanda/<ine>.json` y las decisiones de R2 sobre el id viejo. Qué mirar: (1) una decisión tomada antes
+  sobre un tramo con pareja aparece en el tramo nuevo, con su calificativo, su instante y su nota en la ficha; (2) la
+  decisión sobre el id viejo ya no sale como propia; (3) una aprobación tomada con la huella anterior viaja solo si la
+  huella del origen coincide, y un rechazo viaja siempre; un `dudoso` no; (4) un tramo con dos revisoras de acuerdo sale
+  cerrado y una disputa aparece al desempate. El mapa nunca se sirve al navegador (`/traslados` es ruta reservada) y la
+  exportación no emite copias. Si no aparece nada, el mapa no valía entero (otra huella o municipio, origen repetido, más de
+  un origen por par o más de 2.000.000 bytes): el Worker lo ignora sin mensaje.
 
 **No volver a regenerar la tanda (`revision-tanda`) sin pasar `trasladar-tanda` antes** hasta que esté la hija D (#1046): un
 segundo mapa no se compone con el primero. Si el desplegado ya lleva `traslados_tanda.json`, `trasladar-tanda` falla ese
