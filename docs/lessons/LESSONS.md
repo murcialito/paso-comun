@@ -3281,3 +3281,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - El fixture común `tests/fixtures/tanda_closure/equivalencia.json` lo leen un test de Python y `infra/revision-worker/test/cierre-tanda.test.mjs`: si cambia `copiasDeTanda`, falla uno de los dos.
 - La cola cerrada se mide con el régimen vigente del Worker (`dudoso`, `una_sola_decision`, `disputa_sin_desempate`, `inconsistente`); `tanda_queue_open` los recibe como parámetro (`blocking`) por si el fundador exige un umbral distinto (#1077).
   - **Aplica a**: `src/parcel_intel/domain/tanda_closure.py`, `infra/revision-worker/src/decisiones.js` (`copiasDeTanda`), `tests/fixtures/tanda_closure/`.
+## Historia #1079: bajar versiones sustituidas del repo privado
+
+- El catálogo privado es inmutable: las entradas con `sustituido_por` siguen existiendo y se pueden bajar con `datos-privados sincronizar --fuente X --sustituidas <dir>` a `<dir>/<municipio_ine>/<id_entrada>/`. El caso de uso reescribe la entrada con `dataclasses.replace` (`destination` nuevo, `replaced_by=None`), de modo que sha256, procedencia y registro local son los de siempre; el destino por id evita el conflicto entre dos versiones del mismo municipio.
+- Una opción que cambia qué se baja sin `--fuente` es un riesgo (bajar todo): se rechaza con 2 en la CLI antes de construir el almacén, y la ruta se valida (relativa, sin `..`).
+  - **Aplica a**: `application/sync_private_data.py`, `cli/main.py` (`_datos_privados_sincronizar`).
