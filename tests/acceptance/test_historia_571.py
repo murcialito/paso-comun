@@ -573,32 +573,33 @@ HTML_MAIN: dict[tuple[str, str, str, str, str], str] = {
         "2128c4eb866016fd460a9a490eb5f2784947bd9c0f0238c93e2fbf56fadc353b"
     ),
     ("disc", "sin_mapa", "sin_inv", "sin_img", "sin_norm"): (
-        "10c88c266d0320b4556bda4d9f899b2bbe41245f386f5241ebe37473e94aa97d"
+        "c3182067e71d283fe7d54903db8259e4adc7549e608663955832e41920cc71bc"
     ),
     ("disc", "sin_mapa", "sin_inv", "sin_img", "norm"): (
-        "d01f88fed2c755971ca20fdfd01dd4a729855aea80e4154ef24049c2b3150931"
+        "e95bbb14729330e87c0060e7ab125adafe7e4c4833fcb24437a02761a2699aec"
     ),
     ("disc", "sin_mapa", "sin_inv", "img", "sin_norm"): (
-        "14ab75f7b7b39f4f0c9b2a995319cb2e72a3d8c13b91500799d00d71df500e22"
+        "11f7c86a541961976ec36b101f6c0fed0fdc2ce0f926a29905c6af8bf58e8167"
     ),
     ("disc", "sin_mapa", "sin_inv", "img", "norm"): (
-        "ccc83ffbb703632769ab2bcc7bc410e6ceec4295b37a982c393da65d4fa71183"
+        "a9ed94dbd5ec93075646609184865c4c0c00365b64d2db78093ec988a7594544"
     ),
     ("disc", "mapa", "sin_inv", "sin_img", "sin_norm"): (
-        "9a59f9f6bc896f158125b25f2f06cefd173759715dbb932d3db892fa6725587b"
+        "048e4826d9536a97aa192ffbd968e1866d70466a6d2441fc6fcdc9222ac07e73"
     ),
     ("disc", "mapa", "sin_inv", "sin_img", "norm"): (
-        "3887361e015fd6752f110edc900505228762431698cb54549e5246321b42c4d0"
+        "29287f9f2e99a950d5ff33c1a2f4a7929145474df72f003ba85e67868b18b8be"
     ),
     ("disc", "mapa", "sin_inv", "img", "sin_norm"): (
-        "4665462fa449ff53a9d4577e0c4460f3efeaf2ec7bb26c8c7b22db7c33de8999"
+        "50f60b65797ad4ad10f602ce79af78ea9dad90d6ae22145c9940696801ce1e7f"
     ),
     ("disc", "mapa", "sin_inv", "img", "norm"): (
-        "3dd51b7280e99611bc2b87a181b7c8b18f9e47b9fa01c5766d4282392571bea5"
+        "06fce1df904a441019f17ea470d0b836eabb978b8bbba51f6d84670092a844b9"
     ),
 }
 """sha256 de `render_dossier` en `main` (85d33eef, antes de #571) por variante de (ficha,
-mapa, inventario, imágenes, normativa). La ficha de discrepancia no admite inventario."""
+mapa, inventario, imágenes, normativa). La ficha de discrepancia no admite inventario.
+Las ocho `disc` se recalcularon en #1033 («v4» por «v5» en la ficha): solo cambia la etiqueta."""
 
 
 def test_ca11_el_dossier_sigue_igual_byte_a_byte_que_en_main() -> None:

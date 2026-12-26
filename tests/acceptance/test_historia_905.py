@@ -59,9 +59,10 @@ NAME = "Colmenar de Oreja"
 
 # `sha256` de la capa publicada y de su `.procedencia.json` para un municipio SIN ejes
 # secundarios (los tramos sintéticos de `_publish(..., secondary=False)`), generados con el código
-# de `main` ANTES de #905 (commit 773993a5). No se regeneran: son el oráculo de CA3.
-GOLDEN_LAYER_SHA256 = "3401fd59987ce212ef1699fc55ca2fa4be972088c958d107e876d252f0b50823"
-GOLDEN_SIDECAR_SHA256 = "070571ad18dc2b219da02035f149339980c25ff248a2828c074e31f4dd8654fd"
+# de `main` ANTES de #905 (commit 773993a5). Solo se recalculan al subir el criterio (ids `@5` y
+# etiqueta `v5`, #1033; antes `@4`): son el oráculo de CA3.
+GOLDEN_LAYER_SHA256 = "2ae4c07492f295fdb49e972d1a782d01678cd727d1b5682ba5399ec2c98291ca"
+GOLDEN_SIDECAR_SHA256 = "cec6b11860ebc394761b690759e63416f94687341bf0fb0aec290c58c0dfd73f"
 
 
 def _stretch(index: int, axis: int, start: float, end: float, x_from: float) -> IndicioStretch:

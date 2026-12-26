@@ -89,10 +89,12 @@ RETIRAN = (
 )
 NO_RETIRAN = (C.SUELO_URBANIZABLE_NO_SECTORIZADO, C.NO_URBANIZABLE, C.SIN_CLASIFICAR)
 
-# Del escenario de #459 (tramos de la Vereda de la Mesa y de las vías de Colmenar):
-SOLAPE = "a2b8d4"  # con eje, dos tramos y cuatro trozos; el trozo 1 cubre el final del primero
-SIN_EJE = "33f20c"  # SINTÉTICO (escenario de #459, #792): sin eje (vía no pecuaria), tres trozos
-UN_TROZO = "5c05b6"  # con eje, un trozo y un tramo
+# Del escenario de #459 (tramos de la Vereda de la Mesa y de las vías de Colmenar). Prefijos de
+# `record_id` con el criterio `discrepancia_trazados@5` (#1033; con `@4` eran a2b8d4, 33f20c y
+# 5c05b6): el criterio entra en el hash, así que cambian con cada versión.
+SOLAPE = "ff3c2c"  # con eje, dos tramos y cuatro trozos; el trozo 1 cubre el final del primero
+SIN_EJE = "2f6515"  # SINTÉTICO (escenario de #459, #792): sin eje (vía no pecuaria), tres trozos
+UN_TROZO = "ca87c2"  # con eje, un trozo y un tramo
 
 Change = tuple[str, int, str]  # (prefijo del record_id, trozo, señal)
 
