@@ -625,7 +625,7 @@ from parcel_intel.application.upload_publication_inputs import (
     HISTORIC_LABEL,
     UploadPublicationInputsUseCase,
 )
-from parcel_intel.cli import bocm_historico
+from parcel_intel.cli import bocm_historico, reglas_candidatas
 from parcel_intel.domain import dossier_frames, field_case_texts
 from parcel_intel.domain import field_case as field_case_domain
 from parcel_intel.domain import indicio_planning_context as planning_context_module
@@ -974,6 +974,7 @@ INTERNAL_COMMANDS: frozenset[str] = frozenset(
         "bocm-historico-estado",
         "bocm-historico-criba",
         "bocm-historico-validar",
+        "candidatas-reglas",
     }
 )
 """Subcomandos que solo escriben en `data/derived/` (o solo imprimen): admiten `--tanda`."""
@@ -9631,6 +9632,8 @@ def _print_import_result(
             print(_stale_line(item.stale, item.missing))
         for qualifier, count in item.qualifiers:  # #760 indicios, #839 candidatos
             print(f"  {count} con calificativo {qualifier}")
+        for reason, count in item.rejection_reasons:  # #1047: solo indicios y solo los presentes
+            print(f"  {count} con motivo de rechazo {reason}")
         for warning in item.warnings:
             print(warning)
 
@@ -13955,6 +13958,7 @@ def _build_parser() -> argparse.ArgumentParser:
     avisos_parser.set_defaults(func=_avisos)
 
     bocm_historico.register(subparsers)
+    reglas_candidatas.register(subparsers)
 
     _add_tanda_to_internal(parser)
     _install_scope_guards(parser)

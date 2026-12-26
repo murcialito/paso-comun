@@ -360,6 +360,11 @@ export const CONFIG = Object.freeze({
     // vayan a la par. Apagado, los tramos `transversal` de `cauces.json` se descartan al cargar.
     transversal: Object.freeze({ activo: true }),
   }),
+  // Motivo de rechazo de lista cerrada en la ficha de un indicio (historia #1047, parte de #1040):
+  // apagado hasta que `INDICIO_REJECTION_REASON_TEXT_VALIDATION` tenga la marca del fundador con la
+  // huella de los textos de hoy; a la par de `EXIGIR_MOTIVO_RECHAZO_INDICIOS` del Worker (un test
+  // exige que las tres cosas vayan juntas). Apagado, la ficha no pinta el grupo ni envía `motivo`.
+  motivoRechazo: Object.freeze({ activo: false }),
   // Grupos de tramos contenidos en la cola (historia #1026, hija C de #1018, ADR 0170): apagado
   // mientras `INDICIO_GROUP_REVIEW_TEXT_VALIDATION` no tenga la marca del fundador; un test exige
   // que vayan a la par. Apagado, no se pide `grupos.json` y la cola sale como antes.
@@ -449,6 +454,37 @@ export const TEXTOS_CRUCE_CAUCE = Object.freeze({
   cauce_sin_nombre: "cauce sin nombre",
   metros: "{metros} m del eje dentro del cauce ({porcentaje} % del tramo)",
   error_cola: "No se pudo leer el fichero de cruces de cauce: la cola va en su orden de siempre",
+});
+
+// --- Historia #1047: motivo de rechazo de un indicio ---------------------------------------------
+
+// Lista cerrada de motivos (copia de `INDICIO_REJECTION_REASONS` de `domain/indicio_review.py` y de
+// `MOTIVOS_RECHAZO_INDICIOS` de `src/colecciones.js`; un test las compara) y sus textos: copia
+// exacta de `INDICIO_REJECTION_REASON_TEXTS` de `domain/indicio_rejection_reason_texts.py` (marca
+// `INDICIO_REJECTION_REASON_TEXT_VALIDATION`, que da el fundador). Con
+// `CONFIG.motivoRechazo.activo` apagado no se usan.
+export const MOTIVOS_RECHAZO_INDICIOS = Object.freeze([
+  "cruce_de_cauce",
+  "via_o_carretera",
+  "camino_desplazado",
+  "tramos_solapados",
+  "trozo_corto_o_artefacto",
+  "zona_edificada_o_urbana",
+  "trazado_no_coincide",
+  "otro",
+]);
+export const TEXTOS_MOTIVO_RECHAZO = Object.freeze({
+  leyenda: "Motivo del rechazo",
+  ayuda: "Elige el que mejor encaje. Solo se guarda el motivo de la lista, no se publica y sirve para contar los rechazos. Si ninguno encaja, elige «Otro» y explícalo en la nota.",
+  obligatorio: "Para rechazar un indicio elige un motivo de la lista.",
+  "motivo.cruce_de_cauce": "Cruce de río o arroyo",
+  "motivo.via_o_carretera": "Va por una carretera o vial",
+  "motivo.camino_desplazado": "Camino desplazado (la vía oficial está mal dibujada)",
+  "motivo.tramos_solapados": "Tramos solapados o duplicados",
+  "motivo.trozo_corto_o_artefacto": "Trozo corto o artefacto del método",
+  "motivo.zona_edificada_o_urbana": "Zona edificada o urbana",
+  "motivo.trazado_no_coincide": "El trazado real no coincide con la vía y no sé por qué (para revisar a mano)",
+  "motivo.otro": "Otro",
 });
 
 // Cruce de cauce transversal (#1022): copia exacta de `WATERCOURSE_TRAVERSAL_REVIEW_TEXTS` de

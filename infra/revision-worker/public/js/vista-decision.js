@@ -11,8 +11,11 @@ import { contadorTexto, horaTexto } from "./decision.js";
 // indicio. En los tramos son los del rechazo y el grupo sigue a los motivos rápidos de rechazo.
 // `notasPropuestas` (#840, ADR 0158): `{aprobado, rechazado}` del paquete (`notaPropuesta`) o `null`;
 // con valor, dos botones que rellenan la nota con ese texto; no envían nada.
+// `motivosRechazo` + `textosMotivo` (#1047): la lista cerrada de motivos de rechazo de un indicio y sus
+// textos (`TEXTOS_MOTIVO_RECHAZO`); con ambos, un grupo de botones de opción. Solo se pinta con el
+// interruptor encendido (`CONFIG.motivoRechazo.activo`); sin él, la ficha es la de siempre.
 export function crearVistaDecision(documento, textos, decisiones = ["aprobado", "rechazado", "dudoso"], extra = {}) {
-  const { nav = null, calificativos = [], motivosRapidos = [], ayuda = () => null, textosCalificativo = null, notasPropuestas = null } = extra;
+  const { nav = null, calificativos = [], motivosRapidos = [], ayuda = () => null, textosCalificativo = null, notasPropuestas = null, motivosRechazo = [], textosMotivo = null } = extra;
   const leyendaCalificativo = textosCalificativo?.leyenda ?? nav?.calificativo_leyenda;
   const notaDelCalificativo = textosCalificativo?.nota ?? nav?.calificativo_solo_aprobar;
   function el(tag, clase = null, texto = null) {
@@ -102,6 +105,33 @@ export function crearVistaDecision(documento, textos, decisiones = ["aprobado", 
     notaCalificativo.setAttribute("id", "calificativo-nota");
     grupoCalificativos.appendChild(notaCalificativo);
   }
+  // Motivo del rechazo de un indicio (#1047): una opción de la lista cerrada; nunca texto libre.
+  const radios = [];
+  let grupoMotivoRechazo = null;
+  if (motivosRechazo.length > 0 && textosMotivo !== null) {
+    grupoMotivoRechazo = el("fieldset", "pc-decision__calificativos pc-decision__motivo-rechazo");
+    grupoMotivoRechazo.setAttribute("data-motivo-rechazo", "");
+    grupoMotivoRechazo.appendChild(el("legend", null, textosMotivo.leyenda));
+    for (const id of motivosRechazo) {
+      const fila = el("div", "pc-decision__calificativo");
+      const etiquetaRadio = el("label", "pc-ficha-opcion");
+      const radio = documento.createElement("input");
+      radio.setAttribute("type", "radio");
+      radio.setAttribute("name", "motivo-rechazo");
+      radio.setAttribute("id", `motivo-rechazo-${id}`);
+      radio.setAttribute("value", id);
+      radio.setAttribute("data-motivo-rechazo-opcion", id);
+      radio.setAttribute("aria-describedby", "motivo-rechazo-ayuda");
+      etiquetaRadio.appendChild(radio);
+      etiquetaRadio.appendChild(el("span", null, textosMotivo[`motivo.${id}`]));
+      fila.appendChild(etiquetaRadio);
+      grupoMotivoRechazo.appendChild(fila);
+      radios.push(radio);
+    }
+    const ayudaMotivo = el("p", "pc-ficha-nota", textosMotivo.ayuda);
+    ayudaMotivo.setAttribute("id", "motivo-rechazo-ayuda");
+    grupoMotivoRechazo.appendChild(ayudaMotivo);
+  }
   // Motivos rápidos de rechazo (#848): botones que rellenan la nota; no envían nada.
   const botonesMotivo = {};
   let grupoMotivos = null;
@@ -140,7 +170,8 @@ export function crearVistaDecision(documento, textos, decisiones = ["aprobado", 
     grupoPropuestas.appendChild(el("p", "pc-ficha-nota", nav.notas_propuestas_ayuda));
   }
   const botonesTodos = [...todos, ...Object.values(botonesPropuesta), ...Object.values(botonesMotivo)];
-  for (const n of [etiqueta, nota, contador, grupoPropuestas, grupoMotivos, grupoCalificativos, botones, mensaje]) if (n) formulario.appendChild(n);
+  const camposMotivo = radios;
+  for (const n of [etiqueta, nota, contador, grupoPropuestas, grupoMotivos, grupoMotivoRechazo, grupoCalificativos, botones, mensaje]) if (n) formulario.appendChild(n);
 
   for (const n of [titulo, intro, estado, motivo, cerrado, desempate, formulario]) raiz.appendChild(n);
   ocultar(motivo, true);
@@ -174,7 +205,7 @@ export function crearVistaDecision(documento, textos, decisiones = ["aprobado", 
         el("li", null, `${d.revisora}: ${textos.estadosCortos[d.decision]} · ${horaTexto(d.decidido_en)}`),
       ),
     );
-    for (const b of botonesTodos) {
+    for (const b of [...botonesTodos, ...camposMotivo]) {
       if (enviando) b.setAttribute("disabled", "");
       else b.removeAttribute("disabled");
     }
@@ -205,6 +236,10 @@ export function crearVistaDecision(documento, textos, decisiones = ["aprobado", 
     campoNota: nota,
     leerNota: () => nota.value ?? "",
     leerCalificativos: () => cajas.filter((c) => c.checked).map((c) => c.getAttribute("value")),
+    leerMotivoRechazo: () => radios.find((r) => r.checked)?.getAttribute("value") ?? null,
+    limpiarMotivoRechazo: () => {
+      for (const r of radios) r.checked = false;
+    },
     limpiarCalificativos: () => {
       for (const c of cajas) c.checked = false;
     },

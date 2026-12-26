@@ -35,6 +35,8 @@ export function prepararDecision({
   campoHuella = "candidate_sha256",
   calificativos = [],
   calificable = "aprobado",
+  motivosRechazo = null,
+  motivoRechazo = null,
 }) {
   if (!admitidas.includes(decision)) return { ok: false, motivo: "general" };
   // #760 (CA20): un calificativo de indicio solo acompaña a una aprobación; #839: uno de tramo, solo
@@ -46,6 +48,12 @@ export function prepararDecision({
   if (limpia !== null && limpia.length > MAX_NOTA) return { ok: false, motivo: "notaLarga" };
   const exige = decision === "rechazado" || (desempate && decision !== "dudoso");
   if (exige && limpia === null) return { ok: false, motivo: "notaObligatoria" };
+  // #1047: con la lista de motivos (solo indicios y con el interruptor), rechazar exige uno de ella.
+  // Un motivo marcado al aprobar no se envía (el Worker solo lo admite con «rechazado»).
+  const conMotivo = Array.isArray(motivosRechazo) && decision === "rechazado";
+  if (conMotivo && (typeof motivoRechazo !== "string" || !motivosRechazo.includes(motivoRechazo))) {
+    return { ok: false, motivo: "motivoObligatorio" };
+  }
   const peticion = {
     municipio,
     [campoId]: candidato,
@@ -54,6 +62,7 @@ export function prepararDecision({
   };
   if (limpia !== null) peticion.nota = limpia;
   if (calificativos.length > 0) peticion.calificativos = [...calificativos];
+  if (conMotivo) peticion.motivo = motivoRechazo;
   return { ok: true, peticion };
 }
 

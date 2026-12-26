@@ -51,6 +51,8 @@ def review_entry(review: IndicioReview) -> dict[str, object]:
         entry["review_note"] = review.review_note
     if review.qualifiers:  # #760, ADR 0134 §7: solo si no está vacía
         entry["calificativos"] = list(review.qualifiers)
+    if review.rejection_reason is not None:  # #1047: solo en un rechazo y de la lista cerrada
+        entry["motivo"] = review.rejection_reason
     return entry
 
 
