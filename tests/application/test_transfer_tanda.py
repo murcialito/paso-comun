@@ -2,6 +2,7 @@
 
 import copy
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any
 
 from parcel_intel.application.transfer_tanda import (
@@ -9,6 +10,7 @@ from parcel_intel.application.transfer_tanda import (
     NO_CURRENT_PACKAGES,
     NO_DISCREPANCY_REPORT,
     PREVIOUS_MAP_INVALID,
+    STALE_MAP,
     TandaTransferOutcome,
     TransferTandaReviewsUseCase,
 )
@@ -112,8 +114,10 @@ def test_ca5_sin_paquetes_anteriores() -> None:
 
 def test_ca5_anterior_con_mapa_falla_con_mensaje_fijo() -> None:
     _, new = _scenario()
-    old = fx.files(
-        fx.old_tramos(), fx.OLD_CRITERION, extra={TANDA_TRANSFER_FILE_NAME: {"esquema": "x"}}
+    old = replace(
+        fx.files(fx.old_tramos(), fx.OLD_CRITERION),
+        tanda_transfers={"esquema": "x"},
+        tanda_transfers_state="legible",
     )
     sink = Sink()
     outcome = _run(_use_case(old, new, sink))
@@ -124,7 +128,11 @@ def test_ca5_anterior_con_mapa_falla_con_mensaje_fijo() -> None:
 def _with_map(
     tramos: list[fx.Tramo], criterion: str, document: Mapping[str, object]
 ) -> MunicipalPackageFiles:
-    return fx.files(tramos, criterion, extra={TANDA_TRANSFER_FILE_NAME: dict(document)})
+    return replace(
+        fx.files(tramos, criterion),
+        tanda_transfers=dict(document),
+        tanda_transfers_state="legible",
+    )
 
 
 def _first_map() -> Mapping[str, object]:
@@ -196,6 +204,16 @@ def test_ca4_mapa_anterior_invalido_o_cadena_demasiado_larga_falla_sin_escribir(
     )
     assert outcome.outcome == "fallo" and outcome.error is not None
     assert "supera el máximo" in outcome.error
+    assert sink.written == {}
+
+
+def test_sin_cambios_avisa_de_un_mapa_antiguo_en_el_directorio_nuevo() -> None:
+    """#1044: el armado rechazaría ese mapa; el aviso lo dice sin borrarlo."""
+    old = fx.files(fx.old_tramos(), fx.OLD_CRITERION)
+    stale = replace(copy.deepcopy(old), tanda_transfers_state="legible")
+    sink = Sink()
+    outcome = _run(_use_case(old, stale, sink))
+    assert outcome.outcome == "sin_cambios" and outcome.notes == (STALE_MAP,)
     assert sink.written == {}
 
 

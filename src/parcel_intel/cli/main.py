@@ -854,7 +854,6 @@ from parcel_intel.domain.strip_occupation import MunicipalOccupationReport
 from parcel_intel.domain.strip_package import queue_signals
 from parcel_intel.domain.strip_parcel_sources import StripSignalName
 from parcel_intel.domain.strip_review import ReviewedStripIndicio
-from parcel_intel.domain.tanda_transfer import TANDA_TRANSFER_FILE_NAME
 from parcel_intel.domain.watercourse_easement import MunicipalWatercourseEasementLayer
 from parcel_intel.domain.width_signal import MunicipalWidthReport
 from parcel_intel.domain.withdrawn_context import (
@@ -7863,6 +7862,8 @@ def _armar_backoffice(args: argparse.Namespace) -> int:
         print(f"franjas {item.municipality_code}: {item.files} ficheros, {item.size_bytes} bytes")
     if result.transfer_municipalities:
         print(_transfers_line(result))
+    if result.tanda_transfer_municipalities:
+        print(f"municipios con traslados de tanda: {result.tanda_transfer_municipalities}")
     print(f"despliegue: {result.total_files} paquetes e índices -> {args.salida}/")
     return 0
 
@@ -8053,6 +8054,8 @@ def _preparar_despliegue_backoffice(args: argparse.Namespace) -> int:
         print(_groups_line(result))
     if result.transfer_municipalities:
         print(_transfers_line(result))
+    if result.tanda_transfer_municipalities:
+        print(f"municipios con traslados de tanda: {result.tanda_transfer_municipalities}")
     print(f"total: {summary.ficheros} ficheros, {summary.bytes} bytes")
     return 0
 
@@ -9216,8 +9219,8 @@ def _tanda_transfer_upload_guard(
         deployed = previous.read_review_indicio_packages(code)
         if (
             deployed is not None
-            and TANDA_TRANSFER_FILE_NAME in deployed.documents
-            and TANDA_TRANSFER_FILE_NAME not in files.documents
+            and deployed.tanda_transfers_state != "ausente"
+            and files.tanda_transfers_state == "ausente"
         ):
             return TANDA_TRANSFER_UPLOAD_MISSING
         return None

@@ -3231,6 +3231,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Los textos nuevos de la fila (`incompleto_fila`, `estado_conflicto`, `estado_conflicto_corto`) entran en la huella de `INDICIO_GROUP_REVIEW_TEXTS` junto a los propuestos en la madre: la marca queda `None` y `CONFIG.grupos.activo` en `false` hasta que el fundador los vea en la PR de la hija D.
   - **Aplica a**: `domain/indicio_group_review_texts.py`, `infra/revision-worker/public/js/grupos.js`, `infra/revision-worker/public/js/cola-indicios.js`, `infra/revision-worker/public/js/pagina-cola-indicios.js`, `infra/revision-worker/public/js/filtro-pendientes.js`.
 
+## Historia #1044: el mapa `traslados_tanda@1` viaja al despliegue del backoffice
+
+- El mapa va a una ruta propia del despliegue (`public/traslados/tanda/<ine>.json`), no a `paquetes-indicios/`: el armado copia los paquetes salvo `traslados_tanda.json` y lo escribe aparte en la misma sustitución todo o nada. Al sacar el fichero de `documents` en el lector, el código que lo buscaba allí (`PREVIOUS_HAS_MAP` de `trasladar-tanda`) tiene que mirar `tanda_transfers_state`, y su test debe construir el `MunicipalPackageFiles` con ese campo, no con un documento extra.
+- `trasladar-tanda` con `sin_cambios` no borra un mapa de una ejecución anterior y la barrera de índice lo rechazaría después: ahora el resultado lleva un aviso (`STALE_MAP`) en lugar de borrar nada.
+- El municipio publicado con mapa se rechaza con un parámetro `published` de `_indicio_problems`; `subir-paquetes-revision` (que comparte la función) nunca lo pasa. El caso «mapa y `traslados_backoffice@1`» solo se alcanza con un municipio de la tanda en revisión que también se arma como candidatos: se prueba con un directorio doble.
+  - **Aplica a**: `ports/backoffice_deployment.py`, `adapters/evidence_packages/deployment_directory.py`, `application/assemble_backoffice_deployment.py`, `application/transfer_tanda.py`.
 ## Historia #1045: el Worker construye las copias de una tanda en revisión con el mapa y las decisiones de R2
 
 - Las copias se construyen **al leer**, no al exportar: `copiasDeTanda` (puras) recibe el mapa validado y lo que R2 ya listó, y devuelve la misma forma que `validarTraslados`. Así cola, ficha, cierre, desempate y campo no cambian de código: solo cambia de dónde sale `traslados(col, ine, alcance)`. El `traslados_backoffice@1` va primero; el mapa de tanda solo se lee si ese no existe o no vale (un `fetch` menos).

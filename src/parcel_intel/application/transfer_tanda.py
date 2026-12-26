@@ -23,7 +23,6 @@ from parcel_intel.domain.review_transfer import (
     match_elements,
 )
 from parcel_intel.domain.tanda_transfer import (
-    TANDA_TRANSFER_FILE_NAME,
     InvalidTandaTransferError,
     package_criterion,
     package_transfer_elements,
@@ -43,6 +42,10 @@ from parcel_intel.ports.tanda_transfer import TandaTransferSink
 
 TandaTransferStatus = Literal["trasladado", "sin_cambios", "sin_anterior", "fallo"]
 
+STALE_MAP = (
+    "sin cambios, pero el directorio nuevo ya lleva un traslados_tanda.json de una ejecución "
+    "anterior: bórralo, el armado lo rechazaría"
+)
 PREVIOUS_MAP_INVALID = (
     "el mapa de traslados de los paquetes desplegados no pasa la barrera; no se escribe"
 )
@@ -123,7 +126,8 @@ class TransferTandaReviewsUseCase:
         unchanged = {(e.element_id, e.fingerprint) for e in new}
         reviewed = {e.element_id for e in old if (e.element_id, e.fingerprint) not in unchanged}
         if not reviewed and previous_map is None:
-            return TandaTransferOutcome(code, "sin_cambios")
+            stale = current.tanda_transfers_state != "ausente"
+            return TandaTransferOutcome(code, "sin_cambios", notes=(STALE_MAP,) if stale else ())
         transfers: Sequence[ReviewTransfer] = ()
         no_transfers: Sequence[NoTransfer] = ()
         if reviewed:
@@ -168,11 +172,12 @@ class TransferTandaReviewsUseCase:
         """El mapa que ya llevan los paquetes desplegados, validado contra su índice (la
         barrera de A contra el índice anterior). Sin mapa, `None`; ilegible o inválido, el
         municipio falla."""
-        if TANDA_TRANSFER_FILE_NAME not in previous.documents:
+        if previous.tanda_transfers_state == "ausente":
             return None
-        document = previous.documents[TANDA_TRANSFER_FILE_NAME]
+        document = previous.tanda_transfers
         if (
-            document is None
+            previous.tanda_transfers_state != "legible"
+            or document is None
             or previous.index is None
             or tanda_transfer_problems(document)
             or tanda_transfer_index_problems(document, previous.index)

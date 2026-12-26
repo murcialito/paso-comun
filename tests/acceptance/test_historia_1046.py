@@ -7,6 +7,7 @@ Datos SINTÉTICOS (`tests/fixtures/traslados_tanda`); el Worker, con los tests d
 # ruff: noqa: E501  (las docstrings copian el criterio literal)
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,7 @@ from parcel_intel.application.transfer_tanda import (
 )
 from parcel_intel.cli import main as cli
 from parcel_intel.domain import cadastre_codes, scope
+from parcel_intel.domain import indicio_review_texts as review_texts
 from parcel_intel.domain.scope import ScopeBatch, ScopeMunicipality, ScopeStage
 from parcel_intel.domain.tanda_transfer import (
     TANDA_TRANSFER_FILE_NAME,
@@ -35,6 +37,7 @@ from tests.application.test_transfer_tanda import (
 )
 from tests.fixtures import traslados_tanda as fx
 from tests.fixtures.backoffice.subir import clear_env, patch_world
+from tests.fixtures.backoffice_indicios.generar import approved_mark
 from tests.infra.nodo_revision import assert_node_tests_pass
 
 pytestmark = pytest.mark.acceptance
@@ -167,14 +170,16 @@ def test_ca5_desplegados_con_mapa_y_nuevos_sin_el_falla_sin_publicar(
     assert _upload(new, deployed) == 1
     assert "pasa trasladar-tanda" in capsys.readouterr().err
     assert _world.calls == [] and _world.assets == {}
-    # Con los dos, la guarda deja pasar (el armado y la subida del fichero nuevo son de #1044).
+    # Con los dos, la guarda deja pasar.
     deployed, new = _sides(tmp_path / "b", new_with_map=True)
-    both = fx.files(fx.new_tramos(), fx.NEW_CRITERION, extra={MAP: dict(_first_map())})
-    assert cli._tanda_transfer_upload_guard(deployed)(fx.INE, both) is None
-    without = fx.files(fx.new_tramos(), fx.NEW_CRITERION)
-    assert cli._tanda_transfer_upload_guard(deployed)(fx.INE, without) == (
-        cli.TANDA_TRANSFER_UPLOAD_MISSING
+    both = replace(
+        fx.files(fx.new_tramos(), fx.NEW_CRITERION),
+        tanda_transfers=dict(_first_map()),
+        tanda_transfers_state="legible",
     )
+    assert cli._tanda_transfer_upload_guard(deployed)(fx.INE, both) is None
+    assert _upload(new, deployed) == 0
+    assert ": subido " in capsys.readouterr().out
 
 
 def test_ca5_sin_directorio_desplegado_avisa_y_sigue(
@@ -185,3 +190,34 @@ def test_ca5_sin_directorio_desplegado_avisa_y_sigue(
     assert _upload(new, tmp_path / "no-existe") == 0
     captured = capsys.readouterr()
     assert "AVISO" in captured.err and ": subido " in captured.out
+
+
+def test_ca5_con_los_dos_mapas_arma_y_sube_de_punta_a_punta(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """CA5 (extremo a extremo, #1044): desplegados con mapa -> `trasladar-tanda` compone -> `armar-backoffice --tanda` deja el mapa encadenado en `public/traslados/tanda/<ine>.json` y `subir-paquetes-revision` sube."""
+    from tests.acceptance.test_historia_1043 import _parse, _table
+    from tests.acceptance.test_historia_1044 import _arm_tanda, _transfer_path
+
+    clear_env(monkeypatch)
+    monkeypatch.setattr(review_texts, "INDICIO_REVIEW_TEXT_VALIDATION", approved_mark())
+    _table(monkeypatch)
+    deployed, new = tmp_path / "desplegados", tmp_path / "nuevos"
+    fx.write(deployed, fx.new_tramos(), fx.NEW_CRITERION)
+    (deployed / fx.INE / MAP).write_text(json.dumps(_first_map()), encoding="utf-8")
+    fx.write(new, _third_generation(), "discrepancia_trazados@6")
+    args = _parse(
+        "trasladar-tanda", "--tanda", BATCH, "--anterior", str(deployed), "--paquetes", str(new),
+        "--cruces", str(tmp_path / "sin-cruces"),
+    )  # fmt: skip
+    assert int(args.func(args)) == 0
+    document: Any = json.loads((new / fx.INE / MAP).read_text(encoding="utf-8"))
+    pair = next(p for p in document["pares"] if p["destino"]["tramo_id"] == fx.tramo_id("C3"))
+    assert len(pair["origenes"]) == 2
+    code, _out, err = _arm_tanda(tmp_path, new, capsys)
+    assert code == 0, err
+    assert _transfer_path(tmp_path).read_bytes() == (new / fx.INE / MAP).read_bytes()
+    publisher = patch_world(monkeypatch)
+    assert isinstance(publisher, FakePrivateDataPublisher)
+    assert _upload(new, deployed) == 0
+    assert len(publisher.assets) == 1
