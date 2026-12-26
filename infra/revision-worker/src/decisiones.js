@@ -429,3 +429,171 @@ export function conTraslados(personas, virtuales, sha) {
   for (const [persona, copia] of virtuales) salida.set(persona, efectiva(personas?.get(persona), copia, sha));
   return salida;
 }
+
+// --- Mapa de traslados de una tanda en revisión (historia #1045, ADR 0175 sobre el ADR 0164) -----
+//
+// Una tanda en `revision` no tiene `curated/`: llega solo el mapa de pares `traslados_tanda@1`
+// (`domain/tanda_transfer.py`, #1043) en `public/traslados/tanda/<ine>.json` y las copias se
+// construyen aquí, al leer, con las decisiones de R2 sobre el id de origen. Las constantes repiten
+// las de Python y un test las compara.
+
+export const ESQUEMA_TRASLADOS_TANDA = "traslados_tanda@1";
+export const MAX_TRASLADOS_TANDA = 2_000_000; // TANDA_TRANSFER_MAX_BYTES
+export const MAX_CADENA_TANDA = 1; // TANDA_TRANSFER_MAX_CHAIN
+export const MAX_ELEMENTOS_TANDA = 20_000; // TANDA_TRANSFER_MAX_ITEMS
+export const METODO_TRASLADO_TANDA = "traslado_revision@1"; // TRANSFER_METHOD
+// `TANDA_NO_TRANSFER_REASONS`: los de `NO_TRANSFER_REASONS` sin `no_vigente`.
+export const MOTIVOS_SIN_TRASLADO_TANDA = Object.freeze([
+  "ambiguo_varios_destinos",
+  "ambiguo_varios_origenes",
+  "sin_pareja",
+  "solape_insuficiente",
+  "tipo_distinto",
+  "via_distinta",
+  "tramo_no_significativo",
+  "cubierto_por_red_ign",
+  "retirado_por_cruce",
+]);
+const TANDA_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const CRITERIO_RE = /^[A-Za-z0-9_.@ +-]{1,120}$/;
+
+const refValida = (r, idRe) =>
+  esObjeto(r) && soloClaves(r, ["tramo_id", "tramo_sha256"]) && typeof r.tramo_id === "string" && idRe.test(r.tramo_id) && esHuella(r.tramo_sha256);
+const fraccion = (n) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1;
+
+// Lista blanca exacta y coherencia con el índice desplegado (`huellas`: Map<id, sha>). Devuelve
+// `{pares: Map<destinoId, {sha, origenes: [{id, sha}]}>}` o `null` (se ignora entero). Refleja
+// `tanda_transfer_problems` y `tanda_transfer_index_problems`.
+export function validarTrasladosTanda(doc, ine, huellas) {
+  const claves = ["esquema", "metodo", "municipio", "tanda", "criterio_origen", "criterio_destino", "umbral", "pares", "sin_traslado"];
+  if (!esObjeto(doc) || !soloClaves(doc, claves)) return null;
+  if (doc.esquema !== ESQUEMA_TRASLADOS_TANDA || doc.metodo !== METODO_TRASLADO_TANDA || doc.municipio !== ine) return null;
+  if (typeof doc.tanda !== "string" || !TANDA_RE.test(doc.tanda)) return null;
+  for (const k of ["criterio_origen", "criterio_destino"]) {
+    if (typeof doc[k] !== "string" || !CRITERIO_RE.test(doc[k])) return null;
+  }
+  if (!fraccion(doc.umbral)) return null;
+  if (!Array.isArray(doc.pares) || doc.pares.length > MAX_ELEMENTOS_TANDA) return null;
+  if (!Array.isArray(doc.sin_traslado) || doc.sin_traslado.length > MAX_ELEMENTOS_TANDA) return null;
+  const idRe = INDICIOS.idRe;
+  const pares = new Map();
+  const origenes = new Set();
+  for (const p of doc.pares) {
+    if (!esObjeto(p) || !soloClaves(p, ["destino", "origenes", "solape"]) || !fraccion(p.solape)) return null;
+    if (!refValida(p.destino, idRe)) return null;
+    const destino = p.destino.tramo_id;
+    if (huellas.get(destino) !== p.destino.tramo_sha256 || pares.has(destino)) return null;
+    if (!Array.isArray(p.origenes) || p.origenes.length < 1 || p.origenes.length > MAX_CADENA_TANDA) return null;
+    const lista = [];
+    for (const o of p.origenes) {
+      if (!refValida(o, idRe)) return null;
+      const id = o.tramo_id;
+      if (origenes.has(id)) return null;
+      origenes.add(id);
+      // Un origen solo puede seguir en el índice si es su propio destino (mismo id, otra huella).
+      if (huellas.has(id) && id !== destino) return null;
+      if (huellas.get(id) === o.tramo_sha256) return null;
+      lista.push({ id, sha: o.tramo_sha256 });
+    }
+    pares.set(destino, { sha: p.destino.tramo_sha256, origenes: lista });
+  }
+  for (const s of doc.sin_traslado) {
+    if (!esObjeto(s) || !soloClaves(s, ["tramo_id", "motivo"])) return null;
+    if (typeof s.tramo_id !== "string" || !idRe.test(s.tramo_id) || !MOTIVOS_SIN_TRASLADO_TANDA.includes(s.motivo)) return null;
+    if (origenes.has(s.tramo_id)) return null;
+    origenes.add(s.tramo_id);
+  }
+  return { pares };
+}
+
+// La última de varias entradas de una persona: la de `instante` mayor; en empate, la posterior de
+// la lista (el origen más reciente).
+function ultimaDe(candidatas, instante) {
+  let mejor;
+  for (const c of candidatas) if (mejor === undefined || instante(c.entrada) >= instante(mejor.entrada)) mejor = c;
+  return mejor;
+}
+
+// Copias con la forma de `validarTraslados`: `{decisiones, campo, raices}`. `decisionesPorId`:
+// Map<id, Map<persona, entrada>> (`ultimasPorPersona` de R2); `campoPorId`: Map<"indicios|id",
+// Map<persona, registro>> o `undefined`. Por par y por persona, primero se elige la última entrada
+// entre los orígenes y después se acepta: viaja un rechazo, o una aprobación con la huella del
+// origen en el mapa (ADR 0148 §3); `dudoso` no. Una aprobación caducada más reciente impide que
+// viaje un rechazo anterior de la misma persona.
+export function copiasDeTanda(mapa, ine, decisionesPorId, campoPorId) {
+  const decisiones = new Map();
+  const campo = new Map();
+  const raices = new Set();
+  for (const [destino, par] of mapa.pares) {
+    const porPersona = new Map();
+    for (const origen of par.origenes) {
+      for (const [persona, entrada] of decisionesPorId.get(origen.id) ?? []) {
+        const lista = porPersona.get(persona) ?? [];
+        lista.push({ entrada, origen });
+        porPersona.set(persona, lista);
+      }
+    }
+    for (const [persona, candidatas] of porPersona) {
+      const { entrada: e, origen } = ultimaDe(candidatas, (x) => x.decidido_en);
+      const viaja = e.decision === "rechazado" || (e.decision === "aprobado" && e.sha === origen.sha);
+      if (!viaja) continue;
+      const virtual = {
+        municipio: ine,
+        candidato: destino,
+        alias: e.alias,
+        decidido_en: e.decidido_en,
+        decision_id: "",
+        decision: e.decision,
+        sha: par.sha,
+        nota: false,
+        clave: null,
+        trasladada: true,
+        origen: { id: origen.id, sha: e.sha },
+      };
+      if (e.calificativos !== undefined) virtual.calificativos = e.calificativos;
+      if (e.motivo !== undefined) virtual.motivo = e.motivo;
+      let personas = decisiones.get(destino);
+      if (personas === undefined) {
+        personas = new Map();
+        decisiones.set(destino, personas);
+      }
+      personas.set(persona, virtual);
+      raices.add(`${origen.id}|${persona}|${e.decidido_en}`);
+    }
+    if (campoPorId === undefined) continue;
+    const campoPersona = new Map();
+    for (const origen of par.origenes) {
+      for (const [persona, registro] of campoPorId.get(`indicios|${origen.id}`) ?? []) {
+        const lista = campoPersona.get(persona) ?? [];
+        lista.push({ entrada: registro, origen });
+        campoPersona.set(persona, lista);
+      }
+    }
+    for (const [persona, candidatas] of campoPersona) {
+      const { entrada: r, origen } = ultimaDe(candidatas, (x) => x.registrado_en);
+      if (r.sha !== origen.sha) continue;
+      const clave = `indicios|${destino}`;
+      let personas = campo.get(clave);
+      if (personas === undefined) {
+        personas = new Map();
+        campo.set(clave, personas);
+      }
+      personas.set(persona, {
+        municipio: ine,
+        coleccion: "indicios",
+        id: destino,
+        alias: r.alias,
+        registrado_en: r.registrado_en,
+        registro_id: "",
+        resultado: r.resultado,
+        sha: par.sha,
+        mes: r.mes,
+        fotos: 0,
+        trasladada: true,
+        origen: { id: origen.id, sha: r.sha },
+      });
+      raices.add(`campo|indicios|${origen.id}|${persona}|${r.registrado_en}`);
+    }
+  }
+  return { decisiones, campo, raices };
+}
