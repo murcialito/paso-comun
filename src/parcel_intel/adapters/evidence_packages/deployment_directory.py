@@ -22,6 +22,7 @@ from parcel_intel.domain.backoffice_scope import BACKOFFICE_SCOPE_FILE_NAME, ren
 from parcel_intel.domain.backoffice_transfers import BACKOFFICE_TRANSFERS_DIRECTORY
 from parcel_intel.domain.evidence_package import INDEX_FILE_NAME, deployment_limit_problems
 from parcel_intel.domain.indicio_crossings_document import INDICIO_CROSSINGS_FILE_NAME
+from parcel_intel.domain.tanda_transfer import TANDA_TRANSFER_FILE_NAME
 from parcel_intel.domain.watercourse_crossing_document import WATERCOURSE_CROSSINGS_FILE_NAME
 from parcel_intel.ports.backoffice_deployment import MunicipalDeployment, MunicipalPackageFiles
 from parcel_intel.ports.errors import BackofficeDeploymentRejectedError
@@ -198,7 +199,16 @@ class FileBackofficeDeploymentDirectory:
         watercourse_document: dict[str, object] | None = None
         watercourse_state: Literal["ausente", "legible", "ilegible"] = "ausente"
         watercourse_size = 0
+        tanda_document: dict[str, object] | None = None
+        tanda_state: Literal["ausente", "legible", "ilegible"] = "ausente"
+        tanda_size = 0
         for entry in sorted(directory.iterdir()):
+            if crossings and entry.name == TANDA_TRANSFER_FILE_NAME:
+                tanda_document = _read_json(entry)
+                tanda_state = "ilegible" if tanda_document is None else "legible"
+                if entry.is_file() and not entry.is_symlink():
+                    tanda_size = entry.stat().st_size
+                continue
             if crossings and entry.name == WATERCOURSE_CROSSINGS_FILE_NAME:
                 watercourse_document = _read_json(entry)
                 watercourse_state = "ilegible" if watercourse_document is None else "legible"
@@ -225,6 +235,9 @@ class FileBackofficeDeploymentDirectory:
             watercourse_crossings=watercourse_document,
             watercourse_crossings_state=watercourse_state,
             watercourse_crossings_size=watercourse_size,
+            tanda_transfers=tanda_document,
+            tanda_transfers_state=tanda_state,
+            tanda_transfers_size=tanda_size,
         )
 
     def assemble(
@@ -274,7 +287,8 @@ class FileBackofficeDeploymentDirectory:
             sources.append(("franjas", STRIP_PACKAGES_DIRECTORY, self._strip_packages, strip_codes))
             for kind, directory, base, codes in sources:
                 for code in codes:
-                    copied = _files(base / code)
+                    # El mapa de tanda (#1044) no es un paquete: va aparte, a la ruta reservada.
+                    copied = [p for p in _files(base / code) if p.name != TANDA_TRANSFER_FILE_NAME]
                     for source in copied:
                         # Solo los paquetes de franjas llevan una subcarpeta por señal.
                         relative = (
@@ -290,6 +304,13 @@ class FileBackofficeDeploymentDirectory:
                             code, len(copied), sum(p.stat().st_size for p in copied), kind
                         )
                     )
+            if review_indicio_codes and self._review_indicio_packages is not None:
+                for code in review_indicio_codes:
+                    source = self._review_indicio_packages / code / TANDA_TRANSFER_FILE_NAME
+                    if source.is_file() and not source.is_symlink():
+                        target = staging / "public" / BACKOFFICE_TRANSFERS_DIRECTORY / "tanda"
+                        target.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(source, target / f"{code}.json")
             for (collection, code), document in sorted(transfers.items()):
                 target = staging / "public" / BACKOFFICE_TRANSFERS_DIRECTORY / collection
                 target.mkdir(parents=True, exist_ok=True)

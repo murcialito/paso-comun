@@ -81,6 +81,7 @@ class PreparationResult:
     transferred_decisions: int = 0
     transferred_field_checks: int = 0
     transfer_municipalities: int = 0
+    tanda_transfer_municipalities: int = 0
     review_indicios: tuple[MunicipalDeployment, ...] = ()
 
 
@@ -210,6 +211,7 @@ class PrepareBackofficeReleaseUseCase:
             transferred_decisions=armed.transferred_decisions,
             transferred_field_checks=armed.transferred_field_checks,
             transfer_municipalities=armed.transfer_municipalities,
+            tanda_transfer_municipalities=armed.tanda_transfer_municipalities,
             review_indicios=armed.review_indicio_municipalities,
         )
 
