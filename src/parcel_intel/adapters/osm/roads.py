@@ -1,3 +1,4 @@
+import hashlib
 from collections.abc import Callable
 
 import requests
@@ -78,5 +79,6 @@ class OverpassRoadAdapter:
                     roads=roads,
                     provenance=provenance,
                     data_timestamp=stamp,
+                    content_sha256=hashlib.sha256(response.content).hexdigest(),
                 )
         raise OsmRoadDataUnavailableError(f"{last_reason} tras {MAX_ATTEMPTS} intentos")
