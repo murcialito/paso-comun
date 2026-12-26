@@ -53,8 +53,14 @@ def test_cada_subcomando_esta_clasificado_una_sola_vez() -> None:
     assert not cli.INTERNAL_COMMANDS & cli.PUBLISHING_COMMANDS
     assert not cli.INTERNAL_COMMANDS & cli.REVIEW_DEPLOYMENT_COMMANDS
     assert not cli.PUBLISHING_COMMANDS & cli.REVIEW_DEPLOYMENT_COMMANDS
+    for group in (cli.INTERNAL_COMMANDS, cli.PUBLISHING_COMMANDS, cli.REVIEW_DEPLOYMENT_COMMANDS):
+        assert not group & cli.REVIEW_CLOSURE_COMMANDS
     assert (
-        leaves == cli.INTERNAL_COMMANDS | cli.PUBLISHING_COMMANDS | cli.REVIEW_DEPLOYMENT_COMMANDS
+        leaves
+        == cli.INTERNAL_COMMANDS
+        | cli.PUBLISHING_COMMANDS
+        | cli.REVIEW_DEPLOYMENT_COMMANDS
+        | cli.REVIEW_CLOSURE_COMMANDS
     )
 
 

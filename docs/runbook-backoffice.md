@@ -631,6 +631,19 @@ anterior ya no viaja** (un traslado directo en un paso sí la habría llevado); 
 - Una versión nueva de los paquetes es un adjunto nuevo (el catálogo marca el anterior como
   sustituido); lo ya subido no se borra.
 
+#### Cerrar una tanda en revisión (historia #1081, ADR 0179)
+
+Antes de pasar una tanda a `publicada`, sus decisiones (que solo están en R2) llegan a `curated/` con `cerrar-tanda`. Orden:
+
+- **a)** Si el código de la tubería cambió desde la última regeneración, regenerar la tanda (`revision-tanda`, `trasladar-tanda`, subida y despliegue) hasta que `trasladar-tanda --ensayo` no dé ningún tramo cambiado.
+- **b)** `datos-privados sincronizar` (sesión local que el fundador pida, ADR 0055): `--fuente backoffice_paquetes_revision` para los paquetes desplegados y, con la misma fuente, `--sustituidas data/derived/backoffice/paquetes_indicios_revision_sustituidas` para los índices anteriores.
+- **c)** Descargar, con el rol `exportar`, `GET /api/indicios/exportar?municipio=<ine>&raices_tanda=1` y `GET /api/campo/exportar?municipio=<ine>&raices_tanda=1` de cada municipio de la tanda a un directorio, como `exportacion_indicios_<ine>.json` y `exportacion_campo_<ine>.json` (#1078).
+- **d)** `cerrar-tanda --tanda <id> --exportaciones <dir> --ensayo`: recuentos por municipio, sin ids. Con la cola abierta sale con 1 y dice cuántos elementos de cada motivo faltan; no se escribe nada hasta que se cierren.
+- **e)** `cerrar-tanda --tanda <id> --exportaciones <dir>` (o el modo `cerrar_tanda` del workflow `exportar-decisiones` del privado cuando exista, #1082): escribe `curated/indicios/<ine>/{revisiones,traslados}/` y `curated/campo/<ine>/`. La PR la fusiona siempre el fundador.
+- **f)** El cambio de fase y la publicación de `site/datos` van en una PR posterior del fundador (#1083). Entre (e) y esa PR no se fusiona ningún cambio de criterio: si `publicar-discrepancias` da otros ids o huellas, falla por ADR 0148 §7 y se vuelve al paso (a) en una historia nueva.
+
+Mientras la tanda siga en `revision`, nada de lo escrito se publica: el armado no calcula `traslados_backoffice@1` para los municipios en revisión y `revision-indicios --municipio <ine>` sigue saliendo con 2. El cierre se hace una vez por tanda.
+
 ### Exportar e importar las decisiones de indicios (historia #566, ADR de #513 §9)
 
 Las decisiones de indicios (prefijo propio `decisiones-indicios/` del bucket, rutas `/api/indicios/…`,

@@ -64,6 +64,9 @@ class _Sink:
         self.written: list[ReviewTransferFile] = []
         self._error = error
 
+    def exists(self, document: ReviewTransferFile) -> bool:
+        return False
+
     def write(self, document: ReviewTransferFile) -> str:
         if self._error is not None:
             raise self._error

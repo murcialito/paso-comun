@@ -133,7 +133,7 @@ def _barrier(value: object, *, top: bool = False) -> None:
             _barrier(item)
 
 
-def _record(raw: object, position: int) -> RawFieldRecord:
+def _record(raw: object, position: int, admit_roots: bool = False) -> RawFieldRecord:
     where = f"registro {position}"
     data = _object(raw, where)
     _keys(data, _RECORD_REQUIRED, _RECORD_ALLOWED, where)
@@ -145,7 +145,9 @@ def _record(raw: object, position: int) -> RawFieldRecord:
         raise _Invalid(f"{where}: id no cumple el formato de su colección")
     indicio = data.get("indicio")
     if collection == "indicios":
-        if not is_tramo_id(indicio):
+        if indicio is None and admit_roots:
+            pass  # raíz de una copia de tanda (#1081, ADR 0179 §4)
+        elif not is_tramo_id(indicio):
             raise _Invalid(f"{where}: indicio ausente o sin la forma de id")
     elif "indicio" in data:
         raise _Invalid(f"{where}: indicio solo se admite en indicios")
@@ -193,7 +195,7 @@ def _summary(raw: object) -> RawFieldSummary:
     )
 
 
-def parse_field_export(data: bytes) -> RawFieldExport:
+def parse_field_export(data: bytes, admit_roots: bool = False) -> RawFieldExport:
     """Valida los bytes de una exportación entera y devuelve sus campos tipados; lanza
     `_Invalid` con el motivo (sin valores)."""
     if len(data) > MAX_EXPORT_BYTES:
@@ -226,7 +228,9 @@ def parse_field_export(data: bytes) -> RawFieldExport:
     return RawFieldExport(
         municipio=municipality,
         exportado_en=_instant(top["exportado_en"], "exportado_en"),
-        registros=tuple(_record(raw, position) for position, raw in enumerate(records, start=1)),
+        registros=tuple(
+            _record(raw, position, admit_roots) for position, raw in enumerate(records, start=1)
+        ),
         resumen=_summary(top["resumen"]),
     )
 
@@ -261,7 +265,12 @@ def build_field_export(raw: RawFieldExport) -> FieldCheckExport:
 
 
 class FieldCheckExportFiles:
-    """Implementa `FieldCheckExportSource` sobre ficheros: `read(entry)` lee `Path(entry)`."""
+    """Implementa `FieldCheckExportSource` sobre ficheros: `read(entry)` lee `Path(entry)`.
+    `admit_roots` (#1081, ADR 0179 §4) admite registros de `indicios` sin `indicio`: las raíces
+    de la exportación con `raices_tanda=1`."""
+
+    def __init__(self, admit_roots: bool = False) -> None:
+        self._admit_roots = admit_roots
 
     def read(self, entry: str) -> FieldCheckExport:
         path = Path(entry)
@@ -274,7 +283,7 @@ class FieldCheckExportFiles:
         except OSError as exc:
             raise FieldCheckExportFileError(entry, "no se puede leer") from exc
         try:
-            return build_field_export(parse_field_export(data))
+            return build_field_export(parse_field_export(data, self._admit_roots))
         except _Invalid as exc:
             raise FieldCheckExportFileError(entry, str(exc)) from exc
         except InvalidFieldExportError as exc:
