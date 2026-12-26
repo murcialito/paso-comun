@@ -141,9 +141,15 @@ def test_ca6_textos_copia_exacta_marca_a_la_par_de_los_interruptores_y_apagados(
         assert mark.text_hash == texts.compute_indicio_rejection_reason_text_hash()
         texts.check_indicio_rejection_reason_texts()
     with pytest.raises(texts.IndicioRejectionReasonTextsError):
-        texts.check_indicio_rejection_reason_texts(TextValidation(date(2026, 12, 25), "x", "0" * 64))
+        texts.check_indicio_rejection_reason_texts(
+            TextValidation(date(2026, 12, 25), "x", "0" * 64)
+        )
     assert texts.indicio_rejection_reason_text_problems() == ()
-    assert [k.removeprefix("motivo.") for k in texts.INDICIO_REJECTION_REASON_TEXTS if k.startswith("motivo.")] == list(LISTA)
+    assert [
+        k.removeprefix("motivo.")
+        for k in texts.INDICIO_REJECTION_REASON_TEXTS
+        if k.startswith("motivo.")
+    ] == list(LISTA)
 
 
 def test_ca7_el_lector_acepta_solo_la_lista_y_solo_con_rechazado(tmp_path: Path) -> None:
@@ -164,7 +170,9 @@ def test_ca7_el_lector_acepta_solo_la_lista_y_solo_con_rechazado(tmp_path: Path)
 
 
 def test_ca7_importar_lleva_el_motivo_a_curated_y_cuenta_por_motivo(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str], _sin_guarda: None  # noqa: F811
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    _sin_guarda: None,  # noqa: F811
 ) -> None:
     """El importador (`importar-decisiones-indicios`) escribe el motivo en `curated/indicios/<ine>/revisiones/<alias>.json` como `motivo` junto al texto fijo `review_note`, sin texto libre. Un fichero de `curated/` sin la clave se lee igual. Volver a importar lo mismo da `sin_cambios`; añadir el motivo a un rechazo ya importado cuenta como cambio. El resumen cuenta los rechazos por motivo solo si hay alguno."""
     _roster(tmp_path)
@@ -177,13 +185,17 @@ def test_ca7_importar_lleva_el_motivo_a_curated_y_cuenta_por_motivo(
     assert "actualizadas=1" in out and "1 con motivo de rechazo camino_desplazado" in out
     (entrada,) = _json(fichero)["revisiones"]
     assert entrada["motivo"] == "camino_desplazado"
-    assert entrada["review"] == "rechazado" and entrada["review_note"].startswith("Motivo en el registro privado")
+    assert entrada["review"] == "rechazado" and entrada["review_note"].startswith(
+        "Motivo en el registro privado"
+    )
     out = _import(tmp_path, _export([_rechazo("camino_desplazado", despues)]), capsys)
     assert "nuevas=0 actualizadas=0 sin_cambios=1" in out
     # El fichero de curated lo lee el lector normal (el de `publicar-*` y los listados).
     from parcel_intel.adapters.curated_indicios import CuratedIndicioReviewFiles
 
-    reviews = CuratedIndicioReviewFiles(tmp_path / "curated", tmp_path / "revisoras.json").reviews(INE)
+    reviews = CuratedIndicioReviewFiles(tmp_path / "curated", tmp_path / "revisoras.json").reviews(
+        INE
+    )
     assert [r.rejection_reason for r in reviews.reviews] == ["camino_desplazado"]
 
 
@@ -196,7 +208,11 @@ def test_ca8_los_rechazos_de_antes_quedan_sin_motivo_y_el_traslado_lo_lleva() ->
 
     at = datetime(2026, 12, 3, 10, tzinfo=UTC)
     nota = "Motivo en el registro privado del backoffice."
-    origin_id, origin_indicio, target_indicio = "a000000000000001", "c000000000000001", "aa00bb11cc22dd33"
+    origin_id, origin_indicio, target_indicio = (
+        "a000000000000001",
+        "c000000000000001",
+        "aa00bb11cc22dd33",
+    )
     antes = IndicioReview(origin_id, origin_indicio, "rejected", "revisora-a", at, None, nota)
     assert antes.rejection_reason is None
     con = replace(antes, rejection_reason="otro")
@@ -204,8 +220,19 @@ def test_ca8_los_rechazos_de_antes_quedan_sin_motivo_y_el_traslado_lo_lleva() ->
     with pytest.raises(InvalidIndicioReviewError):
         replace(antes, rejection_reason="texto libre")  # type: ignore[arg-type]
     with pytest.raises(InvalidIndicioReviewError):
-        IndicioReview(ID_A, target_indicio, "approved", "revisora-a", at, "a" * 64, None, rejection_reason="otro")
-    transfer = ReviewTransfer("indicios", origin_id, origin_indicio, "1" * 64, ID_A, target_indicio, "2" * 64, 1.0)
+        IndicioReview(
+            ID_A,
+            target_indicio,
+            "approved",
+            "revisora-a",
+            at,
+            "a" * 64,
+            None,
+            rejection_reason="otro",
+        )
+    transfer = ReviewTransfer(
+        "indicios", origin_id, origin_indicio, "1" * 64, ID_A, target_indicio, "2" * 64, 1.0
+    )
     for review, expected in ((con, "otro"), (antes, None)):
         arrived = transferred_indicio_reviews(IndicioReviewSet((review,), transfers=(transfer,)))
         ((copy, root),) = arrived[ID_A]
