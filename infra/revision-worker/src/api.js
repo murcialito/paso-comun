@@ -818,11 +818,11 @@ export function crearApi({ ahoraMs, aleatorio, exigirMotivoRechazo = EXIGIR_MOTI
       }
       if (raices) {
         const directos = ultimosPorPersonaYElemento(entradas);
+        // Sin `indicio`: el origen ya no está en el índice y no se copia del destino (ADR 0179 §4).
         for (const c of copiasDeTandaEfectivas(directos, [trI], (_c, id) => indices.indicios.get(id)?.sha)) {
           registros.push({
             coleccion: "indicios",
             id: c.origen.id,
-            indicio: indices.indicios.get(c.id)?.indicio,
             huella: c.origen.sha,
             resultado: c.resultado,
             mes: c.mes,

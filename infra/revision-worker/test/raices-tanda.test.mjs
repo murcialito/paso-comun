@@ -225,6 +225,7 @@ test("H1078 CA5: campo/exportar emite el registro raíz de cada copia de campo e
   assert.deepEqual(raices.map((r) => [r.coleccion, r.huella, r.registro_id, r.revisora, r.resultado, r.mes]), [
     ["indicios", O(1), reg, "pc-1", "comprobado_en_campo", "2027-01"],
   ]);
+  assert.equal(Object.hasOwn(raices[0], "indicio"), false);
   assert.equal(x.registros.some((r) => r.id === o(2) || r.id === d(1)), false);
   const sin = await leer(await e.pedir(`/api/campo/exportar?municipio=${INE}`, { jwt: jwts.murcialito }));
   assert.equal(sin.registros.length, 0);
