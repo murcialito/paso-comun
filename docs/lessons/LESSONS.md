@@ -3138,6 +3138,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `domain/watercourse_crossing_document.py`, `application/build_indicio_packages.py`, `application/prepare_batch_review.py`, `adapters/evidence_packages/deployment_directory.py`, `infra/revision-worker/public/js/pagina-municipio.js`, `infra/revision-worker/test/`.
 ## Motivo de rechazo de lista cerrada en indicios (#1047)
 
+## Lección #1039: una regla de ángulo sobre el eje de una franja necesita excluir las cabeceras
+- El «eje» de una franja de vía pecuaria (pseudo-eje, ADR 0147) lleva también las piezas de las cabeceras, cuyo borde cruza la vía. Medir el ángulo entre un camino que recorre la vía y esas piezas lo daría como perpendicular y cada camino que entra por la cabecera dejaría 30 m sin cubrir, creando un SOLAPE donde el @4 no veía nada. La cabecera se reconoce por la sección transversal (`mid_section_m` nula o mayor que 2,5 veces la anchura `2·h`); en un lado la sección es la anchura aunque las aristas sean cortas.
+- Probar una regla nueva de cobertura con un sujeto franja corto y un camino que lo recorre entero, no solo con cruces: `tests/acceptance/test_historia_1033.py` (CA4) lo cazó.
+  - **Aplica a**: `domain/discrepancy.py` (`_misaligned`, `_is_head`), `domain/discrepancy_criterion.py`.
 ## Lección de #1033: una versión del criterio que es función de la anterior
 
 - Si la versión nueva solo quita o reescala resultados de la anterior, calcúlala **sobre** el resultado anterior ya redondeado (`significant_displacement(@4)`), no dentro de `_classify`: así `@5 = @4` en todo lo demás por construcción, el predecesor es el id publicado sin grabar muestras, y el cálculo viejo se queda intacto en `_compare_v4` con sus etiquetas desplazadas un puesto (`@4` en `current`, `@3` en `previous`). La regla usa la medida de la evidencia, no la geometría: 49,9996 m redondea a 50,0 y se conserva.
