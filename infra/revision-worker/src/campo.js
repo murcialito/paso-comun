@@ -257,3 +257,21 @@ export function sinSustituidasPorCopia(directos, trasladosPor, shaDe) {
     return efectiva(e, copia, shaDe(e.coleccion, e.id), (x) => x.registrado_en) !== copia;
   });
 }
+
+// Historia #1078: las copias de tanda (`deTanda`) que son la efectiva de su persona y elemento
+// frente a la última directa. Para emitir sus raíces con `raices_tanda=1`. `[[copia, directa]]`.
+export function copiasDeTandaEfectivas(directos, trasladosPor, shaDe) {
+  const porClave = new Map();
+  for (const e of directos) porClave.set(`${persona_(e)}\u0000${e.coleccion}|${e.id}`, e);
+  const salen = [];
+  for (const t of trasladosPor) {
+    for (const [clave, personas] of t.campo) {
+      for (const [p, c] of personas) {
+        if (c.deTanda !== true) continue;
+        const e = porClave.get(`${p}\u0000${clave}`);
+        if (e === undefined || efectiva(e, c, shaDe(c.coleccion, c.id), (x) => x.registrado_en) === c) salen.push(c);
+      }
+    }
+  }
+  return salen;
+}

@@ -37,6 +37,7 @@ import {
   PREFIJO_CAMPO,
   claveCampo,
   conTrasladosCampo,
+  copiasDeTandaEfectivas,
   sinSustituidasPorCopia,
   entradaCampoDe,
   ultimosPorPersonaYElemento,
@@ -196,7 +197,7 @@ export function crearApi({ ahoraMs, aleatorio, exigirMotivoRechazo = EXIGIR_MOTI
           campoPorId.get(k).set(e.alias.toLowerCase(), e);
         }
       }
-      return { ...copiasDeTanda(mapa, ine, ultimasPorPersona(entradas), campoPorId), huellas };
+      return { ...copiasDeTanda(mapa, ine, ultimasPorPersona(entradas), campoPorId), huellas, tanda: true };
     }
 
     // Copias de un elemento actual: primero el `traslados_backoffice@1` del armado; si no vale,
@@ -410,8 +411,9 @@ export function crearApi({ ahoraMs, aleatorio, exigirMotivoRechazo = EXIGIR_MOTI
       return json(201, { decidido_en: iso, tramos: escritos, saltados });
     }
 
-    function municipioDe() {
-      const claves = [...url.searchParams.keys()];
+    function municipioDe(admiteRaices = false) {
+      // Historia #1078: `raices_tanda` solo lo admiten las exportaciones.
+      const claves = [...url.searchParams.keys()].filter((k) => !(k === "raices_tanda" && admiteRaices && url.searchParams.getAll(k).length === 1));
       const ine = url.searchParams.get("municipio");
       if (claves.length !== 1 || !esIne(ine) || url.searchParams.getAll("municipio").length !== 1) return null;
       return ine;
@@ -557,7 +559,7 @@ export function crearApi({ ahoraMs, aleatorio, exigirMotivoRechazo = EXIGIR_MOTI
     // --- GET /api/exportar -----------------------------------------------------------------
     async function exportar(col) {
       if (!tieneRol(revisora, "exportar")) return error(403, "sin_permiso");
-      const ine = municipioDe();
+      const ine = municipioDe(true);
       if (ine === null) return error(400, "peticion_no_valida");
       const huellas = await indice(col, ine);
       if (huellas === null) return error(404, "municipio_desconocido");
@@ -565,16 +567,22 @@ export function crearApi({ ahoraMs, aleatorio, exigirMotivoRechazo = EXIGIR_MOTI
       // solo se emiten las directas; las copias ya están en `curated/` por el traslado.
       const entradas = await listar(col, `${col.prefijo}/${ine}/`);
       const tr = await traslados(col, ine, { huellas, entradas });
+      const raices = url.searchParams.get("raices_tanda") === "1" && tr.tanda === true;
       const doble = env.REVISION_DOBLE === "1";
       const no = Object.fromEntries(col.motivos.map((m) => [m, 0]));
       const salen = [];
+      // Historia #1078: elementos fuera del índice (con `raices_tanda=1`) y raíces ya emitidas.
+      const sinIndice = [];
+      const emitidas = new Set();
       const porCandidato = ultimasPorPersona(entradas);
       const ids = [...new Set([...porCandidato.keys(), ...tr.decisiones.keys()])].sort((a, b) => (a < b ? -1 : 1));
       const candidatos = ids.map((id) => [id, conTraslados(porCandidato.get(id), tr.decisiones.get(id), huellas.get(id))]);
       for (const [candidato, personas] of candidatos) {
-        // Todas sus decisiones efectivas son copias: nada que exportar ni que contar.
+        // Todas sus decisiones efectivas son copias: nada que exportar ni que contar (salvo que se
+        // pidan las raíces de tanda: se resuelve, y lo que no resuelve ni se cuenta).
         const efectivas = decisivas(personas);
-        if (efectivas.length > 0 && efectivas.every((e) => e.trasladada === true)) continue;
+        const soloCopias = efectivas.length > 0 && efectivas.every((e) => e.trasladada === true);
+        if (soloCopias && !raices) continue;
         let r = resolverExportacion(personas, huellas.get(candidato), doble);
         // Historia #759 (ADR 0133 §6): un rechazo sobre un tramo de origen de un tramo unido, con
         // su huella de origen, se exporta con ella. Nunca una aprobación.
@@ -584,25 +592,33 @@ export function crearApi({ ahoraMs, aleatorio, exigirMotivoRechazo = EXIGIR_MOTI
           if (otra.salen !== undefined && otra.salen.every((e) => e.decision === "rechazado")) r = otra;
         }
         if (r.salen === undefined) {
-          if (r.motivo !== null) no[r.motivo] += 1;
+          if (r.motivo === "fuera_del_indice" && raices) sinIndice.push(personas);
+          else if (r.motivo !== null && !soloCopias) no[r.motivo] += 1;
           continue;
         }
         const directas = r.salen.filter((e) => e.trasladada !== true);
-        if (directas.length === 0) continue;
-        for (const e of directas) {
+        // Historia #1078: la raíz de cada copia de tanda efectiva, con su id y su huella de origen.
+        const deRaiz = raices ? r.salen.filter((e) => e.trasladada === true && e.deTanda === true) : [];
+        for (const e of [...directas, ...deRaiz]) {
+          const raiz = e.trasladada === true;
+          if (raiz) emitidas.add(`${e.origen.id}|${e.alias.toLowerCase()}|${e.decidido_en}`);
           const sale = {
-            [col.campoId]: candidato,
-            [col.campoHuella]: e.sha,
+            [col.campoId]: raiz ? e.origen.id : candidato,
+            [col.campoHuella]: raiz ? e.origen.sha : e.sha,
             decision: e.decision,
             revisora: e.alias,
             decidido_en: e.decidido_en,
-            decision_id: e.decision_id,
+            decision_id: raiz ? e.origen.decision_id : e.decision_id,
             modalidad: r.modalidad,
           };
           if (e.calificativos !== undefined) sale.calificativos = e.calificativos;
           if (e.motivo !== undefined) sale.motivo = e.motivo;
           salen.push(sale);
         }
+      }
+      // Un elemento fuera del índice cuenta como siempre salvo que todas sus decisiones sean raíces ya emitidas.
+      for (const personas of sinIndice) {
+        if (!decisivas(personas).every((e) => emitidas.has(`${e.candidato}|${e.alias.toLowerCase()}|${e.decidido_en}`))) no.fuera_del_indice += 1;
       }
       return json(200, {
         esquema: col.esquemaExportacion,
@@ -763,7 +779,7 @@ export function crearApi({ ahoraMs, aleatorio, exigirMotivoRechazo = EXIGIR_MOTI
 
     async function exportarCampo() {
       if (!tieneRol(revisora, "exportar")) return error(403, "sin_permiso");
-      const ine = municipioDe();
+      const ine = municipioDe(true);
       if (ine === null) return error(400, "peticion_no_valida");
       const indices = await indicesCampo(ine);
       if (indices === null) return error(404, "municipio_desconocido");
@@ -773,6 +789,7 @@ export function crearApi({ ahoraMs, aleatorio, exigirMotivoRechazo = EXIGIR_MOTI
         huellas: new Map([...indices.indicios].map(([id, x]) => [id, x.sha])),
         registros: entradas,
       });
+      const raices = url.searchParams.get("raices_tanda") === "1" && trI.tanda === true;
       const no = { huella_caducada: 0, fuera_del_indice: 0 };
       const registros = [];
       // Historia #944 (ADR 0164): las comprobaciones sustituidas por una copia trasladada no salen.
@@ -798,6 +815,22 @@ export function crearApi({ ahoraMs, aleatorio, exigirMotivoRechazo = EXIGIR_MOTI
           registrado_en: e.registrado_en,
           registro_id: e.registro_id,
         });
+      }
+      if (raices) {
+        const directos = ultimosPorPersonaYElemento(entradas);
+        // Sin `indicio`: el origen ya no está en el índice y no se copia del destino (ADR 0179 §4).
+        for (const c of copiasDeTandaEfectivas(directos, [trI], (_c, id) => indices.indicios.get(id)?.sha)) {
+          registros.push({
+            coleccion: "indicios",
+            id: c.origen.id,
+            huella: c.origen.sha,
+            resultado: c.resultado,
+            mes: c.mes,
+            revisora: c.alias,
+            registrado_en: c.registrado_en,
+            registro_id: c.origen.registro_id,
+          });
+        }
       }
       return json(200, {
         esquema: "exportacion_campo@1",

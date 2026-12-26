@@ -3274,6 +3274,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - `test_ca4` de la historia 14 prohíbe en `discrepancy.py` el texto de cualquier tolerancia (`"5.0"` está dentro de `"25.0"`): los literales nuevos van solo en `discrepancy_criterion.py`.
   - **Aplica a**: `domain/polygon_direction.py`, `domain/discrepancy.py` (`_misaligned`), `domain/discrepancy_criterion.py`.
 
+## Historia #1078: raíces de tanda en la exportación del Worker
+
+- El Worker valida las huellas con `esHuella` (hex): una huella de test hecha con `String.fromCharCode(96 + k)` pasa de la `f` y el mapa de tanda entero se ignora sin avisar (la cola queda como sin mapa). Genera huellas de test en hex.
+- Una decisión con `calificativos` sobre un `rechazado` en indicios (solo califica `aprobado`) se descarta al listar R2: el test no ve la entrada y parece un fallo de la exportación.
+- Las raíces de las copias de tanda ya contaban como `fuera_del_indice` (están sobre un id que no está en el índice). Con `raices_tanda=1` se restan solo las emitidas; las que no resuelven siguen contando como hoy.
+  - **Aplica a**: `infra/revision-worker/src/api.js` (`exportar`, `exportarCampo`), `decisiones.js` (`copiasDeTanda`), `test/raices-tanda.test.mjs`.
 ## Historia #1080: el cierre de una tanda por pasos y su equivalencia con el Worker
 
 - El Worker elige la última decisión por persona entre **todos** los orígenes de un par y después la acepta; `carry` de `curated/` elige y acepta paso a paso. Dan lo mismo solo si a `curated/` llegan las **raíces que el Worker declara** (`raices`, las de las copias efectivas) y no todas las decisiones de R2: una aprobación caducada más reciente que un rechazo bloquea al rechazo en el Worker y, con todas las decisiones a la vista, el paso a paso lo dejaría viajar. Por eso `tanda_closure_steps` recibe `roots` (ids con raíz exportada) y el fixture común fija `esperado.raices`.
