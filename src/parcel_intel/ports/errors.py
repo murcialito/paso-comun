@@ -1458,6 +1458,15 @@ class WatercourseCrossingWriteError(Exception):
         self.detail = detail
 
 
+class RuleCandidateReportWriteError(Exception):
+    """No se pudo escribir el informe interno de reglas candidatas -- historia #1048.
+    Texto fijo, sin rutas ni valores."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
+
+
 class AiSwitchedOffError(Exception):
     """La capa de IA está apagada (`config/ia.json`, ADR 0174). Motivo fijo: `apagada`,
     `sin_fichero` o `fichero_invalido`. No se llamó al proveedor ni se escribió en el registro."""

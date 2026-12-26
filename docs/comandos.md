@@ -1560,3 +1560,15 @@ uv run python -m parcel_intel.cli.main bocm-historico-validar [--fichero curated
 # u `opcional-falta`, la fecha de la copia local, el enlace de descarga, la ruta de destino y si bloquea. Shapefile, MDT02 y minutas se listan una vez con los municipios a los que sirven.
 # Las líneas de la lista documental #531 salen como `sin-comprobar`. Orden estable: dos ejecuciones sobre el mismo disco dan el mismo fichero.
 uv run python -m parcel_intel.cli.main descargas-pendientes [--municipios 28043,28013] [--raw data/raw] [--salida data/descargas_pendientes.md]
+
+# Reglas candidatas (historia #1048, hija A de #1041, ADR 0173): minado determinista de las decisiones de revisión de indicios. INTERNO y LOCAL: sin LLM, sin red, sin reloj; solo lee y escribe
+# un informe en `data/derived/candidatas_reglas/informe.json` (`informe_candidatas_reglas@1`, método `candidatas_reglas@1`). Se niega con `CI` o `GITHUB_ACTIONS` definidas (aunque vacías), antes
+# de leer nada, y sale con 1 si `--salida` (resuelta, con `..` o enlaces simbólicos) cae bajo `site/` o `curated/` de la carpeta de trabajo o bajo `--publicado`/`--curated`. Lee lo mismo que
+# `revision-indicios` (reutiliza su caso de uso): cada revisión leída cae en una sola clase (unida, unida_por_traslado, unida_heredada, caducada, en_disputa, no_decisiva, huerfana_*) y `leidas`
+# es la suma. La unidad de minado es el tramo decidido (aprobado o rechazado). Las señales son las del catálogo cerrado `senales_revision@1` (`domain/review_signals.py`): nunca `review_note`, textos,
+# rótulos ni URL; los calificativos son objetivos, no señales. Condiciones de 1 o 2 señales, con soporte, precisión, redundancia, tope (`--maximo`) y las 5 descartadas más cercanas; con menos
+# casos que `--soporte-minimo` el objetivo sale vacío (`pocos_casos`) sin fallar. Cada candidata lleva su impacto por entrada y `estado: candidata_no_activa`: ninguna cambia la cola ni lo publicado.
+# Las reglas activas (`ACTIVE_RULES`) salen siempre, como candidata, descartada o `no_medible` (`sin_senal`, `sin_publicacion_previa`). El informe no lleva ids, coordenadas, referencias, rutas
+# ni fecha (lista blanca y barrera en `domain/rule_candidate_report.py`): solo recuentos y descripciones de las condiciones, y las huellas de la procedencia. Dos ejecuciones dan los mismos bytes.
+# Por defecto 5 casos, precisión 0.75 y 20 candidatas (`umbral_validado: false`). Imprime una línea por entrada, objetivo y regla activa, sin ids ni rutas leídas.
+uv run python -m parcel_intel.cli.main candidatas-reglas [--municipio INE ...] [--ambito] [--tanda piloto|lote-1] [--curated curated/indicios] [--revisoras curated/candidatos/revisoras.json] [--publicado site/datos] [--revisables data/derived/discrepancias/revisables] [--salida data/derived/candidatas_reglas/informe.json] [--soporte-minimo 5] [--precision-minima 0.75] [--maximo 20]
