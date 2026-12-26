@@ -790,7 +790,11 @@ class PublishDiscrepanciesUseCase:
         if review_set is not None:
             origins |= {r.tramo_id for r in review_set.reviews}
         present: dict[str, str | None] = {item.tramo_id: item.indicio for item in items}
-        problem = transfer_problem(transfers, present, origins)
+        found_listed = review_set.no_transfers if review_set is not None else ()
+        listed = {
+            n.origin_id for n in (*found_listed, *checks.no_transfers) if n.collection == "indicios"
+        }
+        problem = transfer_problem(transfers, present, origins, listed)
         if problem is not None:
             raise _MunicipalityFailed(f"{_REVIEW}: {problem}")
 

@@ -1,0 +1,282 @@
+{
+  "metodo": "traslado_revision@1",
+  "municipio": "28052",
+  "coleccion": "candidatos",
+  "fecha": "2026-12-26",
+  "criterio_origen": "discrepancia_trazados@4",
+  "criterio_destino": "discrepancia_trazados@5",
+  "umbral_solape": 0.5,
+  "procedencia": {
+    "commit_site_datos": "f7385b0c05c28379fe8112355b87ef76baad2aed",
+    "candidatos_anteriores": "candidatos_anterior"
+  },
+  "traslados": [
+    {
+      "origen": "06df366af38d6af2",
+      "huella_origen": "e62f37aa1d04b8ba81e6c22f4c38bf388570653a07fbfdf10ff1e02265b95921",
+      "destino": "06df366af38d6af2",
+      "huella_destino": "05520af05d8a221c7fff00cbf3ba999efc47abff54b2951c4952fc680536c27d",
+      "solape": 1.0
+    },
+    {
+      "origen": "3275648fe07d115f",
+      "huella_origen": "1051c72e26cae4e0f07508dada5845bdaa3f569e36944437e392a5e928c1cebe",
+      "destino": "3275648fe07d115f",
+      "huella_destino": "4b092d3ed7c9448e201c993e1fc984aa83c24654be7f4c776cbe8a1188d50673",
+      "solape": 1.0
+    },
+    {
+      "origen": "355752ce0a356e83",
+      "huella_origen": "ab031430e01173d31bae1164244cac0297752b96a1bbd65a9e50f6f1f4261491",
+      "destino": "355752ce0a356e83",
+      "huella_destino": "f1225a6efd59ebe561d6ca6bed738f795486f74303d9d781923fd4fcbde01512",
+      "solape": 1.0
+    },
+    {
+      "origen": "47eced5c251e2fc6",
+      "huella_origen": "c054761c5ec215a63198b237851971260192111eae135a1a9c17ff042e1b561d",
+      "destino": "47eced5c251e2fc6",
+      "huella_destino": "1920264fe210e560a17dc4fd18be702dee8c1e82ea3cd2765ae4f692c6b0b908",
+      "solape": 1.0
+    },
+    {
+      "origen": "491e519b94807df7",
+      "huella_origen": "b98a1cb08243dbba4d519d1719f7b158705936eb3c78773422b5650f3baab414",
+      "destino": "491e519b94807df7",
+      "huella_destino": "d7648b1ad5f6e2dda46252ae69c6a4a3dce933e1b3dc5961f394a593960143eb",
+      "solape": 1.0
+    },
+    {
+      "origen": "4926375cd63dc665",
+      "huella_origen": "be296f558750b074bf8b00c78354fbdcd7c6a0123465e487b6a0dcbc2f204997",
+      "destino": "4926375cd63dc665",
+      "huella_destino": "a310bca94b05037fb4deb5b15b75e8843b41f36c35a8f587cc7334fb660e1e06",
+      "solape": 1.0
+    },
+    {
+      "origen": "4a9131c9289910e5",
+      "huella_origen": "eda9e865f26a8f2e05a12128c492e84fbade87a4b11c68e34bd42cac1e22e945",
+      "destino": "4a9131c9289910e5",
+      "huella_destino": "ebd164021b6063a12d2503423a672c49bd76c08eb29512526094c1e1c25aff4d",
+      "solape": 1.0
+    },
+    {
+      "origen": "528fde00fe78e493",
+      "huella_origen": "6cdc0d2677c8e7141aadc02bca45c0b891f1fe71193b3236a5602cecd6fcb0b0",
+      "destino": "528fde00fe78e493",
+      "huella_destino": "adf3cc840d54135801563b3d611c7ff76dd8294e2ce99893b978f307822225f2",
+      "solape": 1.0
+    },
+    {
+      "origen": "56ba066fbd6c3b92",
+      "huella_origen": "18b1b10f58fc104055d77210c19f9686985f75214dfafda64ea9c06620d24311",
+      "destino": "56ba066fbd6c3b92",
+      "huella_destino": "08c8cb533ecf04dd02b94552aceb64a2ce828a479e52bc92b96d6c22af260b2c",
+      "solape": 1.0
+    },
+    {
+      "origen": "632c890a53294885",
+      "huella_origen": "c55fba8c1a0f2c322814d6cd871f6a4be29b877261d99ef4f9f35d4a8b626109",
+      "destino": "632c890a53294885",
+      "huella_destino": "641695b76d4d5ece494feb22c10f30d68c89881fa68430791cb6ceb1d479d45f",
+      "solape": 1.0
+    },
+    {
+      "origen": "64ca2c623bf29f08",
+      "huella_origen": "da819dfbf873fbd418d1a1953e1356e030e40f18136c118aa682b7eb7cdf8465",
+      "destino": "64ca2c623bf29f08",
+      "huella_destino": "26b2122b0f104f4051b73d7dd13d2fda3210df27ed5910e10d01f8fa27049baa",
+      "solape": 1.0
+    },
+    {
+      "origen": "71ae61c2fbe997b7",
+      "huella_origen": "7103c718e93f9be764ae3c56f2a326db24edc4433d1f619327ced53070e72732",
+      "destino": "71ae61c2fbe997b7",
+      "huella_destino": "8b6a45dcf095777df32cc88dbd7ac311c98496eacf33ddf3f94dbedb05b61474",
+      "solape": 1.0
+    },
+    {
+      "origen": "78d92bb3f7f9cb20",
+      "huella_origen": "97a106397b2ec7e021be7536b9e270a5b4b950f97d4617853cebafe552dabc53",
+      "destino": "78d92bb3f7f9cb20",
+      "huella_destino": "fe7b85f2d4d5e64e5dcc8a324e6e9d7812a3d901995f314fe27e6f0effbd0b27",
+      "solape": 1.0
+    },
+    {
+      "origen": "7a79cc6d3d25055c",
+      "huella_origen": "02e0fc3f7e1673051840f071af2f9f9d3c3a011f28434d6e152a065d312ebaaf",
+      "destino": "7a79cc6d3d25055c",
+      "huella_destino": "6dffa002fb208980832703592bc232c5e7d54836924ff7ec6b7163ec7cfb0779",
+      "solape": 1.0
+    },
+    {
+      "origen": "7f2ad181181782a7",
+      "huella_origen": "e6f90823b34bd607bf9b17a07636bb52fcbed70e4a349e0709808a9d9002fc64",
+      "destino": "7f2ad181181782a7",
+      "huella_destino": "cbd0c5a8e9d5d5fed26bc2d9ab36c3173b9b309346d376a78918ae787351790c",
+      "solape": 1.0
+    },
+    {
+      "origen": "80ba6d541a305cbb",
+      "huella_origen": "1eacc878e70394f82c530a37ae28c78f83fc4f74f6873e08ad86ca6736e57906",
+      "destino": "80ba6d541a305cbb",
+      "huella_destino": "daaf54a7990dc9edbe8156f0df587974a04de687e1947c18d0cd664838381da6",
+      "solape": 1.0
+    },
+    {
+      "origen": "92edd25a5d80f2a8",
+      "huella_origen": "a11314d6a4e89753ea3c6778a50bec370da0bd3af6409151f84a3d9490838d22",
+      "destino": "92edd25a5d80f2a8",
+      "huella_destino": "9c336cb969515a5e446920f89cae3acc4183a696d5f354819b21ca575cdc6ddd",
+      "solape": 1.0
+    },
+    {
+      "origen": "93bfcf9b14144f0c",
+      "huella_origen": "5ca83031fc26ec1b8884d2db676b19e7887e0418cd51428917c6ac27e9174de3",
+      "destino": "93bfcf9b14144f0c",
+      "huella_destino": "5c58db0cbb487889ea367164ccffe9d5f0d117f1033588cca9a377d99962dfe5",
+      "solape": 1.0
+    },
+    {
+      "origen": "a36afdc6cc4f67de",
+      "huella_origen": "db86f5e30d3be894a85da1c06cccc3339a6768943437a048cd27ec23fa7d8e3a",
+      "destino": "a36afdc6cc4f67de",
+      "huella_destino": "7ff15034ef20467d9f5487bbf57b57efa3726db270cfb09b4b8c1232d02436df",
+      "solape": 1.0
+    },
+    {
+      "origen": "ad261abd6f624796",
+      "huella_origen": "504c55e83c9d3c64e3049d37c51d4f850a68d9eedf602efde2ab9d33c78fd97c",
+      "destino": "ad261abd6f624796",
+      "huella_destino": "a4634e87d3e849c54b0622815bc31e7e2848b36deae64fab6640941a3f2bd880",
+      "solape": 1.0
+    },
+    {
+      "origen": "ba7d8cb94730dd3f",
+      "huella_origen": "e28b2a69641aa1c84c8d1ff28346a2ee3f946f5a6b207e1075816113b6566c86",
+      "destino": "ba7d8cb94730dd3f",
+      "huella_destino": "4ac9ac9c01450b4bc35ae71133d51a527f3c4ce07440d8dd9548bae9c491956a",
+      "solape": 1.0
+    },
+    {
+      "origen": "bbd2e5819a679bea",
+      "huella_origen": "7c5501e28c9659b56df05f25e41e763e312d1db314393187165b39627eee676f",
+      "destino": "bbd2e5819a679bea",
+      "huella_destino": "464aab8fe5bd9b3a61fc267381dabc00768a04da5b930bf5d780da324b92372b",
+      "solape": 1.0
+    },
+    {
+      "origen": "cfebac791174d0a0",
+      "huella_origen": "33aea06eb34ba8c752aa753cfec9a0efb1caebe4a876b69f815f79429fc49a25",
+      "destino": "cfebac791174d0a0",
+      "huella_destino": "df4091a2806dac2dae126bdb6f8aae9857822a4b3f1e60c3ce9bb379d2120f28",
+      "solape": 1.0
+    },
+    {
+      "origen": "da1d57c64730cf27",
+      "huella_origen": "0a35d9060bbac87ae2daa9cf597fc6ce1f0be61dd890ee63ebde51e7bede4c48",
+      "destino": "da1d57c64730cf27",
+      "huella_destino": "5170092e02b454fd695845a662c8bd26b67cf5abdc4d55b7d6df8cbf74ed6cda",
+      "solape": 1.0
+    },
+    {
+      "origen": "efe0bc441e43436d",
+      "huella_origen": "a68aa1f4502e3aa828e3f6244814c25ae12a39ede2032ff8ff3e86ad14a67f0e",
+      "destino": "efe0bc441e43436d",
+      "huella_destino": "7b2e91a3c49b4343dad50b550c675c4216d390b707cb2f4e5c6dec337958f0ca",
+      "solape": 1.0
+    },
+    {
+      "origen": "f0407062d71ed6b1",
+      "huella_origen": "99e269f37779b762b2d25782cfb0f9bdfd53da3fc0a6d52efc1fdd676dcb149c",
+      "destino": "f0407062d71ed6b1",
+      "huella_destino": "7e0928aec483e1cb0d1d0557d22189a3c4fbe99b6317d39f71d7f79c173ceece",
+      "solape": 1.0
+    },
+    {
+      "origen": "f3920a9331e78cba",
+      "huella_origen": "2571a6c19da41c08de4a6750e2aab1fdf9f6e8fa9d652b21436a3c67fc3060fc",
+      "destino": "f3920a9331e78cba",
+      "huella_destino": "55edbcd1039812aaa03bcd8ad8e33be5dda30754e7283f7a8a859c81b0a39fba",
+      "solape": 1.0
+    },
+    {
+      "origen": "f422ed099399985d",
+      "huella_origen": "3c8a30c8e7eaef4c5264920ea17edefea9f048b2868ef16cc3ee67459cda3af5",
+      "destino": "f422ed099399985d",
+      "huella_destino": "1df90d65135615b41e19984cac9b063856789f7c09595a7f49262d8c104a9eff",
+      "solape": 1.0
+    },
+    {
+      "origen": "faf9a6061f7dfa8d",
+      "huella_origen": "1d41e69de67dfc97ab0c925faa4309edba3d6fd2debce1070ca0fda4a45d881c",
+      "destino": "faf9a6061f7dfa8d",
+      "huella_destino": "b2c0b2e26e19a86af1bcccc3cc1034fcb35daad2c625580641f82b80b2c83cc4",
+      "solape": 1.0
+    },
+    {
+      "origen": "ff6cc8365f1ad7ed",
+      "huella_origen": "6e86266ab74d80fa0535d986e8920e51ec5db7e621fb0ca452a1bad135b8eb36",
+      "destino": "ff6cc8365f1ad7ed",
+      "huella_destino": "f7a7c2b6593b3e859eb5593b0b45a1da4ae89f3ce0c9d0a1001f3124eb02c7e9",
+      "solape": 1.0
+    }
+  ],
+  "sin_traslado": [
+    {
+      "origen": "00aee6ae632ae011",
+      "motivo": "no_vigente",
+      "relacionados": []
+    },
+    {
+      "origen": "0876a56ee67f1afd",
+      "motivo": "no_vigente",
+      "relacionados": []
+    },
+    {
+      "origen": "2a04b676e9113ad2",
+      "motivo": "no_vigente",
+      "relacionados": []
+    },
+    {
+      "origen": "3849ce3dd92fac28",
+      "motivo": "no_vigente",
+      "relacionados": []
+    },
+    {
+      "origen": "728ea015520723ed",
+      "motivo": "no_vigente",
+      "relacionados": []
+    },
+    {
+      "origen": "72be3cacbd569796",
+      "motivo": "no_vigente",
+      "relacionados": []
+    },
+    {
+      "origen": "915ba56112ee6285",
+      "motivo": "no_vigente",
+      "relacionados": []
+    },
+    {
+      "origen": "a0c26c15cc9c5628",
+      "motivo": "no_vigente",
+      "relacionados": []
+    },
+    {
+      "origen": "a80b44e4deb72f51",
+      "motivo": "no_vigente",
+      "relacionados": []
+    },
+    {
+      "origen": "a83cc7a63edc57c1",
+      "motivo": "no_vigente",
+      "relacionados": []
+    },
+    {
+      "origen": "c2825e7bcc85e218",
+      "motivo": "no_vigente",
+      "relacionados": []
+    }
+  ]
+}

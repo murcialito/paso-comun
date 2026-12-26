@@ -1,0 +1,58 @@
+{
+  "metodo": "traslado_revision@1",
+  "municipio": "28170",
+  "coleccion": "candidatos",
+  "fecha": "2026-12-26",
+  "criterio_origen": "discrepancia_trazados@4",
+  "criterio_destino": "discrepancia_trazados@5",
+  "umbral_solape": 0.5,
+  "procedencia": {
+    "commit_site_datos": "f7385b0c05c28379fe8112355b87ef76baad2aed",
+    "candidatos_anteriores": "candidatos_anterior"
+  },
+  "traslados": [
+    {
+      "origen": "05e53967e78d5c55",
+      "huella_origen": "4443e4cbd4cf85484318ba851c9d7a9f439ceae3b573f419f0f868646693d403",
+      "destino": "05e53967e78d5c55",
+      "huella_destino": "24d9ed50229c0feffe600b8973bccd49864c19fa586b7f4eb9aa3beaacc0f71b",
+      "solape": 1.0
+    },
+    {
+      "origen": "10116d7686fd9e69",
+      "huella_origen": "301079932ebf6d4c0848b852be8cf6cd545bd59ef9acb9303500b84079412d5b",
+      "destino": "10116d7686fd9e69",
+      "huella_destino": "3f5a67dd5e4b501c8ac20322e55eb56f14eaeb7ea13c230a146b03e3f0d1a7dc",
+      "solape": 1.0
+    },
+    {
+      "origen": "603cb45674e1d3eb",
+      "huella_origen": "01d63292c9f3c3e203c28f1e4713893bfc745ca33bbbdb05eb190337817cb347",
+      "destino": "e72f1c1779b4181f",
+      "huella_destino": "e86f0178e632e841c64dbefa4a96db1fb4f53cdadf202300c42b7fb421025ce7",
+      "solape": 0.753
+    },
+    {
+      "origen": "702bd35f0ac72ec4",
+      "huella_origen": "2b78e608eb29467727c00dbad787f54a3499644e16785fe34515b6c940904959",
+      "destino": "702bd35f0ac72ec4",
+      "huella_destino": "43c31f140b74dde4d7bfb6b59f38fef0c394eb8be16ca9bb6f8e7d6c16b11060",
+      "solape": 1.0
+    },
+    {
+      "origen": "c93575e94aec75ac",
+      "huella_origen": "27b82943c7303a0966a720aff1626fae4e3fad0f8f2dd707650f2c631657fc09",
+      "destino": "c93575e94aec75ac",
+      "huella_destino": "c5db274ae828ddeb3227ce68a70a48c128957473af98320712ef0ec71cde080c",
+      "solape": 1.0
+    },
+    {
+      "origen": "d293f3cfcdedcfe9",
+      "huella_origen": "5b0bab9d26a6113d56d1e580090b1fdce3b9c8130c5c4f6bd6d9c58c538776c6",
+      "destino": "d293f3cfcdedcfe9",
+      "huella_destino": "d441251cbe367fd0c219d8e433687efae8e8b2711d2594d83e961329fd6c1c69",
+      "solape": 1.0
+    }
+  ],
+  "sin_traslado": []
+}

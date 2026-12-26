@@ -442,7 +442,17 @@ def carry[R](
         for copy, root in incoming.get(transfer.origin_id, ()):
             key = github_user_key(person(copy))
             current = chosen.get(key)
-            if current is None or _later(when(copy), when(current[0])):
+            if (
+                current is None
+                or _later(when(copy), when(current[0]))
+                # Empate con la directa que este traslado no admite (su huella es la de un
+                # criterio anterior) y una copia que sí: gana la copia (mismo id dos veces, #1034).
+                or (
+                    not _later(when(current[0]), when(copy))
+                    and not accept(current[0], transfer)
+                    and accept(copy, transfer)
+                )
+            ):
                 chosen[key] = (copy, root)
         for review, root in chosen.values():
             if accept(review, transfer):
@@ -458,13 +468,19 @@ def transfer_problem(
     transfers: Sequence[ReviewTransfer],
     present: Mapping[str, str | None],
     origins_with_data: Collection[str],
+    listed: Collection[str] = (),
 ) -> str | None:
     """Motivo fijo (CA6) por el que los traslados de un municipio no valen ante los elementos
     que se van a publicar (`present`: id → indicio), o None. Un destino que no se publica solo
-    vale si es origen de un traslado posterior (cadena)."""
-    targets = [t.target_id for t in transfers]
-    if len(set(targets)) != len(targets):
-        return TARGET_REPEATED
+    vale si es origen de un traslado posterior (cadena) o si un traslado posterior lo lista en
+    `sin_traslado` (`listed`: huérfana listada, #935; la cadena se corta a la vista, #1034)."""
+    # Un mismo id puede volver a ser destino si el traslado posterior sale de él mismo: la
+    # huella cambia en cada criterio y el id no (candidatos, ADR 0148 §4; @4 → @5, #1034).
+    seen: set[str] = set()
+    for transfer in transfers:
+        if transfer.target_id in seen and transfer.origin_id != transfer.target_id:
+            return TARGET_REPEATED
+        seen.add(transfer.target_id)
     for position, transfer in enumerate(transfers):
         earlier = {t.target_id for t in transfers[:position]}
         if transfer.origin_id not in origins_with_data and transfer.origin_id not in earlier:
@@ -473,7 +489,7 @@ def transfer_problem(
         if transfer.target_id in present:
             if present[transfer.target_id] != transfer.target_indicio:
                 return TARGET_INDICIO_MISMATCH
-        elif transfer.target_id not in later:
+        elif transfer.target_id not in later and transfer.target_id not in listed:
             return TARGET_NOT_PUBLISHED
     return None
 

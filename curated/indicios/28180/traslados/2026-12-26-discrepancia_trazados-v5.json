@@ -1,0 +1,40 @@
+{
+  "metodo": "traslado_revision@1",
+  "municipio": "28180",
+  "coleccion": "indicios",
+  "fecha": "2026-12-26",
+  "criterio_origen": "discrepancia_trazados v4",
+  "criterio_destino": "discrepancia_trazados v5",
+  "umbral_solape": 0.5,
+  "procedencia": {
+    "commit_site_datos": "f7385b0c05c28379fe8112355b87ef76baad2aed",
+    "candidatos_anteriores": null
+  },
+  "traslados": [
+    {
+      "origen": "618e118b44b16f90",
+      "origen_indicio": "fbafad4cd527158d",
+      "huella_origen": "9e8b2470f9abffa7852df7e2453a5606f8f77a4d0efa7d589d168b79cb5aeba7",
+      "destino": "9ae99de28477e037",
+      "destino_indicio": "b987c60561749089",
+      "huella_destino": "770c86e6880268ef1ab5cd4738b8f15b6fa47aee4f8b0be292006fa64436b4b0",
+      "solape": 1.0
+    },
+    {
+      "origen": "91e6dda08b13fcc4",
+      "origen_indicio": "7a7b1bb2b569eb7c",
+      "huella_origen": "abd2edd9a4d6fb38e176749cd248ac0ef3d8c04df6943ecf367a58d4ef90e678",
+      "destino": "ae40e30af7b99f07",
+      "destino_indicio": "7020db191253cb4e",
+      "huella_destino": "0830a9f799ca6452d3f049ed5767990874ce2471fa2be8eb34499ceded1f05f9",
+      "solape": 1.0
+    }
+  ],
+  "sin_traslado": [
+    {
+      "origen": "61a713a32e316f20",
+      "motivo": "no_vigente",
+      "relacionados": []
+    }
+  ]
+}

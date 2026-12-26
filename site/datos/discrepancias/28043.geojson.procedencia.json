@@ -1,6 +1,5 @@
 {
  "atribucion": [
-  "CC BY 4.0 Comunidad de Madrid",
   "CC BY 4.0 Comunidad de Madrid. Cartografía informativa, no es un deslinde.",
   "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos.",
   "Comunidad de Madrid. Instituto de Estadística, Callejero de la Comunidad de Madrid (CC BY 4.0)",
@@ -37,8 +36,8 @@
   },
   "metodo": "cita_callejero@1",
   "recuento": {
-   "tramos_con_cita": 2,
-   "tramos_sin_cita": 77
+   "tramos_con_cita": 3,
+   "tramos_sin_cita": 72
   },
   "textos": {
    "huella": "4bffef13bdcdcad590829535d97e7b4041f164999e55d3646864683035c7237f",
@@ -63,7 +62,7 @@
   "vias": 4
  },
  "convergencia": {
-  "criterio": "discrepancia_trazados v4",
+  "criterio": "discrepancia_trazados v5",
   "fuentes": [
    {
     "atribucion": [
@@ -115,7 +114,7 @@
     "atribucion": [
      "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es"
     ],
-    "fecha_consulta": "2026-12-23",
+    "fecha_consulta": "2026-12-26",
     "fuente": "ortofoto:1956-1957"
    },
    {
@@ -123,7 +122,7 @@
      "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
      "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos."
     ],
-    "fecha_consulta": "2026-12-23",
+    "fecha_consulta": "2026-12-26",
     "fuente": "ortofoto:1975"
    },
    {
@@ -131,35 +130,35 @@
      "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
      "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos."
     ],
-    "fecha_consulta": "2026-12-23",
+    "fecha_consulta": "2026-12-26",
     "fuente": "ortofoto:1991"
    },
    {
     "atribucion": [
      "Obra derivada de Orto-SIGPAC 1997-2003 CC-BY 4.0 scne.es"
     ],
-    "fecha_consulta": "2026-12-23",
+    "fecha_consulta": "2026-12-26",
     "fuente": "ortofoto:1997-2003"
    },
    {
     "atribucion": [
      "Obra derivada de PNOA 2009 CC-BY 4.0 scne.es"
     ],
-    "fecha_consulta": "2026-12-23",
+    "fecha_consulta": "2026-12-26",
     "fuente": "ortofoto:2006-2011"
    },
    {
     "atribucion": [
      "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es"
     ],
-    "fecha_consulta": "2026-12-23",
+    "fecha_consulta": "2026-12-26",
     "fuente": "ortofoto:2014-2020"
    },
    {
     "atribucion": [
      "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
     ],
-    "fecha_consulta": "2026-12-23",
+    "fecha_consulta": "2026-12-26",
     "fuente": "ortofoto:reciente"
    }
   ],
@@ -167,7 +166,7 @@
   "red_ign": "sin asfaltar y asfaltada (ADR 0050)",
   "umbral_aparece": 0.5
  },
- "criterio": "discrepancia_trazados v4",
+ "criterio": "discrepancia_trazados v5",
  "estado_juridico": {
   "disposiciones": [
    {
@@ -222,7 +221,7 @@
   },
   "uso": "Solo datos de cita de cada disposición (tipo de acto, fecha, identificador y URL); no se reproduce su texto. «No localizado» describe lo buscado en las fuentes consultadas, no afirma una ausencia."
  },
- "fecha_descarga": "2026-12-23",
+ "fecha_descarga": "2026-12-26",
  "fuente": "Parcel Intel, indicios de discrepancia entre trazados",
  "fuentes": [
   {
@@ -248,7 +247,7 @@
   },
   {
    "atribucion": "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "idem-vuelos-historicos",
    "periodo": "1975",
@@ -256,7 +255,7 @@
   },
   {
    "atribucion": "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "idem-vuelos-historicos",
    "periodo": "1991",
@@ -264,7 +263,7 @@
   },
   {
    "atribucion": "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "1956-1957",
@@ -272,7 +271,7 @@
   },
   {
    "atribucion": "Obra derivada de Orto-OLISTAT 1997-1999 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "1997-1999",
@@ -280,7 +279,7 @@
   },
   {
    "atribucion": "Obra derivada de Orto-SIGPAC 1997-2003 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "1997-2003",
@@ -288,7 +287,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2006 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2006",
@@ -296,7 +295,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2009 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2009",
@@ -304,7 +303,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2011 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2011",
@@ -312,7 +311,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2012 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2012",
@@ -320,7 +319,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2014 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2014",
@@ -328,7 +327,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2015 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2015",
@@ -336,7 +335,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2017",
@@ -344,7 +343,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2018 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2018",
@@ -352,7 +351,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2020 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2020",
@@ -360,7 +359,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2021 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2021",
@@ -368,7 +367,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2023",
@@ -376,7 +375,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2024 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2024",
@@ -428,7 +427,7 @@
   "recuento": {
    "por_debajo_del_umbral": 0,
    "sin_via_pecuaria": 0,
-   "tramos_con_linea": 1
+   "tramos_con_linea": 0
   },
   "textos": {
    "huella": "a7bd0425d9c8d0723bdb3cd20e8aa07706038a966812bf62b2f2b9dac86f8166",
@@ -494,7 +493,7 @@
    "url": "https://idem.comunidad.madrid/geoidem/UsoDelSuelo/wfs?CQL_FILTER=CD_MUNICIPIO%3D%27043%27&request=GetFeature&service=WFS&typenames=UsoDelSuelo%3AVPLA_V_CLASIFICACION&version=2.0.0"
   },
   "construcciones": {
-   "fecha_descarga_max": "2026-11-30",
+   "fecha_descarga_max": "2026-12-26",
    "fecha_descarga_min": "2026-11-30",
    "fuentes": [
     {
@@ -532,26 +531,26 @@
    "cruces_infraestructura_sin_proyeccion": 0,
    "cruces_red_ign": 0,
    "cruces_red_ign_parciales": 0,
-   "cruces_red_ign_sin_km": 0,
+   "cruces_red_ign_sin_km": 2,
    "indicios_recortados": 5,
    "indicios_retirados": 1,
    "metros_infraestructura": 0,
    "metros_por_motivo": {
-    "parcelacion_catalogada": 1624,
+    "parcelacion_catalogada": 2101,
     "suelo_urbanizable": 0,
     "suelo_urbano": 4,
-    "zona_edificada": 5797
+    "zona_edificada": 8328
    },
    "metros_red_ign": 0,
-   "partes_no_significativas": 0,
-   "residuos_retirados": 4,
-   "tramos_recortados": 2,
-   "tramos_retirados": 10,
+   "partes_no_significativas": 1,
+   "residuos_retirados": 3,
+   "tramos_recortados": 1,
+   "tramos_retirados": 9,
    "trozos_por_motivo": {
-    "parcelacion_catalogada": 9,
+    "parcelacion_catalogada": 10,
     "suelo_urbanizable": 0,
     "suelo_urbano": 1,
-    "zona_edificada": 11
+    "zona_edificada": 10
    },
    "trozos_sin_datos": {
     "planeamiento": 0,
@@ -596,9 +595,9 @@
   "metodo": "marca_revision_indicio@2",
   "recuento": {
    "comprobados_en_campo": 0,
-   "retirados_por_revision": 9,
-   "revisados": 44,
-   "sin_marca": 26
+   "retirados_por_revision": 7,
+   "revisados": 30,
+   "sin_marca": 38
   },
   "textos": {
    "huella": "327c4da6b2c6e48cd6a26a283e305473c5f0d30e42cb1a06056302033cf297ea",
@@ -611,17 +610,17 @@
   "fuente_eje": "Elemento completo de la capa de vías pecuarias de la IDEM (Comunidad de Madrid), el de las fuentes de la evidencia",
   "fuera_del_municipio": 0,
   "id_publico": "tramo_publico@1",
-  "ids_anteriores": 87,
+  "ids_anteriores": 110,
   "indicios_con_tramos": 18,
   "indicios_sin_tramos": {
    "sin_eje_via_no_pecuaria": 2
   },
   "metodo": "tramos_indicio@4",
   "metodo_eje": "eje_franja_voronoi@2",
-  "muy_cortos": 30,
+  "muy_cortos": 33,
   "regla_ids_anteriores": "ids públicos del indicio con ADR 0044 §3 y, si los hay, los del mismo indicio (misma fuente A, trazado A y fuente B) con los criterios anteriores (ADR 0102, ADR 0126); los trozos nunca tuvieron id público",
   "sin_tramos_significativos": 0,
-  "tramos": 77,
+  "tramos": 73,
   "umbrales": {
    "distancia_eje_minima_m": 10.0,
    "espolon_minimo_m": 10.0,
@@ -647,13 +646,13 @@
  "union_fuentes_contraste": {
   "metodo": "union_contraste@3",
   "recuento": {
-   "pares_casi_iguales_no_unidos": 3,
+   "pares_casi_iguales_no_unidos": 4,
    "pares_no_unidos": 0,
-   "restos_no_publicados": 0,
+   "restos_no_publicados": 1,
    "restos_publicados": 0,
-   "tramos_absorbidos": 3,
-   "tramos_unidos": 3,
-   "tramos_unidos_casi_iguales": 3
+   "tramos_absorbidos": 5,
+   "tramos_unidos": 5,
+   "tramos_unidos_casi_iguales": 5
   },
   "regla": "Se unen en una feature los tramos AUSENTE_EN_FUENTE o SOLAPE del mismo criterio, geometría, tramo, trazado A y procedencia que solo difieren en la fuente de contraste (catastro_vt, ign_red_transporte), si coinciden el estado jurídico, la cita del callejero, el planeamiento, los textos fijos de la ficha y las filas de capa de la convergencia. Conserva el id del origen cuya contraparte va primero en ese orden; los demás pasan a ids_anteriores. Confianza: la mayor de los orígenes. Imágenes y filas de ortofoto: las del primer origen con ventana. DESPLAZAMIENTO no se une (ADR 0133). Casi igualdad (ADR 0140): dos tramos AUSENTE_EN_FUENTE o SOLAPE de línea con la misma vía conocida, criterio, trazado A y procedencia y distinta fuente de contraste son candidatos si su solape mutuo con 10 m de tolerancia es >= 0,8 (EPSG:25830, muestreo a 1 m); se unen si además su distancia de Hausdorff es <= 100 m y coinciden los mismos campos. Un grupo de candidatos solo se une si todos sus pares cumplen y no repiten fuente; si no, ninguno se une y se cuenta. La feature unida conserva la geometría, el tramo y el id del origen cuya contraparte va primero. Resto (ADR 0163): en una unión casi igual de tramos sobre el eje, el trozo de km de un origen absorbido que sobresale de la feature unida es un resto; si algún punto suyo queda a más de 10 m de lo publicado y mide 50 m o más, se publica como tramo propio con la ficha de su origen y un id tramo_resto@1; si mide menos, se cuenta. Un grupo casi igual sin eje no se une si un origen absorbido deja 50 m o más a más de 10 m de la feature unida.",
   "textos": {

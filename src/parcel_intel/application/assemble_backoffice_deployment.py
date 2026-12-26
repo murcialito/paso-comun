@@ -358,17 +358,22 @@ class AssembleBackofficeDeploymentUseCase:
         if collection == "indicios":
             indicio_set = sources.indicios.reviews(code)
             transfers = indicio_set.transfers
+            no_transfers = indicio_set.no_transfers
             origins = {r.tramo_id for r in indicio_set.reviews}
         else:
             candidate_set = sources.candidates.reviews(code)
             transfers = candidate_set.transfers
+            no_transfers = candidate_set.no_transfers
             origins = {r.candidate_id for r in candidate_set.reviews if r.status != "proposed"}
         scoped = tuple(t for t in transfers or checks.transfers if t.collection == collection)
         if not scoped:
             return None
         origins |= {c.element_id for c in checks.checks if c.collection == collection}
+        listed = {
+            n.origin_id for n in (*no_transfers, *checks.no_transfers) if n.collection == collection
+        }
         motive = backoffice_transfers_problem(
-            scoped, {key: value[1] for key, value in present.items()}, origins
+            scoped, {key: value[1] for key, value in present.items()}, origins, listed
         )
         if motive is not None:
             return motive
