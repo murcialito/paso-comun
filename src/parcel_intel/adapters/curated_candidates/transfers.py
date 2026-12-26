@@ -302,6 +302,9 @@ class CuratedReviewTransferFiles:
             / file_name(document)
         )
 
+    def exists(self, document: ReviewTransferFile) -> bool:
+        return self.path(document).exists()
+
     def write(self, document: ReviewTransferFile) -> str:
         if _MUNICIPALITY_RE.fullmatch(document.municipality_code) is None:
             raise ValueError("código INE de 5 dígitos esperado")

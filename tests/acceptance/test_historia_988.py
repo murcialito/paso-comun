@@ -330,7 +330,12 @@ def test_ca4_una_tanda_en_revision_sigue_rechazada_por_los_comandos_que_publican
 
 def test_ca5_cada_hoja_esta_en_una_sola_clase_y_solo_las_de_revision_tienen_tanda() -> None:
     """CA5. Dado el CLI, cuando se recorre el árbol de subcomandos, entonces cada hoja está en uno y solo uno de `INTERNAL_COMMANDS`, `PUBLISHING_COMMANDS` y `REVIEW_DEPLOYMENT_COMMANDS`; las de `REVIEW_DEPLOYMENT_COMMANDS` tienen `--tanda` restringida a tandas en revisión y la guarda de `--municipio*`, y las de `PUBLISHING_COMMANDS` siguen sin `--tanda`."""
-    sets = (cli.INTERNAL_COMMANDS, cli.PUBLISHING_COMMANDS, cli.REVIEW_DEPLOYMENT_COMMANDS)
+    sets = (
+        cli.INTERNAL_COMMANDS,
+        cli.PUBLISHING_COMMANDS,
+        cli.REVIEW_DEPLOYMENT_COMMANDS,
+        cli.REVIEW_CLOSURE_COMMANDS,  # #1081 (ADR 0179)
+    )
     leaves = dict(cli._leaf_parsers(cli._build_parser()))
     for name in leaves:
         assert [name in group for group in sets].count(True) == 1, name
