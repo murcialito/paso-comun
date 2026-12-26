@@ -58,6 +58,37 @@ INFORMATIVE_QUALIFIERS: Final[frozenset[IndicioQualifier]] = frozenset(
 """Calificativos informativos (#820): el tramo no corta el paso ni lo ocupa nadie; prioridad
 baja en las listas internas, la cola de revisión y el dossier. Solo ordenan."""
 
+IndicioRejectionReason = Literal[
+    "cruce_de_cauce",
+    "via_o_carretera",
+    "camino_desplazado",
+    "tramos_solapados",
+    "trozo_corto_o_artefacto",
+    "zona_edificada_o_urbana",
+    "trazado_no_coincide",
+    "otro",
+]
+INDICIO_REJECTION_REASONS: Final[tuple[IndicioRejectionReason, ...]] = get_args(
+    IndicioRejectionReason
+)
+"""Lista cerrada de motivos de un rechazo de indicio (#1047, patrón del ADR 0156): la aprueba el
+fundador y cada motivo nuevo exige una historia. Interno: se cuenta, no se publica ni entra en
+ninguna huella. Es una copia de `MOTIVOS_RECHAZO_INDICIOS` de `colecciones.js` (un test las
+compara). Nunca texto libre."""
+
+
+def rejection_reason_problem(reason: object, rejected: bool) -> str | None:
+    """Motivo fijo (sin valores) por el que un motivo de rechazo no vale, o None: `None` es
+    «sin motivo» (los rechazos anteriores a #1047 no lo llevan); si lo hay, solo con un
+    rechazo y de la lista cerrada."""
+    if reason is None:
+        return None
+    if not rejected:
+        return "motivo solo con una revisión rechazado"
+    if not isinstance(reason, str) or reason not in INDICIO_REJECTION_REASONS:
+        return "motivo fuera de la lista cerrada"
+    return None
+
 
 def qualifiers_problem(qualifiers: object, approved: bool) -> str | None:
     """Motivo fijo (sin valores) por el que una lista de calificativos no vale, o None: solo
@@ -100,6 +131,8 @@ class IndicioReview:
     review_note: str | None = None  # obligatoria al rechazar
     # Calificativos de una aprobación (#760, ADR 0134 §7); al final, con defecto (lección #463).
     qualifiers: tuple[IndicioQualifier, ...] = ()
+    # Motivo de lista cerrada de un rechazo (#1047); `None` en los rechazos anteriores.
+    rejection_reason: IndicioRejectionReason | None = None
 
     def __post_init__(self) -> None:
         if not is_tramo_id(self.tramo_id):
@@ -124,6 +157,9 @@ class IndicioReview:
         if self.status == "approved" and self.indicio_sha256 is None:
             self._fail("una revisión aprobado necesita huella_sha256 (64 hex minúsculas)")
         problem = qualifiers_problem(self.qualifiers, self.status == "approved")
+        if problem is not None:
+            self._fail(problem)
+        problem = rejection_reason_problem(self.rejection_reason, self.status == "rejected")
         if problem is not None:
             self._fail(problem)
 

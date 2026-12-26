@@ -163,6 +163,21 @@ uv run python -m parcel_intel.cli.main osm-barreras-municipios [--municipio 2804
 # y una clase ausente de la caché: `sin caché de viales de OSM; ejecuta osm-viales-municipios en local`. Un municipio fuera del ámbito sale con 1 antes de pedir nada. Lo lee la señal `vial_osm@1` (#1029).
 uv run python -m parcel_intel.cli.main osm-viales-municipios [--municipio 28043 ...] [--ambito] [--tanda lote-1 ...] [--sin-red] [--cache data/raw]
 
+# Señal interna `vial_osm@1` por tramo publicado (historia #1029, hija H2 de #1019, ADR 0171): para cada feature de la colección revisable (`tramo_id` público), los metros del eje (todas sus partes) a <= 10 m
+# de la UNIÓN de los viales de OSM de las nueve clases (lo solapado cuenta una vez; `LineProximityCoverPort` con un objetivo por clase presente). `vial` si esos metros son al menos 0,5 de la longitud Y al
+# menos 50 m (inclusivos); si no, `no`, con fracción y metros; la `clase` dominante es la de más metros (empate: la primera de `OSM_ROAD_CLASSES`). Un cruce perpendicular (~20 m) o a 45° (~28 m) no llega a
+# 50 m. Valores iniciales NO validados (`validados: false`, nota «valores iniciales no validados»); los fija el fundador tras la medición de #1029. `sin_datos` con motivo cerrado: `sin_cache` (falta cualquiera
+# de las 9 descargas: nunca `no` con datos parciales; imprime `AVISO` y sale con 0), `sin_limite` (sin límite del IGN en la caché), `sin_linea` (feature sin líneas medibles) y `fuera_de_caja` (la caja del tramo
+# ampliada 10 m no cabe en la descargada). SIEMPRE sin red ni LLM: lee el límite del IGN y `osm_viales/` de la caché cruda (los dejó `osm-viales-municipios`) con los adapters en modo sin red. Escribe
+# `<salida>/<ine>.json` (`viales_osm_interno@1`, método `vial_osm@1`, interno, fuera de git, bytes reproducibles, todo o nada entre municipios) con lista cerrada de claves: `umbrales`, `osm` (base, licencia,
+# atribución, `solo_uso_interno` y las descargas con clase, sha256, URL y fecha) o `null`, `huella_indicios` (`publication_fingerprint`), `calculado_en`, `recuento` (vial, vial_alta, no, sin_datos, por_clase,
+# por_motivo) y por tramo `tramo_id`, `huella` (`huella_indicio@1`), estado, motivo, `longitud_m`, `metros_cerca`, `fraccion` y `clase`; sin geometría, ids de OSM, ids `ti-…`, datos de parcela ni nombres.
+# Una `--salida` bajo `site/` o `curated/` sale con 1 sin escribir (ODbL, ADR 0121). Un municipio sin indicios publicados no escribe fichero y no falla. No toca `confidence`, `huella_indicio@1` ni `site/`.
+# Salida por municipio: `<ine>: vial=N (alta=K) no=N sin_datos=N; por clase: track=N … -> <ruta>` (`alta` = tramos `vial` con confianza publicada alta). Para una tanda en revisión:
+# `--publicado data/derived/revision/datos`.
+uv run python -m parcel_intel.cli.main viales-osm --municipio 28043 [--municipio ...] [--ambito] [--tanda lote-1] [--publicado site/datos] [--revisables data/derived/discrepancias/revisables] [--cache data/raw] [--salida data/derived/viales_osm/interno]
+# Interno: admite `--tanda`. Lo lee H3 (`viales.json` del backoffice) con `OsmRoadOverlapSource`.
+
 # Descarga local de Sentinel-2 L2A por municipio y campaña agrícola (historia #953, hija A de #949, ADR 0165). SOLO local: con `CI` o `GITHUB_ACTIONS` definidas se niega (sale con 1) antes de pedir
 # nada. Por municipio: lee el límite del IGN de la caché cruda (sin red; si falta, error con el comando que lo descarga), amplía su caja 200 m y la redondea hacia fuera a múltiplos de 20 m
 # (ventana en EPSG:25830), busca en STAC Earth Search las escenas de la campaña (`--campana 2026` = 2025-10-01..2026-09-30; `limit` 100 y paginación `next` por cuerpo; se omiten las escenas con
@@ -1255,6 +1270,7 @@ uv run python -m parcel_intel.cli.main importar-decisiones --municipio 28043 [--
 # Tramo unido (#759, ADR 0133): un `rechazado` cuyo (tramo, huella) es un origen de `union.origenes` se importa (también con --caducadas informar) con el `tramo` y el `indicio` de origen, sin
 # reescribirlo; una aprobación sobre un origen sigue caducada o ausente. El Worker lo exporta igual con el `origenes` del índice.
 # Calificativo (historia #760, ADR 0134 §7): una aprobación exportada con `calificativos` (lista cerrada: `estrechamiento_requiere_deslinde`, `desplazado_transitable`, `acceso_dificil_sin_ocupacion`, `desdibujado_sin_ocupacion`) llega a la entrada de `revisiones/<alias>.json` con esa clave opcional; con `rechazado` o un valor fuera de la lista, la entrada falla. Añadirlo a una aprobación ya importada cuenta como `actualizadas`. Por municipio imprime `  <n> con calificativo <valor>` si hay alguno.
+# Motivo de rechazo (historia #1047, patrón del ADR 0156): un `rechazado` exportado puede traer `motivo`, clave opcional de `exportacion_indicios@1` (sin versión nueva) con un valor de la lista cerrada (`cruce_de_cauce`, `via_o_carretera`, `camino_desplazado`, `tramos_solapados`, `trozo_corto_o_artefacto`, `zona_edificada_o_urbana`, `trazado_no_coincide`, `otro`); con `aprobado`, texto libre o un valor fuera de la lista, el lector rechaza el fichero entero con un motivo fijo que no repite el valor. Llega a la entrada de `revisiones/<alias>.json` como `motivo`, junto al texto fijo de `review_note`; un fichero sin la clave se lee igual y los rechazos de antes se quedan sin motivo (no se reescriben). Añadirlo a un rechazo ya importado cuenta como `actualizadas`. Por municipio imprime `  <n> con motivo de rechazo <valor>` solo por los valores que aparecen (sin motivos, la salida es la de siempre). Interno: ninguna capa publicada lo lleva.
 uv run python -m parcel_intel.cli.main importar-decisiones-indicios --municipio 28043 [--municipio ...] --entrada data/raw/backoffice/<fichero>.json [--entrada ...] [--curated curated/indicios] [--revisoras curated/candidatos/revisoras.json] [--publicado site/datos] [--revisables data/derived/discrepancias/revisables] [--caducadas fallar|informar] [--resumen FICHERO]
 
 # Importar las decisiones de franjas del backoffice (historia #775, ADR 0135 §6): lee una `exportacion_franjas@1` (la de `GET /api/franjas/exportar`, #773; esquema cerrado, tope 2.000.000 bytes, UTF-8, sin claves
@@ -1567,3 +1583,15 @@ uv run python -m parcel_intel.cli.main bocm-historico-validar [--fichero curated
 # u `opcional-falta`, la fecha de la copia local, el enlace de descarga, la ruta de destino y si bloquea. Shapefile, MDT02 y minutas se listan una vez con los municipios a los que sirven.
 # Las líneas de la lista documental #531 salen como `sin-comprobar`. Orden estable: dos ejecuciones sobre el mismo disco dan el mismo fichero.
 uv run python -m parcel_intel.cli.main descargas-pendientes [--municipios 28043,28013] [--raw data/raw] [--salida data/descargas_pendientes.md]
+
+# Reglas candidatas (historia #1048, hija A de #1041, ADR 0173): minado determinista de las decisiones de revisión de indicios. INTERNO y LOCAL: sin LLM, sin red, sin reloj; solo lee y escribe
+# un informe en `data/derived/candidatas_reglas/informe.json` (`informe_candidatas_reglas@1`, método `candidatas_reglas@1`). Se niega con `CI` o `GITHUB_ACTIONS` definidas (aunque vacías), antes
+# de leer nada, y sale con 1 si `--salida` (resuelta, con `..` o enlaces simbólicos) cae bajo `site/` o `curated/` de la carpeta de trabajo o bajo `--publicado`/`--curated`. Lee lo mismo que
+# `revision-indicios` (reutiliza su caso de uso): cada revisión leída cae en una sola clase (unida, unida_por_traslado, unida_heredada, caducada, en_disputa, no_decisiva, huerfana_*) y `leidas`
+# es la suma. La unidad de minado es el tramo decidido (aprobado o rechazado). Las señales son las del catálogo cerrado `senales_revision@1` (`domain/review_signals.py`): nunca `review_note`, textos,
+# rótulos ni URL; los calificativos son objetivos, no señales. Condiciones de 1 o 2 señales, con soporte, precisión, redundancia, tope (`--maximo`) y las 5 descartadas más cercanas; con menos
+# casos que `--soporte-minimo` el objetivo sale vacío (`pocos_casos`) sin fallar. Cada candidata lleva su impacto por entrada y `estado: candidata_no_activa`: ninguna cambia la cola ni lo publicado.
+# Las reglas activas (`ACTIVE_RULES`) salen siempre, como candidata, descartada o `no_medible` (`sin_senal`, `sin_publicacion_previa`). El informe no lleva ids, coordenadas, referencias, rutas
+# ni fecha (lista blanca y barrera en `domain/rule_candidate_report.py`): solo recuentos y descripciones de las condiciones, y las huellas de la procedencia. Dos ejecuciones dan los mismos bytes.
+# Por defecto 5 casos, precisión 0.75 y 20 candidatas (`umbral_validado: false`). Imprime una línea por entrada, objetivo y regla activa, sin ids ni rutas leídas.
+uv run python -m parcel_intel.cli.main candidatas-reglas [--municipio INE ...] [--ambito] [--tanda piloto|lote-1] [--curated curated/indicios] [--revisoras curated/candidatos/revisoras.json] [--publicado site/datos] [--revisables data/derived/discrepancias/revisables] [--salida data/derived/candidatas_reglas/informe.json] [--soporte-minimo 5] [--precision-minima 0.75] [--maximo 20]

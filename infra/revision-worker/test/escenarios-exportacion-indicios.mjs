@@ -57,6 +57,8 @@ const ESCENARIOS = {
 const salida = {};
 for (const [nombre, { doble, pasos, despues }] of Object.entries(ESCENARIOS)) {
   const e = await escenario({
+    // #1047: estos casos rechazan sin motivo; el motivo obligatorio se prueba en motivo-rechazo.test.mjs.
+    exigirMotivoRechazo: false,
     claves,
     revisoras: await revisorasPara(PERSONAS),
     indicesIndicios: { [INE]: indice },

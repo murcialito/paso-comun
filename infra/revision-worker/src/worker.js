@@ -31,8 +31,9 @@ export function crearManejador({
   subtle,
   ahoraMs,
   aleatorio = (n) => globalThis.crypto.getRandomValues(new Uint8Array(n)),
+  exigirMotivoRechazo,
 }) {
-  const api = crearApi({ ahoraMs, aleatorio });
+  const api = crearApi({ ahoraMs, aleatorio, exigirMotivoRechazo });
   // Caché de claves por isolate, indexada por equipo. No se persiste.
   const almacenes = new Map();
 

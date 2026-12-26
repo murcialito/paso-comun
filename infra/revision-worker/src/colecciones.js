@@ -14,6 +14,25 @@ export const CALIFICATIVOS_INDICIOS = Object.freeze(["estrechamiento_requiere_de
 // de `CANDIDATE_QUALIFIERS` de `domain/candidate_review.py` (un test las compara).
 export const CALIFICATIVOS_CANDIDATOS = Object.freeze(["desplazado_transitable", "acceso_dificil_sin_ocupacion", "desdibujado_sin_ocupacion"]);
 
+// Historia #1047: motivo de lista cerrada de un rechazo de indicio (clave opcional `motivo`, solo con
+// «rechazado»; nunca texto libre). Copia de `INDICIO_REJECTION_REASONS` de
+// `domain/indicio_review.py` (un test las compara); cada motivo nuevo exige una historia.
+export const MOTIVOS_RECHAZO_INDICIOS = Object.freeze([
+  "cruce_de_cauce",
+  "via_o_carretera",
+  "camino_desplazado",
+  "tramos_solapados",
+  "trozo_corto_o_artefacto",
+  "zona_edificada_o_urbana",
+  "trazado_no_coincide",
+  "otro",
+]);
+// Interruptor del Worker (#1047): con `true`, un rechazo de indicio sin `motivo` se rechaza con 422
+// `motivo_obligatorio`. Apagado, el motivo se acepta si viene y no se exige. Solo se enciende con la
+// marca `INDICIO_REJECTION_REASON_TEXT_VALIDATION` del fundador, a la par de `CONFIG.motivoRechazo`
+// de `public/js/config.js`; un test comprueba que las tres cosas van juntas.
+export const EXIGIR_MOTIVO_RECHAZO_INDICIOS = true;
+
 // Motivos por los que un elemento no sale en la exportación, en este orden.
 export const MOTIVOS = Object.freeze([
   "dudoso",
@@ -105,7 +124,7 @@ export const INDICIOS = Object.freeze({
   campoId: "tramo_id",
   campoHuella: "tramo_sha256",
   decisiones: DECISIONES_INDICIOS,
-  clavesCuerpo: Object.freeze(["calificativos", "decision", "municipio", "nota", "tramo_id", "tramo_sha256"]),
+  clavesCuerpo: Object.freeze(["calificativos", "decision", "motivo", "municipio", "nota", "tramo_id", "tramo_sha256"]),
   esquemaDecision: "decision_indicio@1",
   esquemasDecisionLeidos: Object.freeze(["decision_indicio@1"]),
   esquemaMis: "mis_decisiones_indicios@1",
@@ -121,6 +140,8 @@ export const INDICIOS = Object.freeze({
   // `INDICIO_QUALIFIERS` de `domain/indicio_review.py` (un test las compara).
   calificativos: CALIFICATIVOS_INDICIOS,
   decisionCalificable: "aprobado",
+  // Historia #1047: motivo de lista cerrada, solo con «rechazado»; obligatorio con el interruptor.
+  motivosRechazo: MOTIVOS_RECHAZO_INDICIOS,
 });
 
 // Historia #773 (ADR 0135 §4): indicios de franja. Mismas reglas que `indicios`, sin calificativos

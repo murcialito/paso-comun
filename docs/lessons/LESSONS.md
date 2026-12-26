@@ -3136,6 +3136,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Un documento que va junto a los paquetes (`cruces.json`, `cauces.json`) se separa de ellos en el lector del despliegue (`MunicipalPackageFiles`), no en la casación: si no, sale «sobra: no está en el índice» (lecciones de #746 y #989). Un campo nuevo por documento en `MunicipalPackageFiles` (`…_state`, `…_size`) es el patrón.
 - Los umbrales validados cambian el fichero interno de #1009 (`umbrales.validados` y su nota) pero no el método: validar no es cambiar la regla, así que `cruce_cauce@1` sigue.
   - **Aplica a**: `domain/watercourse_crossing_document.py`, `application/build_indicio_packages.py`, `application/prepare_batch_review.py`, `adapters/evidence_packages/deployment_directory.py`, `infra/revision-worker/public/js/pagina-municipio.js`, `infra/revision-worker/test/`.
+## Motivo de rechazo de lista cerrada en indicios (#1047)
 
 ## Historia #1024: grupos de tramos contenidos (`tramo_contenido@1`, `grupos.json`)
 
@@ -3144,6 +3145,19 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - El documento junto a los paquetes (`cruces.json`, `cauces.json`, `grupos.json`) sigue el mismo patrón en tres sitios: sink (nombre admitido, barrera y tope), lector del despliegue (`MunicipalPackageFiles` con `…_state` y `…_size`) y barrera de `armar-backoffice`/`subir-paquetes-revision`. Un documento nuevo olvidado en cualquiera de los tres sale como «sobra: no está en el índice» o se cuela sin validar.
 - `dump_compact` ordena las claves: un test que compare el orden de las claves de un `.json` escrito falla aunque el documento esté bien. Compara conjuntos de claves; el orden que importa es el de las listas.
   - **Aplica a**: `domain/indicio_containment.py`, `domain/indicio_groups_document.py`, `application/build_indicio_packages.py`, `adapters/evidence_packages/deployment_directory.py`, `adapters/evidence_packages/indicio_json_sink.py`, `tests/acceptance/test_historia_1024.py`.
+- Los tests que escanean el Worker (`#463`, `#564`, `tests/infra/test_revision_worker.py`) fijan que solo toca `ASSETS`, `DECISIONES` y `REVISION_DOBLE` y que `wrangler.toml` solo lleva `REVISION_DOBLE`: un interruptor nuevo del Worker no puede ser una variable de entorno. Va como constante de `colecciones.js` y como opción de `crearApi`/`crearManejador` (por defecto, la constante), de modo que los tests lo encienden sin tocar la constante ni el despliegue.
+- Una lista cerrada que viaja con la decisión necesita cuatro copias comparadas por test (dominio Python, `colecciones.js`, `config.js` y los textos), y los textos de la lista son los que lleva la marca del fundador: con la marca en `None`, el interruptor del front y el del Worker van a la par apagados y un test lo exige (`H1047 CA6`).
+- Un motivo opcional con lista blanca se valida en los tres bordes (Worker, lector de la exportación y lector de `curated/`) y en la entidad; en el lector de `curated/` el mensaje de un valor fuera de la lista es fijo y no lo repite. El traslado (ADR 0148) copia la revisión con `dataclasses.replace`, así que el motivo viaja solo; el fichero `traslados_backoffice@1` del backoffice (lista blanca exacta) no lo lleva: una copia trasladada se ve como rechazo sin motivo.
+  - **Aplica a**: `domain/indicio_review.py`, `adapters/backoffice_export/indicio_json_file.py`, `adapters/curated_indicios/`, `infra/revision-worker/src/{colecciones,decisiones,api,worker}.js`, `public/js/{config,decision,vista-decision,pagina-decision,pagina-ficha-indicio}.js`.
+
+## Historia #1048: `candidatas-reglas`, minado de reglas candidatas con las señales de la feature
+
+- Si un caso de uso lee dos veces los mismos ficheros (el listado reconcilia con un `IndicioReviewSet` y el recuento pide otro), las revisiones son objetos distintos: contarlas por identidad (`is`, `id()`) las dejaba todas como «no decisivas» y el informe salía coherente (la suma cuadraba) pero falso. Las revisiones son dataclasses congeladas: se comparan por valor. Un test con una segunda lectura (`replace(r)`) lo vigila; la suma de clases no basta.
+- El recuento por clases necesita `no_decisiva` (una revisión en un tramo que no fija su estado: la primera de las dos del régimen doble): sin ella la invariante «leídas = suma» no se cumple con datos reales (68 de 191 en el piloto del 2026-12-25).
+- La barrera de un informe interno sin ids rechaza `/` en cualquier cadena y `[0-9a-f]{16}` en cualquier sitio: ni una ruta (`curated/indicios`) puede ser un nombre de fuente, y un sha256 solo se admite en las claves de huella, con un nodo propio en la lista blanca. Las claves dinámicas (municipio, entrada) también pasan por patrón y barrera.
+- Minar condiciones sobre decenas de señales es barato con máscaras de bits por (señal, valor): cada condición es un `&` y un `bit_count()`, y el piloto (124 tramos, 666 condiciones) tarda lo de leer los ficheros. Con 24 rechazos y umbrales 5 / 0,75 el informe sale sin candidatas de rechazo; es un resultado válido y el informe lo dice con `descartadas_cercanas`.
+- Un comando que se niega en CI importa `PRIVATE_DATA_ENV_GUARD` de `cli/main.py` dentro de la función: `main.py` importa el módulo del comando al construir el parser y un import al nivel del módulo sería circular.
+  - **Aplica a**: `domain/rule_mining.py`, `domain/rule_candidate_report.py`, `domain/review_signals.py`, `application/mine_rule_candidates.py`, `cli/reglas_candidatas.py`.
 ## Historia #1025: decisión de grupo en la API del Worker
 
 - Una decisión que cubre dos elementos se guarda como dos decisiones ordinarias, no como un tipo nuevo: exportación, importador y `curated/` quedan intactos y el grupo es solo presentación. Todo se comprueba antes del primer `put` (grupo, las dos huellas, puerta por tramo); el único fallo que queda es el segundo `put`, que responde 503 y deja el grupo «en 1 de 2» para repetir.
@@ -3177,6 +3191,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - La respuesta de una consulta de viales solo admite `way`: se valida con `validate_roads_response` (reutiliza `validate_response` y añade el rechazo de `node`) y no se toca la validación de barreras.
 - Los reintentos del adapter de viales reutilizan las constantes del de barreras (`MAX_ATTEMPTS`, `RETRY_PAUSE_S`, `RETRYABLE_STATUSES`), no una copia; el motivo offline es propio («sin caché de viales de OSM; ejecuta osm-viales-municipios en local»).
   - **Aplica a**: `adapters/osm/roads.py`, `adapters/osm/query.py` (`build_road_query`), `adapters/osm/parsing.py` (`parse_roads`), `application/download_osm_roads.py`, `cli/main.py` (`osm-viales-municipios`), `tests/acceptance/test_historia_1028.py`.
+
+## Historia #1029: señal interna `vial_osm@1`
+
+- Una señal por umbral absoluto de metros falla en los tramos cortos: el caso del fundador en Titulcia mide 34 m y va entero por el vial (fracción 1,00), pero los 50 m mínimos lo dejan en `no`. Al elegir un mínimo de metros hay que mirar la distribución de longitudes de los tramos reales y los casos que el fundador ya conoce, no solo el cruce teórico de 20 m.
+- «Cerca del vial» a 10 m no recoge un trazado que va paralelo a más distancia (Ciempozuelos: 0,25 a 10 m, 0,42 a 25 m): la geometría de OSM y la del indicio no coinciden al metro. La tabla de sensibilidad se saca con un script fuera del repo sobre el caso de uso, parametrizando las constantes del dominio, y el comando solo usa las constantes.
+- Descargas parciales: si falta cualquiera de las nueve clases el municipio entero es `sin_datos/sin_cache`, nunca `no`; el motivo de un tramo sin línea medible se decide antes que el del municipio.
+- `OsmRoadDownload` ganó `content_sha256` (sha256 del cuerpo cacheado) para dejar la procedencia de cada descarga en el fichero interno sin releer la caché.
+  - **Aplica a**: `domain/osm_road_overlap.py`, `application/assess_osm_road_overlaps.py`, `adapters/osm_road_overlap_files/`, `adapters/osm/roads.py`, `cli/main.py` (`viales-osm`), `tests/acceptance/test_historia_1029.py`.
 ## Historia #1053: capa de IA con visión enchufable y apagable
 
 - Un interruptor de IA falla cerrado: fichero ausente, clave de más o valor inválido es «apagada», con un motivo fijo y sin leer la clave del proveedor ni escribir el registro. Se comprueba antes que la caché y que el tope.

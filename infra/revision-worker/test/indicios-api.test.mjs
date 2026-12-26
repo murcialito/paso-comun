@@ -51,6 +51,8 @@ after(() => restaurar());
 
 async function montar({ doble = "1", indicesIndicios = { [INE]: INDICE } } = {}) {
   const e = await escenario({
+    // #1047: estos casos rechazan sin motivo; el motivo obligatorio se prueba en motivo-rechazo.test.mjs.
+    exigirMotivoRechazo: false,
     claves,
     revisoras: await revisorasPara(PERSONAS),
     indices: { [INE]: INDICE_CANDIDATOS },
