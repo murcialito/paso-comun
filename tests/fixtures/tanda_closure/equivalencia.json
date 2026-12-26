@@ -1,0 +1,610 @@
+{
+ "municipio": "28043",
+ "mapa": {
+  "esquema": "traslados_tanda@1",
+  "metodo": "traslado_revision@1",
+  "municipio": "28043",
+  "tanda": "lote-1",
+  "criterio_origen": "discrepancia_trazados@4",
+  "criterio_destino": "discrepancia_trazados@5",
+  "umbral": 0.5,
+  "pares": [
+   {
+    "destino": {
+     "tramo_id": "000000b000000001",
+     "tramo_sha256": "d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1"
+    },
+    "origenes": [
+     {
+      "tramo_id": "000000a100000001",
+      "tramo_sha256": "a11a11a11a11a11a11a11a11a11a11a11a11a11a11a11a11a11a11a11a11a11a"
+     },
+     {
+      "tramo_id": "000000a100000002",
+      "tramo_sha256": "a12a12a12a12a12a12a12a12a12a12a12a12a12a12a12a12a12a12a12a12a12a"
+     },
+     {
+      "tramo_id": "000000a100000003",
+      "tramo_sha256": "a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a"
+     },
+     {
+      "tramo_id": "000000a100000004",
+      "tramo_sha256": "a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a"
+     },
+     {
+      "tramo_id": "000000a100000005",
+      "tramo_sha256": "a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a"
+     },
+     {
+      "tramo_id": "000000a100000006",
+      "tramo_sha256": "a16a16a16a16a16a16a16a16a16a16a16a16a16a16a16a16a16a16a16a16a16a"
+     },
+     {
+      "tramo_id": "000000a100000007",
+      "tramo_sha256": "a17a17a17a17a17a17a17a17a17a17a17a17a17a17a17a17a17a17a17a17a17a"
+     },
+     {
+      "tramo_id": "000000a100000008",
+      "tramo_sha256": "a18a18a18a18a18a18a18a18a18a18a18a18a18a18a18a18a18a18a18a18a18a"
+     }
+    ],
+    "solape": 0.9
+   },
+   {
+    "destino": {
+     "tramo_id": "000000b000000002",
+     "tramo_sha256": "d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2"
+    },
+    "origenes": [
+     {
+      "tramo_id": "000000a200000001",
+      "tramo_sha256": "a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a"
+     }
+    ],
+    "solape": 0.9
+   },
+   {
+    "destino": {
+     "tramo_id": "000000b000000003",
+     "tramo_sha256": "d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3"
+    },
+    "origenes": [
+     {
+      "tramo_id": "000000a300000001",
+      "tramo_sha256": "a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a"
+     },
+     {
+      "tramo_id": "000000a300000002",
+      "tramo_sha256": "a32a32a32a32a32a32a32a32a32a32a32a32a32a32a32a32a32a32a32a32a32a"
+     }
+    ],
+    "solape": 0.9
+   },
+   {
+    "destino": {
+     "tramo_id": "000000b000000004",
+     "tramo_sha256": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4"
+    },
+    "origenes": [
+     {
+      "tramo_id": "000000a400000001",
+      "tramo_sha256": "a41a41a41a41a41a41a41a41a41a41a41a41a41a41a41a41a41a41a41a41a41a"
+     },
+     {
+      "tramo_id": "000000a400000002",
+      "tramo_sha256": "a42a42a42a42a42a42a42a42a42a42a42a42a42a42a42a42a42a42a42a42a42a"
+     }
+    ],
+    "solape": 0.9
+   },
+   {
+    "destino": {
+     "tramo_id": "000000b000000005",
+     "tramo_sha256": "d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5"
+    },
+    "origenes": [
+     {
+      "tramo_id": "000000a500000001",
+      "tramo_sha256": "a51a51a51a51a51a51a51a51a51a51a51a51a51a51a51a51a51a51a51a51a51a"
+     },
+     {
+      "tramo_id": "000000a500000002",
+      "tramo_sha256": "a52a52a52a52a52a52a52a52a52a52a52a52a52a52a52a52a52a52a52a52a52a"
+     }
+    ],
+    "solape": 0.9
+   },
+   {
+    "destino": {
+     "tramo_id": "000000b000000006",
+     "tramo_sha256": "d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6"
+    },
+    "origenes": [
+     {
+      "tramo_id": "000000b000000006",
+      "tramo_sha256": "a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a"
+     }
+    ],
+    "solape": 0.9
+   },
+   {
+    "destino": {
+     "tramo_id": "000000b000000007",
+     "tramo_sha256": "d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7"
+    },
+    "origenes": [
+     {
+      "tramo_id": "000000a700000001",
+      "tramo_sha256": "a71a71a71a71a71a71a71a71a71a71a71a71a71a71a71a71a71a71a71a71a71a"
+     },
+     {
+      "tramo_id": "000000a700000002",
+      "tramo_sha256": "a72a72a72a72a72a72a72a72a72a72a72a72a72a72a72a72a72a72a72a72a72a"
+     }
+    ],
+    "solape": 0.9
+   },
+   {
+    "destino": {
+     "tramo_id": "000000b000000008",
+     "tramo_sha256": "d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8"
+    },
+    "origenes": [
+     {
+      "tramo_id": "000000a800000001",
+      "tramo_sha256": "a81a81a81a81a81a81a81a81a81a81a81a81a81a81a81a81a81a81a81a81a81a"
+     }
+    ],
+    "solape": 0.9
+   },
+   {
+    "destino": {
+     "tramo_id": "000000b000000009",
+     "tramo_sha256": "d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9"
+    },
+    "origenes": [
+     {
+      "tramo_id": "000000a900000001",
+      "tramo_sha256": "a91a91a91a91a91a91a91a91a91a91a91a91a91a91a91a91a91a91a91a91a91a"
+     },
+     {
+      "tramo_id": "000000a900000002",
+      "tramo_sha256": "a92a92a92a92a92a92a92a92a92a92a92a92a92a92a92a92a92a92a92a92a92a"
+     },
+     {
+      "tramo_id": "000000a900000003",
+      "tramo_sha256": "a93a93a93a93a93a93a93a93a93a93a93a93a93a93a93a93a93a93a93a93a93a"
+     }
+    ],
+    "solape": 0.9
+   }
+  ],
+  "sin_traslado": []
+ },
+ "indice": [
+  {
+   "tramo_id": "000000b000000001",
+   "tramo_sha256": "d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+   "indicio": "000000c000000001"
+  },
+  {
+   "tramo_id": "000000b000000002",
+   "tramo_sha256": "d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+   "indicio": "000000c000000002"
+  },
+  {
+   "tramo_id": "000000b000000003",
+   "tramo_sha256": "d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3",
+   "indicio": "000000c000000003"
+  },
+  {
+   "tramo_id": "000000b000000004",
+   "tramo_sha256": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+   "indicio": "000000c000000004"
+  },
+  {
+   "tramo_id": "000000b000000005",
+   "tramo_sha256": "d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5",
+   "indicio": "000000c000000005"
+  },
+  {
+   "tramo_id": "000000b000000006",
+   "tramo_sha256": "d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6",
+   "indicio": "000000c000000006"
+  },
+  {
+   "tramo_id": "000000b000000007",
+   "tramo_sha256": "d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7",
+   "indicio": "000000c000000007"
+  },
+  {
+   "tramo_id": "000000b000000008",
+   "tramo_sha256": "d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8",
+   "indicio": "000000c000000008"
+  },
+  {
+   "tramo_id": "000000b000000009",
+   "tramo_sha256": "d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9",
+   "indicio": "000000c000000009"
+  }
+ ],
+ "anteriores": [
+  {
+   "tramo_id": "000000a100000001",
+   "tramo_sha256": "a11a11a11a11a11a11a11a11a11a11a11a11a11a11a11a11a11a11a11a11a11a",
+   "indicio": "000000e100000001"
+  },
+  {
+   "tramo_id": "000000a100000002",
+   "tramo_sha256": "a12a12a12a12a12a12a12a12a12a12a12a12a12a12a12a12a12a12a12a12a12a",
+   "indicio": "000000e100000002"
+  },
+  {
+   "tramo_id": "000000a100000003",
+   "tramo_sha256": "a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a",
+   "indicio": "000000e100000003"
+  },
+  {
+   "tramo_id": "000000a100000004",
+   "tramo_sha256": "a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a",
+   "indicio": "000000e100000004"
+  },
+  {
+   "tramo_id": "000000a100000005",
+   "tramo_sha256": "a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a",
+   "indicio": "000000e100000005"
+  },
+  {
+   "tramo_id": "000000a100000006",
+   "tramo_sha256": "a16a16a16a16a16a16a16a16a16a16a16a16a16a16a16a16a16a16a16a16a16a",
+   "indicio": "000000e100000006"
+  },
+  {
+   "tramo_id": "000000a100000007",
+   "tramo_sha256": "a17a17a17a17a17a17a17a17a17a17a17a17a17a17a17a17a17a17a17a17a17a",
+   "indicio": "000000e100000007"
+  },
+  {
+   "tramo_id": "000000a100000008",
+   "tramo_sha256": "a18a18a18a18a18a18a18a18a18a18a18a18a18a18a18a18a18a18a18a18a18a",
+   "indicio": "000000e100000008"
+  },
+  {
+   "tramo_id": "000000a200000001",
+   "tramo_sha256": "a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a",
+   "indicio": "000000e200000001"
+  },
+  {
+   "tramo_id": "000000a300000001",
+   "tramo_sha256": "a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a",
+   "indicio": "000000e300000001"
+  },
+  {
+   "tramo_id": "000000a300000002",
+   "tramo_sha256": "a32a32a32a32a32a32a32a32a32a32a32a32a32a32a32a32a32a32a32a32a32a",
+   "indicio": "000000e300000002"
+  },
+  {
+   "tramo_id": "000000a400000001",
+   "tramo_sha256": "a41a41a41a41a41a41a41a41a41a41a41a41a41a41a41a41a41a41a41a41a41a",
+   "indicio": "000000e400000001"
+  },
+  {
+   "tramo_id": "000000a400000002",
+   "tramo_sha256": "a42a42a42a42a42a42a42a42a42a42a42a42a42a42a42a42a42a42a42a42a42a",
+   "indicio": "000000e400000002"
+  },
+  {
+   "tramo_id": "000000a500000001",
+   "tramo_sha256": "a51a51a51a51a51a51a51a51a51a51a51a51a51a51a51a51a51a51a51a51a51a",
+   "indicio": "000000e500000001"
+  },
+  {
+   "tramo_id": "000000a500000002",
+   "tramo_sha256": "a52a52a52a52a52a52a52a52a52a52a52a52a52a52a52a52a52a52a52a52a52a",
+   "indicio": "000000e500000002"
+  },
+  {
+   "tramo_id": "000000b000000006",
+   "tramo_sha256": "a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a",
+   "indicio": "000000e600000001"
+  },
+  {
+   "tramo_id": "000000a700000001",
+   "tramo_sha256": "a71a71a71a71a71a71a71a71a71a71a71a71a71a71a71a71a71a71a71a71a71a",
+   "indicio": "000000e700000001"
+  },
+  {
+   "tramo_id": "000000a700000002",
+   "tramo_sha256": "a72a72a72a72a72a72a72a72a72a72a72a72a72a72a72a72a72a72a72a72a72a",
+   "indicio": "000000e700000002"
+  },
+  {
+   "tramo_id": "000000a800000001",
+   "tramo_sha256": "a81a81a81a81a81a81a81a81a81a81a81a81a81a81a81a81a81a81a81a81a81a",
+   "indicio": "000000e800000001"
+  },
+  {
+   "tramo_id": "000000a900000001",
+   "tramo_sha256": "a91a91a91a91a91a91a91a91a91a91a91a91a91a91a91a91a91a91a91a91a91a",
+   "indicio": "000000e900000001"
+  },
+  {
+   "tramo_id": "000000a900000002",
+   "tramo_sha256": "a92a92a92a92a92a92a92a92a92a92a92a92a92a92a92a92a92a92a92a92a92a",
+   "indicio": "000000e900000002"
+  },
+  {
+   "tramo_id": "000000a900000003",
+   "tramo_sha256": "a93a93a93a93a93a93a93a93a93a93a93a93a93a93a93a93a93a93a93a93a93a",
+   "indicio": "000000e900000003"
+  }
+ ],
+ "decisiones": [
+  {
+   "id": "000000a100000008",
+   "persona": "pc-1",
+   "decidido_en": "2027-01-11T10:00:00Z",
+   "decision": "rechazado",
+   "sha": "a18a18a18a18a18a18a18a18a18a18a18a18a18a18a18a18a18a18a18a18a18a"
+  },
+  {
+   "id": "000000a100000003",
+   "persona": "pc-2",
+   "decidido_en": "2027-01-11T10:00:00Z",
+   "decision": "aprobado",
+   "sha": "a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a"
+  },
+  {
+   "id": "000000a100000005",
+   "persona": "pc-3",
+   "decidido_en": "2027-01-12T10:00:00Z",
+   "decision": "aprobado",
+   "sha": "a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a"
+  },
+  {
+   "id": "000000a100000006",
+   "persona": "pc-4",
+   "decidido_en": "2027-01-13T10:00:00Z",
+   "decision": "aprobado",
+   "sha": "f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1"
+  },
+  {
+   "id": "000000a200000001",
+   "persona": "pc-1",
+   "decidido_en": "2027-01-11T10:00:00Z",
+   "decision": "aprobado",
+   "sha": "a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a"
+  },
+  {
+   "id": "000000a200000001",
+   "persona": "pc-2",
+   "decidido_en": "2027-01-12T10:00:00Z",
+   "decision": "rechazado",
+   "sha": "a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a"
+  },
+  {
+   "id": "000000a300000002",
+   "persona": "pc-1",
+   "decidido_en": "2027-01-11T10:00:00Z",
+   "decision": "rechazado",
+   "sha": "a32a32a32a32a32a32a32a32a32a32a32a32a32a32a32a32a32a32a32a32a32a"
+  },
+  {
+   "id": "000000a300000001",
+   "persona": "pc-1",
+   "decidido_en": "2027-01-12T10:00:00Z",
+   "decision": "aprobado",
+   "sha": "a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a"
+  },
+  {
+   "id": "000000a400000002",
+   "persona": "pc-1",
+   "decidido_en": "2027-01-11T10:00:00Z",
+   "decision": "rechazado",
+   "sha": "a42a42a42a42a42a42a42a42a42a42a42a42a42a42a42a42a42a42a42a42a42a"
+  },
+  {
+   "id": "000000a400000001",
+   "persona": "pc-1",
+   "decidido_en": "2027-01-12T10:00:00Z",
+   "decision": "aprobado",
+   "sha": "f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1"
+  },
+  {
+   "id": "000000a500000002",
+   "persona": "pc-1",
+   "decidido_en": "2027-01-11T10:00:00Z",
+   "decision": "aprobado",
+   "sha": "f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1"
+  },
+  {
+   "id": "000000a500000001",
+   "persona": "pc-1",
+   "decidido_en": "2027-01-12T10:00:00Z",
+   "decision": "rechazado",
+   "sha": "a51a51a51a51a51a51a51a51a51a51a51a51a51a51a51a51a51a51a51a51a51a"
+  },
+  {
+   "id": "000000b000000006",
+   "persona": "pc-1",
+   "decidido_en": "2027-01-11T10:00:00Z",
+   "decision": "aprobado",
+   "sha": "a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a"
+  },
+  {
+   "id": "000000b000000006",
+   "persona": "pc-2",
+   "decidido_en": "2027-01-12T10:00:00Z",
+   "decision": "aprobado",
+   "sha": "d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6"
+  },
+  {
+   "id": "000000a700000001",
+   "persona": "pc-1",
+   "decidido_en": "2027-01-11T10:00:00Z",
+   "decision": "rechazado",
+   "sha": "a71a71a71a71a71a71a71a71a71a71a71a71a71a71a71a71a71a71a71a71a71a"
+  },
+  {
+   "id": "000000a700000002",
+   "persona": "pc-1",
+   "decidido_en": "2027-01-11T10:00:00Z",
+   "decision": "rechazado",
+   "sha": "a72a72a72a72a72a72a72a72a72a72a72a72a72a72a72a72a72a72a72a72a72a"
+  },
+  {
+   "id": "000000a800000001",
+   "persona": "pc-1",
+   "decidido_en": "2027-01-11T10:00:00Z",
+   "decision": "dudoso",
+   "sha": "a81a81a81a81a81a81a81a81a81a81a81a81a81a81a81a81a81a81a81a81a81a"
+  }
+ ],
+ "campo": [
+  {
+   "id": "000000a100000004",
+   "persona": "pc-1",
+   "registrado_en": "2027-01-11T10:00:00Z",
+   "resultado": "comprobado_en_campo",
+   "sha": "a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a",
+   "mes": "2027-01"
+  },
+  {
+   "id": "000000a100000007",
+   "persona": "pc-2",
+   "registrado_en": "2027-01-12T10:00:00Z",
+   "resultado": "comprobado_en_campo",
+   "sha": "f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2",
+   "mes": "2027-01"
+  },
+  {
+   "id": "000000a200000001",
+   "persona": "pc-1",
+   "registrado_en": "2027-01-11T10:00:00Z",
+   "resultado": "comprobado_en_campo",
+   "sha": "a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a",
+   "mes": "2027-01"
+  }
+ ],
+ "esperado": {
+  "decisiones": [
+   {
+    "destino": "000000b000000001",
+    "persona": "pc-1",
+    "decision": "rechazado",
+    "sha": "d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+    "origen_id": "000000a100000008",
+    "origen_sha": null,
+    "instante": "2027-01-11T10:00:00Z"
+   },
+   {
+    "destino": "000000b000000001",
+    "persona": "pc-2",
+    "decision": "aprobado",
+    "sha": "d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+    "origen_id": "000000a100000003",
+    "origen_sha": "a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a13a",
+    "instante": "2027-01-11T10:00:00Z"
+   },
+   {
+    "destino": "000000b000000001",
+    "persona": "pc-3",
+    "decision": "aprobado",
+    "sha": "d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+    "origen_id": "000000a100000005",
+    "origen_sha": "a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a15a",
+    "instante": "2027-01-12T10:00:00Z"
+   },
+   {
+    "destino": "000000b000000002",
+    "persona": "pc-1",
+    "decision": "aprobado",
+    "sha": "d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+    "origen_id": "000000a200000001",
+    "origen_sha": "a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a",
+    "instante": "2027-01-11T10:00:00Z"
+   },
+   {
+    "destino": "000000b000000002",
+    "persona": "pc-2",
+    "decision": "rechazado",
+    "sha": "d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+    "origen_id": "000000a200000001",
+    "origen_sha": null,
+    "instante": "2027-01-12T10:00:00Z"
+   },
+   {
+    "destino": "000000b000000003",
+    "persona": "pc-1",
+    "decision": "aprobado",
+    "sha": "d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3",
+    "origen_id": "000000a300000001",
+    "origen_sha": "a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a31a",
+    "instante": "2027-01-12T10:00:00Z"
+   },
+   {
+    "destino": "000000b000000005",
+    "persona": "pc-1",
+    "decision": "rechazado",
+    "sha": "d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5",
+    "origen_id": "000000a500000001",
+    "origen_sha": null,
+    "instante": "2027-01-12T10:00:00Z"
+   },
+   {
+    "destino": "000000b000000006",
+    "persona": "pc-1",
+    "decision": "aprobado",
+    "sha": "d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6",
+    "origen_id": "000000b000000006",
+    "origen_sha": "a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a61a",
+    "instante": "2027-01-11T10:00:00Z"
+   },
+   {
+    "destino": "000000b000000007",
+    "persona": "pc-1",
+    "decision": "rechazado",
+    "sha": "d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7",
+    "origen_id": "000000a700000002",
+    "origen_sha": null,
+    "instante": "2027-01-11T10:00:00Z"
+   }
+  ],
+  "campo": [
+   {
+    "destino": "000000b000000001",
+    "persona": "pc-1",
+    "resultado": "comprobado_en_campo",
+    "sha": "d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+    "origen_id": "000000a100000004",
+    "origen_sha": "a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a14a",
+    "instante": "2027-01-11T10:00:00Z",
+    "mes": "2027-01"
+   },
+   {
+    "destino": "000000b000000002",
+    "persona": "pc-1",
+    "resultado": "comprobado_en_campo",
+    "sha": "d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+    "origen_id": "000000a200000001",
+    "origen_sha": "a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a21a",
+    "instante": "2027-01-11T10:00:00Z",
+    "mes": "2027-01"
+   }
+  ],
+  "raices": [
+   "000000a100000003|pc-2|2027-01-11T10:00:00Z",
+   "000000a100000005|pc-3|2027-01-12T10:00:00Z",
+   "000000a100000008|pc-1|2027-01-11T10:00:00Z",
+   "000000a200000001|pc-1|2027-01-11T10:00:00Z",
+   "000000a200000001|pc-2|2027-01-12T10:00:00Z",
+   "000000a300000001|pc-1|2027-01-12T10:00:00Z",
+   "000000a500000001|pc-1|2027-01-12T10:00:00Z",
+   "000000a700000002|pc-1|2027-01-11T10:00:00Z",
+   "000000b000000006|pc-1|2027-01-11T10:00:00Z",
+   "campo|indicios|000000a100000004|pc-1|2027-01-11T10:00:00Z",
+   "campo|indicios|000000a200000001|pc-1|2027-01-11T10:00:00Z"
+  ]
+ }
+}
