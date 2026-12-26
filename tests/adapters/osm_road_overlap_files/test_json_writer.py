@@ -60,8 +60,8 @@ def test_lista_blanca_de_claves_y_determinismo(tmp_path: Path) -> None:
         "base_osm", "licencia", "atribucion", "solo_uso_interno", "descargas",
     }  # fmt: skip
     assert document["osm"]["solo_uso_interno"] is True and len(document["osm"]["descargas"]) == 9
-    assert document["umbrales"]["validados"] is False
-    assert document["umbrales"]["nota"] == "valores iniciales no validados"
+    assert document["umbrales"]["validados"] is True
+    assert document["umbrales"]["nota"] == "umbrales validados por el fundador el 2026-12-26"
     assert document["recuento"]["vial"] == 1 and document["recuento"]["sin_datos"] == 1
     assert document["recuento"]["por_clase"]["track"] == 1
     assert document["recuento"]["por_motivo"]["sin_linea"] == 1

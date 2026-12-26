@@ -108,10 +108,11 @@ def test_ca1_vial_con_umbral_doble_fraccion_metros_y_clase(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """CA1. Dado un tramo y los viales del municipio, cuando lo que el eje lleva a ≤ 10 m de la
-    unión de los viales es al menos 0,5 de su longitud y al menos 50 m, entonces el estado es
+    unión de los viales es al menos 0,5 de su longitud y al menos 30 m (validados el
+    2026-12-26; antes 10 m y 50 m), entonces el estado es
     `vial`, con `fraccion`, `metros_cerca`, `longitud_m` y la `clase` dominante (más metros;
     empate, la primera de `OSM_ROAD_CLASSES`). Si no, `no`, con fracción y metros. Bordes: 0,5
-    exacto y 50 m exactos marcan; 0,49 o 49,9 m no."""
+    exacto y 30 m exactos marcan; 0,49 o 29,9 m no."""
     published, cache, out = _world(tmp_path, ways=_ways())
     assert _run(published, cache, out) == 0
     found = _by_id(out)
@@ -143,13 +144,13 @@ def test_ca1_vial_con_umbral_doble_fraccion_metros_y_clase(
     assert OSM_ROAD_CLASSES.index("trunk") < OSM_ROAD_CLASSES.index("service")
 
     # Bordes.
-    assert (ROAD_DISTANCE_M, MIN_NEAR_FRACTION, MIN_NEAR_M) == (10.0, 0.5, 50.0)
-    assert is_road_overlap(0.5, 50.0)
+    assert (ROAD_DISTANCE_M, MIN_NEAR_FRACTION, MIN_NEAR_M) == (15.0, 0.5, 30.0)
+    assert is_road_overlap(0.5, 30.0)
     assert not is_road_overlap(0.49, 500.0)
-    assert not is_road_overlap(0.9, 49.9)
-    near = LineProximity((50.0,), 50.0)
-    assert classify_stretch("t", H, 100.0, near, ["track"]).status == "vial"
-    assert classify_stretch("t", H, 100.0, LineProximity((49.9,), 49.9), ["track"]).status == "no"
+    assert not is_road_overlap(0.9, 29.9)
+    near = LineProximity((30.0,), 30.0)
+    assert classify_stretch("t", H, 60.0, near, ["track"]).status == "vial"
+    assert classify_stretch("t", H, 60.0, LineProximity((29.9,), 29.9), ["track"]).status == "no"
     assert (
         classify_stretch("t", H, 1000.0, LineProximity((490.0,), 490.0), ["track"]).status == "no"
     )
@@ -236,8 +237,8 @@ def test_ca3_sin_datos_con_motivo_cerrado(
 def test_ca4_fichero_interno_con_lista_cerrada_de_claves(tmp_path: Path) -> None:
     """CA4. Dado el comando `viales-osm`, cuando termina bien, entonces escribe
     `data/derived/viales_osm/interno/<ine>.json` (`viales_osm_interno@1`, método `vial_osm@1`)
-    con la lista cerrada de claves de la madre (§4 «Datos»): umbrales con `validados: false` y la
-    nota «valores iniciales no validados», `osm` con base, licencia, atribución,
+    con la lista cerrada de claves de la madre (§4 «Datos»): umbrales con `validados: true` y la
+    nota «umbrales validados por el fundador el 2026-12-26», `osm` con base, licencia, atribución,
     `solo_uso_interno` y las descargas (clase, sha256, URL, fecha), `huella_indicios`
     (`publication_fingerprint`), `calculado_en` (reloj inyectado), `recuento` (vial, vial_alta,
     no, sin_datos, por_clase, por_motivo) y un registro por tramo con su `huella`
@@ -249,11 +250,11 @@ def test_ca4_fichero_interno_con_lista_cerrada_de_claves(tmp_path: Path) -> None
     assert set(document) == TOP_KEYS
     assert document["formato"] == "viales_osm_interno@1" and document["metodo"] == "vial_osm@1"
     assert document["umbrales"] == {
-        "distancia_m": 10.0,
+        "distancia_m": 15.0,
         "fraccion_minima": 0.5,
-        "metros_minimos": 50.0,
+        "metros_minimos": 30.0,
         "validados": THRESHOLDS_VALIDATED,
-        "nota": "valores iniciales no validados",
+        "nota": "umbrales validados por el fundador el 2026-12-26",
     }
     osm = document["osm"]
     assert set(osm) == {

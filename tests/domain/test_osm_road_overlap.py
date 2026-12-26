@@ -27,9 +27,9 @@ def _near(*per_target: float, any_target: float | None = None) -> LineProximity:
 
 
 def test_bordes_inclusivos() -> None:
-    assert is_road_overlap(0.5, 50.0)
+    assert is_road_overlap(0.5, 30.0)
     assert not is_road_overlap(0.49, 500.0)
-    assert not is_road_overlap(0.9, 49.9)
+    assert not is_road_overlap(0.9, 29.9)
 
 
 def test_clasifica_vial_con_clase_dominante_y_empate_por_orden() -> None:
