@@ -48,13 +48,17 @@ def summary(read: int = 1, exported: int = 1) -> FieldExportSummary:
         {"month": "2026-13"},
         {"registered_at": AT.replace(microsecond=5)},
         {"registered_at": datetime(2026, 12, 3, 10, 0, 0)},
-        {"indicio": None},
+        {"indicio": "no-es-un-id"},  # sin `indicio` solo vale en una raíz de tanda (#1081)
         {"collection": "candidatos", "element_id": "0123456789abcdef"},  # con `indicio`
     ],
 )
 def test_un_registro_invalido_se_rechaza(changes: dict[str, object]) -> None:
     with pytest.raises(InvalidFieldExportError):
         record(**changes)
+
+
+def test_una_raiz_de_tanda_de_indicios_puede_no_llevar_indicio() -> None:
+    assert record(indicio=None).indicio is None
 
 
 def test_el_conjunto_valida_repetidos_instante_y_resumen() -> None:

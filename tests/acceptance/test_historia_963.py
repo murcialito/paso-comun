@@ -169,6 +169,7 @@ def test_ca5_cada_subcomando_esta_clasificado() -> None:
             name in cli.INTERNAL_COMMANDS,
             name in cli.PUBLISHING_COMMANDS,
             name in cli.REVIEW_DEPLOYMENT_COMMANDS,
+            name in cli.REVIEW_CLOSURE_COMMANDS,  # #1081 (ADR 0179)
         ].count(True) == 1, name
 
 

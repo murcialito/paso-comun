@@ -12,7 +12,7 @@ La revisión vive en un fichero público de git: los mensajes de error empiezan 
 (ya validado con `TRAMO_ID_RE`) y nunca repiten el valor rechazado. Solo stdlib.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Final, Literal, get_args
@@ -421,12 +421,17 @@ def transferred_indicio_reviews(
 
 
 def reconcile_indicios(
-    municipality_code: str, reviewables: Sequence[ReviewableIndicio], reviews: IndicioReviewSet
+    municipality_code: str,
+    reviewables: Sequence[ReviewableIndicio],
+    reviews: IndicioReviewSet,
+    fingerprints: Mapping[str, str] | None = None,
 ) -> IndicioReviewState:
     """Cruza los tramos publicados de un municipio con sus revisiones y resuelve el estado de
     cada uno (tabla común). Un tramo repetido, una revisión repetida, una revisión cuyo
     `indicio` no es el del tramo publicado o un desempate mal formado lanzan
-    `InvalidIndicioReviewError` (mensaje por `tramo_id`, sin valores)."""
+    `InvalidIndicioReviewError` (mensaje por `tramo_id`, sin valores). `fingerprints` (#1081,
+    ADR 0179 §5) da la huella vigente de cada tramo cuando solo se conoce el índice de paquetes
+    desplegado y no la feature (sin él, la de `indicio_fingerprint`)."""
     ids = [item.tramo_id for item in reviewables]
     if len(set(ids)) != len(ids):
         raise InvalidIndicioReviewError("revisión: tramo repetido en la entrada")
@@ -444,7 +449,9 @@ def reconcile_indicios(
     reviewed: list[ReviewedIndicio] = []
     heirs: set[int] = set()  # id() de las revisiones heredadas o trasladadas: no son huérfanas
     for item in reviewables:
-        fingerprint = indicio_fingerprint(item)
+        fingerprint = (
+            indicio_fingerprint(item) if fingerprints is None else fingerprints[item.tramo_id]
+        )
         direct = tuple(by_id.get(item.tramo_id, ()))
         candidates, conflict = _inherited(item, by_id)
         heirs.update(id(r) for r in candidates)

@@ -21,6 +21,7 @@ from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Final
 
+from parcel_intel.domain.indicio_package import PublishedIndicioFeature, ReviewableIndicio
 from parcel_intel.domain.review_transfer import ReviewTransfer, ReviewTransferFile
 
 BAD_DOCUMENT: Final = "cierre de tanda: el documento de traslados no tiene la forma esperada"
@@ -265,3 +266,30 @@ def classify_tanda_decisions[R](
         else:
             other.append(decision)
     return TandaClassification(tuple(direct), tuple(roots), tuple(other))
+
+
+def index_reviewable(
+    municipality_code: str, tramo_id: str, indicio: str, previous_ids: Iterable[str] = ()
+) -> ReviewableIndicio:
+    """Un tramo del índice desplegado como `ReviewableIndicio` (#1081, ADR 0179 §5): solo lleva
+    lo que `reconcile_indicios` y `reconcile_field_checks` leen sin calcular la huella (id,
+    indicio e ids anteriores). Su huella no es calculable (no hay feature): se da aparte, con
+    `fingerprints`, desde `tramo_sha256` del índice."""
+    return ReviewableIndicio(
+        municipality_code=municipality_code,
+        tramo_id=tramo_id,
+        indicio=indicio,
+        lines=(),
+        polygons=(),
+        kind="",
+        confidence="",
+        criterion="",
+        evidence=(),
+        stretch={},
+        convergence_method="",
+        convergence_criterion="",
+        convergence_rows=(),
+        legal_status=None,
+        images=(),
+        feature=PublishedIndicioFeature(None, None, {"ids_anteriores": list(previous_ids)}),
+    )
