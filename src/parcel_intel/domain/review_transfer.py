@@ -464,6 +464,44 @@ def _later(a: datetime | None, b: datetime | None) -> bool:
     return a is not None and (b is None or a > b)
 
 
+def chain_listed_reasons(
+    transfers: Sequence[ReviewTransfer], no_transfers: Iterable[NoTransfer], collection: str
+) -> dict[str, str]:
+    """Motivo de `sin_traslado` por id de origen, siguiendo la cadena de traslados (#1090): un
+    id que algún fichero traslada A → B, con B (o un eslabón posterior) en un `sin_traslado`,
+    queda listado con ese motivo. Es la regla de cadena de `transfer_problem`. Un id listado
+    directamente conserva su propio motivo."""
+    reasons: dict[str, str] = {
+        n.origin_id: n.reason for n in no_transfers if n.collection == collection
+    }
+    return _follow_chain([t for t in transfers if t.collection == collection], reasons)
+
+
+def _follow_chain(
+    transfers: Sequence[ReviewTransfer], reasons: Mapping[str, str]
+) -> dict[str, str]:
+    onward: dict[str, set[str]] = {}
+    for transfer in transfers:
+        if transfer.origin_id != transfer.target_id:
+            onward.setdefault(transfer.origin_id, set()).add(transfer.target_id)
+    found: dict[str, str] = dict(reasons)
+    for start in sorted(onward):
+        if start in found:
+            continue
+        seen = {start}
+        pending = sorted(onward[start])
+        while pending:
+            current = pending.pop(0)
+            if current in seen:
+                continue
+            seen.add(current)
+            if current in reasons:
+                found[start] = reasons[current]
+                break
+            pending.extend(sorted(onward.get(current, ())))
+    return found
+
+
 def transfer_problem(
     transfers: Sequence[ReviewTransfer],
     present: Mapping[str, str | None],
@@ -485,11 +523,14 @@ def transfer_problem(
         earlier = {t.target_id for t in transfers[:position]}
         if transfer.origin_id not in origins_with_data and transfer.origin_id not in earlier:
             return ORIGIN_WITHOUT_REVIEW
-        later = {t.origin_id for t in transfers[position + 1 :]}
+        later_transfers = transfers[position + 1 :]
+        later = {t.origin_id for t in later_transfers}
         if transfer.target_id in present:
             if present[transfer.target_id] != transfer.target_indicio:
                 return TARGET_INDICIO_MISMATCH
-        elif transfer.target_id not in later and transfer.target_id not in listed:
+        elif transfer.target_id not in later and transfer.target_id not in _follow_chain(
+            later_transfers, dict.fromkeys(listed, "")
+        ):
             return TARGET_NOT_PUBLISHED
     return None
 
