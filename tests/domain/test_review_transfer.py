@@ -216,6 +216,16 @@ def test_validacion_ante_lo_publicado() -> None:
     assert transfer_problem((t1, t2), chain, {"a000000000000001"}) is None
 
 
+def test_destino_no_publicado_listado_en_sin_traslado_vale() -> None:
+    """#1034: un destino intermedio que un traslado posterior lista en `sin_traslado` es una
+    huérfana listada (#935): no rompe la publicación. Sin listar, sigue fallando."""
+    t1 = _transfer("a000000000000001", "b000000000000001")
+    origins = {"a000000000000001"}
+    assert transfer_problem((t1,), {}, origins) == TARGET_NOT_PUBLISHED
+    assert transfer_problem((t1,), {}, origins, {"b000000000000001"}) is None
+    assert transfer_problem((t1,), {}, origins, {"b000000000000009"}) == TARGET_NOT_PUBLISHED
+
+
 def test_carry_encadena_y_por_persona_gana_la_mas_reciente() -> None:
     when = datetime(2026, 12, 1, tzinfo=UTC)
     reviews = {
@@ -236,6 +246,24 @@ def test_carry_encadena_y_por_persona_gana_la_mas_reciente() -> None:
     assert [copy for copy, _ in carried["b000000000000002"]] == [("ana", when, "ok->1->2")]
     (_, root) = carried["b000000000000002"][0]
     assert root == ("ana", when, "ok")
+
+
+def test_carry_mismo_id_dos_veces_gana_la_copia_que_el_traslado_admite() -> None:
+    """#1034: candidato con el mismo id en @3 → @4 y @4 → @5. En el empate con la directa (que
+    lleva la huella @3), viaja la copia con la huella @4 que admite el segundo traslado."""
+    when = datetime(2026, 12, 1, tzinfo=UTC)
+    same = "a000000000000001"
+    t1 = replace(_transfer(same, same), origin_fingerprint="3" * 64, target_fingerprint="4" * 64)
+    t2 = replace(_transfer(same, same), origin_fingerprint="4" * 64, target_fingerprint="5" * 64)
+    carried = carry(
+        (t1, t2),
+        {same: [("ana", when, "3" * 64)]},
+        lambda r: r[0],
+        lambda r: r[1],
+        lambda r, t: r[2] == t.origin_fingerprint,
+        lambda r, t: (r[0], r[1], t.target_fingerprint),
+    )
+    assert [copy[2][0] for copy, _ in carried[same]] == ["4", "5"]
 
 
 def test_tramo_viejo_corto_sin_traslado_es_no_significativo() -> None:
@@ -358,4 +386,17 @@ def test_852_el_cruce_no_se_adelanta_a_lo_demas() -> None:
     assert missing[0].reason == "sin_pareja"
     assert NoTransfer("indicios", "a000000000000001", "retirado_por_cruce").reason == (
         "retirado_por_cruce"
+    )
+
+
+def test_mismo_id_trasladado_dos_veces_vale_y_otro_origen_no() -> None:
+    """#1034: un candidato conserva el id en @3 → @4 y en @4 → @5: el segundo traslado sale del
+    mismo id y no es un destino repetido. Otro origen hacia ese destino sí lo es."""
+    same = _transfer("a000000000000001", "a000000000000001")
+    present = {"a000000000000001": "c000000000000001"}
+    origins = {"a000000000000001"}
+    assert transfer_problem((same, same), present, origins) is None
+    other = _transfer("a000000000000002", "a000000000000001")
+    assert (
+        transfer_problem((same, other), present, origins | {"a000000000000002"}) == TARGET_REPEATED
     )

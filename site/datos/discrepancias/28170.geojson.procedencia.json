@@ -26,7 +26,7 @@
   "metodo": "cita_callejero@1",
   "recuento": {
    "tramos_con_cita": 0,
-   "tramos_sin_cita": 6
+   "tramos_sin_cita": 5
   },
   "textos": {
    "huella": "4bffef13bdcdcad590829535d97e7b4041f164999e55d3646864683035c7237f",
@@ -42,7 +42,7 @@
  },
  "capa": "discrepancias",
  "convergencia": {
-  "criterio": "discrepancia_trazados v4",
+  "criterio": "discrepancia_trazados v5",
   "fuentes": [
    {
     "atribucion": [
@@ -146,7 +146,7 @@
   "red_ign": "sin asfaltar y asfaltada (ADR 0050)",
   "umbral_aparece": 0.5
  },
- "criterio": "discrepancia_trazados v4",
+ "criterio": "discrepancia_trazados v5",
  "estado_juridico": {
   "disposiciones": [
    {
@@ -438,7 +438,7 @@
    "comprobados_en_campo": 0,
    "retirados_por_revision": 1,
    "revisados": 0,
-   "sin_marca": 5
+   "sin_marca": 4
   },
   "textos": null
  },
@@ -447,7 +447,7 @@
   "fuente_eje": "Elemento completo de la capa de vías pecuarias de la IDEM (Comunidad de Madrid), el de las fuentes de la evidencia",
   "fuera_del_municipio": 0,
   "id_publico": "tramo_publico@1",
-  "ids_anteriores": 18,
+  "ids_anteriores": 22,
   "indicios_con_tramos": 3,
   "indicios_sin_tramos": {},
   "metodo": "tramos_indicio@4",
@@ -455,7 +455,7 @@
   "muy_cortos": 0,
   "regla_ids_anteriores": "ids públicos del indicio con ADR 0044 §3 y, si los hay, los del mismo indicio (misma fuente A, trazado A y fuente B) con los criterios anteriores (ADR 0102, ADR 0126); los trozos nunca tuvieron id público",
   "sin_tramos_significativos": 0,
-  "tramos": 6,
+  "tramos": 5,
   "umbrales": {
    "distancia_eje_minima_m": 10.0,
    "espolon_minimo_m": 10.0,
