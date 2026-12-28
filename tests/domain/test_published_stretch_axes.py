@@ -10,6 +10,7 @@ from parcel_intel.domain.review_transfer import (
     match_elements,
 )
 from parcel_intel.domain.strip_axis import axis_key
+from tests.marcas import assert_referencia_aprobacion
 
 BRANCH = st.SecondaryAxisRef(1, "ramal", 0, 1234.4)
 PART = st.SecondaryAxisRef(2, "parte", None, None)
@@ -47,7 +48,7 @@ def test_textos_de_ejes_secundarios_aprobados_con_su_marca() -> None:
     assert ps.secondary_texts_approved()
     mark = ps.SECONDARY_STRETCH_TEXT_VALIDATION
     assert mark.text_hash == ps.compute_secondary_text_hash()
-    assert mark.validation_url == "#902 issuecomment-7949059347"
+    assert_referencia_aprobacion(mark.validation_url)
     assert "github.com" not in mark.validation_url
     assert set(ps.SECONDARY_STRETCH_TEXTS) == {
         "SECONDARY_LABEL_BRANCH",

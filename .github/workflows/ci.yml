@@ -102,7 +102,9 @@ jobs:
         run: |
           if [ ! -s "$RUNNER_TEMP/aceptaciones.txt" ]; then echo "Ninguna aceptación afectada."; exit 0; fi
           code=0
-          xargs uv run pytest -n auto -m "not integration and not serie" -q --tb=short < "$RUNNER_TEMP/aceptaciones.txt" || code=$?
+          # Sin xargs: convierte el 5 de pytest («nada que ejecutar») en 123.
+          mapfile -t aceptaciones < "$RUNNER_TEMP/aceptaciones.txt"
+          uv run pytest -n auto -m "not integration and not serie" -q --tb=short "${aceptaciones[@]}" || code=$?
           if [ "$code" -eq 5 ]; then exit 0; fi
           exit "$code"
 
@@ -116,7 +118,9 @@ jobs:
         run: |
           if [ ! -s "$RUNNER_TEMP/aceptaciones.txt" ]; then exit 0; fi
           code=0
-          xargs uv run pytest -m "acceptance and integration and not fuera_de_ci and not red" -q --tb=short < "$RUNNER_TEMP/aceptaciones.txt" || code=$?
+          # Sin xargs: convierte el 5 de pytest («nada que ejecutar») en 123.
+          mapfile -t aceptaciones < "$RUNNER_TEMP/aceptaciones.txt"
+          uv run pytest -m "acceptance and integration and not fuera_de_ci and not red" -q --tb=short "${aceptaciones[@]}" || code=$?
           if [ "$code" -eq 5 ]; then exit 0; fi
           exit "$code"
 

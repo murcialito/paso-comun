@@ -6,6 +6,7 @@ import pytest
 
 from parcel_intel.domain import indicio_public_review_texts as texts
 from parcel_intel.domain.public_card import TextValidation, banned_words_in
+from tests.marcas import assert_referencia_aprobacion
 
 
 def _validation(text_hash: str | None = None) -> TextValidation:
@@ -21,7 +22,7 @@ def test_la_marca_del_fundador_es_la_de_los_textos_de_hoy() -> None:
     cambiar el aviso de imágenes, #880): vale para los textos de hoy."""
     mark = texts.INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION
     assert mark is not None
-    assert mark.validation_url.startswith("https://github.com/murcialito/paso-comun/issues/861#")
+    assert_referencia_aprobacion(mark.validation_url)
     assert texts.indicio_public_review_texts_approved() is True
 
 

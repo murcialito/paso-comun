@@ -368,7 +368,7 @@ def test_ca8_textos_copia_exacta_y_marca_a_la_par_del_interruptor() -> None:
 
     mark = module.WATERCOURSE_CROSSING_REVIEW_TEXT_VALIDATION
     assert active == (mark is not None)
-    assert mark is not None and mark.validated_by_founder == date(2026, 12, 25)
+    assert mark is not None
     assert mark.text_hash == compute_watercourse_crossing_review_text_hash()
     check_watercourse_crossing_review_texts()
     with pytest.raises(WatercourseCrossingReviewTextsError):

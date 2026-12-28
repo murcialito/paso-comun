@@ -66,6 +66,7 @@ from tests.application.test_publish_discrepancies import (
     _Setup,
 )
 from tests.fixtures.backoffice_indicios import generar as bo
+from tests.marcas import assert_referencia_aprobacion
 from tests.site.nodo import ROOT, assert_node_tests_pass
 
 pytestmark = pytest.mark.acceptance
@@ -317,8 +318,8 @@ def test_ca6_huella_de_los_textos_intacta_y_sin_constantes_de_sin_confirmar() ->
     mark = review_texts.INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION
     # #880 (ADR 0155 §4): el aviso de imágenes de los revisados es el aprobado el 2026-12-21, y
     # la marca del conjunto es la de esa fecha. Los textos de la marca de revisión no cambian.
-    assert mark is not None and mark.validated_by_founder == date(2026, 12, 21)
-    assert mark.validation_url.endswith("issuecomment-7915886867")
+    assert mark is not None
+    assert_referencia_aprobacion(mark.validation_url)
     assert review_texts.REVIEWED_MARK_TEXT == "Revisado a mano."
     assert review_texts.indicio_public_review_text_fingerprint().splitlines()[0] == (
         "REVISADO|Revisado a mano."

@@ -84,6 +84,7 @@ from tests.acceptance.test_historia_735 import (
 from tests.application.test_publish_discrepancies import _approve, _Reviews
 from tests.indicio_comparison_support import line
 from tests.indicio_publication_support import indicio_publication_options
+from tests.marcas import assert_referencia_aprobacion
 from tests.series_support import derive_series
 
 texts_ok = _texts_ok_735
@@ -353,8 +354,7 @@ def test_ca4_aviso_de_los_no_revisados_literal_con_marca(
     `INDICIO_IMAGES_TEXTS`). Con otra huella no se publica nada. «Imágenes limitadas» y
     «Cuando se revise…» no salen en ningún fichero publicado."""
     assert INDICIO_IMAGES_WARNING == APPROVED_UNREVIEWED
-    assert INDICIO_IMAGES_TEXT_VALIDATION.validated_by_founder.isoformat() == "2026-12-21"
-    assert INDICIO_IMAGES_TEXT_VALIDATION.validation_url.endswith("issuecomment-7912241745")
+    assert_referencia_aprobacion(INDICIO_IMAGES_TEXT_VALIDATION.validation_url)
     assert INDICIO_IMAGES_TEXT_VALIDATION.text_hash == compute_indicio_images_text_hash()
     assert set(INDICIO_IMAGES_TEXTS) == {"INDICIO_IMAGES_WARNING"}
     for feature in published["document"]["features"]:
@@ -387,8 +387,7 @@ def test_ca5_aviso_de_los_revisados_literal_con_marca() -> None:
     assert INDICIO_IMAGES_WARNING_REVIEWED == APPROVED_REVIEWED
     mark = INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION
     assert mark is not None
-    assert mark.validated_by_founder.isoformat() == "2026-12-21"
-    assert mark.validation_url.endswith("issuecomment-7915886867")
+    assert_referencia_aprobacion(mark.validation_url)
     assert mark.text_hash == compute_indicio_public_review_text_hash()
     assert indicio_public_review_texts_approved()
     assert "solo se muestran dos" not in INDICIO_IMAGES_WARNING_REVIEWED

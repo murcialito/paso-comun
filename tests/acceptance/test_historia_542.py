@@ -59,6 +59,7 @@ from parcel_intel.domain.discrepancy_criterion import (
     STRIP_COVER_MIN_ALIGNED_M,
     strip_border_margin_m,
 )
+from parcel_intel.domain.discrepancy_detection import criterion_label, previous_criterion_label
 from parcel_intel.domain.discrepancy_report import MunicipalDiscrepancyReport
 from parcel_intel.domain.geometry import Geometry, MultiLineGeometry, Point
 from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES
@@ -351,7 +352,7 @@ def test_ca4_los_dos_casos_de_la_issue_por_la_cli(
     # @4 con @5.
     assert "cambio de criterio discrepancia_trazados@4 → discrepancia_trazados@5" in printed
     report = read_report(out / "interno" / f"{fx.INE}.geojson")
-    assert report.criterion_id == "discrepancia_trazados@5"
+    assert report.criterion_id == criterion_label()
     subjects = {
         r.discrepancy.subject.trail_id
         for r in report.records
@@ -372,7 +373,7 @@ def test_ca4_los_dos_casos_de_la_issue_por_la_cli(
     assert change.unpaved_inside == ()
     document = json.loads((out / "publicable" / f"{fx.INE}.geojson").read_text(encoding="utf-8"))
     block = document["properties"]["cambio_criterio"]
-    assert block["criterio_anterior"] == "discrepancia_trazados@4"  # desde #1033
+    assert block["criterio_anterior"] == previous_criterion_label()  # desde #1033
     assert block["camino_sin_asfaltar_en_franja"] == []
 
 
@@ -462,7 +463,7 @@ def test_ca6_predecesor_ids_anteriores_y_colisiones(
 ) -> None:
     """CA6. Dado el cambio de criterio, cuando se publican los indicios, entonces `criterio` pasa a `discrepancia_trazados@2` y, según el ADR 0097 y el nuevo (Diseño, §5): el id público del mismo indicio con el criterio anterior (misma fuente A, trazado A y fuente B) está en `ids_anteriores` de todas sus features (con y sin eje); un indicio anterior que desaparece no está en ningún `ids_anteriores` (el visor muestra «tramo no publicado», no otro indicio); un id anterior que colisionaba no se hereda; y ningún id anterior está en los `ids_anteriores` de dos indicios distintos (si pasara, falla el municipio)."""
     report = tajo_report
-    assert report.criterion_id == "discrepancia_trazados@5"
+    assert report.criterion_id == criterion_label()
     vias = [
         r for r in report.records if r.discrepancy.subject.source.kind == "via_pecuaria_oficial"
     ]
@@ -500,7 +501,7 @@ def test_ca6_predecesor_ids_anteriores_y_colisiones(
     assert build.publication is not None
     [item] = build.publication.content.items
     assert item.previous_ids == ("0123456789abcdef",)
-    assert item.card.criterion == "discrepancia_trazados v5"
+    assert item.card.criterion == criterion_label().replace("@", " v")
 
     # Un mismo id anterior en dos indicios distintos hace fallar el municipio.
     shared = dataclasses.replace(

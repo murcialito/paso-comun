@@ -2,12 +2,13 @@
 
 La lógica se prueba con los tests de módulo de `tests/site/visor.test.mjs` (prefijo «H408 CAn»),
 con dobles de la geolocalización, el mapa y la vista. El CA15 es manual y no bloquea la fusión.
+
+#1098: retirada la comprobación `git status` de `site/datos/` (hecho de una vez de su PR).
 """
 
 from __future__ import annotations
 
 import re
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -119,14 +120,6 @@ def test_ca14_ni_datos_ni_csp_cambian(tmp_path: Path) -> None:
     fichero de `site/datos/` y la política de contenido (CSP) del `index.html`, si la hay, no se
     relaja ni se añade ninguna URL o `connect-src` nuevo."""
     assert_node_tests_pass("H408 CA14:", tmp_path)
-    cambios = subprocess.run(
-        ["git", "status", "--porcelain", "--", "site/datos"],
-        capture_output=True,
-        text=True,
-        cwd=ROOT,
-        check=False,
-    ).stdout
-    assert cambios.strip() == ""
     html = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
     assert not re.search(r"Content-Security-Policy|connect-src", html, re.IGNORECASE)
 

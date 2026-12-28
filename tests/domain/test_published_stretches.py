@@ -8,6 +8,7 @@ import pytest
 from parcel_intel.domain import indicio_stretches as st
 from parcel_intel.domain import published_stretches as ps
 from parcel_intel.domain.public_card import KIND_LABEL
+from tests.marcas import assert_referencia_aprobacion
 
 X, Y = 460000.0, 4436000.0
 
@@ -55,7 +56,7 @@ def test_id_publico_de_tramo_determinista_y_solo_con_datos_publicos() -> None:
 def test_textos_aprobados_y_huella() -> None:
     assert ps.stretch_texts_approved()
     assert ps.STRETCH_TEXT_VALIDATION.text_hash == ps.compute_stretch_text_hash()
-    assert ps.STRETCH_TEXT_VALIDATION.validation_url.endswith("#issuecomment-7325074415")
+    assert_referencia_aprobacion(ps.STRETCH_TEXT_VALIDATION.validation_url)
 
 
 def test_publish_stretch_metros_enteros_y_muy_corto_tal_cual() -> None:

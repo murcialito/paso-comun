@@ -20,6 +20,7 @@ from parcel_intel.domain.discrepancy import (
     TrailRef,
 )
 from parcel_intel.domain.discrepancy_criterion import CRITERION, SourceKind
+from parcel_intel.domain.discrepancy_detection import criterion_label
 from parcel_intel.domain.geometry import MultiLineGeometry
 from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.public_card import (
@@ -35,6 +36,7 @@ from parcel_intel.domain.public_card import (
     build_card,
     compute_text_hash,
 )
+from tests.marcas import assert_referencia_aprobacion
 
 pytestmark = pytest.mark.acceptance
 
@@ -117,7 +119,7 @@ def test_ca2_ficha_con_confianza_en_palabras_fuentes_y_criterio() -> None:
     assert subject.retrieved_at == date(2026, 11, 25)
     assert subject.license == "CC BY 4.0"
     assert "CC BY 4.0 Comunidad de Madrid" in subject.attribution
-    assert card.criterion == "discrepancia_trazados v5"
+    assert card.criterion == criterion_label().replace("@", " v")
     assert card.criterion_description
     assert card.text
 
@@ -218,10 +220,7 @@ def test_ca7_cambiar_el_texto_exige_nueva_validacion() -> None:
     validación (fecha y enlace al comentario de aprobación), entonces un test falla. La
     marca inicial era 2026-11-26 (comentario citado arriba); la vigente es la de #819, que
     cambió la etiqueta y la plantilla del SOLAPE."""
-    assert VALIDATION.validated_by_founder == date(2026, 12, 16)
-    assert VALIDATION.validation_url == (
-        "https://github.com/murcialito/paso-comun/issues/819#issuecomment-7783163821"
-    )
+    assert_referencia_aprobacion(VALIDATION.validation_url)
     assert compute_text_hash() == VALIDATION.text_hash, (
         "Cambió el texto público (plantillas, etiquetas o aviso): hace falta nueva "
         "validación del fundador y actualizar VALIDATION (fecha, enlace y hash)."

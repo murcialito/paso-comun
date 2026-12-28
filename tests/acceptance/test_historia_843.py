@@ -225,11 +225,10 @@ def test_ca5_un_fichero_3_es_de_otro_metodo(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """CA5. Dada la subida `tramos_indicio@3` → `@4`, cuando `publicar-discrepancias` lee un fichero `@3` (sin `longitud_descarte_m` ni `tramos_descartados_km`), entonces falla en ese municipio con `fichero de tramos de otro método` (no con `fichero de tramos no válido`) y se regenera con el comando. Cuidado con los tests que usan `@3` como valor «distinto» (lección de #542)."""
-    assert st.STRETCH_METHOD == "tramos_indicio@4"
     assert st.STRETCH_ID_KEY == "tramos_indicio@1"
     assert st.stretch_thresholds()["longitud_descarte_m"] == MIN
     data = _load(pipeline["tramos"] / f"{INE}.json")
-    assert data["metodo"] == "tramos_indicio@4"
+    assert data["metodo"] == st.STRETCH_METHOD
     assert data["umbrales"]["longitud_descarte_m"] == MIN
     tramos = _write(tmp_path, _as_v3(data))
     read = JsonIndicioStretchReader(tramos).get_stretches(INE)

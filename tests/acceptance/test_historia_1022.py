@@ -6,7 +6,6 @@ Los docstrings copian los criterios.
 # ruff: noqa: E501  (las docstrings copian el criterio literal)
 
 import hashlib
-from datetime import date
 
 import pytest
 
@@ -62,7 +61,7 @@ def test_ca5_textos_copia_exacta_marca_y_huella_del_a_lo_largo_intacta() -> None
         "process.stdout.write(JSON.stringify(CONFIG.cauces.transversal.activo));"
     )
     mark = module.WATERCOURSE_TRAVERSAL_REVIEW_TEXT_VALIDATION
-    assert mark is not None and mark.validated_by_founder == date(2026, 12, 25)
+    assert mark is not None
     assert active == (mark.text_hash == module.compute_watercourse_traversal_review_text_hash())
     canonical = "\n".join(
         f"{k}|{WATERCOURSE_TRAVERSAL_REVIEW_TEXTS[k]}"

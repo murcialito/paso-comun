@@ -20,7 +20,10 @@ import pytest
 from parcel_intel.adapters.discrepancy_files import GeoJsonDiscrepancyWriter, UnredactedReportError
 from parcel_intel.adapters.trail_layers import GeoJsonTrailLayerReader, TrailLayerFormatError
 from parcel_intel.cli import main
-from parcel_intel.domain.discrepancy_detection import detect_municipal_discrepancies
+from parcel_intel.domain.discrepancy_detection import (
+    criterion_label,
+    detect_municipal_discrepancies,
+)
 from parcel_intel.domain.discrepancy_policy import redact_for_publication
 from parcel_intel.domain.discrepancy_report import MunicipalDiscrepancyReport
 from parcel_intel.domain.geometry import Geometry, MultiLineGeometry
@@ -306,7 +309,7 @@ def test_ca5_geojson_en_25830_con_criterio_y_sin_titularidad(salida: Path) -> No
         collection = document["properties"]
         assert isinstance(collection, dict)
         criterion = collection["criterio"]
-        assert criterion == "discrepancia_trazados@5"
+        assert criterion == criterion_label()
         assert collection["aviso"] == "Indicios automáticos a verificar; no son un dictamen."
         assert collection["publicable"] is (variant == "publicable")
         for feature in _features(document):

@@ -21,6 +21,8 @@ from typing import Any
 
 import pytest
 
+from parcel_intel.domain.discrepancy_detection import criterion_label
+
 pytestmark = pytest.mark.acceptance
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -98,13 +100,13 @@ def test_ca3_traslados_por_municipio_y_motivos_aceptados() -> None:
     Adaptado (decisión del fundador): las 24 de SOLAPE sin traslado son huérfanas listadas y aceptadas."""
     for code in PILOT:
         document = _load(CURATED / "indicios" / code / "traslados" / INDICIO_TRANSFER)
-        assert document["criterio_destino"] == "discrepancia_trazados v5"
+        assert document["criterio_destino"] == criterion_label().replace("@", " v")
         assert document["traslados"]
         assert {n["motivo"] for n in document["sin_traslado"]} <= ACCEPTED_REASONS
         assert all(t["solape"] >= 0.5 for t in document["traslados"])
     for code in PILOT_CANDIDATES:
         document = _load(CURATED / "candidatos" / code / "traslados" / CANDIDATE_TRANSFER)
-        assert document["criterio_destino"] == "discrepancia_trazados@5"
+        assert document["criterio_destino"] == criterion_label()
         # Casi todos conservan el id (origen = destino); nada se pierde salvo lo no vigente.
         assert all(t["solape"] >= 0.5 for t in document["traslados"])
         assert {n["motivo"] for n in document["sin_traslado"]} <= {"no_vigente"}
@@ -117,8 +119,8 @@ def test_ca5_publicado_en_v5_sin_desplazamientos_cortos_y_con_ids_anteriores() -
         assert features
         for feature in features:
             properties = feature["properties"]
-            assert properties["criterio"] == "discrepancia_trazados v5"
-            assert properties["convergencia"]["criterio"] == "discrepancia_trazados v5"
+            assert properties["criterio"] == criterion_label().replace("@", " v")
+            assert properties["convergencia"]["criterio"] == criterion_label().replace("@", " v")
             if (
                 properties["tipo"] == "DESPLAZAMIENTO"
                 and properties["tramo"]["estado"] == "sin_eje"
