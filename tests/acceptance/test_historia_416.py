@@ -837,9 +837,14 @@ def test_ca15_viñeta_en_metodologia_y_marca() -> None:
         (ROOT / "curated" / "paginas" / "validaciones.json").read_text(encoding="utf-8")
     )
     mark = marks["paginas"]["metodologia"]
-    # #819 renovó la marca de la página entera con la aprobación del párrafo del SOLAPE.
+    # #819 renovó la marca de la página entera con la aprobación del párrafo del SOLAPE, y #1076
+    # con la de las viñetas del cruce y del desplazamiento corto (criterio @5).
     assert mark["comentario"].endswith(
-        ("/issues/703#issuecomment-7529207684", "/issues/819#issuecomment-7783163821")
+        (
+            "/issues/703#issuecomment-7529207684",
+            "/issues/819#issuecomment-7783163821",
+            "/issues/1076#issuecomment-8146045976",
+        )
     )
     assert mark["fecha"] >= "2026-12-09"
     assert (
