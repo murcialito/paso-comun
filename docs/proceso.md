@@ -82,7 +82,7 @@ Una historia pasa a `estado:lista` solo si:
 
 ## Definición de Hecho (DoD)
 
-La PR de una historia se fusiona (en modo local, ADR 0118) con el auto-merge nativo de GitHub si `scripts/fusion_automatica.py` responde «sí», y si no la fusiona el fundador (o la sesión principal si él lo pide); un subagente nunca. No se fusionan solas las PR que tocan `curated/`, `site/`, `.github/workflows/`, `infra/`, `CLAUDE.md` o el propio comprobador; las `talla:l`, con ADR o que tocan principios esperan el `APROBADO` del revisor posterior al último commit. `curated/` lo fusiona siempre el fundador. En todos los casos hace falta que:
+La PR de una historia se fusiona (en modo local, ADR 0118) con el auto-merge nativo de GitHub si `scripts/fusion_automatica.py` responde «sí», y si no la fusiona el fundador (o la sesión principal si él lo pide); un subagente nunca. No se fusionan solas las PR que tocan `curated/`, `site/`, `.github/workflows/`, `infra/`, `.claude/`, `pyproject.toml`, `scripts/elegir_aceptaciones.py`, `CLAUDE.md` o el propio comprobador; las `talla:l`, con ADR o que tocan principios esperan el `APROBADO` del revisor posterior al último commit. `curated/` lo fusiona siempre el fundador. En todos los casos hace falta que:
 
 - CI en verde: **`rapida`** (ruff, mypy, lint-imports, tests unitarios en paralelo y las aceptaciones que elige `scripts/elegir_aceptaciones.py`). La suite completa corre tras fusionar y cada noche (`completa`); en una PR de riesgo corre además dentro de `rapida`, antes de fusionar.
 - Hay **un test de aceptación por criterio** en `tests/acceptance/test_historia_<n>.py`, con el texto del criterio en el docstring.

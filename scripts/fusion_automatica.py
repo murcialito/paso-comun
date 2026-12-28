@@ -25,7 +25,10 @@ from datetime import datetime
 from typing import Any
 
 REPOSITORIO = "murcialito/paso-comun"
-PREFIJOS_EXCLUIDOS = ("curated/", "site/", ".github/workflows/", "infra/")
+# `.claude/`, `pyproject.toml` y el selector de aceptaciones cambian las reglas o lo que se
+# comprueba: tampoco se fusionan solos (decisión del fundador, 2026-12-28).
+PREFIJOS_EXCLUIDOS = ("curated/", "site/", ".github/workflows/", "infra/", ".claude/")
+FICHEROS_EXCLUIDOS = ("pyproject.toml", "scripts/elegir_aceptaciones.py")
 COMPROBADOR = "scripts/fusion_automatica.py"
 ETIQUETAS_QUE_BLOQUEAN = ("veto", "pendiente-local")
 
@@ -66,6 +69,7 @@ def _excluida(ruta: str) -> bool:
     return (
         ruta.startswith(PREFIJOS_EXCLUIDOS)
         or ruta == COMPROBADOR
+        or ruta in FICHEROS_EXCLUIDOS
         or ruta.rsplit("/", 1)[-1] == "CLAUDE.md"
     )
 

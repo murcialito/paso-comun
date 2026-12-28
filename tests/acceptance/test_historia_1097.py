@@ -101,6 +101,9 @@ def _responde(gh: GhFalso, capsys: pytest.CaptureFixture[str], *args: str) -> tu
         {"filename": "site/index.html"},
         {"filename": ".github/workflows/ci.yml"},
         {"filename": "infra/docker-compose.yml"},
+        {"filename": ".claude/agents/revisor.md"},
+        {"filename": "pyproject.toml"},
+        {"filename": "scripts/elegir_aceptaciones.py"},
         {"filename": "CLAUDE.md"},
         {"filename": "scripts/fusion_automatica.py"},
         {"filename": "docs/y.json", "previous_filename": "curated/y.json", "status": "renamed"},
@@ -109,7 +112,8 @@ def _responde(gh: GhFalso, capsys: pytest.CaptureFixture[str], *args: str) -> tu
 )
 def test_ca1_rutas_excluidas(fichero: dict[str, str], capsys: pytest.CaptureFixture[str]) -> None:
     """Dada la lista de ficheros de una PR, cuando alguno está bajo `curated/`, `site/`,
-    `.github/workflows/` o `infra/`, o es `CLAUDE.md` o el propio comprobador, entonces el
+    `.github/workflows/`, `infra/` o `.claude/`, o es `CLAUDE.md`, `pyproject.toml`,
+    `scripts/elegir_aceptaciones.py` o el propio comprobador, entonces el
     comprobador responde que no se fusiona sola y nombra las rutas; cuenta también el nombre
     anterior de un fichero renombrado y los borrados."""
     codigo, salida = _responde(GhFalso([fichero]), capsys)
@@ -235,6 +239,9 @@ def test_ca7_documentacion() -> None:
             "`site/`",
             "`.github/workflows/`",
             "`infra/`",
+            "`.claude/`",
+            "`pyproject.toml`",
+            "`scripts/elegir_aceptaciones.py`",
             "`CLAUDE.md`",
         ):
             assert esperado in texto, f"{nombre}: {esperado}"
