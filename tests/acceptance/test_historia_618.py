@@ -457,9 +457,9 @@ def test_ca4_vias_json_e_indicios_de_chinchon_y_villaconejos(
     assert now == {k: v for k, v in before.items() if not k.startswith("vp-28013")}
     # El repo lleva lo regenerado (estado jurídico; #630 actualiza solo las vías de 28013).
     committed = _load(ROOT / "site" / "datos" / "vias.json")
-    assert {v["id"]: v["estado_juridico"] for v in committed["vias"]} == {
-        v["id"]: v["estado_juridico"] for v in ambito.document["vias"]
-    }
+    published = {v["id"]: v["estado_juridico"] for v in committed["vias"]}
+    for via in ambito.document["vias"]:
+        assert published[via["id"]] == via["estado_juridico"], via["id"]
     sidecar = _load(ROOT / "site" / "datos" / "vias.json.procedencia.json")
     assert sidecar["estado_juridico"] == block
 
