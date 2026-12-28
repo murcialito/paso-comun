@@ -319,8 +319,10 @@ def test_ca2_nada_de_ningun_origen_queda_fuera_salvo_lo_contado(
 
 # --- CA3 -----------------------------------------------------------------------------------
 
-EXPECTED: Mapping[str, tuple[int, int]] = {"28170": (1, 1), "28052": (8, 0), "28043": (3, 0)}
-"""Por municipio: (uniones casi iguales, restos publicados), medidos en el diseño."""
+SWEPT: tuple[str, ...] = ("28170", "28052", "28043")
+"""Municipios del barrido. Los recuentos esperados (uniones casi iguales, restos publicados) se
+leen del `.procedencia.json` publicado en `site/datos`, no de valores fijos: cambian cada vez que
+se regenera el piloto (con @5 en 28052 son 7, no las 8 del diseño) (#1098)."""
 
 
 @pytest.mark.integration
@@ -385,7 +387,10 @@ def test_ca3_barrido_del_piloto(
     before = root / "site" / "datos" / "discrepancias"
     after = out / "discrepancias"
     report: list[str] = []
-    for code, (unions, rests) in EXPECTED.items():
+    for code in SWEPT:
+        published = json.loads((before / f"{code}.geojson.procedencia.json").read_text("utf-8"))
+        count = published["union_fuentes_contraste"]["recuento"]
+        unions, rests = count["tramos_unidos_casi_iguales"], count["restos_publicados"]
         near = [(g, p) for g, p in seen.get(code, []) if not g.exact]
         merged = [(g, p) for g, p in near if any(i.union is not None and i.public_id ==
                   g.members[0].public_id for i in p.content.items)]  # fmt: skip
