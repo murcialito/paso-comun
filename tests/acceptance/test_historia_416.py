@@ -77,7 +77,7 @@ from tests.indicio_publication_support import no_withdrawal_signal_reports
 from tests.km_support import k0, pairs
 from tests.site.paginas import problemas_validacion
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).resolve().parents[2]
 C = PlanningContextCategory

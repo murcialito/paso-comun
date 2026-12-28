@@ -12,17 +12,18 @@ from parcel_intel.cli.main import AMBITO_HITO_BBOX_ETRS89, AMBITO_HITO_INE, buil
 from parcel_intel.domain.geometry import bbox_with_margin
 from parcel_intel.domain.municipal_livestock_trails import MunicipalLivestockTrailLayer
 from parcel_intel.domain.municipality import MunicipalBoundary
+from parcel_intel.domain.scope import all_scope_codes
 
 FIXTURES = Path(__file__).parent / "fixtures"
 IGN_FIXTURE = FIXTURES / "caminos" / "ign_au_ambito_7_municipios.xml"
 IDEM_DIR = FIXTURES / "livestock_trails"
 
 
-def municipal_boundaries() -> list[MunicipalBoundary]:
+def municipal_boundaries(codes: tuple[str, ...] | None = None) -> list[MunicipalBoundary]:
     adapter = IgnAdministrativeUnitsAdapter(
         AMBITO_HITO_BBOX_ETRS89, http_get=lambda url, params: IGN_FIXTURE.read_bytes()
     )
-    return adapter.get_municipal_boundaries(AMBITO_HITO_INE)
+    return adapter.get_municipal_boundaries(codes or AMBITO_HITO_INE)
 
 
 def idem_fixture_for(ine_code: str) -> Path:
@@ -44,7 +45,8 @@ class FakeIdemHttp:
     def __init__(self) -> None:
         self.calls = 0
         self._by_bbox = {}
-        for boundary in municipal_boundaries():
+        # Sirve cualquier municipio del ámbito, esté o no publicado su tanda.
+        for boundary in municipal_boundaries(all_scope_codes()):
             minx, miny, maxx, maxy = bbox_with_margin(boundary.geometry, 2.0)
             self._by_bbox[f"{minx},{miny},{maxx},{maxy},EPSG:25830"] = idem_fixture_for(
                 boundary.ine_code

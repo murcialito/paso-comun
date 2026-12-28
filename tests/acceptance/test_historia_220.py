@@ -25,7 +25,7 @@ from tests.municipal_forest_fixtures import (
     prepare_forest_cache,
 )
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 D1 = date(2026, 11, 27)
 LICENSE = "CC BY 4.0 Comunidad de Madrid"

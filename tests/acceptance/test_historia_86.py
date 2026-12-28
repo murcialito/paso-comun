@@ -18,7 +18,7 @@ from tests.fixtures.published_layers import (
     zigzag,
 )
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).resolve().parents[2]
 SITE = ROOT / "site"
@@ -148,7 +148,7 @@ def test_ca3_selector_alimentado_por_el_indice_estatico(real_derived: Path, tmp_
     assert 'indice: "datos/indice.json"' in (SITE / "config.js").read_text(encoding="utf-8")
     # El sitio versionado trae ya los 7 municipios.
     committed = _load(SITE / "datos" / "indice.json")
-    assert sorted(entry["ine"] for entry in committed["municipios"]) == sorted(AMBITO_HITO_INE)
+    assert set(AMBITO_HITO_INE) <= {entry["ine"] for entry in committed["municipios"]}
 
 
 def test_ca4_comprobacion_de_peso_falla_nombrando_fichero_y_tamano(tmp_path: Path) -> None:

@@ -43,7 +43,7 @@ from tests.convergence_support import indicio_images, indicio_tables, no_axis_st
 from tests.fixtures.published_layers import write_real_derived_layers
 from tests.municipal_forest_fixtures import prepare_forest_cache
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).resolve().parents[2]
 SITE = ROOT / "site"

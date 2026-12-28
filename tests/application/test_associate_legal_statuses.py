@@ -21,6 +21,8 @@ from parcel_intel.ports.errors import LegalStatusCatalogFileError, LegalWidthCat
 from tests.legal_status_support import acts, colmenar_document, document, widths_document
 from tests.legal_width_support import real_layers
 
+pytestmark = pytest.mark.usefixtures("solo_piloto_publicado")
+
 
 @pytest.fixture(scope="module")
 def layers(tmp_path_factory: pytest.TempPathFactory) -> tuple[MunicipalLivestockTrailLayer, ...]:

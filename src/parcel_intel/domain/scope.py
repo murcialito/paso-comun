@@ -186,7 +186,7 @@ SCOPE_BATCHES: tuple[ScopeBatch, ...] = (
         "lote-1",
         ScopeStage.PUBLISHED,
         date(2026, 12, 28),
-        "decisión del fundador en #1077 (2026-12-26) y cierre de la tanda en la PR #1092, historia #1083",
+        "fundador en #1077 (2026-12-26); cierre en la PR #1092; historia #1083",
     ),
 )
 

@@ -31,7 +31,7 @@ from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES
 from parcel_intel.domain.public_card import BANNED_WORDS, TextValidation
 from tests.site.nodo import SITE, assert_node_tests_pass
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).resolve().parents[2]
 CURATED = ROOT / "curated" / "inventario" / "estado.json"

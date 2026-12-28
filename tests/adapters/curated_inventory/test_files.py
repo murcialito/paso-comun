@@ -13,6 +13,8 @@ from parcel_intel.domain.inventory_status import InventoryState
 from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES
 from parcel_intel.ports.inventory_status import InventoryStatusFileError
 
+pytestmark = pytest.mark.usefixtures("solo_piloto_publicado")
+
 HOY = date(2026, 12, 15)
 REPO = Path(__file__).resolve().parents[3]
 

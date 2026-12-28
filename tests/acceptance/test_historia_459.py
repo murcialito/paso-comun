@@ -98,7 +98,7 @@ from tests.indicio_publication_support import (
 )
 from tests.site.nodo import _node_json, assert_node_tests_pass
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).resolve().parents[2]
 INE = esc.INE

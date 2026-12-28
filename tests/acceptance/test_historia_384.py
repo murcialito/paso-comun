@@ -55,7 +55,7 @@ from parcel_intel.domain.renovation_sheet_points import (
     retained_points,
 )
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests" / "fixtures" / "catastro_historico_cuadricula"

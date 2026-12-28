@@ -39,7 +39,7 @@ from tests.indicio_comparison_support import (
     write_publishable,
 )
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).resolve().parents[2]
 BATCH_INES = ("28040", "28147", "28091")
@@ -142,9 +142,10 @@ def test_ca1_el_lote_1_esta_en_la_tabla_en_preparacion() -> None:
     código pasa a `verificado` solo tras la comprobación local, y hasta entonces es
     `pendiente_local`, y `docs/informes/lote-1.md` y `REGISTRY.md` lo recogen."""
     batch = scope.scope_batch("lote-1")
-    assert batch.stage is ScopeStage.REVIEW  # #990; la tanda nació en preparación (#961, #965)
-    assert batch.decided_on == date(2026, 12, 25)
-    assert "#990" in batch.decision
+    # Nació en preparación (#961, #965) y avanza por fases (#990, #1083): consta la decisión.
+    assert batch.stage in (ScopeStage.REVIEW, ScopeStage.PUBLISHED)
+    assert batch.decided_on >= date(2026, 12, 25)
+    assert batch.decision
     assert scope.batch_codes("lote-1") == BATCH_INES
     names = {"28040": "Ciempozuelos", "28147": "Titulcia", "28091": "Morata de Tajuña"}
     for ine in BATCH_INES:
@@ -269,6 +270,9 @@ def test_ca5_el_lidar_no_entra_en_el_metodo(derived: Path, tmp_path: Path) -> No
 
 # Desde el cierre de tanda (ADR 0179, #1081) las decisiones del lote llegan a `curated/` antes de
 # publicarse: solo en `curated/indicios/<ine>/{revisiones,traslados}/` y `curated/campo/<ine>/`.
+# El ámbito publicado real, no el que simula la fixture del piloto.
+REAL_PUBLISHED = frozenset(scope.published_codes())
+
 CLOSURE_PATH = re.compile(
     r"^curated/(indicios/[0-9]{5}(/(revisiones|traslados)(/.*)?)?|campo/[0-9]{5}(/.*)?)$"
 )
@@ -278,16 +282,18 @@ def test_ca6_nada_del_lote_llega_a_site_ni_a_curated() -> None:
     """Dado el lote preparado, cuando se comprueban el repo y las salidas, ningún fichero de
     `site/` ni de `curated/` lleva en la ruta un INE del lote y `indice.json` sigue con los 7
     municipios."""
+    # Desde #1083 la regla: nada de una tanda sin publicar llega a `site/`, `curated/` ni al índice.
+    hidden = set(scope.all_scope_codes()) - REAL_PUBLISHED
     for folder in ("site", "curated"):
         for path in (ROOT / folder).rglob("*"):
             if "node_modules" in path.parts:
                 continue
             if folder == "curated" and CLOSURE_PATH.match(path.relative_to(ROOT).as_posix()):
                 continue
-            assert not any(ine in str(path.relative_to(ROOT)) for ine in BATCH_INES), path
+            assert not any(ine in str(path.relative_to(ROOT)) for ine in hidden), path
     index = json.loads((ROOT / "site" / "datos" / "indice.json").read_text("utf-8"))
     municipios = index["municipios"] if isinstance(index, dict) else index
-    assert len(municipios) == 7
+    assert not {m["ine"] for m in municipios} & set(hidden)
 
 
 def test_ca6b_publicar_con_ambito_no_escribe_nada_del_lote_y_con_municipio_sale_con_2(

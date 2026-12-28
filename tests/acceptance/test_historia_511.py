@@ -41,7 +41,7 @@ from tests.cut_signal_support import Boundaries
 from tests.fixtures.catastro_shapefile import generar
 from tests.network_guard import no_network
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).parents[2]
 IGN_FIXTURE = ROOT / "tests" / "fixtures" / "caminos" / "ign_au_ambito_7_municipios.xml"
@@ -269,8 +269,8 @@ def test_ca4_publicar_solo_verificados(
         for e in CADASTRE_MUNICIPALITIES
         if e.status is CadastreCodeStatus.VERIFIED
     }
-    assert dict(CANDIDATE_PUBLISHABLE_MUNICIPALITIES) == verified
-    assert set(verified) == {"28043", *SIX}  # los siete, desde el 2026-12-10
+    assert verified.items() <= dict(CANDIDATE_PUBLISHABLE_MUNICIPALITIES).items()
+    assert {"28043", *SIX} <= set(verified)  # el piloto, desde el 2026-12-10
     # Un municipio pendiente sigue sin publicarse: tabla con los seis otra vez `pendiente_local`.
     _swap_table(
         monkeypatch,

@@ -40,7 +40,7 @@ from tests.parcel_strip_support import Layers, ParcelStripSink
 from tests.strip_occupation_support import FakeSigpac, OccupationSink, sigpac_of
 from tests.strip_sources_support import piece
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 PIECES = ("2813203", "2813204")
 # `2813204` está en la fixture cruda pero fuera del término de Chinchón: el recorte con el

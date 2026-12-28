@@ -19,7 +19,7 @@ from parcel_intel.domain.municipal_livestock_trails import MunicipalLivestockTra
 from parcel_intel.ports.errors import TrailLayerUnavailableError
 from tests.municipal_layer_fixtures import NoNetwork, prepare_cache
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 D1 = date(2026, 11, 26)
 D2 = date(2027, 1, 15)

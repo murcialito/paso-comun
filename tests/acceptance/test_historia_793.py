@@ -20,7 +20,7 @@ from tests.acceptance.test_historia_459 import (  # noqa: F401  (fixtures de mó
     published,
 )
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 WORLD = (((-1e9, -1e9), (1e9, -1e9), (1e9, 1e9), (-1e9, 1e9)),)
 X, Y = 460000.0, 4436000.0

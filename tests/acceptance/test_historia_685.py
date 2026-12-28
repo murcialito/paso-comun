@@ -166,7 +166,7 @@ def test_ca6_llms_dice_que_es_el_ambito_las_licencias_y_enlaza() -> None:
     divulgación, metodología y al repositorio. No contiene «comunidades autónomas» en plural ni
     atribuye al IGN la distinción entre vía pecuaria y camino."""
     assert de.problemas_llms_contenido(SITE, RAIZ) == []
-    assert len(de._municipios_indice(SITE)) == 7
+    assert de._municipios_indice(SITE)
 
 
 def test_ca7_jsonld_de_la_portada() -> None:

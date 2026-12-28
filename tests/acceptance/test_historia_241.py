@@ -57,7 +57,7 @@ from tests.strip_occupation_support import (
 )
 from tests.width_signal_support import Layers, layer_of, piece
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 TODAY_CACHE = date(2026, 11, 29)
 BUILD = main.build_strip_occupation_use_case  # el original, antes de cualquier monkeypatch

@@ -27,7 +27,7 @@ from tests.acceptance.test_historia_459 import (  # noqa: F401  (fixtures de mó
 )
 from tests.km_support import k0, pairs
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 WORLD = (((-1e9, -1e9), (1e9, -1e9), (1e9, 1e9), (-1e9, 1e9)),)  # lo contiene todo
 

@@ -49,6 +49,8 @@ from tests.convergence_support import candidate_tables
 from tests.fixtures.candidatos_publicar import generar as publicar
 from tests.fixtures.candidatos_revision import generar
 
+pytestmark = pytest.mark.usefixtures("solo_piloto_publicado")
+
 # El método de los candidatos de la fixture (#168), anterior a #218 (ADR 0062).
 FIXTURE_METHOD = generar.FIXTURE_METHOD
 
@@ -303,7 +305,7 @@ def test_senal_de_catastro_sin_fecha_falla() -> None:
 
 def test_los_siete_del_piloto_son_publicables() -> None:
     """Desde el 2026-12-10 los siete municipios del piloto están `verificado` (CA6 de #511)."""
-    assert dict(CANDIDATE_PUBLISHABLE_MUNICIPALITIES) == {
+    assert {
         "28043": "Colmenar de Oreja",
         "28013": "Aranjuez",
         "28052": "Chinchón",
@@ -311,7 +313,7 @@ def test_los_siete_del_piloto_son_publicables() -> None:
         "28170": "Villaconejos",
         "28180": "Villarejo de Salvanés",
         "28157": "Valdelaguna",
-    }
+    }.items() <= dict(CANDIDATE_PUBLISHABLE_MUNICIPALITIES).items()
 
 
 def test_los_textos_de_la_medicion_son_los_del_adr() -> None:

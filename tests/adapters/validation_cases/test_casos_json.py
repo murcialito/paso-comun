@@ -17,6 +17,8 @@ from parcel_intel.adapters.validation_cases.casos_schema import MUNICIPIOS_HITO,
 from parcel_intel.cli.main import AMBITO_HITO_INE
 from parcel_intel.domain.geometry import LineGeometry
 
+pytestmark = pytest.mark.usefixtures("solo_piloto_publicado")
+
 REPO = Path(__file__).resolve().parents[3]
 CASOS_JSON = REPO / "docs" / "validacion" / "casos.json"
 

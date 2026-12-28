@@ -76,7 +76,7 @@ from tests.acceptance.test_historia_706 import (
 )
 from tests.km_support import k0, pairs
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 FILE_KEYS = {
     "formato",

@@ -59,7 +59,7 @@ from tests.fixtures.published_layers import write_real_derived_layers
 from tests.indicio_publication_support import indicio_publication_options
 from tests.network_guard import no_network
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 
 @pytest.fixture(autouse=True)

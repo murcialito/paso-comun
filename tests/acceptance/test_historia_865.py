@@ -29,7 +29,7 @@ from tests.acceptance.test_historia_856 import _movil
 from tests.adapters.indicio_stretch_files.test_json_writer import report
 from tests.site.nodo import _node_json, assert_node_tests_pass
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 RAIZ = Path(__file__).resolve().parents[2]
 SITE = RAIZ / "site"

@@ -66,7 +66,7 @@ from tests.legal_status_support import (
     write_widths,
 )
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 
 @pytest.fixture(autouse=True)

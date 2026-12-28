@@ -37,7 +37,7 @@ from tests.municipal_layer_fixtures import prepare_cache
 from tests.red_support import assert_exit_ok
 from tests.road_layer_fixtures import prepare_road_cache
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).resolve().parents[2]
 NOTICE = ROOT / "NOTICE"

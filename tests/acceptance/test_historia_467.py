@@ -43,7 +43,7 @@ from tests.strip_sources_support import (
     sigpac_file,
 )
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 LAYER = (piece("VP-1"), piece("VP-2"), piece("ANEJO", trail_type="Abrevadero"))
 

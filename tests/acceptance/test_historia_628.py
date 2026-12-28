@@ -44,7 +44,7 @@ from tests.fixtures.backoffice.preparar import ready as backoffice_ready
 from tests.fixtures.fotogramas_encaje import montaje as m
 from tests.fixtures.fotogramas_encaje.dossier_montaje import DossierMontaje, approved_mark
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 INTER, NAC = "interministerial", "nacional"
 KIT_FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "kit_campo" / "datos"
