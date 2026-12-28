@@ -1002,6 +1002,10 @@ Búsqueda del 2026-11-25 en la web general y en el BOCM indexado, por "inventari
 - **Siguiente paso, sin coste:** solicitud de acceso a información pública (Ley 19/2013) a cada uno de los siete ayuntamientos, pidiendo el epígrafe de caminos del inventario de bienes y su cartografía, si existe. Es una acción externa en nombre del proyecto: la decide el fundador.
 - **Mientras tanto**, el mapa se apoya en vías pecuarias oficiales + Catastro `VT` + planimetrías de 1870-1880 + PNOA de 1956, y lo dice explícitamente en el visor.
 
+**Lote 1 (historia #1083, 2026-12-28).** Búsqueda avanzada del BOCM con `"inventario de caminos"` (control positivo: devuelve anuncios de inventario de caminos de otros municipios, p. ej. Galapagar o Colmenar del Arroyo), leídas las 6 primeras páginas de 10 resultados, y búsqueda web por nombre: **ningún anuncio de inventario de Ciempozuelos, Titulcia ni Morata de Tajuña**. El buscador no aplica la frase exacta ni filtra bien por municipio (más de 1000 páginas) y no se leyeron los boletines anteriores a 2009: no es prueba de que no exista.
+
+**Licencias de lo publicado del lote 1 (#1083, CA6), capa por capa**, las mismas fuentes y licencias ya verificadas para el piloto en este registro: vías pecuarias de la Comunidad de Madrid (IDEM; permite redistribución con atribución), Catastro INSPIRE (CP/BU, permite reutilización con atribución), PNOA CC BY 4.0 (imágenes de comparación por enlace), planeamiento IDEM, montes de utilidad pública y cauces (capas de contexto ya publicadas del piloto) y red viaria IGR-RT CC BY 4.0 (`camino_actual`). La señal `vial_osm` (ODbL) es interna y **no se publica**.
+
 ---
 
 ## Planimetría de Colmenar y MTN50 0606: acceso y georreferenciabilidad
