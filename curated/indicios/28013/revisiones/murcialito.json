@@ -169,6 +169,15 @@
       "huella_sha256": "734a98d9009cf7db05379c6f3170e61acfd45c43c4b580654fce1d4e05664068"
     },
     {
+      "tramo": "5896fe7c317033f5",
+      "indicio": "dbb2c1c8c72753da",
+      "review": "rechazado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-25T19:18:06+00:00",
+      "huella_sha256": "334b0d3f5fe58c5641d636ea0136d86f6df3549bb2eb9d1d42e149cef97f760b",
+      "review_note": "Motivo en el registro privado del backoffice (decisión 882da57a85ef3998)."
+    },
+    {
       "tramo": "5b5eb03b2bb8cbf3",
       "indicio": "11557ff99ef38f5c",
       "review": "aprobado",
@@ -212,6 +221,15 @@
       "huella_sha256": "2ad1549b700f7ad0b67a9b4d5176c8887c499c63dab9328bf06d56aab236ca83"
     },
     {
+      "tramo": "6d6dd0c4fb735a4b",
+      "indicio": "1e685d740a07c129",
+      "review": "rechazado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-25T19:18:38+00:00",
+      "huella_sha256": "56379ac5ae985f190ec874d6892da4fadee6e8cca49363f6672095270f39e3ae",
+      "review_note": "Motivo en el registro privado del backoffice (decisión 3963617f849dcd1b)."
+    },
+    {
       "tramo": "6e2c531a390ad2fb",
       "indicio": "6e2c531a390ad2fb",
       "review": "rechazado",
@@ -245,6 +263,15 @@
       "reviewed_by": "murcialito",
       "reviewed_at": "2026-12-21T11:01:38+00:00",
       "huella_sha256": "7588fba1fe09ddaf555912d52ff4faa9c40d2c13d730474ad92f67571fe04a4d"
+    },
+    {
+      "tramo": "7df2f61929d9eb7a",
+      "indicio": "dbb2c1c8c72753da",
+      "review": "rechazado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-25T19:18:59+00:00",
+      "huella_sha256": "e7f3f93476f308a224348ae87ed2648df5e1107d6029bf349f3fd16889c85adf",
+      "review_note": "Motivo en el registro privado del backoffice (decisión a1826c9befba4d99)."
     },
     {
       "tramo": "80fb4df5681b2141",

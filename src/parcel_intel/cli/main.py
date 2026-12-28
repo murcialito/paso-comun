@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import cast
 
 import requests
@@ -353,7 +353,7 @@ from parcel_intel.adapters.strip_occupation_files import (
     GeoJsonStripOccupationReader,
     GeoJsonStripOccupationWriter,
 )
-from parcel_intel.adapters.tanda_transfer_files import FileTandaTransferSink
+from parcel_intel.adapters.tanda_transfer_files import FileTandaTransferSink, PreviousIndexFiles
 from parcel_intel.adapters.trail_layers import (
     GeoJsonCadastralRoadWriter,
     GeoJsonNamedPlaceLayerReader,
@@ -501,6 +501,7 @@ from parcel_intel.application.calibrate_parcel_in_strip import (
     ParcelStripMeasurement,
 )
 from parcel_intel.application.check_raw_source import CheckRawSourceUseCase
+from parcel_intel.application.close_tanda import CloseTandaResult, CloseTandaUseCase
 from parcel_intel.application.compute_indicio_stretches import ComputeIndicioStretchesUseCase
 from parcel_intel.application.compute_inventory_connections import (
     ComputeInventoryConnectionsUseCase,
@@ -1077,6 +1078,13 @@ REVIEW_TANDA_MUNICIPALITY_COMMANDS: frozenset[str] = frozenset({"trasladar-tanda
 """Los de `REVIEW_DEPLOYMENT_COMMANDS` cuyo `--municipio` acota la tanda en `revision`: su guarda
 de `--municipio*` solo rechaza los de una tanda en preparación; el propio comando rechaza (2) los
 que no son de la tanda pedida (#1043, ADR 0175)."""
+
+REVIEW_CLOSURE_COMMANDS: frozenset[str] = frozenset({"cerrar-tanda"})
+"""Cuarta clase (historia #1081, ADR 0179 §5): los que llevan a `curated/` lo decidido en una
+tanda en `revision`. Ninguno tiene `--municipio` (la unidad es la tanda), todos exigen una tanda
+en `revision` (salida 2 sin leer nada) y corren solo en local o en el workflow del repo
+privado, con la guarda de los importadores (ADR 0127). Excepción de ADR 0166 §7 y 0168 §2:
+`curated/` antes de la fase, solo lo que escribe este comando."""
 
 REVIEW_SCOPE_REFUSED = (
     "tanda {tanda} en {estado}: solo una tanda en revisión entra en el despliegue del "
@@ -5296,6 +5304,91 @@ def _trasladar_revisiones(args: argparse.Namespace) -> int:
     return 1 if any(result.outcome == "fallo" for result in results) else 0
 
 
+CLOSE_TANDA_REFUSAL = (
+    "el cierre de una tanda en revisión solo lo lanza el fundador desde su terminal o el "
+    "workflow del repo de datos privados"
+)
+CLOSE_TANDA_FORBIDDEN_DIRECTORY = (
+    "ERROR --curated no puede ser ni estar dentro de un directorio candidatos. "
+    "No se ha escrito nada."
+)
+
+
+def build_close_tanda_use_case(
+    packages_dir: Path, previous_dir: Path, curated: Path, roster_path: Path
+) -> CloseTandaUseCase:
+    """Composition root de `cerrar-tanda` (historia #1081, ADR 0179 §5): paquetes desplegados e
+    índices anteriores locales, exportaciones en ficheros y los escritores de `curated/`. Las
+    exportaciones de campo admiten registros raíz sin `indicio`."""
+    unused = Path("sin-uso")
+    return CloseTandaUseCase(
+        directory=FileBackofficeDeploymentDirectory(
+            unused, unused, unused, review_indicio_packages_dir=packages_dir
+        ),
+        previous=PreviousIndexFiles(previous_dir),
+        indicio_exports=IndicioExportFiles(),
+        field_exports=FieldCheckExportFiles(admit_roots=True),
+        indicio_reviews=CuratedIndicioReviewFiles(curated / "indicios", roster_path),
+        field_checks=CuratedFieldCheckFiles(curated / "campo"),
+        indicio_sink=CuratedIndicioReviewerFilesWriter(curated / "indicios"),
+        field_sink=CuratedFieldCheckFilesWriter(curated / "campo"),
+        transfer_sink=CuratedReviewTransferFiles(curated),
+    )
+
+
+def _print_close_tanda(result: CloseTandaResult, *, dry_run: bool) -> None:
+    """Recuentos por municipio y motivo; nunca un id, una huella ni un alias."""
+    for code, counts in result.queue:
+        shown = ", ".join(f"{reason} {n}" for reason, n in counts)
+        print(f"COLA ABIERTA {code}: {shown}", file=sys.stderr)
+    for code, reason in result.failures:
+        print(f"FALLO {code}: {reason}", file=sys.stderr)
+    for item in result.municipalities:
+        no_transfer = ", ".join(f"{r} {n}" for r, n in item.no_transfer) or "ninguno"
+        informative = ", ".join(f"{r} {n}" for r, n in item.informative)
+        print(
+            f"{item.municipality_code}: {item.direct} directas, {item.roots} raíces, "
+            f"{item.field_direct} de campo directas, {item.field_roots} de campo raíz, "
+            f"{item.steps} pasos de traslado, sin traslado del mapa: {no_transfer}; "
+            f"no viajan: {item.other}; sin destino: {item.orphans}; {informative}; "
+            f"{item.indicio_files} ficheros de revisiones, {item.field_files} de campo"
+            + (" [ensayo: nada escrito]" if dry_run else "")
+        )
+        if item.transfer_written is not None:
+            print(f"  escrito curated/{item.transfer_written}")
+
+
+def _cerrar_tanda(args: argparse.Namespace) -> int:
+    """Historia #1081 (hija 4 de #1077, ADR 0179 §5): lleva a `curated/` las decisiones de una
+    tanda en `revision`: directas, raíces y el mapa como pasos de traslado. Todo o nada por
+    tanda; se niega con la cola abierta. Salidas: 0 bien, 1 fallo, cola abierta o guarda, 2 tanda
+    que no está en `revision` (sin leer nada)."""
+    refused = _reject_not_in_review([args.tanda])
+    if refused is not None:
+        return refused
+    if _private_repo_guard_active():
+        print(CLOSE_TANDA_REFUSAL, file=sys.stderr)
+        return 1
+    if is_candidates_directory(args.curated):
+        print(CLOSE_TANDA_FORBIDDEN_DIRECTORY, file=sys.stderr)
+        return 1
+    codes = batch_codes(args.tanda)
+    folder: Path = args.exportaciones
+    use_case = build_close_tanda_use_case(
+        args.paquetes, args.anteriores, args.curated, args.revisoras
+    )
+    result = use_case.execute(
+        args.tanda,
+        codes,
+        _today().isoformat(),
+        args.ensayo,
+        {code: str(folder / f"exportacion_indicios_{code}.json") for code in codes},
+        {code: str(folder / f"exportacion_campo_{code}.json") for code in codes},
+    )
+    _print_close_tanda(result, dry_run=args.ensayo)
+    return 0 if result.ok() else 1
+
+
 def build_field_check_use_case(
     curated_dir: Path,
     published_dir: Path,
@@ -9439,10 +9532,22 @@ def _datos_privados_sincronizar(args: argparse.Namespace) -> int:
     if _private_repo_guard_active():
         print(PRIVATE_DATA_REFUSAL, file=sys.stderr)
         return 1
+    replaced_root: str | None = args.sustituidas
+    if replaced_root is not None:
+        parts = PurePosixPath(replaced_root).parts
+        if not args.fuente:
+            print("--sustituidas exige --fuente", file=sys.stderr)
+            return 2
+        if not parts or PurePosixPath(replaced_root).is_absolute() or ".." in parts:
+            print("--sustituidas: ruta relativa a --datos, sin '..'", file=sys.stderr)
+            return 2
     use_case = build_private_data_sync(args.datos)
     sources = frozenset(args.fuente) if args.fuente else None
     try:
-        summary = use_case.execute(sources)
+        if replaced_root is None:
+            summary = use_case.execute(sources)
+        else:
+            summary = use_case.execute(sources, replaced_root)
     except PrivateDataUnavailable:
         print(PRIVATE_DATA_NO_ACCESS)
         return 0
@@ -11863,6 +11968,58 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     trasladar_tanda_parser.set_defaults(func=_trasladar_tanda)
 
+    cerrar_tanda_parser = subparsers.add_parser(
+        "cerrar-tanda",
+        help="Lleva a curated/ las decisiones de una tanda en revisión (directas, raíces y el "
+        "mapa como traslados) con la cola cerrada (#1081, ADR 0179; solo local o workflow del "
+        "repo privado)",
+    )
+    cerrar_tanda_parser.add_argument(
+        "--tanda",
+        type=_scope_batch_id,
+        required=True,
+        help="Tanda en `revision`; una que no lo está sale con 2 (ADR 0168)",
+    )
+    cerrar_tanda_parser.add_argument(
+        "--exportaciones",
+        type=Path,
+        required=True,
+        help="Directorio con exportacion_indicios_<ine>.json y exportacion_campo_<ine>.json de "
+        "cada municipio, pedidas con raices_tanda=1",
+    )
+    cerrar_tanda_parser.add_argument(
+        "--paquetes",
+        type=Path,
+        default=DEFAULT_BACKOFFICE_REVIEW_PACKAGES_DIR,
+        help="Paquetes de indicios DESPLEGADOS (<ine>/ por municipio) con su traslados_tanda.json",
+    )
+    cerrar_tanda_parser.add_argument(
+        "--anteriores",
+        type=Path,
+        default=Path("data/derived/backoffice/paquetes_indicios_revision_sustituidas"),
+        help="Índices de despliegues anteriores (<ine>/<entrada>/indice.json), los que baja "
+        "`datos-privados sincronizar --sustituidas`",
+    )
+    cerrar_tanda_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated"),
+        help="Raíz de curated/: se escribe en indicios/<ine>/{revisiones,traslados}/ y "
+        "campo/<ine>/",
+    )
+    cerrar_tanda_parser.add_argument(
+        "--revisoras",
+        type=Path,
+        default=Path("curated/candidatos/revisoras.json"),
+        help="Régimen de revisoras (solo se lee)",
+    )
+    cerrar_tanda_parser.add_argument(
+        "--ensayo",
+        action="store_true",
+        help="No escribe nada: solo los recuentos, sin ids",
+    )
+    cerrar_tanda_parser.set_defaults(func=_cerrar_tanda)
+
     revision_campo_parser = subparsers.add_parser(
         "revision-campo",
         help="Estado de las comprobaciones de campo de indicios y candidatos: vigentes, "
@@ -14003,6 +14160,13 @@ def _build_parser() -> argparse.ArgumentParser:
         default=[],
         type=_source_argument,
         help="Solo las entradas de esta fuente (repetible); sin ella, todas",
+    )
+    sincronizar_parser.add_argument(
+        "--sustituidas",
+        default=None,
+        help="Ruta relativa a --datos donde bajar también las versiones sustituidas de las "
+        "fuentes de --fuente, en <ruta>/<municipio_ine>/<id_entrada>/ (historia #1079); "
+        "exige --fuente",
     )
     sincronizar_parser.set_defaults(func=_datos_privados_sincronizar)
     subir_parser = privados_subparsers.add_parser(

@@ -275,10 +275,11 @@ def backoffice_transfers_problem(
     transfers: Sequence[ReviewTransfer],
     present: Mapping[str, str | None],
     origins_with_data: Collection[str],
+    listed: Collection[str] = (),
 ) -> str | None:
     """Motivo fijo por el que los traslados no valen ante el índice desplegado (CA3), o None.
     Envuelve `transfer_problem`, la misma comprobación que la publicación."""
-    return transfer_problem(transfers, present, origins_with_data)
+    return transfer_problem(transfers, present, origins_with_data, listed)
 
 
 def _instant_text(value: datetime) -> str:

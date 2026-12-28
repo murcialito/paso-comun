@@ -8,6 +8,7 @@ fallo de esa entrada. Los motivos son textos fijos, sin rutas ni mensajes del al
 """
 
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 
 from parcel_intel.domain.private_catalog import (
@@ -48,6 +49,7 @@ REASON_ARCHIVE = "el archivo tar no es válido"
 REASON_PART_DIFFERS = "una parte descargada no es la del catálogo"
 REASON_PARTS_STORAGE = "las partes deben estar en un release"
 REASON_SKIP_SOURCE = "fuente no pedida"
+REASON_NO_MUNICIPALITY = "la entrada sustituida no tiene municipio"
 
 _STAGED_OBJECT = "objeto"
 _STAGED_PROVENANCE = "procedencia.json"
@@ -64,14 +66,37 @@ class SyncPrivateDataUseCase:
         self._store = store
         self._area = area
 
-    def execute(self, sources: frozenset[str] | None = None) -> SyncSummary:
-        """`PrivateDataUnavailable` y `PrivateDataStoreError` al leer los catálogos, y
+    def execute(
+        self, sources: frozenset[str] | None = None, replaced_root: str | None = None
+    ) -> SyncSummary:
+        """Con `replaced_root` (historia #1079), las entradas sustituidas de las fuentes
+        pedidas se bajan a `<replaced_root>/<municipio_ine>/<id_entrada>` en vez de saltarse.
+
+        `PrivateDataUnavailable` y `PrivateDataStoreError` al leer los catálogos, y
         `PrivateCatalogError` si alguno no vale, salen tal cual: sin descargar nada."""
         documents = self._store.read_catalogs()
         entries = validate_catalog_set([parse_catalog(document) for document in documents])
-        return SyncSummary(results=tuple(self._sync(entry, sources) for entry in entries))
+        return SyncSummary(
+            results=tuple(self._sync(entry, sources, replaced_root) for entry in entries)
+        )
 
-    def _sync(self, entry: PrivateCatalogEntry, sources: frozenset[str] | None) -> EntrySyncResult:
+    def _sync(
+        self,
+        entry: PrivateCatalogEntry,
+        sources: frozenset[str] | None,
+        replaced_root: str | None,
+    ) -> EntrySyncResult:
+        if replaced_root is not None and entry.replaced_by is not None and sources is not None:
+            if entry.source in sources:
+                if entry.municipality_code is None:
+                    return EntrySyncResult(
+                        entry.entry_id, SyncOutcome.FAILED, REASON_NO_MUNICIPALITY
+                    )
+                entry = replace(
+                    entry,
+                    replaced_by=None,
+                    destination=f"{replaced_root}/{entry.municipality_code}/{entry.entry_id}",
+                )
         skip = _skip_reason(entry, sources)
         if skip is not None:
             return EntrySyncResult(entry.entry_id, SyncOutcome.SKIPPED, skip)

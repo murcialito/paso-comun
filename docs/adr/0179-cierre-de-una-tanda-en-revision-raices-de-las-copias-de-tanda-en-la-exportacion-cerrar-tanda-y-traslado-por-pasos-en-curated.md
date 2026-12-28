@@ -1,0 +1,55 @@
+# ADR 0179 — Cierre de una tanda en revisión: raíces de las copias de tanda en la exportación, `cerrar-tanda` y traslado por pasos en `curated/`
+
+- Estado: propuesta (la acepta el fundador al aprobar la PR de #1081)
+- Fecha: 2026-12-26
+- Historia: #1077 (hijas en la issue). Enmienda los ADR 0166 §7, 0168 §2 y §6, 0175 §7 y 0164 §6. Aplica los ADR 0148, 0127, 0094 y 0055.
+
+## Contexto
+
+`lote-1` está en `revision` (ADR 0168). Sus decisiones solo están en R2 y una parte llega a los ids vigentes como copia del mapa `traslados_tanda@1` (ADR 0175). La exportación del Worker solo emite decisiones directas sobre ids vigentes: las raíces de las copias (directas de R2 sobre ids de despliegues anteriores) salen como `fuera_del_indice` y nunca llegarían a `curated/`. Al pasar la tanda a `publicada`, los paquetes ya no llevan mapa y esas decisiones se perderían.
+
+Decisiones del fundador (#1077, 2026-12-26): (1c) se publica con la cola cerrada. Como la fase es por tanda, la condición vale para los tres municipios. (2a) Las decisiones llegan a `curated/` en una PR propia, antes de la PR del cambio de fase. (3a) En el texto público solo cambian los municipios y la fecha.
+
+## Decisión
+
+1. **Camino A: raíces intactas y traslado en `curated/`.** Las decisiones originales entran en `curated/indicios/<ine>/revisiones/` y `curated/campo/<ine>/` con su id y su huella de origen, como cualquier revisión, y el mapa se escribe como fichero `traslado_revision@1` (ADR 0148 §5). Ni la forma de las revisiones ni la resolución (`carry`, `transfer_problem`) cambian. Se descarta B (exportar las copias sobre el id nuevo con un campo de procedencia), porque añade un campo a dos tipos de dominio y a sus lectores y deja en `curated/` decisiones sobre una huella que nadie vio.
+2. **El Worker emite las raíces solo si se pide.** `GET /api/indicios/exportar` y `GET /api/campo/exportar` con `?raices_tanda=1`, y solo en un municipio con mapa de tanda válido: un elemento que resuelve para exportar (la regla de siempre, `resolverExportacion` sobre las efectivas) emite sus directas y, por cada copia de tanda efectiva, la entrada raíz de R2 tal cual, con su `tramo_id`, su huella de origen, su `decision_id` y la modalidad del destino. Sin el parámetro, la respuesta no cambia en nada. `exportacion_indicios@1` y `exportacion_campo@1` no cambian de claves: una raíz se distingue porque su id es un origen del mapa y no está en el índice. `copiasDeTanda` guarda el `decision_id` de la raíz en el objeto interno de la copia, que no se sirve al navegador.
+3. **Traslado por pasos.** El mapa compuesto da, por destino `d`, los orígenes `o0…on-1`, del más reciente al más antiguo. Se toma el más profundo con alguna raíz exportada, `ok`, y se escriben los pasos `ok→ok-1`, …, `o0→d`, todos con el `solape` del par. En el fichero van ordenados de más profundo a menos y, dentro de cada profundidad, por destino. Así cada origen intermedio es destino de un paso anterior y vale ante `transfer_problem`. Un par sin raíces no se escribe, y `sin_traslado` va vacío (las decisiones de esos tramos nunca llegaron a `curated/`). Los recuentos por motivo del mapa salen en la salida y en el cuerpo de la PR, sin ids. La regla de qué viaja de ADR 0148 §3, aplicada paso a paso, da las mismas copias que `copiasDeTanda`, que aplica la última por persona entre todos los orígenes y la acepta con la huella de su origen. Lo fija una prueba con un fixture común a Python y al Worker, con una cadena de 8. Entre dos personas, decisiones distintas sobre el mismo destino son un desacuerdo, como siempre. De una misma persona cuenta la más reciente.
+4. **Indicio de los orígenes.** `ReviewTransfer` y `IndicioReview` necesitan el `indicio` de cada id de origen, y ni el mapa ni R2 lo guardan. Se lee de los índices de los despliegues anteriores: las entradas sustituidas de `backoffice_paquetes_revision` del repo privado, que son inmutables. `datos-privados sincronizar --sustituidas <dir>` (con `--fuente`) las baja en `<dir>/<ine>/<id_entrada>/`, con las mismas comprobaciones de procedencia. Cada referencia de un paso tiene que estar en uno de esos índices con el mismo `tramo_id` y la misma huella. Si falta alguna, falla el municipio.
+5. **`cerrar-tanda`**, cuarta clase de comando (`REVIEW_CLOSURE_COMMANDS`). `--tanda <id>` solo admite una tanda en `revision`. No tiene `--municipio`. Corre solo en local o en un workflow del repo privado, con la guarda de los importadores (ADR 0127). Todo o nada por **tanda**:
+   - lee los paquetes desplegados (índice y mapa vigentes), los índices anteriores y las exportaciones `exportacion_indicios_<ine>.json` y `exportacion_campo_<ine>.json` pedidas con `raices_tanda=1`;
+   - **cola cerrada** (1c): si en algún municipio `resumen.no_exportados` tiene más de 0 en `dudoso`, `una_sola_decision`, `disputa_sin_desempate` o `inconsistente`, no escribe nada y sale con 1 con los recuentos por municipio, sin ids. Se aplica el régimen del Worker (`regimen` de la exportación; hoy `transicion`). `fuera_del_indice` y `huella_caducada` no bloquean: son las decisiones que no viajan (ADR 0175) y se informan por recuento;
+   - clasifica cada decisión exportada: directa (id y huella del índice desplegado), raíz (id de un origen del mapa, con la huella de una referencia o un rechazo) u otra (se informa y no se escribe);
+   - construye en memoria el traslado (§3), las revisiones y las comprobaciones de campo, y valida el conjunto con los mismos casos de dominio que los importadores. La referencia es el índice desplegado, no `site/datos`: la huella de cada tramo sale de `tramo_sha256` del índice. La modalidad se comprueba por destino, con las raíces que le llegan como `carried`. Además pasa `transfer_problem` con el índice desplegado como `present` y `reconcile_indicios` sobre los tramos del índice;
+   - escribe `curated/indicios/<ine>/traslados/<AAAA-MM-DD>-<criterio_destino>.json` (con `commit` y `previous_candidates` a `null` y la fecha del reloj de `cli/`), `curated/indicios/<ine>/revisiones/<alias>.json` y `curated/campo/<ine>/<alias>.json`, con los sinks de siempre. Si ya existe un fichero con ese nombre, falla: nunca edita uno existente;
+   - `--ensayo` no escribe y da los recuentos. Una segunda pasada con la misma entrada no cambia nada.
+6. **Por el repo privado** (ADR 0127). La plantilla `exportar-decisiones.yml` gana un `workflow_dispatch` con la entrada `cerrar_tanda`. Con ella, el job `exportar` pide con `raices_tanda=1` los `municipios_revision` de `estado/backoffice.json` (comprobando que son los de la tanda) y el job `importar` sincroniza `backoffice_paquetes_revision` (la vigente y `--sustituidas`) y ejecuta `cerrar-tanda`. La barrera de rutas admite, solo en este modo, ficheros nuevos `curated/indicios/<ine>/traslados/<fecha>-<criterio>.json` de los INE de la tanda. La GitHub App abre la PR y la fusiona el fundador. Sin secretos, variables ni permisos nuevos.
+7. **`curated/` antes de la fase** (enmienda de ADR 0166 §7 y 0168 §2 y §6). Una tanda en `revision` puede tener en `curated/` lo que escribe `cerrar-tanda`, y nada más. Mientras siga en `revision`, nada lo publica: las guardas de `PUBLISHING_COMMANDS` no cambian, el armado no calcula `traslados_backoffice@1` para los municipios en revisión y `exportar-decisiones` en modo normal no los lee.
+8. **Fase por tanda.** No se añade fase por municipio: tocaría `ScopeBatch`, la guarda de todos los comandos y `ambito@1` a la vez. Se aplica el respaldo que el fundador aceptó en 1c.
+9. **Orden.** (0) Si el código de la tubería cambió desde la última regeneración, se regenera la tanda en local (`revision-tanda`, `trasladar-tanda`, subida y despliegue) hasta que `trasladar-tanda --ensayo` no dé ningún tramo cambiado. (1) Cierre: workflow con `cerrar_tanda`, y el fundador fusiona la PR de `curated/`. (2) PR del fundador con el cambio de fase de `domain/scope.py` (fecha y dónde consta) **y**, en la misma PR, `publicar-discrepancias` y `publicar-candidatos` de los tres INE, más los textos de 3a. Así el despliegue horario no queda en ningún momento con la tanda `publicada` y sin `site/datos`. (3) Tras fusionar, `subir-entrada-publicacion` de los tres INE y `republicar-decisiones`, como en el piloto. Entre (1) y (2) no se fusiona ningún cambio de criterio. Si (2) da otros ids o huellas, `publicar-discrepancias` falla por §7 de ADR 0148 y se vuelve a (0) con una historia nueva.
+
+## Consecuencias
+
+- Las decisiones del lote 1 llegan a `curated/` con su rastro original. Tras la publicación, el armado calcula las copias desde `curated/` (ADR 0164) y la cola muestra lo mismo que antes del cambio.
+- Las decisiones sobre ids vigentes tomadas entre el cierre y la publicación no se pierden: siguen en R2 sobre ids que la publicación conserva, y las exporta el `exportar-decisiones` normal.
+- Las que no viajan (n→1, sin pareja, aprobaciones con otra huella) se pierden, como ya aceptó el ADR 0175. Se cuentan sin ids.
+- El cierre se hace una vez por tanda. Cerrar otra vez la misma tanda exige una historia nueva.
+- Sin dependencias, proveedores, red nueva, LLM ni coste recurrente. El workflow del privado hace una ejecución más, a mano.
+
+## Alternativas descartadas
+
+- **B, copias sobre el id nuevo con procedencia**: ver §1.
+- **Un solo paso de cada origen al destino**: `transfer_problem` rechaza un destino repetido, y con raíces en varias generaciones el destino se repetiría.
+- **Indicio de origen copiado del destino**: dejaría en `curated/` un dato falso en el rastro.
+- **Fase por municipio**: ver §8.
+- **Cambio de fase en una PR y publicación en otra**: entre las dos, el despliegue horario arma la tanda como publicada sin paquetes de lo publicado y falla.
+- **Exportar a mano desde el navegador**: sería un paso manual del fundador cuando ya existe el workflow del privado.
+
+## Aclaraciones de la implementación (#1081)
+
+- **Régimen del cierre.** El fundador decidió el 2026-12-26 (nota en #1077) que basta **una** decisión para cerrar un tramo del lote 1: se aplica el régimen `transicion` vigente del Worker (ADR 0094). `una_sola_decision` solo bloquea si la exportación declara el régimen `doble`.
+- **Exportación de campo sin `indicio` en las raíces.** El lector de `exportacion_campo@1` admite, solo para `cerrar-tanda` (`FieldCheckExportFiles(admit_roots=True)`), registros de `indicios` sin `indicio`: el del origen se lee de los índices anteriores. El lector de `importar-campo` sigue exigiéndolo.
+- **Huella vigente.** `reconcile_indicios` acepta un `fingerprints` opcional con el `tramo_sha256` del índice desplegado, porque una tanda en revisión solo conoce sus paquetes y no la feature publicada.
+- **Idempotencia.** Si `curated/` ya lleva todos los pasos de traslado (una pasada anterior), no se escribe otro fichero; si lleva solo parte, o el fichero con ese nombre ya existe con otro contenido, falla la tanda entera.
+- **Orfandad.** Las decisiones que no llegan a ningún tramo presente se cuentan (`sin destino`) y no bloquean; una aprobación caducada sí.
+

@@ -403,7 +403,10 @@ def test_ca9_la_publicacion_real_pierde_los_pares_duplicados() -> None:
     # Tras #930 (ADR 0163, republicación #933) la unión casi igual de 28170 publica además su
     # resto como tramo propio: 28170 queda en 6 (los 5 de antes y el resto).
     # Tras #1007 (retirada_trozos@4) 28013 pierde un tramo publicado de menos de 10 m: 59.
-    expected = {"28013": (3, 2, 59), "28052": (4, 4, 64), "28170": (1, 1, 6)}
+    # Tras la regeneración del piloto con @5 (#1033, #1039, #1074; PR #1088) cambian otra vez los
+    # indicios de fondo: 28013 queda en 57 elementos con 2 pares exactos unidos, 28052 en 65 con 2
+    # y 28170 en 5 con 1.
+    expected = {"28013": (3, 2, 57), "28052": (2, 2, 65), "28170": (1, 1, 5)}
     for code, (pairs, mergeable, after) in expected.items():
         groups = _real_groups(code)
         if groups["united"]:

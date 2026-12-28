@@ -402,5 +402,6 @@ def test_ca9_adr_y_documentacion() -> None:
     assert "#651" in block
     assert "GITHUB_REPOSITORY" in commands
     assert "murcialito/paso-comun-datos" in commands
-    sync_block = commands[commands.index("datos-privados sincronizar") - 2500 :][:2800]
+    # Desde #1081 otros bloques citan el comando: se ancla a su propia línea de uso.
+    sync_block = commands[commands.index("cli.main datos-privados sincronizar") - 2500 :][:2800]
     assert "GITHUB_REPOSITORY" in sync_block

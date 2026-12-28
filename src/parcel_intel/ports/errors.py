@@ -1515,3 +1515,13 @@ class InvalidLlmVisionReviewError(Exception):
     def __init__(self, usage: LlmUsage) -> None:
         super().__init__("La respuesta del modelo con visión no es válida")
         self.usage = usage
+
+
+class TandaPreviousIndexError(Exception):
+    """Los índices de paquetes de despliegues anteriores de una tanda no se pueden leer o no
+    cumplen la barrera de índice -- historia #1081, ADR 0179 §4. El detalle es fijo; nunca
+    repite un valor ni una ruta."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(f"Índices anteriores de tanda no válidos: {detail}")
+        self.detail = detail

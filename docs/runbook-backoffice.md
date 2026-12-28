@@ -631,6 +631,27 @@ anterior ya no viaja** (un traslado directo en un paso sí la habría llevado); 
 - Una versión nueva de los paquetes es un adjunto nuevo (el catálogo marca el anterior como
   sustituido); lo ya subido no se borra.
 
+#### Cerrar una tanda en revisión (historia #1081, ADR 0179)
+
+Antes de pasar una tanda a `publicada`, sus decisiones (que solo están en R2) llegan a `curated/` con `cerrar-tanda`. Orden:
+
+- **a)** Si el código de la tubería cambió desde la última regeneración, regenerar la tanda (`revision-tanda`, `trasladar-tanda`, subida y despliegue) hasta que `trasladar-tanda --ensayo` no dé ningún tramo cambiado.
+- **b)** `datos-privados sincronizar` (sesión local que el fundador pida, ADR 0055): `--fuente backoffice_paquetes_revision` para los paquetes desplegados y, con la misma fuente, `--sustituidas data/derived/backoffice/paquetes_indicios_revision_sustituidas` para los índices anteriores.
+- **c)** Descargar, con el rol `exportar`, `GET /api/indicios/exportar?municipio=<ine>&raices_tanda=1` y `GET /api/campo/exportar?municipio=<ine>&raices_tanda=1` de cada municipio de la tanda a un directorio, como `exportacion_indicios_<ine>.json` y `exportacion_campo_<ine>.json` (#1078).
+- **d)** `cerrar-tanda --tanda <id> --exportaciones <dir> --ensayo`: recuentos por municipio, sin ids. Con la cola abierta sale con 1 y dice cuántos elementos de cada motivo faltan; no se escribe nada hasta que se cierren.
+- **e)** `cerrar-tanda --tanda <id> --exportaciones <dir>` (o el modo `cerrar_tanda` del workflow `exportar-decisiones` del privado cuando exista, #1082): escribe `curated/indicios/<ine>/{revisiones,traslados}/` y `curated/campo/<ine>/`. La PR la fusiona siempre el fundador.
+- **f)** El cambio de fase y la publicación de `site/datos` van en una PR posterior del fundador (#1083). Entre (e) y esa PR no se fusiona ningún cambio de criterio: si `publicar-discrepancias` da otros ids o huellas, falla por ADR 0148 §7 y se vuelve al paso (a) en una historia nueva.
+
+**Lanzarlo desde el workflow `exportar-decisiones` del repo privado (historia #1082, ADR 0179 §6).** El modo `cerrar_tanda` hace (b), (c) y (e) sin pasos a mano:
+
+0. Antes de lanzarlo, el paso 0 del ADR 0179 §9: que `estado/backoffice.json` del privado liste en `municipios_revision` exactamente los municipios de la tanda y nada más, y haber hecho (a) y (d) en local.
+1. Copiar la plantilla actualizada al privado (`docs/plantillas/paso-comun-datos/exportar-decisiones.yml` a `.github/workflows/exportar-decisiones.yml` y `comprobar-rutas-decisiones.sh` a `.github/scripts/comprobar-rutas-decisiones.sh`). Lo hace una sesión local de Claude Code solo si el fundador lo pide en esa sesión (ADR 0055 §5); ningún workflow ni agente del público toca el privado.
+2. En el privado: Actions, «Exportar decisiones», `Run workflow` (`workflow_dispatch`) con `cerrar_tanda=<id>` (p. ej. `lote-1`). Vacía, el workflow es el de siempre.
+3. Qué hace: `exportar` descarga por municipio `/api/indicios/exportar?raices_tanda=1` y `/api/campo/exportar?raices_tanda=1` y nada más; `importar` comprueba que `municipios_revision` es la tanda, baja `backoffice_paquetes_revision` (la vigente y las sustituidas) y ejecuta `cerrar-tanda`; `abrir-pr` abre la PR `decisiones-backoffice` con la App, con los recuentos por municipio y sin ids. La barrera de rutas admite además los traslados nuevos `curated/indicios/<ine>/traslados/<AAAA-MM-DD>-<criterio>.json` de esos municipios. No se escribe la clave del intento.
+4. Si `cerrar-tanda` sale con error (cola abierta, tanda que no está en revisión, exportación o paquete no válidos, aprobación caducada) no hay PR ni ficheros y se abre la issue de aviso con la fase `cierre`; el detalle, en local con `--ensayo`. La PR la fusiona siempre el fundador.
+
+Mientras la tanda siga en `revision`, nada de lo escrito se publica: el armado no calcula `traslados_backoffice@1` para los municipios en revisión y `revision-indicios --municipio <ine>` sigue saliendo con 2. El cierre se hace una vez por tanda.
+
 ### Exportar e importar las decisiones de indicios (historia #566, ADR de #513 §9)
 
 Las decisiones de indicios (prefijo propio `decisiones-indicios/` del bucket, rutas `/api/indicios/…`,
@@ -775,6 +796,21 @@ Un tramo rechazado con calificativo no se publica en ninguna capa (tampoco en la
 ### Orden de despliegue de #1007 (mínimo de 10 m en la retirada, enmienda al ADR 0149)
 
 `retirada_trozos@4` rechaza los ficheros de trozos retirados `@3` (`fichero de trozos retirados de otro método`). Las entradas de publicación no cambian de formato, solo hay que regenerarlas. Orden: (1) fusionar la PR; (2) en local, `tramos-indicio` → `planeamiento-trozos` → `red-ign-trozos` → `publicar-discrepancias` (reescribe trozos retirados y cruces en `@4`) → `paquete-indicios` de los municipios del piloto y del lote 1; (3) llevar a `main` en una PR los `site/datos/discrepancias` regenerados en el paso (2) y fusionarla **antes** de subir las entradas: `republicar-decisiones` compara la huella de `site/datos` de `main` con la de la entrada y, si no coinciden, rechaza el municipio (`entrada_desactualizada`) aunque el workflow acabe en verde; (4) `subir-entrada-publicacion` y `republicar-decisiones` como en #851. Ids y huellas de los tramos que quedan no cambian, así que los traslados casan igual; los tramos con decisión que desaparecen salen en `trasladar-revisiones` como `tramo_no_significativo`.
+
+### Orden de despliegue de #1020 (`discrepancia_trazados@5`)
+
+`@5` (ADR 0176, con la regla del ángulo de #1039 y #1074) cambia el id y la huella de **todos** los indicios: el criterio entra en el id público (ADR 0044 §3) y en `huella_indicio@1`. El id `@4` queda en `ids_anteriores` y las decisiones viajan con `trasladar-revisiones` (ADR 0148). Los candidatos conservan el id, pero cambia su huella: se trasladan con origen igual a destino. Todo es local y lo pide el fundador; ningún workflow del repo público lo ejecuta. Orden (historia #1034):
+
+1. **Fusionar el código** (#1033, #1039 y #1074).
+2. **Decisiones al día.** Exportar e importar las decisiones pendientes del backoffice del piloto (`exportar-decisiones` del privado; la PR la fusiona el fundador). Copiar `data/derived/candidatos/interno/` aparte para `--anterior-candidatos`.
+3. **Regenerar en local** (`--ambito`, nunca `--tanda lote-1`). Primero `discrepancias` → `tramos-indicio` → `zona-edificada` → `planeamiento-trozos` → `red-ign-trozos` → `imagenes-comparacion-indicios` → `imagenes-serie-indicios`. Después `candidatos-corte` → `prioridad-red` → `medir-candidatos`. Por último, `publicar-discrepancias --salida <tmp> --revisables <tmp>/revisables` de los municipios publicados.
+   - **Publicación a tmp con una copia de `curated/` sin `traslados/`.** Con los traslados `@4` en `curated/`, la publicación a tmp falla en todos los municipios: «un traslado tiene un destino no publicado». Los destinos `@4` ya no se publican y aún no hay traslado `@5` que los encadene. Copia `curated/` a un directorio temporal, borra en la copia todos los `traslados/` y publica con `--revisiones-indicios <copia>/indicios --campo <copia>/campo`. El traslado casa sobre lo publicado más lo revisable, así que da igual que en tmp un tramo rechazado salga publicado en vez de revisable.
+   - **Catastro con 500 en `zona-edificada`.** El WFS de edificios puede devolver 500 en alguna tesela. El trozo queda `sin_datos` (nunca `no`), se avisa y no falla. Repite el comando una vez; si persiste, sigue y anótalo en la PR. En el piloto de #1034 quedaron 5 trozos así en un municipio.
+4. **`trasladar-revisiones`.** Primero el ensayo, con `--curated` sobre una copia de `curated/`. Después la pasada real: `--nuevo-indicios <tmp> --nuevo-revisables <tmp>/revisables --anterior-candidatos <copia>`, con `--discrepancias` y `--cruces` por defecto. Los DESPLAZAMIENTO de menos de 50 m que desaparecen salen como `sin_pareja`. Los tramos que cambian de forma por la regla del ángulo pueden salir como `solape_insuficiente`, `ambiguo_varios_origenes` o `retirado_por_cruce`. Si alguno tiene una decisión vigente, **para y pregunta al fundador**. En el piloto aceptó 24 como huérfanas listadas: vuelven a la cola y se revisan de nuevo.
+5. **Publicar sobre `site/datos`.** Antes de `publicar-candidatos`, `imagenes-comparacion` e `imagenes-serie` de los candidatos (`--tramos data/derived/candidatos/interno/<ine>.geojson`); sin ellas falla con «no está en el manifiesto de imágenes de comparación». Luego `publicar-discrepancias` y `publicar-candidatos` (con la `medicion.json` de esta pasada), y después `paquete-indicios` y `revision-candidatos`. Desde #1034 un destino de un traslado anterior que el siguiente lista en `sin_traslado` no rompe la cadena, y un candidato trasladado dos veces con el mismo id no cuenta como destino repetido. `revision-indicios`, `revision-candidatos` y `revision-campo` no deben dar huérfanas bloqueantes ni aprobaciones caducadas. Las listadas en `sin_traslado` salen aparte y no hacen salir con 1 (#935).
+6. **PR a `main`** con `site/datos/` y los `traslados/` nuevos de `curated/`. La fusiona el fundador **antes** del paso 7.
+7. **`subir-entrada-publicacion`** de cada municipio del piloto y **`republicar-decisiones`**, como en #851 y #1007. Si la PR del paso 6 no está fusionada, sale `entrada_desactualizada`.
+8. **Lote 1** (tanda en revisión): `revision-tanda`, `trasladar-tanda` (ADR 0175) y `datos-privados subir-paquetes-revision --tanda lote-1`. Hecho el 2026-12-26; ver el comentario de la issue #1034.
 
 ## 12. El backoffice no carga durante un partido (posible bloqueo de IPs)
 

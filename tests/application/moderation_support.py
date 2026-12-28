@@ -33,8 +33,8 @@ EMAIL = "persona.sintetica@example.org"
 POINT = (123456.789, 4437000.321)
 POINT_TEXT = ("123456.789", "4437000.321")
 # Tramo real de site/datos/discrepancias/28043.geojson. Era «1b96a80b1b59278f» hasta la pasada @4
-# (PR #924), que dejó de publicar ese indicio (sin pareja en el traslado de revisiones, #847).
-TRAIL = "f2c6c7dde6d63e9c"
+# (PR #924) y «f2c6c7dde6d63e9c» hasta la pasada @5 (#1034): cada criterio cambia los ids.
+TRAIL = "05a548d29594a3bc"
 MUNICIPALITY = "28043"
 LAYER = "discrepancias"
 PUBLIC_URL = "https://fotos.example.org"

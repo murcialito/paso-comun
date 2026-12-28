@@ -548,7 +548,10 @@ export function copiasDeTanda(mapa, ine, decisionesPorId, campoPorId) {
         nota: false,
         clave: null,
         trasladada: true,
-        origen: { id: origen.id, sha: e.sha },
+        // Historia #1078: `deTanda` y `origen.decision_id` son internos (la exportación con
+        // `raices_tanda=1` emite la raíz); ninguna respuesta al navegador los serializa.
+        deTanda: true,
+        origen: { id: origen.id, sha: e.sha, decision_id: e.decision_id },
       };
       if (e.calificativos !== undefined) virtual.calificativos = e.calificativos;
       if (e.motivo !== undefined) virtual.motivo = e.motivo;
@@ -590,7 +593,8 @@ export function copiasDeTanda(mapa, ine, decisionesPorId, campoPorId) {
         mes: r.mes,
         fotos: 0,
         trasladada: true,
-        origen: { id: origen.id, sha: r.sha },
+        deTanda: true,
+        origen: { id: origen.id, sha: r.sha, registro_id: r.registro_id },
       });
       raices.add(`campo|indicios|${origen.id}|${persona}|${r.registrado_en}`);
     }

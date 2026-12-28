@@ -13,6 +13,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+import yaml
 
 from parcel_intel.cli import main as cli
 from parcel_intel.domain import cadastre_codes, scope
@@ -166,8 +167,17 @@ def test_ca2_la_plantilla_de_despliegue_incluye_la_fuente_sin_credenciales_nueva
 def test_ca3_exportar_decisiones_no_lee_las_tandas_en_revision() -> None:
     """CA3. Dada la plantilla `exportar-decisiones.yml`, cuando se lee, entonces no lee `municipios_revision`, y un test lo comprueba; las decisiones de una tanda en revisión se quedan en el Worker hasta que la tanda pase a `publicada` (otra historia)."""
     code = "\n".join(line for line in EXPORT.splitlines() if not line.lstrip().startswith("#"))
-    assert "municipios_revision" not in code
-    assert "municipios_revision" not in EXPORT
+    # Desde #1082 solo el modo `cerrar_tanda` (pasos `cierre_*`) lee `municipios_revision`; el
+    # modo normal sigue sin leerlo y los textos fijos de la issue de aviso solo lo nombran.
+    doc = yaml.safe_load(EXPORT)
+    normales = [
+        paso["run"]
+        for nombre, job in doc["jobs"].items()
+        if nombre != "avisar"
+        for paso in job["steps"]
+        if "run" in paso and paso.get("id") not in ("cierre_estado", "cierre_exportacion")
+    ]
+    assert normales and not any("municipios_revision" in run for run in normales)
     assert ".municipios_indicios" in code
 
 

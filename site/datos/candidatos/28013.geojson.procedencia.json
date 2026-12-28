@@ -22,7 +22,7 @@
  "aviso": "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es un indicio automático, con la confianza indicada, que debe contrastarse con la administración competente.",
  "capa": "candidatos",
  "convergencia": {
-  "criterio": "discrepancia_trazados v4",
+  "criterio": "discrepancia_trazados v5",
   "fuentes": [
    {
     "atribucion": [
@@ -74,7 +74,7 @@
     "atribucion": [
      "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es"
     ],
-    "fecha_consulta": "2026-12-23",
+    "fecha_consulta": "2026-12-26",
     "fuente": "ortofoto:1956-1957"
    },
    {
@@ -82,7 +82,7 @@
      "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
      "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos."
     ],
-    "fecha_consulta": "2026-12-23",
+    "fecha_consulta": "2026-12-26",
     "fuente": "ortofoto:1975"
    },
    {
@@ -90,35 +90,35 @@
      "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
      "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos."
     ],
-    "fecha_consulta": "2026-12-23",
+    "fecha_consulta": "2026-12-26",
     "fuente": "ortofoto:1991"
    },
    {
     "atribucion": [
      "Obra derivada de Orto-SIGPAC 1997-2003 CC-BY 4.0 scne.es"
     ],
-    "fecha_consulta": "2026-12-23",
+    "fecha_consulta": "2026-12-26",
     "fuente": "ortofoto:1997-2003"
    },
    {
     "atribucion": [
      "Obra derivada de PNOA 2009 CC-BY 4.0 scne.es"
     ],
-    "fecha_consulta": "2026-12-23",
+    "fecha_consulta": "2026-12-26",
     "fuente": "ortofoto:2006-2011"
    },
    {
     "atribucion": [
      "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es"
     ],
-    "fecha_consulta": "2026-12-23",
+    "fecha_consulta": "2026-12-26",
     "fuente": "ortofoto:2014-2020"
    },
    {
     "atribucion": [
      "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
     ],
-    "fecha_consulta": "2026-12-23",
+    "fecha_consulta": "2026-12-26",
     "fuente": "ortofoto:reciente"
    }
   ],
@@ -126,7 +126,7 @@
   "red_ign": "sin asfaltar y asfaltada (ADR 0050)",
   "umbral_aparece": 0.5
  },
- "fecha_descarga": "2026-12-23",
+ "fecha_descarga": "2026-12-26",
  "fuente": "Paso Común, tramos a verificar revisados a mano",
  "fuentes": [
   {
@@ -145,7 +145,7 @@
   },
   {
    "atribucion": "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "idem-vuelos-historicos",
    "periodo": "1975",
@@ -153,7 +153,7 @@
   },
   {
    "atribucion": "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "idem-vuelos-historicos",
    "periodo": "1991",
@@ -161,7 +161,7 @@
   },
   {
    "atribucion": "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "1956-1957",
@@ -169,7 +169,7 @@
   },
   {
    "atribucion": "Obra derivada de Orto-OLISTAT 1997-1999 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "1997-1999",
@@ -177,7 +177,7 @@
   },
   {
    "atribucion": "Obra derivada de Orto-SIGPAC 1997-2003 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "1997-2003",
@@ -185,7 +185,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2006 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2006",
@@ -193,7 +193,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2009 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2009",
@@ -201,7 +201,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2011 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2011",
@@ -209,7 +209,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2012 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2012",
@@ -217,7 +217,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2014 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2014",
@@ -225,7 +225,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2015 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2015",
@@ -233,7 +233,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2017",
@@ -241,7 +241,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2018 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2018",
@@ -249,7 +249,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2020 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2020",
@@ -257,7 +257,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2021 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2021",
@@ -265,7 +265,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2023",
@@ -273,7 +273,7 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2024 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-23",
+   "fecha_descarga": "2026-12-26",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2024",
@@ -299,7 +299,7 @@
  "licencia": "CC BY 4.0",
  "medicion": {
   "conjunto": "validacion-v1",
-  "fecha": "2026-12-24",
+  "fecha": "2026-12-26",
   "metodo": "candidato_corte v2"
  },
  "metodo": "candidato_corte v2",

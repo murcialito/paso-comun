@@ -353,11 +353,13 @@ class PublishCandidatesUseCase:
         if not transfers:
             return
         origins = {r.candidate_id for r in review_set.reviews if r.status != "proposed"}
+        listed = {n.origin_id for n in review_set.no_transfers if n.collection == "candidatos"}
         if self._field_checks is not None:
             checks = self._field_checks.checks(code)
             origins |= {c.element_id for c in checks.checks if c.collection == "candidatos"}
+            listed |= {n.origin_id for n in checks.no_transfers if n.collection == "candidatos"}
         present: dict[str, str | None] = {c.candidate_id: None for c in report.candidates}
-        problem = transfer_problem(transfers, present, origins)
+        problem = transfer_problem(transfers, present, origins, listed)
         if problem is not None:
             raise _MunicipalityFailed(problem)
 

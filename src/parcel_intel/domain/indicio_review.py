@@ -12,7 +12,7 @@ La revisión vive en un fichero público de git: los mensajes de error empiezan 
 (ya validado con `TRAMO_ID_RE`) y nunca repiten el valor rechazado. Solo stdlib.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Final, Literal, get_args
@@ -35,7 +35,12 @@ from parcel_intel.domain.review_resolution import (
     ReviewResolutionError,
     resolve_reviews,
 )
-from parcel_intel.domain.review_transfer import NoTransfer, ReviewTransfer, carry
+from parcel_intel.domain.review_transfer import (
+    NoTransfer,
+    ReviewTransfer,
+    carry,
+    chain_listed_reasons,
+)
 
 IndicioReviewStatus = Literal["approved", "rejected"]
 OrphanReason = Literal["tramo_sustituido", "id_anterior", "indicio_retirado"]
@@ -247,6 +252,10 @@ class IndicioReviewState:
     orphans: tuple[IndicioOrphan, ...]  # por tramo y revisora
     roster: ReviewerRoster = TRANSITION
     no_transfers: tuple[NoTransfer, ...] = ()  # sin_traslado de los traslados del municipio
+    transfers: tuple[ReviewTransfer, ...] = ()  # traslados del municipio (cadena, #1090)
+
+    def _listed(self) -> dict[str, str]:
+        return chain_listed_reasons(self.transfers, self.no_transfers, "indicios")
 
     def stale_ids(self) -> tuple[str, ...]:
         return tuple(i.tramo_id for i in self.indicios if i.status == "stale")
@@ -254,14 +263,14 @@ class IndicioReviewState:
     def listed_orphans(self) -> tuple[tuple[IndicioOrphan, str], ...]:
         """Huérfanas cuyo `tramo_id` figura en un `sin_traslado` (ADR 0148 §4, enmienda de
         2026-12-23, ampliada en #935), con su motivo cerrado."""
-        reasons = {n.origin_id: n.reason for n in self.no_transfers}
+        reasons = self._listed()
         return tuple(
             (o, reasons[o.review.tramo_id]) for o in self.orphans if o.review.tramo_id in reasons
         )
 
     def blocking_orphans(self) -> tuple[IndicioOrphan, ...]:
         """Huérfanas que ningún `sin_traslado` explica: hacen fallar la comprobación."""
-        listed = {n.origin_id for n in self.no_transfers}
+        listed = self._listed()
         return tuple(o for o in self.orphans if o.review.tramo_id not in listed)
 
     def is_current(self) -> bool:
@@ -412,12 +421,17 @@ def transferred_indicio_reviews(
 
 
 def reconcile_indicios(
-    municipality_code: str, reviewables: Sequence[ReviewableIndicio], reviews: IndicioReviewSet
+    municipality_code: str,
+    reviewables: Sequence[ReviewableIndicio],
+    reviews: IndicioReviewSet,
+    fingerprints: Mapping[str, str] | None = None,
 ) -> IndicioReviewState:
     """Cruza los tramos publicados de un municipio con sus revisiones y resuelve el estado de
     cada uno (tabla común). Un tramo repetido, una revisión repetida, una revisión cuyo
     `indicio` no es el del tramo publicado o un desempate mal formado lanzan
-    `InvalidIndicioReviewError` (mensaje por `tramo_id`, sin valores)."""
+    `InvalidIndicioReviewError` (mensaje por `tramo_id`, sin valores). `fingerprints` (#1081,
+    ADR 0179 §5) da la huella vigente de cada tramo cuando solo se conoce el índice de paquetes
+    desplegado y no la feature (sin él, la de `indicio_fingerprint`)."""
     ids = [item.tramo_id for item in reviewables]
     if len(set(ids)) != len(ids):
         raise InvalidIndicioReviewError("revisión: tramo repetido en la entrada")
@@ -435,7 +449,9 @@ def reconcile_indicios(
     reviewed: list[ReviewedIndicio] = []
     heirs: set[int] = set()  # id() de las revisiones heredadas o trasladadas: no son huérfanas
     for item in reviewables:
-        fingerprint = indicio_fingerprint(item)
+        fingerprint = (
+            indicio_fingerprint(item) if fingerprints is None else fingerprints[item.tramo_id]
+        )
         direct = tuple(by_id.get(item.tramo_id, ()))
         candidates, conflict = _inherited(item, by_id)
         heirs.update(id(r) for r in candidates)
@@ -476,5 +492,10 @@ def reconcile_indicios(
         )
     )
     return IndicioReviewState(
-        municipality_code, tuple(reviewed), orphans, reviews.roster, reviews.no_transfers
+        municipality_code,
+        tuple(reviewed),
+        orphans,
+        reviews.roster,
+        reviews.no_transfers,
+        reviews.transfers,
     )
