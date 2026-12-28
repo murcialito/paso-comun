@@ -2,7 +2,7 @@
 
 Decidido el 2026-11-25 ([ADR 0022](adr/0022-backlog-en-github-agentes-en-actions-merge-y-despliegue-automaticos.md)). El fundador solo interviene en el **refinamiento**, y solo cuando un agente se lo pide. Todo lo demás (código, tests unitarios, tests de aceptación, revisión, merge y despliegue) lo hacen agentes de Claude Code en GitHub Actions.
 
-> **Modo local desde el 2026-12-06 ([ADR 0118](adr/0118-desarrollo-local-con-subagentes-agentes-de-actions-en-pausa.md)).** Los workflows con agentes (Desarrollar, Corregir, Revisar, Refinar, Diseñar, Actualizar rama, Fusionar y Claude Code) están desactivados. Las historias se llevan desde la sesión local de Claude Code con `/historia <n>` (`.claude/skills/historia/SKILL.md`): un subagente por fase, modelo por talla (sonnet para `s`/`m`, opus para `l` y diseño), revisión solo en `talla:l`, con ADR o si toca principios, y merge del fundador con CI en verde. Las etiquetas, el tablero, la Definición de Lista y la de Hecho (salvo el check `revision`) siguen igual. Lo que sigue describe el modo Actions, en pausa; para volver a él, `gh workflow enable` de esos ocho workflows.
+> **Modo local desde el 2026-12-06 ([ADR 0118](adr/0118-desarrollo-local-con-subagentes-agentes-de-actions-en-pausa.md)).** Los workflows con agentes (Desarrollar, Corregir, Revisar, Refinar, Diseñar, Actualizar rama, Fusionar y Claude Code) están desactivados. Las historias se llevan desde la sesión local de Claude Code con `/historia <n>` (`.claude/skills/historia/SKILL.md`): un subagente por fase, modelo por talla (sonnet para `s`/`m`, opus para `l` y diseño), revisión solo en `talla:l`, con ADR o si toca principios, y merge con CI en verde (automático en las PR de bajo riesgo, del fundador en el resto; ver la Definición de Hecho). Las etiquetas, el tablero, la Definición de Lista y la de Hecho (salvo el check `revision`) siguen igual. Lo que sigue describe el modo Actions, en pausa; para volver a él, `gh workflow enable` de esos ocho workflows.
 >
 > **Para gastar menos tokens:** una sesión (o `/clear`) por historia; la principal no lee issues enteras, diffs ni lecciones, solo el informe del subagente; lecciones, `docs/comandos.md` y este fichero se consultan con `grep -n`, no enteros; tests solo de lo tocado con `-q --tb=short` (la batería completa la pasa CI); búsquedas amplias con el subagente `Explore` en haiku; nada de polling de CI.
 
@@ -82,7 +82,7 @@ Una historia pasa a `estado:lista` solo si:
 
 ## Definición de Hecho (DoD)
 
-La PR de una historia la fusiona el fundador (en modo local, ADR 0118; nunca un agente) cuando:
+La PR de una historia se fusiona (en modo local, ADR 0118) con el auto-merge nativo de GitHub si `scripts/fusion_automatica.py` responde «sí», y si no la fusiona el fundador (o la sesión principal si él lo pide); un subagente nunca. No se fusionan solas las PR que tocan `curated/`, `site/`, `.github/workflows/`, `infra/`, `.claude/`, `pyproject.toml`, `scripts/elegir_aceptaciones.py`, `CLAUDE.md` o el propio comprobador; las `talla:l`, con ADR o que tocan principios esperan el `APROBADO` del revisor posterior al último commit. `curated/` lo fusiona siempre el fundador. En todos los casos hace falta que:
 
 - CI en verde: **`rapida`** (ruff, mypy, lint-imports, tests unitarios en paralelo y las aceptaciones que elige `scripts/elegir_aceptaciones.py`). La suite completa corre tras fusionar y cada noche (`completa`); en una PR de riesgo corre además dentro de `rapida`, antes de fusionar.
 - Hay **un test de aceptación por criterio** en `tests/acceptance/test_historia_<n>.py`, con el texto del criterio en el docstring.
@@ -105,7 +105,7 @@ Tres jobs en `.github/workflows/ci.yml`; ninguno usa agentes, credenciales de Cl
 - **`red-externa`**: sin cambios, no bloquea.
 - Los tests que dependen de orden o de estado global llevan `@pytest.mark.serie` y corren sin paralelo (`-p no:xdist`) después del resto. `pytest-xdist` es solo dependencia de desarrollo.
 
-**Protección de rama** (la aplica el fundador; hoy el ruleset de `main` solo tiene `non_fast_forward` y `deletion`): exigir solo `rapida`. `completa` y `red-externa` no son obligatorios. Primero lista el ruleset para ver su `id`:
+**Protección de rama** (la aplica el fundador; comprobado el 2026-12-28: el ruleset de `main` ya tiene `non_fast_forward`, `deletion` y `required_status_checks` con `rapida`, sin exigir la rama al día): exigir solo `rapida`. El auto-merge además necesita `allow_auto_merge` en el repo (`gh api -X PATCH repos/murcialito/paso-comun -F allow_auto_merge=true`), que cambia solo el fundador o la sesión principal si él lo pide; sin eso, `--activar` falla en una PR que aún no está en verde. `completa` y `red-externa` no son obligatorios. Para volver a aplicarlo, primero lista el ruleset para ver su `id`:
 
 ```bash
 gh api repos/murcialito/paso-comun/rulesets --jq '.[] | {id, name}'

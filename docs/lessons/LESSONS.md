@@ -3322,6 +3322,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Ruta `STALE_FINAL` de `cerrar-tanda` (revisor de #1087): una aprobación ya en `curated/` con huella distinta de la desplegada deja un tramo caducado tras cerrar y la tanda falla sin escribir; se fuerza escribiendo a mano esa aprobación con `CuratedIndicioReviewerFilesWriter` antes de ejecutar.
   - **Aplica a**: `src/parcel_intel/application/close_tanda.py`, `tests/application/test_close_tanda.py`.
 
+## Historia #1097: auto-merge nativo de GitHub
+
+- El auto-merge activado sobrevive a los commits posteriores de quien tiene permiso de escritura y no mira etiquetas: `--match-head-commit` solo protege el momento de activarlo. Antes de añadir commits o de poner `pendiente-local` se desactiva con `gh pr merge <pr> --disable-auto`. `gh pr merge --auto` sobre una PR ya en verde fusiona al momento.
+- El repo es público: un comentario «Revisión: APROBADO» solo cuenta si `author_association` es `OWNER`.
+- Una decisión sobre los ficheros de una PR compara la lista paginada con `changed_files` (la API corta en 3000) y mira `previous_filename`.
+  - **Aplica a**: `scripts/fusion_automatica.py`, `.claude/skills/historia/SKILL.md`.
 ## [2026-12-28] Historia #1098 — Tests de reglas, no de datos publicados
 - **Lección**: un test que fija sobre `site/` o `curated/` el recuento, la fecha, la URL del comentario, la versión vigente o el sha256 de «lo de antes» obliga a editarlo en cada regeneración o aprobación. Sobre datos reales, invariante (coherencia con la procedencia, huella de la marca, lista que declara producción); valores exactos solo sobre fixtures; lo que solo vale para una PR se comprueba en la PR. Para saber qué tests fijan datos, mutar una copia de trabajo (renovar marcas, retirar un elemento de una capa, añadir una revisión y un `.js`) y pasar la suite.
   - **Aplica a**: refinador | implementación | revisión.

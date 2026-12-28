@@ -21,3 +21,14 @@ Con los agentes en Actions cada fase arrancaba en frío y volvía a cargar el mi
 - Coste: solo los tokens de la sesión local; sin ejecuciones de agentes en Actions.
 - El ritmo lo marca el fundador: nada avanza solo. Se pierde la cola automática.
 - Volver al modo Actions: `gh workflow enable` de los ocho workflows y quitar la sección «Modo local» de las definiciones de agente; conviene mantener el `CLAUDE.md` corto y la lectura por búsqueda también allí.
+
+## Enmienda (2026-12-28, historia #1097): fusión automática en verde
+
+Decisión del fundador («sí a las dos», en la issue #1097). Cambia el punto 3 solo para las PR de bajo riesgo:
+
+- La sesión principal ejecuta `scripts/fusion_automatica.py` (siempre la versión de `main`) y, con «sí», activa el auto-merge nativo de GitHub sobre el commit comprobado. `fusionar.yml` sigue desactivado. Ningún subagente ni workflow lo lanza.
+- No se fusionan solas las PR que tocan `curated/`, `site/`, `.github/workflows/`, `infra/`, `.claude/`, `pyproject.toml`, `scripts/elegir_aceptaciones.py`, `CLAUDE.md` o el propio comprobador, ni las que llevan `veto` o `pendiente-local`, están en borrador o no van contra `main`.
+- Las `talla:l`, con ADR o que tocan principios esperan el `APROBADO` del revisor posterior al último commit (cuenta solo un comentario del dueño del repo).
+- Si no se puede leer algo, la respuesta es «no».
+- Antes de añadir commits a una PR con auto-merge activado se desactiva (`gh pr merge <pr> --disable-auto`) y se vuelve a comprobar.
+- `curated/` lo fusiona siempre el fundador.
