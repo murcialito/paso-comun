@@ -189,10 +189,14 @@ def test_ca1_ambito_publica_un_fichero_por_municipio_con_indicios(
     (por licencia: lado A o contraparte no redistribuible; por Catastro)."""
     assert set(AMBITO_HITO_INE) == set(CON_INDICIOS) | set(SIN_INDICIOS)
     # Lo desplegado: un fichero y su procedencia por municipio con indicios, nada más.
-    assert sorted(p.name for p in DISCREPANCIAS.glob("*.geojson")) == [
-        f"{ine}.geojson" for ine in sorted(CON_INDICIOS)
-    ]
-    for ine in CON_INDICIOS:
+    # El ámbito publicado crece por tandas (#1083): los del piloto con indicios están, y todo
+    # fichero publicado es de un municipio publicado, con procedencia y sin estar vacío.
+    publicados = {p.name.removesuffix(".geojson") for p in DISCREPANCIAS.glob("*.geojson")}
+    assert set(CON_INDICIOS) <= publicados
+    assert not set(SIN_INDICIOS) & publicados
+    indice = _load(DISCREPANCIAS.parent / "indice.json")
+    assert publicados <= {e["ine"] for e in indice["municipios"]}
+    for ine in publicados:
         assert (DISCREPANCIAS / f"{ine}.geojson.procedencia.json").is_file()
         assert _load(DISCREPANCIAS / f"{ine}.geojson")["features"], ine
 
@@ -454,6 +458,6 @@ def test_ca9_el_sitio_construido_no_referencia_ficheros_inexistentes(tmp_path: P
         listados += 1
         assert (destino / "datos" / relative).is_file(), relative
         assert (destino / "datos" / f"{relative}.procedencia.json").is_file(), relative
-    assert listados == len(CON_INDICIOS)
+    assert listados == len(list(DISCREPANCIAS.glob("*.geojson")))
     assert shutil.which("python3") is not None
     assert peso.comprobar(destino) == []

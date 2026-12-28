@@ -274,7 +274,9 @@ def test_ca7_el_sitio_publicado_no_referencia_ficheros_inexistentes(tmp_path: Pa
     assert construir_sitio.main(str(SITE), str(destino)) == 0
 
     index = _load(destino / "datos" / "indice.json")
-    assert len(index["municipios"]) == 7
+    # El índice lista los municipios publicados, que crecen por tandas (#1083).
+    # (Este módulo fija el ámbito al piloto con `solo_piloto_publicado`; el sitio, no.)
+    assert set(AMBITO_HITO_INE) <= {e["ine"] for e in index["municipios"]}
     for entry in index["municipios"]:
         for relative in entry["capas"].values():
             assert (destino / "datos" / relative).is_file(), relative
