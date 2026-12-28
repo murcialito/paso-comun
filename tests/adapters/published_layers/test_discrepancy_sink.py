@@ -763,7 +763,7 @@ def test_825_feature_con_informativo_y_bloque_del_sidecar(
     assert block == {
         "metodo": "capa_informativa_indicio@1",
         "textos": {
-            "validado_por_fundador": "2026-12-16",
+            "validado_por_fundador": mark.validated_by_founder.isoformat(),
             "url": mark.validation_url,
             "huella": mark.text_hash,
         },

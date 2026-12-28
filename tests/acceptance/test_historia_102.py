@@ -37,7 +37,9 @@ ENCABEZADOS = (
 PLANTILLAS = ("Confirma", "Desmiente", "No concluyente")
 
 # Comentario con las respuestas del fundador a «Preguntas al fundador» (2026-11-29).
-RESPUESTAS_FUNDADOR = "https://github.com/murcialito/paso-comun/issues/108#issuecomment-7253263340"
+RESPUESTAS_FUNDADOR = re.compile(
+    r"https://github\.com/murcialito/paso-comun/issues/108#issuecomment-\d+"
+)
 
 
 def _adr_paths() -> list[Path]:
@@ -227,7 +229,7 @@ def test_ca9_estado_aceptada_cabecera_unica_y_respuestas() -> None:
     estado = re.search(r"^- Estado: (.+)$", adr, flags=re.MULTILINE)
     assert estado is not None
     assert estado.group(1).startswith("aceptada el 2026-11-29")
-    assert RESPUESTAS_FUNDADOR in estado.group(1)
+    assert RESPUESTAS_FUNDADOR.search(estado.group(1))
     assert any(line.startswith(CABECERA) for line in adr.splitlines())
     numero = path.name[:4]
     assert len(list(ADR_DIR.glob(f"{numero}-*.md"))) == 1

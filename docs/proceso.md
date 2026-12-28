@@ -90,6 +90,8 @@ La PR de una historia la fusiona el fundador (en modo local, ADR 0118; nunca un 
 - Si hubo lección, está en `docs/lessons/LESSONS.md` dentro de la misma PR. Si hubo decisión, el ADR también.
 - La PR no tiene la etiqueta `veto`.
 
+**Tests de reglas, no de datos (#1098).** Sobre datos reales (`site/`, `curated/`, `docs/informes/`) un test comprueba una invariante (fichero frente a su `.procedencia.json`, marca frente a su huella, índice frente a `scope.published_codes()`); los recuentos, fechas, ids, URL de aprobación, versiones vigentes y sha256 de salidas solo se fijan sobre fixtures o datos construidos en el test, y las versiones se toman de la constante de producción. Un criterio del tipo «esta PR publica X» o «no cambia nada de `site/datos/`» se verifica en la PR, no con un test permanente. Para las marcas, `tests/marcas.py`.
+
 El despliegue a GitHub Pages ocurre solo al fusionar en `main`.
 
 ## CI: `rapida`, `completa` y PR de riesgo (historia #926)

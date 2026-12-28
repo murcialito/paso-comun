@@ -40,6 +40,7 @@ from tests.acceptance.test_historia_404 import Ambito, _load, _run, _snapshot
 from tests.adapters.published_layers.test_route_sink import with_no_legal_width
 from tests.domain.test_legal_width import order
 from tests.domain.test_livestock_trail_route import WIDE, layer, piece
+from tests.marcas import assert_referencia_aprobacion
 from tests.municipal_layer_fixtures import NoNetwork
 from tests.site.nodo import _node_json
 
@@ -301,10 +302,7 @@ def test_ca4_texto_cambiado_o_sin_marca_no_se_publica(
     """CA4. Dado un texto cambiado respecto al aprobado, o sin marca de validación, entonces el
     caso de uso falla o la huella no coincide (nunca se publica un texto no aprobado)."""
     validation = plw.PUBLISHED_LEGAL_WIDTH_TEXT_VALIDATION
-    assert validation.validated_by_founder == date(2026, 12, 1)
-    assert validation.validation_url == (
-        "https://github.com/murcialito/paso-comun/issues/469#issuecomment-7321275154"
-    )
+    assert_referencia_aprobacion(validation.validation_url)
     assert validation.text_hash == plw.compute_published_legal_width_text_hash()
     # Todas las plantillas que redactan entran en la huella.
     assert {name for name in dir(plw) if name.startswith("LEGAL_WIDTH_")} == set(
@@ -414,7 +412,9 @@ def test_ca6_reproducible_y_procedencia_con_las_ordenes(ambito: Ambito, tmp_path
     assert block["metodo"] == "anchura_legal_por_tramo_idem@1"
     assert block["municipios_con_orden"] == ["28052", "28170", "28180"]
     assert block["textos"] == {
-        "validado_por_fundador": "2026-12-01",
+        "validado_por_fundador": (
+            plw.PUBLISHED_LEGAL_WIDTH_TEXT_VALIDATION.validated_by_founder.isoformat()
+        ),
         "url_validacion": plw.PUBLISHED_LEGAL_WIDTH_TEXT_VALIDATION.validation_url,
         "huella": plw.compute_published_legal_width_text_hash(),
     }
@@ -601,7 +601,7 @@ def test_ca10_compatibilidad_con_la_ficha_de_la_via(ambito: Ambito, tmp_path: Pa
     ):
         result = _node_json(tmp_path / name, guion, text)
         assert isinstance(result, dict)
-        assert result["n"] == 79
+        assert result["n"] == sum(len(v["trozos"]) for v in json.loads(text)["vias"])
         assert result["id"] == "vp-2805202"
         # Desde #524 la ficha muestra el texto aprobado del dato (con orden, o «sin dato» sin ella).
         assert result["anchura"] == result["texto"]

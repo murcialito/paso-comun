@@ -65,6 +65,7 @@ from tests.legal_status_support import (
     write_statuses,
     write_widths,
 )
+from tests.marcas import assert_referencia_aprobacion
 
 pytestmark = pytest.mark.acceptance
 
@@ -456,7 +457,7 @@ def test_ca2_textos_aprobados_con_fecha_y_cita_y_marca_de_validacion(
     # Marca de validación: la huella de hoy es la validada, y cambiar un texto la rompe.
     validation = pls.LEGAL_STATUS_TEXT_VALIDATION
     assert validation.text_hash == pls.compute_legal_status_text_hash()
-    assert validation.validation_url.endswith("/issues/399#issuecomment-7288564258")
+    assert_referencia_aprobacion(validation.validation_url)
     monkeypatch.setitem(pls.LEGAL_STATUS_TEXTS, "LEGAL_STATUS_NO_DATA", "Sin datos jurídicos")
     assert pls.compute_legal_status_text_hash() != validation.text_hash
 
@@ -696,11 +697,12 @@ def test_ca6_procedencia_por_disposicion_y_lo_demas_igual_byte_a_byte(
     `CD_VP` ni `trail_id` ni titularidad en ninguno de los dos; y `confianza`, `evidencia`,
     `texto` y `convergencia` salen byte a byte iguales que antes."""
     after, sidecar = _publish_ok(derived, tmp_path / "despues", capsys)
+    validation = pls.LEGAL_STATUS_TEXT_VALIDATION
     block = sidecar["estado_juridico"]
     assert set(block) == {"textos", "uso", "disposiciones"}
     assert block["textos"] == {
-        "validado_por_fundador": "2026-11-30",
-        "url": "https://github.com/murcialito/paso-comun/issues/399#issuecomment-7288564258",
+        "validado_por_fundador": validation.validated_by_founder.isoformat(),
+        "url": validation.validation_url,
         "huella": pls.compute_legal_status_text_hash(),
     }
     assert block["uso"] == pls.LEGAL_STATUS_USE_NOTICE

@@ -55,6 +55,7 @@ from parcel_intel.domain.discrepancy_criterion import (
     STRIP_COVER_UNPAVED_SUBJECTS,
 )
 from parcel_intel.domain.discrepancy_criterion import CRITERION as CURRENT_CRITERION
+from parcel_intel.domain.discrepancy_detection import criterion_label, previous_criterion_label
 from parcel_intel.domain.discrepancy_policy import redact_for_publication
 from parcel_intel.domain.discrepancy_report import (
     DiscrepancyRecord,
@@ -205,7 +206,7 @@ def test_ca1_camino_que_recorre_la_franja_entera_deja_solo_las_cabeceras() -> No
     # `cambio_criterio` compara @4 con @5, y en esta franja (un SOLAPE) no cambia nada.
     report = detection.detect_municipal_discrepancies(INE, *_layers(_lines(FULL)))
     change = report.criterion_change
-    assert change is not None and change.previous_criterion == "discrepancia_trazados@4"
+    assert change is not None and change.previous_criterion == previous_criterion_label()
     [row] = [r for r in change.rows if r.source_a == "via_pecuaria_oficial"]
     assert (row.previous_count, row.unchanged, row.disappeared) == (1, 1, 0)
     assert row.lost_m == pytest.approx(0.0)
@@ -371,7 +372,7 @@ def test_ca6_informe_v3_predecesores_y_cadena_de_ids(tmp_path: Path) -> None:
     report = detection.detect_municipal_discrepancies(INE, *_layers(road, cat=True))
     # Desde #1033 el informe es @5: `predecesor` es el @4 y `predecesores_anteriores` los @3, @2 y
     # @1.
-    assert report.criterion_id == "discrepancia_trazados@5"
+    assert report.criterion_id == criterion_label()
     assert all(r.discrepancy.criterion == CURRENT_CRITERION for r in report.records)
 
     [record] = _vias(report)
@@ -401,7 +402,7 @@ def test_ca6_informe_v3_predecesores_y_cadena_de_ids(tmp_path: Path) -> None:
 
     # `cambio_criterio`: @4 → @5, sin ids; el camino de tierra solo se cuenta en Catastro VT.
     change = report.criterion_change
-    assert change is not None and change.previous_criterion == "discrepancia_trazados@4"
+    assert change is not None and change.previous_criterion == previous_criterion_label()
     block = json.dumps(document["properties"]["cambio_criterio"])
     assert (
         v4_id not in block

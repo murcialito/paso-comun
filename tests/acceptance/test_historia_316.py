@@ -54,6 +54,7 @@ from parcel_intel.domain.convergence import (
     compute_convergence_text_hash,
     vetoed_terms_in,
 )
+from parcel_intel.domain.discrepancy_detection import criterion_label
 from parcel_intel.domain.discrepancy_report import MunicipalDiscrepancyReport
 from parcel_intel.domain.public_card import CATASTRO_ATTRIBUTION, banned_words_in
 from parcel_intel.domain.published_comparison import NOT_AVAILABLE_TEXT, NOT_IN_MANIFEST
@@ -329,7 +330,7 @@ def test_ca1_cada_indicio_lleva_su_tabla_y_la_lista_blanca_crece_solo_en_converg
             assert set(row) == set(ADR_ROW_KEYS)
         assert table["titulo"] == CONVERGENCE_TITLE and table["aviso"] == CONVERGENCE_WARNING
         assert table["metodo"] == "convergencia_fuentes v2"
-        assert table["criterio"] == "discrepancia_trazados v5"
+        assert table["criterio"] == criterion_label().replace("@", " v")
         assert table["imagenes"] is None
         expected = tables[record_id]
         assert expected is not None

@@ -54,6 +54,7 @@ from parcel_intel.domain.indicio_union_types import (
     NEAR_STEP_M,
     NEAR_TOLERANCE_M,
     REST_MIN_LENGTH_M,
+    UNION_SIDECAR_METHOD_V3,
     UnionNotes,
 )
 from parcel_intel.domain.line_similarity import overlap_fraction
@@ -421,7 +422,7 @@ def test_ca3_barrido_del_piloto(
         assert published_rests == rests, code
         sidecar = json.loads((after / f"{code}.geojson.procedencia.json").read_text("utf-8"))
         block = sidecar["union_fuentes_contraste"]
-        assert block["metodo"] == "union_contraste@3" and set(block["recuento"]) == set(
+        assert block["metodo"] == UNION_SIDECAR_METHOD_V3 and set(block["recuento"]) == set(
             UNION_COUNT_KEYS_V3
         )
         assert block["recuento"]["restos_publicados"] == rests
@@ -664,7 +665,7 @@ def _sidecar(pub: DiscrepancyLayerPublication, tmp_path: Path) -> dict[str, Any]
 def test_ca7_procedencia_3_con_union_casi_igual(marked: Any, tmp_path: Path) -> None:
     """CA7. El `.procedencia.json` de un municipio con alguna unión por casi igualdad lleva `union_fuentes_contraste` con `metodo: union_contraste@3`, la regla nueva y los recuentos de @2 más `restos_publicados` y `restos_no_publicados`. Un municipio sin uniones por casi igualdad (también uno con candidatos casi iguales no unidos, como 28013) no cambia ni un byte."""
     block = _sidecar(_merged([(100, 300)], [(40, 300)]), tmp_path / "a")["union_fuentes_contraste"]
-    assert block["metodo"] == "union_contraste@3"
+    assert block["metodo"] == UNION_SIDECAR_METHOD_V3
     assert "Resto (ADR 0163)" in block["regla"]
     # El `.procedencia.json` se escribe con las claves ordenadas: se compara el conjunto.
     assert set(block["recuento"]) == {
@@ -678,7 +679,7 @@ def test_ca7_procedencia_3_con_union_casi_igual(marked: Any, tmp_path: Path) -> 
     )
     # Unión casi igual sin restos: también @3, con los recuentos a cero.
     zero = _sidecar(_merged([(100, 300)], [(92, 300)]), tmp_path / "b")["union_fuentes_contraste"]
-    assert zero["metodo"] == "union_contraste@3"
+    assert zero["metodo"] == UNION_SIDECAR_METHOD_V3
     assert (zero["recuento"]["restos_publicados"], zero["recuento"]["restos_no_publicados"]) == (
         0,
         0,

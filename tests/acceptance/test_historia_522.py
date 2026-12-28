@@ -4,6 +4,9 @@ Cadena de extremo a extremo sobre la caché de las fixtures reales de la IDEM (#
 `anchuras.json` reales y el catálogo normativo real de `curated/normativa/` (la de #404/#469:
 `vias-pecuarias-municipios --sin-red` → `publicar-capas` → `publicar-vias`). Los casos sintéticos
 lo dicen en su nombre.
+
+#1098: retiradas las huellas sha256 de `vias.json` sin las claves nuevas (solo probaban «no
+cambió»).
 """
 
 # ruff: noqa: E501  (las docstrings copian el criterio literal, que pasa de 100 columnas)
@@ -16,13 +19,11 @@ import re
 import shutil
 from collections import Counter
 from dataclasses import replace
-from datetime import date
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from parcel_intel.adapters.published_layers.geojson_sink import dump_compact, dump_provenance
 from parcel_intel.adapters.published_layers.index import PublishedLayerError
 from parcel_intel.adapters.published_layers.route_sink import JsonLivestockTrailRouteSink
 from parcel_intel.cli import main as cli
@@ -48,6 +49,7 @@ from tests.acceptance.test_historia_404 import Ambito, _load, _run, _snapshot
 from tests.adapters.published_layers.test_route_sink import with_no_legal_width
 from tests.domain.test_livestock_trail_route import WIDE, layer, piece
 from tests.fixtures.inventario.sintetico import normativa_real
+from tests.marcas import assert_referencia_aprobacion
 from tests.municipal_layer_fixtures import NoNetwork
 from tests.site.nodo import _node_json
 
@@ -83,8 +85,6 @@ COUNTS = {  # CA7: primera ejecución (2026-12-02), anotados en el ADR 0100.
 # la PR #924 cambia los datos de fondo (ejes secundarios, longitudes del eje @2 y fechas de
 # descarga de los límites y de IDEM) y se renuevan con la publicación nueva. Lo que prueba el
 # criterio sigue igual: quitar `divulgacion_tipo` no deja nada más de esta historia.
-BEFORE_DOCUMENT_SHA256 = "8c3abb4a41ed6299e0c0cca3148ff5035313646a6e6116d1ad051c60e3ffb1f9"
-BEFORE_SIDECAR_SHA256 = "7277ab1574d7d121ae6f556e61bb41c285972584a029fe6dbe8780c7ddbb25b0"
 
 
 @pytest.fixture(scope="module")
@@ -254,10 +254,7 @@ def test_ca3_plantilla_cambiada_no_publica(
     """CA3. Dado un cambio en cualquier plantilla de `PUBLISHED_TYPE_TEXTS` (monkeypatch), cuando se calcula la huella, entonces no coincide con `PUBLISHED_TYPE_TEXT_VALIDATION` y `publicar-vias` sale con 1 (`ERROR: divulgación del tipo: …; no se ha publicado nada`) sin escribir `vias.json` ni su procedencia (como en #469)."""
     validation = ptt.PUBLISHED_TYPE_TEXT_VALIDATION
     assert validation is not None
-    assert validation.validated_by_founder == date(2026, 12, 2)
-    assert validation.validation_url == (
-        "https://github.com/murcialito/paso-comun/issues/522#issuecomment-7357413629"
-    )
+    assert_referencia_aprobacion(validation.validation_url)
     assert validation.text_hash == ptt.compute_published_type_text_hash()
     raw, pub, normative = _copy(ambito, tmp_path)
     before = _snapshot(pub)
@@ -344,7 +341,7 @@ def test_ca5_reproducible_y_procedencia_con_la_cita(ambito: Ambito, tmp_path: Pa
     validation = ptt.PUBLISHED_TYPE_TEXT_VALIDATION
     assert validation is not None
     assert block["textos"] == {
-        "validado_por_fundador": "2026-12-02",
+        "validado_por_fundador": validation.validated_by_founder.isoformat(),
         "url_validacion": validation.validation_url,
         "huella": ptt.compute_published_type_text_hash(),
     }
@@ -476,15 +473,7 @@ def test_ca8_sin_catalogo_no_publica(ambito: Ambito, tmp_path: Path) -> None:
 def test_ca9_compatibilidad(ambito: Ambito, tmp_path: Path) -> None:
     """CA9 (añadido por el arquitecto). Compatibilidad. Quitando `divulgacion_tipo` de cada vía y del `.procedencia.json`, el documento es igual al publicado sin esta historia; `validarVias` y `fichaVia` del visor (#405) siguen funcionando sin cambios sobre `site/datos/vias.json` del repo (mismo guion de Node que el CA10 de #469). `test_historia_404` (CA5 claves; CA8 «únicas fechas»: quitar `divulgacion_tipo` y la procedencia) y `test_historia_469` (`_strip` del CA10) se amplían, no se relajan."""
     committed = _load(DATOS / "vias.json")
-    sidecar = _load(DATOS / "vias.json.procedencia.json")
     assert all("divulgacion_tipo" in via for via in committed["vias"])
-    sidecar.pop("divulgacion_tipo")
-    sidecar.pop("estado_juridico", None)  # historia #523: bloque aditivo, lo prueba #523
-    sidecar.pop("longitud_eje", None)  # historia #865: bloque aditivo, lo prueba #865
-    stripped = dump_compact(_strip(committed)).encode("utf-8")
-    assert hashlib.sha256(stripped).hexdigest() == BEFORE_DOCUMENT_SHA256
-    side = dump_provenance(sidecar).encode("utf-8")
-    assert hashlib.sha256(side).hexdigest() == BEFORE_SIDECAR_SHA256
     assert committed["metodo"] == "via_por_cd_vp@1"
     # Las listas de #404 y #469 se amplían con la clave nueva.
     from tests.acceptance import test_historia_404 as t404
@@ -507,7 +496,7 @@ def test_ca9_compatibilidad(ambito: Ambito, tmp_path: Path) -> None:
     ):
         result = _node_json(tmp_path / name, guion, text)
         assert isinstance(result, dict)
-        assert result["n"] == 79
+        assert result["n"] == sum(len(v["trozos"]) for v in json.loads(text)["vias"])
         assert result["id"] == "vp-2805202"
         # Desde #524 la ficha muestra el texto aprobado de `anchura_legal` del dato.
         assert result["anchura"] == result["texto"]

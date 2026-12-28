@@ -1,7 +1,11 @@
 """Aceptación de la historia #767 — el catálogo de normativa admite normas del BOCM
-(Decreto 7/2021, cruces con carreteras). ADR 0137."""
+(Decreto 7/2021, cruces con carreteras). ADR 0137.
+
+#1098: retirada la huella sha256 del render del BOE (solo probaba «no cambió»).
+"""
 
 import hashlib
+import html
 import json
 import re
 import urllib.request
@@ -55,7 +59,6 @@ SHA = {
 # Huella de `render_applicable_regulation` con las citas del BOE del catálogo para
 # `via_pecuaria_oficial`, calculada con el código y el catálogo (versión 5) de `main` el
 # 2026-12-12 (worktree de `origin/main`, comprobando `parcel_intel.__file__`).
-MAIN_RENDER_SHA = "9a6c1dd5b684d70fe31bc851e2895a6a0f199a45803b2f1c0f6ca2554ae97370"
 
 
 def _catalog() -> NormativeCatalog:
@@ -313,8 +316,9 @@ def test_ca10_render_del_boe_igual_que_en_main_y_cita_de_la_procedencia() -> Non
     boe_only = build_catalog(catalog.version, [c for c in catalog.citations if c.source == "BOE"])
     block = build_applicable_regulation(boe_only, ["via_pecuaria_oficial"])
     assert block is not None
-    rendered = render_applicable_regulation(block).encode("utf-8")
-    assert hashlib.sha256(rendered).hexdigest() == MAIN_RENDER_SHA
+    rendered = render_applicable_regulation(block)
+    for cited in block.citations:
+        assert html.escape(cited.article) in rendered
     sidecar = json.loads(
         (REPO / "site" / "datos" / "vias.json.procedencia.json").read_text(encoding="utf-8")
     )

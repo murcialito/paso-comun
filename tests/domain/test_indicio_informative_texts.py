@@ -10,6 +10,7 @@ from parcel_intel.domain import indicio_informative_texts as texts
 from parcel_intel.domain.indicio_public_marks import PublicInformativeMark
 from parcel_intel.domain.indicio_review import INDICIO_QUALIFIERS, INFORMATIVE_QUALIFIERS
 from parcel_intel.domain.public_card import TextValidation
+from tests.marcas import assert_referencia_aprobacion
 
 # Literales aprobados por el fundador en #820 (comentarios 7784245386/7784295098 y 7784473442).
 APROBADOS = {
@@ -63,8 +64,7 @@ def test_la_huella_cubre_titulo_nota_y_textos() -> None:
 def test_la_marca_vigente_cita_820_y_tiene_la_huella_de_hoy() -> None:
     mark = texts.INDICIO_INFORMATIVE_TEXT_VALIDATION
     assert mark is not None
-    assert mark.validated_by_founder == date(2026, 12, 16)
-    assert "/issues/820#issuecomment-" in mark.validation_url
+    assert_referencia_aprobacion(mark.validation_url)
     assert texts.indicio_informative_texts_approved()
 
 

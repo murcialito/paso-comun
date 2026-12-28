@@ -27,6 +27,7 @@ from tests.fixtures.inventario.sintetico import (
     normativa_real,
     normativa_sin_art4,
 )
+from tests.marcas import assert_referencia_aprobacion
 
 
 @pytest.fixture(scope="module")
@@ -44,9 +45,7 @@ def test_marca_de_los_textos() -> None:
     validation = ptt.PUBLISHED_TYPE_TEXT_VALIDATION
     assert validation is not None
     assert validation.text_hash == compute_published_type_text_hash()
-    assert validation.validation_url.startswith(
-        "https://github.com/murcialito/paso-comun/issues/522"
-    )
+    assert_referencia_aprobacion(validation.validation_url)
     check_published_type_texts()
     with pytest.raises(PublishedTypeTextError, match="sin marca"):
         check_published_type_texts(None)
