@@ -2,12 +2,13 @@
 
 La lógica se prueba con los tests de módulo de `tests/site/visor.test.mjs` (prefijo «H478 CAn»).
 Los criterios de contraste real (CA5) se comprueban además en las capturas de la PR.
+
+#1098: retirada la comprobación `git status` de `site/datos/` (hecho de una vez de su PR).
 """
 
 from __future__ import annotations
 
 import json
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -73,13 +74,5 @@ def test_ca10_nada_publicado_cambia_y_el_espejo_coincide(tmp_path: Path) -> None
     los tests, entonces no cambia ningún fichero publicado ni el índice, y `estilos-capas.js`
     coincide con el espejo."""
     assert_node_tests_pass("H478 CA10", tmp_path)
-    cambiados = subprocess.run(
-        ["git", "status", "--porcelain", "--", "site/datos"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
-    assert cambiados == "", cambiados
     indice = json.loads((ROOT / "site/datos/indice.json").read_text(encoding="utf-8"))
     assert all(len(m["bbox"]) == 4 for m in indice["municipios"])

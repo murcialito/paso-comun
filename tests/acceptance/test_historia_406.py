@@ -2,12 +2,13 @@
 
 La lógica del controlador se prueba con los tests de módulo de `tests/site/visor.test.mjs`
 (prefijo «H406 CAn»), con fixtures sintéticas de índice y de capas.
+
+#1098: retirada la comprobación `git status` de `site/datos/` (hecho de una vez de su PR).
 """
 
 from __future__ import annotations
 
 import json
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -72,14 +73,6 @@ def test_ca7_enlace_con_municipio_y_tramo(tmp_path: Path) -> None:
 def test_ca8_no_cambia_ningun_fichero_publicado() -> None:
     """CA8. Dados los ficheros de `site/datos/`, cuando se ejecutan los tests, entonces no cambia
     ningún fichero publicado ni el índice."""
-    cambiados = subprocess.run(
-        ["git", "status", "--porcelain", "--", "site/datos"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
-    assert cambiados == "", cambiados
     # Y el cambio no necesita tocar el índice: ya lista `vias_pecuarias` y el bbox por municipio.
     indice = json.loads((ROOT / "site/datos/indice.json").read_text(encoding="utf-8"))
     con_vias = [m["ine"] for m in indice["municipios"] if "vias_pecuarias" in m["capas"]]

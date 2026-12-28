@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.marcas import assert_url_comentario
 from tests.site import divulgacion as dv
 
 pytestmark = pytest.mark.acceptance
@@ -20,7 +21,6 @@ DIVULGACION = RAIZ / "site" / "divulgacion"
 PAGINA = DIVULGACION / "historia.html"
 MARCAS = RAIZ / "curated" / "divulgacion" / "validaciones.json"
 SLUG = "historia"
-COMENTARIO = "https://github.com/murcialito/paso-comun/issues/527#issuecomment-7443659056"
 NORMAS = ("BOE-A-1995-7241", "BOE-A-1945-503", "BOE-A-1836-2064", "BOE-A-1975-18987")
 
 
@@ -120,7 +120,7 @@ def test_ca6_marca_del_fundador_y_huella() -> None:
     en `curated/divulgacion/validaciones.json`, con `comentario` = el enlace de aprobación
     final, y la huella coincide (CA4 de #525)."""
     marca = dv.leer_marcas(MARCAS)[SLUG]
-    assert marca["comentario"] == COMENTARIO
+    assert_url_comentario(str(marca["comentario"]))
     assert marca["sha256"] == dv.huella(dv.leer_pagina(PAGINA))
     assert dv.problemas_validacion(DIVULGACION, MARCAS) == []
 

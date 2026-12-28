@@ -44,6 +44,7 @@ from parcel_intel.domain.published_comparison import (
     check_comparison_manifest,
 )
 from tests.convergence_support import INE, comparison_for
+from tests.marcas import assert_referencia_aprobacion
 
 X0, Y0 = 460000.0, 4438000.0
 
@@ -121,7 +122,7 @@ def test_el_aviso_es_el_aprobado_y_su_huella_coincide() -> None:
     )
     assert INDICIO_IMAGES_TEXT_VALIDATION.text_hash == compute_indicio_images_text_hash()
     assert indicio_images_texts_approved()
-    assert "issues/861#issuecomment-" in INDICIO_IMAGES_TEXT_VALIDATION.validation_url
+    assert_referencia_aprobacion(INDICIO_IMAGES_TEXT_VALIDATION.validation_url)
 
 
 def test_aviso_cambiado_sin_visto_bueno_no_se_publica(monkeypatch: pytest.MonkeyPatch) -> None:

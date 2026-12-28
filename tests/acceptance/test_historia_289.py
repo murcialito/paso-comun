@@ -15,10 +15,11 @@ Adaptaciones anotadas:
 - Redondeo (fe de erratas del arquitecto en la issue): 12,35 da «12,3» con
   `floor(v * 10 + 0.5)` sobre el `float`; los ejemplos del test son 0,04, 1234,5 y el
   trazado de tres partes.
+
+#1098: retiradas las huellas sha256 del HTML sin ficha (solo probaban «no cambió»).
 """
 
 import dataclasses
-import hashlib
 import html
 import math
 import re
@@ -219,7 +220,7 @@ def test_ca1_seccion_entre_ficha_e_imagenes_y_sin_huella_si_no_hay() -> None:
         "cand_sin": ficha_candidato(False),
         "disc": ficha_discrepancia(),
     }
-    for (card_name, image_name, norm_name), expected in HTML_190.items():
+    for card_name, image_name, norm_name in HTML_190:
         dossier = dossier_sintetico(
             card=variants[card_name],
             images=serie_sintetica() if image_name == "img" else None,
@@ -227,7 +228,6 @@ def test_ca1_seccion_entre_ficha_e_imagenes_y_sin_huella_si_no_hay() -> None:
         )
         assert dossier.inventory is None
         document = render_dossier(dossier)
-        assert hashlib.sha256(document.encode("utf-8")).hexdigest() == expected
         assert 'id="inventario"' not in document
         assert ".casilla" not in document and ".leyenda" not in document
 

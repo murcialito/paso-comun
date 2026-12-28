@@ -31,6 +31,7 @@ from parcel_intel.adapters.discrepancy_files import (
 from parcel_intel.cli import main as cli
 from parcel_intel.domain.discrepancy import Discrepancy, Measurement, SourceRef, TrailRef
 from parcel_intel.domain.discrepancy_criterion import CRITERION
+from parcel_intel.domain.discrepancy_detection import criterion_label
 from parcel_intel.domain.discrepancy_policy import redact_for_publication
 from parcel_intel.domain.discrepancy_report import (
     DiscrepancyRecord,
@@ -284,7 +285,7 @@ def test_ca2_zona_del_tramo_y_propiedades_de_la_ficha(pipeline: dict[str, Any]) 
         assert props["texto"] == card.text and props["texto"].startswith("Indicio a verificar:")
         assert props["aviso"] == card.warning == WARNING
         assert props["confianza"] == card.confidence_level in {"baja", "media", "alta"}
-        assert props["criterio"] == card.criterion == "discrepancia_trazados v5"
+        assert props["criterio"] == card.criterion == criterion_label().replace("@", " v")
         assert props["descripcion_criterio"] == card.criterion_description
         assert props["aviso_omision"] == card.omission_notice
         assert len(props["evidencia"]) == len(card.sources)

@@ -3321,3 +3321,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `docs/plantillas/paso-comun-datos/exportar-decisiones.yml`, `docs/plantillas/paso-comun-datos/comprobar-rutas-decisiones.sh`, `tests/acceptance/test_historia_1082.py`.
 - Ruta `STALE_FINAL` de `cerrar-tanda` (revisor de #1087): una aprobación ya en `curated/` con huella distinta de la desplegada deja un tramo caducado tras cerrar y la tanda falla sin escribir; se fuerza escribiendo a mano esa aprobación con `CuratedIndicioReviewerFilesWriter` antes de ejecutar.
   - **Aplica a**: `src/parcel_intel/application/close_tanda.py`, `tests/application/test_close_tanda.py`.
+
+## [2026-12-28] Historia #1098 — Tests de reglas, no de datos publicados
+- **Lección**: un test que fija sobre `site/` o `curated/` el recuento, la fecha, la URL del comentario, la versión vigente o el sha256 de «lo de antes» obliga a editarlo en cada regeneración o aprobación. Sobre datos reales, invariante (coherencia con la procedencia, huella de la marca, lista que declara producción); valores exactos solo sobre fixtures; lo que solo vale para una PR se comprueba en la PR. Para saber qué tests fijan datos, mutar una copia de trabajo (renovar marcas, retirar un elemento de una capa, añadir una revisión y un `.js`) y pasar la suite.
+  - **Aplica a**: refinador | implementación | revisión.

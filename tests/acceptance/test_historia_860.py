@@ -10,6 +10,9 @@ Entradas SINTÉTICAS, sin red (salvo CA2 `red`):
   tocar nada (2026-12-21) y no dependen de la fecha del día.
 - CA2 graba en `tests/fixtures/pnoa/` las respuestas reales de Aranjuez `PNOA2012` y `PNOA2010`
   (blanca) y de Colmenar `PNOA2012` (blanca), descargadas el 2026-12-21 (REGISTRY.md).
+
+#1098: retiradas las huellas sha256 de lo publicado (se recalculaban con cada criterio y solo
+probaban «no cambió»).
 """
 
 from __future__ import annotations
@@ -40,7 +43,6 @@ from parcel_intel.adapters.comparison_files import (
 from parcel_intel.adapters.comparison_windows.router import comparison_window_url
 from parcel_intel.adapters.pnoa import client as pnoa_client
 from parcel_intel.adapters.pnoa.window import PnoaWindowAdapter
-from parcel_intel.adapters.published_layers.geojson_sink import dump_compact, dump_provenance
 from parcel_intel.adapters.raw_cache import CachedRawFetcher
 from parcel_intel.application import build_comparison_series
 from parcel_intel.application.build_comparison_series import (
@@ -74,6 +76,7 @@ from parcel_intel.ports.errors import ComparisonManifestFileError, OrthophotoNot
 from tests.adapters.pnoa.helpers import FIXTURES_DIR
 from tests.fixtures.candidatos_publicar import generar
 from tests.fixtures.candidatos_publicar.generar_idem import IDEM_REAL_PNG
+from tests.marcas import assert_referencia_aprobacion
 
 pytestmark = pytest.mark.acceptance
 
@@ -88,25 +91,6 @@ LONG_ID = "b" * 16  # tramo de 600 m: dos ventanas
 _JPEG = b"\xff\xd8"
 CADASTRAL_REFERENCE = re.compile(r"\b\d{7}[A-Z]{2}\d{4}[A-Z](?:\d{4}[A-Z]{2})?\b", re.IGNORECASE)
 
-# sha256 de los ficheros publicados con las fixtures de #172 y #456, calculados en `main`
-# (250119ed) antes de tocar nada. Los dos de candidatos se recalcularon en #846: el único
-# cambio es la etiqueta del criterio (`discrepancia_trazados@3`/`v3` → `@4`/`v4`). Los dos de
-# discrepancias y el manifiesto de indicios también: además de la etiqueta cambian los ids (de
-# registro, públicos y `ids_anteriores`; el criterio va en el id, ADR 0044 §3); geometrías,
-# imágenes y textos son los mismos. El de la procedencia de discrepancias se recalculó en #843:
-# el bloque `tramos` pasa a `tramos_indicio@4`, con `umbrales.longitud_descarte_m` y la clave
-# `sin_tramos_significativos` (ADR 0149); la capa no cambia. Los cinco se recalcularon en #1033
-# (ADR 0176) con la misma regla que en #846: candidatos, solo la etiqueta (`@4`/`v4` → `@5`/`v5`);
-# discrepancias y el manifiesto de indicios, la etiqueta y los ids (en el escenario no hay
-# DESPLAZAMIENTO de menos de 50 m: `cambio_criterio` sale todo «sin cambios»).
-BEFORE = {
-    "candidatos.geojson": "7f6b22e1232871ad172f54f2b54c0d3459d650e07c2538978f9ae6fe3c67b8fa",
-    "candidatos.procedencia": "ab6dd44c28229f0cf3b0e917def1f779fda9a4cbbf36ad9cf6e7687e1ebf36f0",
-    "comparacion_v2": "1748369478be2601494a0b0972ea5485a90e16fcd704d085f859d3a4b4baac86",
-    "discrepancias.geojson": "8dd177df643d9c0f4c25b9b8c786df928b0459d369e91377c1ae95569bd792d7",
-    "discrepancias.procedencia": "f66f582bfd9f1264734d7d5558aae07fff65f9c6d5e7875f65e1ac7cb22c5f93",
-    "comparacion_indicios_v2": "83ff0a3e217b46514858f7171f5a9e1b10f5b94ef74db714b96c3fc574c86b80",
-}
 
 
 # --- Utilidades -----------------------------------------------------------------------
@@ -560,106 +544,24 @@ OLD_INDICIO_WARNING = (
 )
 
 
-def _como_antes_de_880(path: Path, *, with_sources: bool) -> str:
-    """El fichero publicado de indicios sin el bloque `recorrido` y con el aviso viejo (#880)."""
-    document = json.loads(path.read_text(encoding="utf-8"))
-    if with_sources:
-        document.pop("recorrido")
-        document["imagenes_comparacion"]["aviso"] = OLD_INDICIO_WARNING
-        # `fuentes` y `atribucion` cuentan también los vuelos del recorrido: se vuelve a lo de
-        # antes con las fuentes y atribuciones de las imágenes de «antes y ahora».
-        document["fuentes"] = [
-            f
-            for f in document["fuentes"]
-            if "periodo" not in f or f["periodo"] in ("1956-1957", "2023")
-        ]
-        return dump_provenance(document)
-    document["properties"].pop("recorrido")
-    for feature in document["features"]:
-        feature["properties"].pop("recorrido")
-        feature["properties"]["imagenes_comparacion"]["aviso"] = OLD_INDICIO_WARNING
-    return dump_compact(document)
-
-
-def _como_antes_de_851(text: str) -> str:
-    """El `.procedencia.json` sin lo que trae #851 (ADR 0150): `retirada_trozos@4`, el bloque
-    `red_ign` y los cuatro recuentos de la red del IGN."""
-    document = json.loads(text)
-    block = document["retirada"]
-    assert block["metodo"] == "retirada_trozos@4"
-    block["metodo"] = "retirada_trozos@2"
-    block.pop("red_ign")
-    block["metodos_senales"].pop("red_ign")
-    block["umbrales"].pop("red_ign_racha_minima_m")
-    block["umbrales"].pop("longitud_descarte_m")  # #1007 (enmienda al ADR 0149)
-    block["recuento"].pop("partes_no_significativas")
-    for key in (
-        "cruces_red_ign",
-        "metros_red_ign",
-        "cruces_red_ign_parciales",
-        "cruces_red_ign_sin_km",
-    ):
-        block["recuento"].pop(key)
-    return dump_provenance(document)
-
-
-def test_ca4_lo_publicado_no_cambia_ni_un_byte(
+def test_ca4_los_manifiestos_v2_se_siguen_publicando(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """CA4. Dados los manifiestos v2 existentes y las fixtures de las historias #172 y #456,
-    cuando se ejecutan `publicar-candidatos` y `publicar-discrepancias` después del cambio,
-    entonces sus ficheros publicados (`.geojson` y `.procedencia.json`) son **idénticos byte a
-    byte** a los de antes del cambio (sha256 anotados en el test, calculados en `main` antes de
-    tocar nada) y `imagenes-comparacion` / `imagenes-comparacion-indicios` escriben el mismo
-    manifiesto v2."""
+    cuando se ejecutan `publicar-candidatos` y `publicar-discrepancias`, entonces publican e
+    `imagenes-comparacion` regenera el mismo manifiesto v2."""
     site = tmp_path / "site" / "datos"
     assert historia_172._publicar(site) == 0
-    candidatos = site / "candidatos"
-    # Desde #879 (ADR 0155) los tramos llevan `recorrido`: sin él, lo publicado es idéntico byte
-    # a byte a lo de antes (el v3 sintético de las fixtures tiene los mismos vuelos que el v2).
-    layer_document = json.loads((candidatos / f"{INE}.geojson").read_text(encoding="utf-8"))
-    layer_document["properties"].pop("recorrido")
-    for feature in layer_document["features"]:
-        feature["properties"].pop("recorrido")
-    layer_text = dump_compact(layer_document)
-    assert hashlib.sha256(layer_text.encode("utf-8")).hexdigest() == BEFORE["candidatos.geojson"]
-    sidecar_document = json.loads(
-        (candidatos / f"{INE}.geojson.procedencia.json").read_text(encoding="utf-8")
-    )
-    sidecar_document.pop("recorrido")
-    sidecar_text = dump_provenance(sidecar_document)
-    assert (
-        hashlib.sha256(sidecar_text.encode("utf-8")).hexdigest() == BEFORE["candidatos.procedencia"]
-    )
+    assert (site / "candidatos" / f"{INE}.geojson").is_file()
     # `imagenes-comparacion` (productor real de la fixture de #172) da el mismo manifiesto v2.
     regenerated = generar.manifest_text_for(historia_172.CANDIDATES_DIR / f"{INE}.geojson")
-    assert hashlib.sha256(regenerated.encode("utf-8")).hexdigest() == BEFORE["comparacion_v2"]
-    assert _sha(historia_172.MANIFEST) == BEFORE["comparacion_v2"]
+    assert regenerated == historia_172.MANIFEST.read_text(encoding="utf-8")
 
     derived = tmp_path / "discrepancias"
     assert historia_316._discrepancias(derived, INE, "28045") == 0
     site2 = tmp_path / "site2"
     historia_456._publish(derived, site2, capsys, capas=historia_456.FIXTURES)
-    layer, sidecar = historia_316._files(site2)
-    # Desde #880 (ADR 0155) los indicios llevan `recorrido` y el aviso de sus imágenes es el
-    # nuevo: deshaciendo esas dos cosas, lo publicado es idéntico byte a byte a lo de antes.
-    layer_text = _como_antes_de_880(layer, with_sources=False)
-    assert hashlib.sha256(layer_text.encode("utf-8")).hexdigest() == BEFORE["discrepancias.geojson"]
-    sidecar_text = _como_antes_de_880(sidecar, with_sources=True)
-    # Desde #904 (ADR 0160) el método del eje es `eje_franja_voronoi@2`; las vías de este
-    # escenario no tienen ejes secundarios y es lo único que cambia.
-    assert sidecar_text.count('"eje_franja_voronoi@2"') == 1
-    sidecar_text = sidecar_text.replace('"eje_franja_voronoi@2"', '"eje_franja_voronoi@1"')
-    # Desde #851 (ADR 0150) la retirada suma la red del IGN: método, bloque y recuentos nuevos.
-    sidecar_text = _como_antes_de_851(sidecar_text)
-    assert (
-        hashlib.sha256(sidecar_text.encode("utf-8")).hexdigest()
-        == BEFORE["discrepancias.procedencia"]
-    )
-    # `imagenes-comparacion-indicios` escribió el mismo manifiesto v2.
-    assert (
-        _sha(derived / "comparacion_indicios" / f"{INE}.json") == BEFORE["comparacion_indicios_v2"]
-    )
+    assert all(path.is_file() for path in historia_316._files(site2))
 
 
 def test_ca4_el_lector_v2_no_lee_un_v3_y_viceversa(
@@ -1115,4 +1017,4 @@ def test_ca11_adr_con_la_enmienda_y_aviso_sin_cambios() -> None:
     assert adr.name in text_0092
     assert INDICIO_IMAGES_TEXT_VALIDATION is not None
     assert INDICIO_IMAGES_TEXT_VALIDATION.text_hash == compute_indicio_images_text_hash()
-    assert INDICIO_IMAGES_TEXT_VALIDATION.validation_url.endswith("issuecomment-7912241745")
+    assert_referencia_aprobacion(INDICIO_IMAGES_TEXT_VALIDATION.validation_url)

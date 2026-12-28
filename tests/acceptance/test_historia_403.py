@@ -56,6 +56,7 @@ from tests.indicio_publication_support import (
     indicio_publication_options,
     write_no_withdrawal_signal_files,
 )
+from tests.marcas import assert_referencia_aprobacion
 from tests.network_guard import no_network
 from tests.site.nodo import run_node_tests
 
@@ -362,8 +363,7 @@ def test_ca2_texto_del_bloque_y_visor_sin_composicion(
         assert block["texto"] == planning_module.render_planning_context(100, citations)
     mark = planning_module.PLANNING_CONTEXT_TEXT_VALIDATION
     assert mark is not None
-    assert mark.validated_by_founder == date(2026, 12, 8)
-    assert mark.validation_url.endswith("/issues/403#issuecomment-7514073010")
+    assert_referencia_aprobacion(mark.validation_url)
     assert planning_module.planning_context_texts_approved(mark)
     config = (ROOT / "site" / "config.js").read_text(encoding="utf-8")
     assert "parcelación catalogada" not in config and "Contexto a verificar" not in config
@@ -482,7 +482,7 @@ def test_ca5_determinista_sin_red_y_bloque_de_procedencia(
         "umbral_m": 10.0,
         "umbral_validado": False,
         "textos": {
-            "validado_por_fundador": "2026-12-08",
+            "validado_por_fundador": mark.validated_by_founder.isoformat(),
             "url": mark.validation_url,
             "huella": mark.text_hash,
         },

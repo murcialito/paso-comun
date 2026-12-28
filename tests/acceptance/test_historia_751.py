@@ -250,7 +250,7 @@ def test_ca5_huella_de_cinco_entradas_y_marca_caducada(monkeypatch: pytest.Monke
     # La marca de #730 (huella de los cuatro textos antiguos) ya no casa.
     old = TextValidation(
         date(2026, 12, 10),
-        "https://github.com/murcialito/paso-comun/issues/730#issuecomment-7580015060",
+        "https://example.invalid/marca-antigua",
         "7c7988ce761fd408817c5deadcc80a87d9592f1410d90bd0e15de4cf6ec08fe9",
     )
     monkeypatch.setattr(wc, "WITHDRAWN_CONTEXT_TEXT_VALIDATION", old)

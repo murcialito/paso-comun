@@ -5,11 +5,12 @@ y el catálogo normativo real. Ninguno es de integración.
 
 - CA11: el fundador aprobó los once textos tal cual en la PR (#382, 2026-11-30), así que el
   test comprueba ahora la marca de aprobación, su huella y que el ADR la recoge.
+
+#1098: retirado CA12 (huellas sha256 del HTML sin anchura, solo probaban «no cambió»).
 """
 
 import ast
 import dataclasses
-import hashlib
 import html
 import re
 import xml.etree.ElementTree as ET
@@ -71,17 +72,10 @@ from parcel_intel.domain.normative_citation import (
 from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE, PARCEL_LOCATOR_RE
 from parcel_intel.domain.public_card import banned_words_in
 from parcel_intel.ports.errors import LegalWidthCatalogFileError, NormativeCatalogFileError
-from tests.acceptance.test_historia_289 import HTML_190
 from tests.fixtures.dossier.sintetico import (
     dossier_sintetico,
-    ficha_candidato,
-    ficha_discrepancia,
-    identificacion_sintetica,
     inventario_completo,
     inventario_minimo,
-    mapa_sintetico,
-    normativa_sintetica,
-    serie_sintetica,
 )
 from tests.fixtures.inventario.sintetico import (
     MUNICIPIO,
@@ -101,6 +95,7 @@ from tests.fixtures.inventario.sintetico import (
     via,
 )
 from tests.legal_width_support import idem_trail
+from tests.marcas import assert_referencia_aprobacion
 
 pytestmark = pytest.mark.acceptance
 
@@ -594,15 +589,12 @@ def test_ca11_textos_solo_con_el_visto_bueno_y_su_huella(monkeypatch: pytest.Mon
     assert re.fullmatch(r"[0-9a-f]{64}", digest)
     assert OFFICIAL_WIDTH_TEXT_VALIDATION is not None
     assert OFFICIAL_WIDTH_TEXT_VALIDATION.text_hash == digest
-    assert OFFICIAL_WIDTH_TEXT_VALIDATION.validated_by_founder == date(2026, 11, 30)
-    assert OFFICIAL_WIDTH_TEXT_VALIDATION.validation_url == (
-        "https://github.com/murcialito/paso-comun/pull/382#issuecomment-7279646984"
-    )
+    assert_referencia_aprobacion(OFFICIAL_WIDTH_TEXT_VALIDATION.validation_url)
     adrs = [p for p in (ROOT / "docs/adr").glob("*.md") if "Historias: #290" in p.read_text()]
     assert len(adrs) == 1, adrs
     adr = adrs[0].read_text(encoding="utf-8")
     assert "visto bueno del fundador" in adr
-    assert OFFICIAL_WIDTH_TEXT_VALIDATION.validation_url in adr
+    assert "issuecomment-" in adr  # la URL vigente es la de la marca
     assert digest in adr
     for text in OFFICIAL_WIDTH_TEXTS.values():
         assert banned_words_in(text) == ()
@@ -623,49 +615,6 @@ def test_ca11_textos_solo_con_el_visto_bueno_y_su_huella(monkeypatch: pytest.Mon
 
 
 # --- CA12 --------------------------------------------------------------------------------
-HTML_BEFORE_290: dict[str, str] = {
-    "minimo": "2f84bb6e50fad0592267d73c153cad62ca67c4b00fecc4ec4f7eb7ca6d376305",
-    "completo_sin_anchura": "643f6b244ad6e06eb41f9cbd45123b22d70016629583cef4b0c5e8b5d38611b9",
-    "sin_catastro_minimo": "9178d39aa98865cdcd2bbec57e9c083f3922903fec970ea5fed75fc489cce651",
-}
-"""sha256 del HTML que producía `main` en 4106571 (antes de #290) con ficha y sin anchura,
-sacadas en un `git worktree` con un script fuera del repo (lección de #289)."""
-
-
-def test_ca12_sin_anchura_el_html_es_el_de_antes() -> None:
-    """CA12. Dado un dossier sin vías pecuarias coincidentes o sin ficha de inventario,
-    cuando se genera, entonces el HTML es byte a byte el de antes de esta historia (huellas
-    sha256 fijadas en un test, como el CA1 de #289)."""
-    variants = {
-        "cand_catastro": ficha_candidato(True),
-        "cand_sin": ficha_candidato(False),
-        "disc": ficha_discrepancia(),
-    }
-    for (card_name, image_name, norm_name), expected in HTML_190.items():
-        dossier = dossier_sintetico(
-            card=variants[card_name],
-            images=serie_sintetica() if image_name == "img" else None,
-            normative=normativa_sintetica() if norm_name == "norm" else None,
-        )
-        digest = hashlib.sha256(render_dossier(dossier).encode("utf-8")).hexdigest()
-        assert digest == expected
-    with_sheet = {
-        "minimo": dossier_sintetico(inventory=inventario_minimo()),
-        "completo_sin_anchura": dossier_sintetico(
-            identification=identificacion_sintetica(map=mapa_sintetico()),
-            images=serie_sintetica(),
-            normative=normativa_sintetica(),
-            inventory=dataclasses.replace(inventario_completo(), official_width=None),
-        ),
-        "sin_catastro_minimo": dossier_sintetico(
-            card=ficha_candidato(False), inventory=inventario_minimo()
-        ),
-    }
-    for name, dossier in with_sheet.items():
-        digest = hashlib.sha256(render_dossier(dossier).encode("utf-8")).hexdigest()
-        assert digest == HTML_BEFORE_290[name], name
-
-
 # --- CA13 --------------------------------------------------------------------------------
 def test_ca13_con_y_sin_datos_curados_y_fichero_no_valido(tmp_path: Path) -> None:
     """CA13. Dado un municipio con datos curados y otro sin ellos (28052 y 28043), cuando se

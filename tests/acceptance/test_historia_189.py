@@ -33,10 +33,10 @@ from parcel_intel.domain.normative_citation import (
 )
 from parcel_intel.domain.public_card import BANNED_WORDS, banned_words_in
 from parcel_intel.domain.trail import SourceKind
+from tests.marcas import assert_referencia_aprobacion
 
 pytestmark = pytest.mark.acceptance
 
-FOUNDER_URL = "https://github.com/murcialito/paso-comun/issues/189#issuecomment-7246137418"
 LITERAL_CON_VETADA = "La persona titular conserva el paso."
 
 
@@ -77,8 +77,7 @@ def test_ca1_huella_del_texto_fijo_validada_por_el_fundador() -> None:
     de aprobación del fundador; si el texto cambia sin actualizarla, el test falla."""
     digest = hashlib.sha256(APPLICABLE_REGULATION_TEXT.encode("utf-8")).hexdigest()
     assert digest == APPLICABLE_REGULATION_VALIDATION.text_hash
-    assert APPLICABLE_REGULATION_VALIDATION.validated_by_founder == date(2026, 11, 28)
-    assert APPLICABLE_REGULATION_VALIDATION.validation_url == FOUNDER_URL
+    assert_referencia_aprobacion(APPLICABLE_REGULATION_VALIDATION.validation_url)
     assert APPLICABLE_REGULATION_TEXT == (
         "Normas que regulan este tipo de bien. "
         "Su aplicación a este tramo corresponde a la administración."

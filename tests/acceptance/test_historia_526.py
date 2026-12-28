@@ -19,6 +19,7 @@ from parcel_intel.domain.normative_citation import (
     catalog_fingerprint,
     text_fingerprint,
 )
+from tests.marcas import assert_url_comentario
 from tests.site import divulgacion as dv
 
 pytestmark = pytest.mark.acceptance
@@ -28,9 +29,6 @@ SITE = RAIZ / "site"
 DIVULGACION = SITE / "divulgacion"
 PAGINA = DIVULGACION / "que-es-una-via-pecuaria.html"
 MARCAS = RAIZ / "curated" / "divulgacion" / "validaciones.json"
-COMENTARIO_APROBACION = (
-    "https://github.com/murcialito/paso-comun/issues/526#issuecomment-7441430080"
-)
 URL_LEY = "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241"
 SLUG = "que-es-una-via-pecuaria"
 
@@ -166,7 +164,7 @@ def test_ca5_marca_del_fundador_y_huella() -> None:
     sin ella, el test falla."""
     marcas = dv.leer_marcas(MARCAS)
     marca = marcas[SLUG]
-    assert marca["comentario"] == COMENTARIO_APROBACION
+    assert_url_comentario(str(marca["comentario"]))
     assert marca["sha256"] == dv.huella(dv.leer_pagina(PAGINA))
     assert dv.problemas_validacion(DIVULGACION, MARCAS) == []
 

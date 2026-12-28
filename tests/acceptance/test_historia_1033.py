@@ -322,7 +322,7 @@ def test_ca6_versiones_y_cadena_de_predecesores() -> None:
         CriterionRef("discrepancia_trazados", version) for version in (3, 2, 1)
     )
     report = _report()
-    assert report.criterion_id == "discrepancia_trazados@5"
+    assert report.criterion_id == criterion_label()
     by_subject = {record.discrepancy.subject.trail_id: record for record in report.records}
     assert set(by_subject) == set(V4_IDS)  # el de 34 m ya no es indicio
     for subject, (v4_id, earlier) in V4_IDS.items():
@@ -343,7 +343,7 @@ def test_ca7_cambio_de_criterio_de_v4_a_v5() -> None:
     """CA7. `cambio_criterio` y la línea del resumen comparan `@4` con `@5` (`cambio de criterio discrepancia_trazados@4 → discrepancia_trazados@5: …`): las filas de SOLAPE y AUSENTE_EN_FUENTE salen todas «sin cambios»; las de DESPLAZAMIENTO cuentan los que desaparecen (con sus metros) y los que cambian de confianza."""
     change = _report().criterion_change
     assert change is not None
-    assert change.previous_criterion == previous_criterion_label() == "discrepancia_trazados@4"
+    assert change.previous_criterion == previous_criterion_label()
     rows = {(row.source_a, row.source_b, row.previous_kind): row for row in change.rows}
     solape = rows[("via_pecuaria_oficial", "ign_red_transporte", "SOLAPE")]
     assert solape.previous_count == solape.unchanged == 1
@@ -399,7 +399,7 @@ def test_ca8_lectores_rechazan_el_v4(tmp_path: Path) -> None:
     text = report_to_geojson_text(_report())
     good = tmp_path / "v5.geojson"
     good.write_text(text, encoding="utf-8")
-    assert read_discrepancies(good).criterion_id == "discrepancia_trazados@5"
+    assert read_discrepancies(good).criterion_id == criterion_label()
     old = tmp_path / f"{MUNICIPALITY}.geojson"
     old.write_text(text.replace("discrepancia_trazados@5", "discrepancia_trazados@4"), "utf-8")
     with pytest.raises(DiscrepancyFileFormatError) as error:
@@ -414,7 +414,7 @@ def test_ca8_lectores_rechazan_el_v4(tmp_path: Path) -> None:
         read_candidates(path)
     assert candidate_error.value.detail == OTHER_CRITERION_MESSAGE
     previous = read_candidates(path, accept_other_criterion=True)
-    assert previous.discrepancy_criterion_id == "discrepancia_trazados@4"
+    assert previous.discrepancy_criterion_id == previous_criterion_label()
     GeoJsonCutCandidateWriter(tmp_path / "v5").write(_candidates(criterion_label()))
     assert read_candidates(tmp_path / "v5" / f"{MUNICIPALITY}.geojson").candidates == ()
 
@@ -446,7 +446,7 @@ def test_ca10_medicion_local_en_la_pr() -> None:
     for path in sorted(directory.glob("*.geojson")):
         change = read_discrepancies(path).criterion_change
         assert change is not None
-        assert change.previous_criterion == "discrepancia_trazados@4"
+        assert change.previous_criterion == previous_criterion_label()
         assert change.appeared == ()
         for row in change.rows:
             if row.previous_kind != "DESPLAZAMIENTO":

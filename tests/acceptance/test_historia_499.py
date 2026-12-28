@@ -4,6 +4,8 @@
 Contrato `aviso_uso@1` de #498 (ADR 0098); patrón del formulario de #369 (ADR 0081). Un test por
 criterio. Los de comportamiento lanzan `tests/site/visor.test.mjs` con `node --test` (casos
 `H499 CA<n>:`, ver `tests/site/nodo.py`); los estáticos leen `site/` con la stdlib.
+
+#1098: retirada la comprobación `git status` de `site/datos/` (hecho de una vez de su PR).
 """
 
 from __future__ import annotations
@@ -21,7 +23,6 @@ import pytest
 from parcel_intel.domain.public_card import banned_words_in
 from tests.site.nodo import (
     AVISOS_FIXTURES,
-    ROOT,
     SITE,
     WORKER_SRC,
     assert_node_tests_pass,
@@ -287,17 +288,6 @@ def test_ca7_el_visor_no_muestra_ni_lee_nada_de_lo_enviado() -> None:
     exito = uso[uso.index("if (respuesta.ok)") :]
     for tocar in ("mapa.", "controlador.", "vista.mostrar", "vista.abrir", "cargarJson"):
         assert tocar not in exito, tocar
-    # `site/datos/` no cambia con esta historia.
-    git = shutil.which("git")
-    assert git is not None
-    cambios = subprocess.run(
-        [git, "status", "--porcelain", "--", "site/datos"],
-        capture_output=True,
-        text=True,
-        cwd=ROOT,
-        check=True,
-    )
-    assert cambios.stdout.strip() == ""
 
 
 # --- CA8 --------------------------------------------------------------------------------------

@@ -62,6 +62,7 @@ from tests.fixtures.validacion_campo import (
     write_reviews,
     write_roster,
 )
+from tests.marcas import assert_referencia_aprobacion
 
 pytestmark = pytest.mark.acceptance
 
@@ -489,7 +490,7 @@ def test_ca6_la_frase_solo_acompana_a_los_positivos_y_con_marca(
     )
     mark = field_case_texts.FIELD_CASE_TEXT_VALIDATION
     assert mark is not None and mark.text_hash == field_case_texts.compute_field_case_text_hash()
-    assert mark.validation_url.endswith("#issuecomment-7514110524")
+    assert_referencia_aprobacion(mark.validation_url)
     for word in ("finca", "propietari", "titular", "dueñ", "ilegal"):
         assert word not in phrase.lower()
 

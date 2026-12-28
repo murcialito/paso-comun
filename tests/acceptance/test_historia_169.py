@@ -29,6 +29,7 @@ from parcel_intel.domain.public_card import (
     banned_words_in,
 )
 from tests.domain.test_public_candidate_card import _catastro, candidate
+from tests.marcas import assert_referencia_aprobacion
 
 pytestmark = pytest.mark.acceptance
 
@@ -76,10 +77,7 @@ def test_ca3_cambiar_el_texto_exige_nueva_validacion() -> None:
     añadido o nombre de capa sin actualizar `VALIDATION` (nueva constante en el módulo,
     con la URL del comentario del fundador y la fecha 2026-11-27), entonces un test
     falla."""
-    assert CANDIDATE_VALIDATION.validated_by_founder == date(2026, 11, 27)
-    assert CANDIDATE_VALIDATION.validation_url == (
-        "https://github.com/murcialito/paso-comun/issues/103#issuecomment-7214693909"
-    )
+    assert_referencia_aprobacion(CANDIDATE_VALIDATION.validation_url)
     assert compute_candidate_text_hash() == CANDIDATE_VALIDATION.text_hash, (
         "Cambió el texto público de la ficha del candidato: hace falta nueva validación "
         "del fundador y actualizar CANDIDATE_VALIDATION (fecha, enlace y hash)."
