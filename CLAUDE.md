@@ -38,7 +38,7 @@ Otras reglas:
 
 - `/historia <n>` (`.claude/skills/historia/SKILL.md`) lanza un subagente por fase con su propio contexto: **refinador**, **arquitecto** (toda `talla:l` o con ADR, ADR 0023), **desarrollador** (tests unitarios y uno de aceptación por criterio en `tests/acceptance/test_historia_<n>.py`; lecciones y ADR en la misma PR) y **revisor** (solo `talla:l`, con ADR o que toque principios). Modelo: sonnet para `s`/`m`, opus para `l` y para diseñar.
 - La sesión principal se mantiene delgada: los subagentes devuelven un informe de 15 líneas como mucho.
-- CI en verde obligatorio. Fusiona el fundador, o la sesión principal si él lo pide en ella; un subagente nunca. Lo que toca `curated/` lo fusiona siempre él.
+- CI en verde obligatorio. Las PR de bajo riesgo se fusionan solas: la sesión principal ejecuta `scripts/fusion_automatica.py` (versión de `main`) y, solo con «sí», activa el auto-merge nativo de GitHub. No se fusionan solas las que tocan `curated/`, `site/`, `.github/workflows/`, `infra/`, `.claude/`, `pyproject.toml`, `scripts/elegir_aceptaciones.py`, `CLAUDE.md` o el propio comprobador, ni las `talla:l`, con ADR o que tocan principios sin `APROBADO` del revisor. El resto lo fusiona el fundador, o la sesión principal si él lo pide en ella; un subagente nunca. Lo que toca `curated/` lo fusiona siempre él.
 
 Las historias 0001–0021 de `docs/stories/` son archivo; las nuevas viven en su issue ("Historia #n").
 
