@@ -49,5 +49,9 @@ Revisión (solo `talla:l`, con ADR o que toca principios: titularidad, textos p�
 - Mira CI de la PR una vez cuando acabe (`gh pr checks <pr>`); no hagas polling.
 - El check obligatorio es `rapida` (la suite completa corre tras fusionar y cada noche; ver `docs/proceso.md`). Si la PR toca `site/datos/` o `curated/`, el desarrollador la pasa antes en local con `uv run pytest -n auto` (#924) y CI la pasa completa antes de fusionar.
 - Cuenta al fundador en 3–5 líneas: PR, qué hace, CI, qué decide él.
-- **No fusiones** salvo que el fundador lo pida en esta sesión: entonces `gh pr merge <pr> --squash --delete-branch`. Una PR que toca `curated/` la fusiona siempre él (aprobación humana).
+- **Fusión automática** (#1097): solo la sesión principal, nunca un subagente ni un workflow. Ejecuta siempre la versión de `main` del comprobador, nunca la de la rama de la PR:
+  `git fetch -q origin main && git show origin/main:scripts/fusion_automatica.py | uv run python - <pr> --activar`
+  Añade `--toca-principios` si la PR toca titularidad, textos públicos, licencias o aprobación humana (lánzalo después del veredicto del revisor). Con «sí» activa `gh pr merge <pr> --auto --squash --delete-branch` sobre el commit comprobado (si ya está en verde, se fusiona al momento). Con «no», no fusiones: cuéntale el motivo al fundador. No se fusionan solas las PR que tocan `curated/`, `site/`, `.github/workflows/`, `infra/`, `CLAUDE.md` o `scripts/fusion_automatica.py`.
+- Antes de añadir commits a una PR con auto-merge activado (también antes de relanzar al desarrollador, o de ponerle `veto` o `pendiente-local`), desactívalo con `gh pr merge <pr> --disable-auto` y vuelve a comprobar después.
+- Sin «sí», **no fusiones** salvo que el fundador lo pida en esta sesión: entonces `gh pr merge <pr> --squash --delete-branch`. Una PR que toca `curated/` la fusiona siempre él (aprobación humana).
 - Para la siguiente historia, mejor una sesión nueva o `/clear`: el contexto acumulado se paga en cada turno.
