@@ -30,6 +30,7 @@ from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE
 from parcel_intel.domain.public_card import BANNED_WORDS, CATASTRO_ATTRIBUTION
 from parcel_intel.domain.width_signal import piece_ids
 from tests.legal_status_publication_support import FakePieces
+from tests.marcas import assert_referencia_aprobacion
 from tests.municipal_layer_fixtures import prepare_cache
 from tests.parcel_strip_support import clipped, layer_of, strip_piece
 from tests.strip_sources_support import (
@@ -353,8 +354,5 @@ def test_ca11_huella_y_aprobacion_del_texto() -> None:
     y la fecha del comentario del fundador."""
     validation = sps.STRIP_PARCELS_TEXT_VALIDATION
     assert sps.compute_strip_parcels_text_hash() == validation.text_hash
-    assert validation.validated_by_founder == date(2026, 12, 1)
-    assert validation.validation_url == (
-        "https://github.com/murcialito/paso-comun/issues/445#issuecomment-7302917477"
-    )
+    assert_referencia_aprobacion(validation.validation_url)
     assert uc.REASON_CATASTRO_MISMATCH  # el caso de uso se importa desde application

@@ -469,7 +469,7 @@ def _check(document: dict[str, Any]) -> str | None:
 def test_ca7_fichero_interno_con_el_esquema_y_rechazos() -> None:
     """CA7 (interno). Fichero interno con el esquema del ADR 0160 §5. El lector rechaza con `STRETCH_FILE_METHOD` un fichero con `eje_franja_voronoi@1`, y con `STRETCH_FILE_INVALID` un tramo o intervalo de un eje que no existe, o tramos que se solapan dentro del mismo eje."""
     document = json.loads(_file_text())
-    assert document["metodo"] == "tramos_indicio@4"
+    assert document["metodo"] == st.STRETCH_METHOD
     assert document["metodo_eje"] == "eje_franja_voronoi@2"
     [entry] = document["ejes"]
     assert entry["ejes_secundarios"] == [

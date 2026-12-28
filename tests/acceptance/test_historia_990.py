@@ -6,6 +6,7 @@ subida al privado y despliegue) la hace la sesión local del fundador.
 # ruff: noqa: E501  (las docstrings copian el criterio literal)
 
 import json
+import re
 from datetime import date
 from pathlib import Path
 
@@ -31,11 +32,20 @@ def test_ca1_lote_1_en_revision_con_fecha_y_donde_consta() -> None:
     assert not set(LOTE_INES) & set(scope.published_codes())
 
 
+# Desde el cierre de tanda (ADR 0179, #1081) las decisiones del lote llegan a `curated/` antes de
+# publicarse: solo en `curated/indicios/<ine>/{revisiones,traslados}/` y `curated/campo/<ine>/`.
+CLOSURE_PATH = re.compile(
+    r"^curated/(indicios/[0-9]{5}(/(revisiones|traslados)(/.*)?)?|campo/[0-9]{5}(/.*)?)$"
+)
+
+
 def test_ca3_ningun_fichero_publicado_lleva_un_ine_del_lote() -> None:
     """CA3. Dado el lote en el despliegue, cuando se comprueban el repo y las salidas, entonces ningún fichero de `site/` ni de `curated/` lleva en la ruta un INE del lote, y `site/datos/indice.json` sigue con los 7 municipios."""
     for folder in ("site", "curated"):
         for path in (ROOT / folder).rglob("*"):
             relative = path.relative_to(ROOT).as_posix()
+            if folder == "curated" and CLOSURE_PATH.match(relative):
+                continue
             assert not any(ine in relative for ine in LOTE_INES), relative
     index = json.loads((ROOT / "site" / "datos" / "indice.json").read_text("utf-8"))
     municipios = index["municipios"] if isinstance(index, dict) else index

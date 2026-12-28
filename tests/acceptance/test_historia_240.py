@@ -112,6 +112,7 @@ from tests.convergence_support import (
     strip,
     unit,
 )
+from tests.marcas import assert_referencia_aprobacion
 
 pytestmark = pytest.mark.acceptance
 
@@ -776,10 +777,7 @@ def test_ca14_huella_del_texto_validado() -> None:
     (fecha 2026-11-27 y enlace a la respuesta del fundador en #198); cambiar cualquiera de esos
     textos hace fallar el test."""
     assert compute_convergence_text_hash() == CONVERGENCE_TEXT_VALIDATION.text_hash
-    assert CONVERGENCE_TEXT_VALIDATION.validated_by_founder == date(2026, 11, 27)
-    assert CONVERGENCE_TEXT_VALIDATION.validation_url == (
-        "https://github.com/murcialito/paso-comun/issues/198#issuecomment-7224344953"
-    )
+    assert_referencia_aprobacion(CONVERGENCE_TEXT_VALIDATION.validation_url)
     fingerprint = convergence_text_fingerprint()
     for text in (CONVERGENCE_TITLE, CONVERGENCE_WARNING, CATASTRO_ROW_LABEL, *VALUE_TEXT.values()):
         assert text in fingerprint

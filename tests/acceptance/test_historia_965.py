@@ -267,6 +267,13 @@ def test_ca5_el_lidar_no_entra_en_el_metodo(derived: Path, tmp_path: Path) -> No
     )
 
 
+# Desde el cierre de tanda (ADR 0179, #1081) las decisiones del lote llegan a `curated/` antes de
+# publicarse: solo en `curated/indicios/<ine>/{revisiones,traslados}/` y `curated/campo/<ine>/`.
+CLOSURE_PATH = re.compile(
+    r"^curated/(indicios/[0-9]{5}(/(revisiones|traslados)(/.*)?)?|campo/[0-9]{5}(/.*)?)$"
+)
+
+
 def test_ca6_nada_del_lote_llega_a_site_ni_a_curated() -> None:
     """Dado el lote preparado, cuando se comprueban el repo y las salidas, ningún fichero de
     `site/` ni de `curated/` lleva en la ruta un INE del lote y `indice.json` sigue con los 7
@@ -274,6 +281,8 @@ def test_ca6_nada_del_lote_llega_a_site_ni_a_curated() -> None:
     for folder in ("site", "curated"):
         for path in (ROOT / folder).rglob("*"):
             if "node_modules" in path.parts:
+                continue
+            if folder == "curated" and CLOSURE_PATH.match(path.relative_to(ROOT).as_posix()):
                 continue
             assert not any(ine in str(path.relative_to(ROOT)) for ine in BATCH_INES), path
     index = json.loads((ROOT / "site" / "datos" / "indice.json").read_text("utf-8"))

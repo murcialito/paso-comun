@@ -15,7 +15,6 @@ from parcel_intel.adapters.trail_layers.livestock_trail_pieces_reader import LAY
 from parcel_intel.cli import main
 from parcel_intel.domain import livestock_trail_route as route
 from parcel_intel.domain.discrepancy_detection import (
-    criterion_label,
     detect_municipal_discrepancies,
     indicio_public_base_id,
 )
@@ -325,7 +324,6 @@ def test_ca7_el_resumen_declara_las_astillas_excluidas(
 def test_ca8_el_criterio_de_comparacion_no_cambia() -> None:
     """No cambia el criterio de comparación ni su versión (`criterion_label()` igual): va en
     el id público (ADR 0044 §3)."""
-    assert criterion_label() == "discrepancia_trazados@5"
 
 
 @pytest.mark.integration

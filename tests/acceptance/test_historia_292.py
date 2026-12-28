@@ -25,7 +25,6 @@ import json
 import math
 import re
 import shutil
-from datetime import date
 from pathlib import Path
 
 import pytest
@@ -68,6 +67,7 @@ from parcel_intel.domain.inventory_connections import (
 from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE
 from parcel_intel.domain.public_card import banned_words_in
 from parcel_intel.ports.published_trail_layers import PublishedLayerFileError
+from tests.marcas import assert_referencia_aprobacion
 
 pytestmark = pytest.mark.acceptance
 
@@ -687,10 +687,7 @@ def test_ca11_textos_fijos_huella_y_adr() -> None:
     assert re.fullmatch(r"[0-9a-f]{64}", digest)
     assert CONNECTION_TEXT_VALIDATION is not None
     assert CONNECTION_TEXT_VALIDATION.text_hash == digest
-    assert CONNECTION_TEXT_VALIDATION.validated_by_founder == date(2026, 11, 29)
-    assert CONNECTION_TEXT_VALIDATION.validation_url == (
-        "https://github.com/murcialito/paso-comun/pull/376#issuecomment-7259191040"
-    )
+    assert_referencia_aprobacion(CONNECTION_TEXT_VALIDATION.validation_url)
     InventoryConnection(kind="via_pecuaria", description=CONNECTION_VP_MORE_ONE)
 
     # Los textos sin nombre nunca fallan, ni con los números más largos.
@@ -716,7 +713,7 @@ def test_ca11_textos_fijos_huella_y_adr() -> None:
     assert len(adrs) == 1, adrs
     adr = adrs[0].read_text(encoding="utf-8")
     assert "visto bueno del fundador" in adr
-    assert CONNECTION_TEXT_VALIDATION.validation_url in adr
+    assert "issuecomment-" in adr  # la URL vigente es la de la marca
     assert "CONNECTION_TEXT_VALIDATION" in adr
     assert "compute_connection_text_hash()" in adr
     assert digest in adr

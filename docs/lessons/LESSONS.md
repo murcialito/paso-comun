@@ -3328,3 +3328,6 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - El repo es público: un comentario «Revisión: APROBADO» solo cuenta si `author_association` es `OWNER`.
 - Una decisión sobre los ficheros de una PR compara la lista paginada con `changed_files` (la API corta en 3000) y mira `previous_filename`.
   - **Aplica a**: `scripts/fusion_automatica.py`, `.claude/skills/historia/SKILL.md`.
+## [2026-12-28] Historia #1098 — Tests de reglas, no de datos publicados
+- **Lección**: un test que fija sobre `site/` o `curated/` el recuento, la fecha, la URL del comentario, la versión vigente o el sha256 de «lo de antes» obliga a editarlo en cada regeneración o aprobación. Sobre datos reales, invariante (coherencia con la procedencia, huella de la marca, lista que declara producción); valores exactos solo sobre fixtures; lo que solo vale para una PR se comprueba en la PR. Para saber qué tests fijan datos, mutar una copia de trabajo (renovar marcas, retirar un elemento de una capa, añadir una revisión y un `.js`) y pasar la suite.
+  - **Aplica a**: refinador | implementación | revisión.

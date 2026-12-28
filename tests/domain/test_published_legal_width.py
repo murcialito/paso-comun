@@ -28,6 +28,7 @@ from parcel_intel.domain.published_legal_width import (
     render_published_legal_width,
 )
 from tests.domain.test_legal_width import catalog, order, via
+from tests.marcas import assert_referencia_aprobacion
 
 FIGURE_TAIL = (
     ". Es la anchura que fija la orden; la franja dibujada es la de la IDEM y no es un deslinde."
@@ -164,8 +165,7 @@ def test_ultima_barrera_del_texto(monkeypatch: pytest.MonkeyPatch, bad: str) -> 
 
 def test_marca_de_validacion() -> None:
     validation = plw.PUBLISHED_LEGAL_WIDTH_TEXT_VALIDATION
-    assert validation.validated_by_founder == date(2026, 12, 1)
-    assert validation.validation_url.endswith("/issues/469#issuecomment-7321275154")
+    assert_referencia_aprobacion(validation.validation_url)
     assert validation.text_hash == compute_published_legal_width_text_hash()
     check_published_legal_width_texts()
     with pytest.raises(PublishedLegalWidthError, match="sin marca"):

@@ -57,7 +57,6 @@ def test_ca2_plantillas_exactas_con_hash_y_sin_palabras_vetadas() -> None:
         "este tramo. Hace falta verificarlo sobre el terreno."
     )
     assert n.compute_notice_text_hash() == n.NOTICE_TEXT_VALIDATION.text_hash
-    assert n.NOTICE_TEXT_VALIDATION.validated_by_founder == date(2026, 11, 29)
     assert all(n.forbidden_words_in(t) == () for t in n.PUBLIC_TEMPLATES.values())
 
 

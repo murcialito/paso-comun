@@ -399,11 +399,15 @@ def test_ca7_el_adr_recoge_las_decisiones() -> None:
     assert "NNNN" not in text
 
 
-def test_ca8_fixtures_sinteticas_y_sin_curated_campo_real() -> None:
+def test_ca8_fixtures_sinteticas_y_curated_campo_sin_datos_prohibidos() -> None:
     """CA8. Los tests usan fixtures sintéticas en `tests/fixtures/campo/`; no se crea
     `curated/campo/` con datos reales."""
     assert (ROOT / "tests/fixtures/campo/__init__.py").is_file()
     assert (ROOT / "tests/fixtures/campo/LEEME.md").is_file()
-    assert not (ROOT / "curated" / "campo").exists()
+    # Lo que haya en `curated/campo/` es entrada humana: la acepta el lector estricto, que
+    # aplica la barrera de referencias, identificadores y correos.
+    reader = CuratedFieldCheckFiles(ROOT / "curated" / "campo", ROOT / "curated")
+    for directory in (ROOT / "curated" / "campo").glob("*"):
+        reader.checks(directory.name)
     assert field_check_texts.field_check_texts_approved()
     assert "revision-campo" in (ROOT / "docs/comandos.md").read_text("utf-8")

@@ -52,6 +52,7 @@ from parcel_intel.domain.indicio_stretches import (
     STRETCH_FILE_MISMATCH,
     STRETCH_FILE_MISSING,
     STRETCH_ID_RE,
+    STRETCH_METHOD,
     UNPUBLISHED_NO_AXIS_REASONS,
     IndicioStretch,
     IndicioStretches,
@@ -96,6 +97,7 @@ from tests.indicio_publication_support import (
     write_indicio_manifests,
     write_no_withdrawal_signal_files,
 )
+from tests.marcas import assert_referencia_aprobacion
 from tests.site.nodo import _node_json, assert_node_tests_pass
 
 pytestmark = pytest.mark.acceptance
@@ -435,7 +437,7 @@ def test_ca3_ids_anteriores_indicio_id_de_tramo_y_bloque_tramos(published: Any) 
     assert set(block) == {*STRETCHES_SIDECAR_KEYS, "tramos_ejes_secundarios"}
     assert block["tramos_ejes_secundarios"] == 1  # #905: solo se escribe si hay alguno
     assert block["formato"] == PUBLISHED_FORMAT == "indicios_por_tramo@1"
-    assert block["metodo"] == "tramos_indicio@4"
+    assert block["metodo"] == STRETCH_METHOD
     assert block["metodo_eje"] == "eje_franja_voronoi@2"  # #904 (ADR 0160)
     assert block["id_publico"] == "tramo_publico@1"
     assert block["umbrales"]["nota"] == "valores iniciales no validados"
@@ -1019,9 +1021,7 @@ def test_ca12_rotulo_sin_visto_bueno_no_escribe_nada(
     rótulo de los tramos no tiene el visto bueno del fundador`), sin repetir el texto."""
     # Hoy la marca es la del comentario del fundador y su huella la de los textos actuales.
     assert compute_stretch_text_hash() == STRETCH_TEXT_VALIDATION.text_hash
-    assert STRETCH_TEXT_VALIDATION.validation_url == (
-        "https://github.com/murcialito/paso-comun/issues/459#issuecomment-7325074415"
-    )
+    assert_referencia_aprobacion(STRETCH_TEXT_VALIDATION.validation_url)
     changed = "km {inicio}–{fin} · {tipo} · TEXTO-CAMBIADO-459"
     monkeypatch.setattr(
         published_stretches,

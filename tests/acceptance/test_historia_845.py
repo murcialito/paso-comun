@@ -57,6 +57,7 @@ from parcel_intel.domain.discrepancy_criterion import (
     third_party_cover_margin_m,
 )
 from parcel_intel.domain.discrepancy_detection import (
+    criterion_label,
     detect_municipal_discrepancies,
     record_id,
 )
@@ -335,7 +336,7 @@ def test_ca6_informe_de_otro_criterio_rechazado(tmp_path: Path) -> None:
             read_discrepancies(path)
     current = tmp_path / "v5.geojson"
     current.write_text(text, encoding="utf-8")
-    assert read_discrepancies(current).criterion_id == "discrepancia_trazados@5"
+    assert read_discrepancies(current).criterion_id == criterion_label()
 
 
 # --- CA7 -----------------------------------------------------------------------------------

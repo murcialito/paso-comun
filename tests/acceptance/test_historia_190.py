@@ -94,6 +94,7 @@ from tests.fixtures.dossier.sintetico import (
     provenance_imagen,
     serie_sintetica,
 )
+from tests.marcas import assert_referencia_aprobacion
 
 pytestmark = pytest.mark.acceptance
 
@@ -733,10 +734,7 @@ def test_ca17_marca_de_la_cabecera_y_textos_estructurales() -> None:
     fundador en #107); y ningún texto de `DOSSIER_STRUCTURE_TEXTS` contiene palabras de
     `banned_words_in` ni la forma de una referencia catastral (`CADASTRAL_REFERENCE_RE`)."""
     assert compute_dossier_header_hash() == DOSSIER_HEADER_VALIDATION.text_hash
-    assert DOSSIER_HEADER_VALIDATION.validated_by_founder == date(2026, 11, 27)
-    assert DOSSIER_HEADER_VALIDATION.validation_url.startswith(
-        "https://github.com/murcialito/paso-comun/issues/107#issuecomment-"
-    )
+    assert_referencia_aprobacion(DOSSIER_HEADER_VALIDATION.validation_url)
     assert len(DOSSIER_STRUCTURE_TEXTS) == 27
     assert len(set(DOSSIER_STRUCTURE_TEXTS)) == len(DOSSIER_STRUCTURE_TEXTS)
     for text in DOSSIER_STRUCTURE_TEXTS:

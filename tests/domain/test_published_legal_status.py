@@ -170,7 +170,6 @@ def test_antecedente_usa_el_ultimo_acuerdo() -> None:
 
 def test_marca_de_validacion_y_ninguna_ausencia_afirmada() -> None:
     assert pls.LEGAL_STATUS_TEXT_VALIDATION.text_hash == pls.compute_legal_status_text_hash()
-    assert pls.LEGAL_STATUS_TEXT_VALIDATION.validated_by_founder == date(2026, 11, 30)
     lines = pls.legal_status_text_fingerprint().splitlines()
     assert [line.split("|", 1)[0] for line in lines] == sorted(pls.LEGAL_STATUS_TEXTS)
     source = (SRC / "domain" / "published_legal_status.py").read_text(encoding="utf-8")

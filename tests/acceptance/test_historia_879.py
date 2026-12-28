@@ -2,10 +2,11 @@
 
 Datos SINTÉTICOS: el manifiesto v3 se deriva del v2 de las fixtures de #170/#172
 (`tests/series_support.py`); no hay red ni peticiones al IGN.
+
+#1098: retirado el oráculo sha256 de CA7 (solo probaba «no cambió nada» respecto a `main`).
 """
 
 import dataclasses
-import hashlib
 import json
 import shutil
 from collections.abc import Callable
@@ -639,54 +640,17 @@ def test_ca6_peso_del_recorrido_con_46_ventanas_y_17_vuelos() -> None:
 
 # --- CA7 ------------------------------------------------------------------------------
 
-# sha256 del fichero publicado por `main` (oráculo: `git worktree` de origin/main, mismas
-# fixtures: `tests/fixtures/historia_456/esperado/` antes de #879), tras quitar `recorrido`,
-# `atribucion`, `fuentes` y `fecha_descarga` y volcar con claves ordenadas.
-# Recalculados en #846: el único cambio es la etiqueta del criterio (`v3`/`@3` → `v4`/`@4`)
-# y en #1033 (`v4`/`@4` → `v5`/`@5`).
-ORACLE_SHA256 = {
-    "base/28043.geojson": "6683795182d7bb25b8dd2f9974b8663535fb5fb573e3853c7e4a93ed7191786c",
-    "base/28043.geojson.procedencia.json": (
-        "d277c3699102f8c711f3ed279f554c842678ff656a4bdcd263a88ffaf1c918a9"
-    ),
-    "idem/28043.geojson": "b157428be5a8610a2240c1858179ad457f72805adb2275ba4dc656a9f985978b",
-    "idem/28043.geojson.procedencia.json": (
-        "bb6e7e025dc3515a4f0ee503405f2760fb87058afe106f36580677355936b8f5"
-    ),
-}
-
-
-def _stripped_sha256(text: str, sidecar: bool) -> str:
-    document = json.loads(text)
-    if sidecar:
-        for key in ("recorrido", "atribucion", "fuentes", "fecha_descarga"):
-            document.pop(key, None)
-    else:
-        properties = document["properties"]
-        for key in ("recorrido", "atribucion"):
-            properties.pop(key, None)
-        properties["procedencia"].pop("fecha_descarga", None)
-        for feature in document["features"]:
-            feature["properties"].pop("recorrido", None)
-    dumped = json.dumps(document, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(dumped.encode("utf-8")).hexdigest()
-
-
-def test_ca7_sin_recorrido_todo_es_identico_a_main(tmp_path: Path) -> None:
-    """CA7. Dados los ficheros de candidatos de una fixture publicados desde `main` (sha256
-    anotados en el test, oráculo por `git worktree`, lección de #221/1227), cuando se
-    republican con `recorrido`, entonces, quitando `recorrido` (colección, tramos y
-    procedencia), `atribucion`, `fuentes` y `fecha_descarga`, todo es **idéntico byte a
-    byte**. La geometría y los ids no cambian."""
+def test_ca7_republicar_lleva_recorrido(tmp_path: Path) -> None:
+    """CA7. Los candidatos se republican con `recorrido`. La comparación por sha256 con lo que
+    publicaba `main` se retiró en #1098."""
     from tests.fixtures.historia_456.generar import publish_candidates
 
     out = tmp_path / "ahora"
     publish_candidates(out, tmp_path / "trabajo")
-    for relative, expected in ORACLE_SHA256.items():
-        text = (out / relative).read_text(encoding="utf-8")
-        assert _stripped_sha256(text, relative.endswith("procedencia.json")) == expected, relative
-        if not relative.endswith("procedencia.json"):
-            assert '"recorrido"' in text
+    layers = sorted(out.glob("*/*.geojson"))
+    assert layers
+    for layer in layers:
+        assert '"recorrido"' in layer.read_text(encoding="utf-8")
 
 
 # --- CA8 ------------------------------------------------------------------------------

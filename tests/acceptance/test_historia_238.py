@@ -29,6 +29,7 @@ from parcel_intel.domain.inventory_status import (
 )
 from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES
 from parcel_intel.domain.public_card import BANNED_WORDS, TextValidation
+from tests.marcas import assert_referencia_aprobacion
 from tests.site.nodo import SITE, assert_node_tests_pass
 
 pytestmark = pytest.mark.acceptance
@@ -79,9 +80,7 @@ def test_ca1_publicar_inventario_escribe_fichero_y_procedencia(tmp_path: Path) -
     `texto`)."""
     curated = json.loads(CURATED.read_text(encoding="utf-8"))
     assert sorted(m["ine"] for m in curated["municipios"]) == sorted(HITO_MUNICIPALITY_CODES)
-    assert {(m["estado"], m["fecha"]) for m in curated["municipios"]} == {
-        ("sin_localizar", "2026-11-25")
-    }
+    declared = {m["ine"]: (m["estado"], m["fecha"]) for m in curated["municipios"]}
     out = tmp_path / "datos"
     assert _run("--ambito", "--curated", str(CURATED), "--salida", str(out)) == 0
     assert sorted(p.name for p in out.iterdir()) == OUT_NAMES
@@ -90,11 +89,10 @@ def test_ca1_publicar_inventario_escribe_fichero_y_procedencia(tmp_path: Path) -
     assert [e["ine"] for e in entries] == sorted(HITO_MUNICIPALITY_CODES)
     for entry in entries:
         assert set(entry) == {"ine", "nombre", "estado", "fecha", "texto"}
-        assert entry["estado"] == "sin_localizar" and entry["fecha"] == "2026-11-25"
-        assert "25 de noviembre de 2026" in entry["texto"]
+        assert (entry["estado"], entry["fecha"]) == declared[entry["ine"]]
     sidecar = json.loads((out / "inventario.json.procedencia.json").read_text(encoding="utf-8"))
     assert sidecar["url"].endswith("/curated/inventario/estado.json")
-    assert sidecar["fecha_descarga"] == "2026-11-25"
+    assert sidecar["fecha_descarga"] == max(fecha for _, fecha in declared.values())
     assert sidecar["licencia"] == "CC BY 4.0"
     assert sidecar["metodo"] == "inventario_caminos@1"
     assert sidecar["fuente"]
@@ -274,8 +272,8 @@ def test_ca9_sin_marca_vigente_no_se_publica(
     switched_on = value.group(1) == "true"
     assert switched_on == (published and mod.inventory_texts_approved())
     mark = mod.INVENTORY_TEXT_VALIDATION
-    assert mark is not None and mark.validated_by_founder == date(2026, 12, 15)
-    assert mark.validation_url.startswith("https://github.com/murcialito/paso-comun/pull/")
+    assert mark is not None
+    assert_referencia_aprobacion(mark.validation_url)
 
 
 def test_ca10_texto_con_textcontent_y_enlace_seguro(tmp_path: Path) -> None:

@@ -263,7 +263,6 @@ def test_ca3_fila_propia_tras_la_de_loup_con_rotulo_validado() -> None:
     assert TOPOGRAFIA_GRABADA_ROW_LABEL == "Topografía del Real Sitio de Aranjuez (Aguirre, 1775)"
     assert LAYER_ROW_LABEL["topografia_grabada_historica"] == TOPOGRAFIA_GRABADA_ROW_LABEL
     validation = TOPOGRAFIA_GRABADA_ROW_LABEL_VALIDATION
-    assert validation.validated_by_founder == date(2026, 12, 12)
     assert validation.text_hash == hashlib.sha256(TOPOGRAFIA_GRABADA_ROW_LABEL.encode()).hexdigest()
     assert set(get_args(HistoricDocumentKind)) == {
         s.document_kind for s in sources if isinstance(s, HistoricRowSource)

@@ -40,6 +40,7 @@ from parcel_intel.domain.published_strip_texts import (
     strip_indicio_text_fingerprint,
 )
 from parcel_intel.domain.strip_signals import SIGPAC_REDISTRIBUTION_CONFIRMATION, STRIP_SIGNALS
+from tests.marcas import assert_referencia_aprobacion
 from tests.site.nodo import _node_json
 from tests.strip_publication_support import (
     ALL_WIDTH,
@@ -462,12 +463,7 @@ def test_ca6_marca_de_los_textos(
 ) -> None:
     """CA6. Todo texto público de la ficha sale de constantes aprobadas con la marca `STRIP_INDICIO_TEXT_VALIDATION` (fecha, URL del comentario del fundador y sha256 del texto canónico); sin marca o con otra huella el comando sale con 1 sin leer ningún municipio ni escribir nada. Ningún texto contiene «invasión», «ocupación ilegal», «usurpación», «ilegal» ni un nombre de persona (`banned_words_in`, `OWNERSHIP_TERMS`), comprobado sobre los textos, el código fuente de los módulos nuevos y la salida real."""
     assert STRIP_INDICIO_TEXT_VALIDATION.text_hash == compute_strip_indicio_text_hash()
-    assert (
-        STRIP_INDICIO_TEXT_VALIDATION.validation_url
-        == (
-            "https://github.com/murcialito/paso-comun/issues/446#issuecomment-7437093780"  # renovada en #446
-        )
-    )
+    assert_referencia_aprobacion(STRIP_INDICIO_TEXT_VALIDATION.validation_url)
     texts = strip_indicio_text_fingerprint()
     for mode_text in REVIEW_MODE_TEXTS.values():
         assert mode_text in texts
@@ -537,7 +533,7 @@ def test_ca7_procedencia_indice_peso_y_reproducible(
         f["redistribucion"] == "solo_uso_interno" for f in signal["fuentes"]
     )
     assert sidecar["textos"] == {
-        "validado_por_fundador": "2026-12-05",
+        "validado_por_fundador": STRIP_INDICIO_TEXT_VALIDATION.validated_by_founder.isoformat(),
         "url": STRIP_INDICIO_TEXT_VALIDATION.validation_url,
         "sha256": STRIP_INDICIO_TEXT_VALIDATION.text_hash,
     }

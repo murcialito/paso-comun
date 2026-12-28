@@ -7,17 +7,16 @@ Entradas SINTÉTICAS de `tests/fixtures/informe/generar.py`: para el comando, el
 de uso, informes de #570 con los destinatarios de `tests/municipal_report_support.py` y
 dossiers de `tests/fixtures/dossier/sintetico.py`. Las marcas de la carta y de los textos se
 calculan en la fixture y se ponen con `monkeypatch`: las reales siguen vacías (decisión P2).
+
+#1098: retirado CA11 (huellas sha256 del HTML del dossier, solo probaban «no cambió»).
 """
 
-import hashlib
 import html as html_lib
 import os
 import re
 import socket
-from collections.abc import Callable
 from datetime import date
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -600,35 +599,6 @@ HTML_MAIN: dict[tuple[str, str, str, str, str], str] = {
 """sha256 de `render_dossier` en `main` (85d33eef, antes de #571) por variante de (ficha,
 mapa, inventario, imágenes, normativa). La ficha de discrepancia no admite inventario.
 Las ocho `disc` se recalcularon en #1033 («v4» por «v5» en la ficha): solo cambia la etiqueta."""
-
-
-def test_ca11_el_dossier_sigue_igual_byte_a_byte_que_en_main() -> None:
-    """CA11. `render_dossier` y el comando `dossier` siguen produciendo el mismo HTML byte a
-    byte que en `main`. Se prueba con las huellas sha256 de las fixtures existentes (lección de
-    #289)."""
-    cards: dict[str, Callable[[], Any]] = {
-        "cand_catastro": lambda: dossier_fixture.ficha_candidato(True),
-        "cand_sin": lambda: dossier_fixture.ficha_candidato(False),
-        "disc": dossier_fixture.ficha_discrepancia,
-    }
-    inventories: dict[str, Callable[[], Any]] = {
-        "sin_inv": lambda: None,
-        "inv_min": dossier_fixture.inventario_minimo,
-        "inv_full": dossier_fixture.inventario_completo,
-    }
-    assert len(HTML_MAIN) == 56
-    for (card, map_, inventory, images, normative), digest in HTML_MAIN.items():
-        dossier = dossier_fixture.dossier_sintetico(
-            card=cards[card](),
-            identification=dossier_fixture.identificacion_sintetica(
-                map=dossier_fixture.mapa_sintetico() if map_ == "mapa" else None
-            ),
-            images=dossier_fixture.serie_sintetica() if images == "img" else None,
-            normative=dossier_fixture.normativa_sintetica() if normative == "norm" else None,
-            inventory=inventories[inventory](),
-        )
-        document = render_dossier(dossier)
-        assert hashlib.sha256(document.encode("utf-8")).hexdigest() == digest
 
 
 # --- CA12 --------------------------------------------------------------------------------

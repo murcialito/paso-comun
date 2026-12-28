@@ -32,6 +32,7 @@ from parcel_intel.domain.strip_parcel_sources import (
     public_strip_parcel_section_properties,
     reading_from_signal,
 )
+from tests.marcas import assert_referencia_aprobacion
 from tests.strip_sources_support import (
     CATASTRO_PROVENANCE,
     OLDER_CATASTRO_PROVENANCE,
@@ -354,10 +355,7 @@ def test_ca5_la_tabla_de_convergencia_sigue_validada() -> None:
 def test_ca11_huella_del_texto_aprobado() -> None:
     validation = sps.STRIP_PARCELS_TEXT_VALIDATION
     assert compute_strip_parcels_text_hash() == validation.text_hash
-    assert validation.validated_by_founder == date(2026, 12, 1)
-    assert validation.validation_url == (
-        "https://github.com/murcialito/paso-comun/issues/445#issuecomment-7302917477"
-    )
+    assert_referencia_aprobacion(validation.validation_url)
     assert sps.STRIP_PARCELS_TITLE == "Qué fuentes muestran parcelas dentro de la franja"
     assert sps.CATASTRO_STRIP_PARCEL_TEXT.endswith("no es un dictamen")
 

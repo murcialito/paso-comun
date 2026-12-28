@@ -73,6 +73,7 @@ from parcel_intel.domain.discrepancy_detection import (
     criterion_label,
     detect_municipal_discrepancies,
     indicio_public_base_id,
+    previous_criterion_label,
 )
 from parcel_intel.domain.discrepancy_report import MunicipalDiscrepancyReport
 from parcel_intel.domain.geometry import (
@@ -263,10 +264,9 @@ def _report_text() -> str:
 
 def test_ca5_informe_v3_rechazado(tmp_path: Path) -> None:
     """CA5. Dada la subida a `discrepancia_trazados@5` y `prioridad_red@2`, cuando se lee un informe de discrepancias `@3`, un fichero de candidatos con `criterio_discrepancias` distinto del actual o un fichero de prioridad `@1`, entonces se rechaza con un mensaje fijo que pide regenerar (no se mezcla). Cuidado con los tests que usan `@3` como valor «distinto» (lección de #542): tras la sustitución pasan a ser iguales y fallan como «DID NOT RAISE»."""
-    assert criterion_label() == "discrepancia_trazados@5"
     assert PREVIOUS_CRITERION.version == 4  # #1033 (ADR 0176): el @3 sigue rechazándose
     text = _report_text()
-    assert "discrepancia_trazados@5" in text
+    assert criterion_label() in text
     good = tmp_path / "bueno.geojson"
     good.write_text(text, encoding="utf-8")
     read_discrepancies(good)
@@ -390,7 +390,7 @@ def test_ca6b_recuento_de_ids_que_cambian() -> None:
         except DiscrepancyFileFormatError:
             pytest.skip("informe aún en el criterio anterior: regenera en local (pendiente-local)")
         assert report.criterion_change is not None
-        assert report.criterion_change.previous_criterion == "discrepancia_trazados@4"  # #1033
+        assert report.criterion_change.previous_criterion == previous_criterion_label()  # #1033
 
 
 # --- CA7 -----------------------------------------------------------------------------------
