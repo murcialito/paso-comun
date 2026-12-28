@@ -601,7 +601,7 @@ def test_ca10_compatibilidad_con_la_ficha_de_la_via(ambito: Ambito, tmp_path: Pa
     ):
         result = _node_json(tmp_path / name, guion, text)
         assert isinstance(result, dict)
-        assert result["n"] == 79
+        assert result["n"] == sum(len(v["trozos"]) for v in json.loads(text)["vias"])
         assert result["id"] == "vp-2805202"
         # Desde #524 la ficha muestra el texto aprobado del dato (con orden, o «sin dato» sin ella).
         assert result["anchura"] == result["texto"]
