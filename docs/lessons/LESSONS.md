@@ -3309,3 +3309,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Las raíces de campo de la exportación con `raices_tanda=1` no llevan `indicio` (el del destino sería falso): el lector del cierre las admite (`FieldCheckExportFiles(admit_roots=True)`) y el `indicio` sale de los índices anteriores; un rechazo raíz con una huella que no es la de ninguna referencia usa el único `indicio` que tuvo ese id.
 - Una clase de comando nueva (`REVIEW_CLOSURE_COMMANDS`) rompe los tests que particionan los subcomandos (`test_scope_options`, 963 CA5, 988 CA5): hay que sumarla a esos tres.
   - **Aplica a**: `src/parcel_intel/application/close_tanda.py`, `src/parcel_intel/domain/tanda_closure.py`, `src/parcel_intel/domain/indicio_review.py`, `src/parcel_intel/adapters/tanda_transfer_files/previous_indexes.py`, `src/parcel_intel/cli/main.py`.
+
+## Historia #1082: modo de cierre de tanda en la plantilla de `exportar-decisiones`
+
+- Un modo nuevo en una plantilla que ya corre por cron se añade con una entrada `string` vacía por defecto y `if:` solo en los pasos del modo normal; los pasos del modo normal no se tocan. El test «igual que hoy» compara el sha256 del `run` de cada paso normal con el de antes (`PASOS_NORMALES` en `test_historia_1082.py`), no solo que existan.
+- El reparto de poderes manda sobre el enunciado: `exportar` no hace checkout del público ni ejecuta código, así que «comprobar que `municipios_revision` es la tanda» se hace en `importar` (que sí tiene `batch_codes`), antes de `cerrar-tanda`. En `exportar` solo se validan la forma y los cinco dígitos.
+- `datos-privados sincronizar --sustituidas` es relativa a `--datos` (`data`): el valor es `derived/backoffice/paquetes_indicios_revision_sustituidas`, no `data/derived/…` (que daría `data/data/…`).
+- `cerrar-tanda` imprime una línea `escrito curated/…/<criterio>@<n>.json` con una arroba y la barrera del cuerpo de la PR rechaza cualquier `@`: el cuerpo del cierre solo lleva las líneas `<ine>: N directas, …`.
+- Un `cerrar-tanda` que sale con error no deja `cambia` escrito, así que `abrir-pr` no corre; la fase `cierre` va en la cadena de `fase` de `importar` antes que las del modo normal (gana la primera no vacía).
+- La barrera de rutas admite un traslado solo si es nuevo (`?? `): un ` M ` sobre un traslado se rechaza porque los pasos no se editan (ADR 0179).
+  - **Aplica a**: `docs/plantillas/paso-comun-datos/exportar-decisiones.yml`, `docs/plantillas/paso-comun-datos/comprobar-rutas-decisiones.sh`, `tests/acceptance/test_historia_1082.py`.
+- Ruta `STALE_FINAL` de `cerrar-tanda` (revisor de #1087): una aprobación ya en `curated/` con huella distinta de la desplegada deja un tramo caducado tras cerrar y la tanda falla sin escribir; se fuerza escribiendo a mano esa aprobación con `CuratedIndicioReviewerFilesWriter` antes de ejecutar.
+  - **Aplica a**: `src/parcel_intel/application/close_tanda.py`, `tests/application/test_close_tanda.py`.

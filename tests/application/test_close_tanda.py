@@ -13,7 +13,7 @@ from parcel_intel.adapters.curated_field_checks import CuratedFieldCheckFiles
 from parcel_intel.adapters.curated_field_checks.sink import CuratedFieldCheckFilesWriter
 from parcel_intel.adapters.curated_indicios import CuratedIndicioReviewFiles
 from parcel_intel.adapters.curated_indicios.review_sink import CuratedIndicioReviewerFilesWriter
-from parcel_intel.application.close_tanda import CloseTandaResult, CloseTandaUseCase
+from parcel_intel.application.close_tanda import STALE_FINAL, CloseTandaResult, CloseTandaUseCase
 from parcel_intel.domain.field_check_import import (
     ExportedFieldRecord,
     FieldCheckExport,
@@ -23,8 +23,9 @@ from parcel_intel.domain.indicio_backoffice_export import (
     ExportedIndicioDecision,
     IndicioBackofficeExport,
     IndicioExportSummary,
+    IndicioReviewerFile,
 )
-from parcel_intel.domain.indicio_review import reconcile_indicios
+from parcel_intel.domain.indicio_review import IndicioReview, reconcile_indicios
 from parcel_intel.domain.review_transfer import ReviewTransfer
 from parcel_intel.domain.tanda_closure import index_reviewable
 from parcel_intel.domain.tanda_transfer import build_tanda_transfer_document
@@ -438,3 +439,27 @@ def test_los_pasos_de_una_cadena_de_tres_caben_con_la_raiz_mas_profunda(tmp_path
         INE
     )
     assert [(t.origin_id, t.target_id) for t in reviewed.transfers] == [(A2, A1), (A1, T1)]
+
+
+def test_una_aprobacion_ya_en_curated_con_otra_huella_hace_fallar_la_tanda(tmp_path: Path) -> None:
+    """Ruta `STALE_FINAL` (revisor de #1087): una aprobación que ya está en `curated/` con una
+    huella distinta de la desplegada deja un tramo caducado tras cerrar; la tanda falla y no
+    escribe nada nuevo."""
+    curated = tmp_path / "curated"
+    stale = IndicioReview(
+        tramo_id=T1,
+        indicio=IND_T1,
+        status="approved",
+        reviewed_by="pc-9",
+        reviewed_at=WHEN,
+        indicio_sha256="ee" * 32,  # no es S_T1, la huella desplegada
+    )
+    CuratedIndicioReviewerFilesWriter(curated / "indicios").write_reviewer_files(
+        INE, [IndicioReviewerFile(reviewer="pc-9", reviews=(stale,))]
+    )
+    before = snapshot(curated)
+    use_case = build(tmp_path, indicios={INE: standard_indicios()}, fields={INE: standard_fields()})
+    result = run(use_case, (INE,))
+    assert result.status == "fallo"
+    assert [(code, message) for code, message in result.failures] == [(INE, STALE_FINAL)]
+    assert snapshot(curated) == before
