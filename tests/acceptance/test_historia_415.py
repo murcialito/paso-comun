@@ -352,7 +352,7 @@ def test_ca6_determinista_sin_llm_y_sin_red(
     assert code == 0, err
     assert path.read_bytes() == first
     assert first.endswith(b"\n")
-    assert json.loads(first)["metodo"] == PLANNING_STRETCH_METHOD == "planeamiento_trozo@2"  # #706
+    assert json.loads(first)["metodo"] == PLANNING_STRETCH_METHOD
     # Ninguna fecha de generación: la única fecha es la de descarga de la capa.
     assert first.decode("utf-8").count("2026-") == 1
     # Ningún módulo de la historia importa un LLM ni un cliente HTTP.

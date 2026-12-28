@@ -784,6 +784,7 @@ def test_ca10_fichero_publicado(ambito: Ambito) -> None:
         assert len(vias) == 1, (municipio, identifier)
         assert vias[0]["nombre"] == nombre, (municipio, identifier)
     assert len(placement) == len(published)
+    assert len({via["id"] for via in document["vias"]}) == len(document["vias"])
     # La IDEM no ha cambiado el ámbito medido: cada vía de las fixtures sigue publicada con al menos
     # sus municipios (lo publicado puede llevar tandas posteriores).
     published_in = {v["id"]: set(v["municipios"]) for v in document["vias"]}

@@ -3328,3 +3328,6 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: metodología, `quienes-somos`, `llms.txt` y el JSON-LD llevan marca de validación del fundador (`curated/paginas/`, `curated/descubribilidad/`). Añadir municipios las caduca: el agente no las escribe; se piden al fundador en la PR.
 - **Lección**: para generar desde un worktree sin `data/`, clona `data/derived` (`cp -cR`), enlaza `data/raw`, copia de vuelta solo los ficheros de la tanda y borra `data/` antes de pasar los tests.
 - **Aplica a**: ampliaciones del ámbito (#961).
+## [2026-12-28] Historia #1098 — Tests de reglas, no de datos publicados
+- **Lección**: un test que fija sobre `site/` o `curated/` el recuento, la fecha, la URL del comentario, la versión vigente o el sha256 de «lo de antes» obliga a editarlo en cada regeneración o aprobación. Sobre datos reales, invariante (coherencia con la procedencia, huella de la marca, lista que declara producción); valores exactos solo sobre fixtures; lo que solo vale para una PR se comprueba en la PR. Para saber qué tests fijan datos, mutar una copia de trabajo (renovar marcas, retirar un elemento de una capa, añadir una revisión y un `.js`) y pasar la suite.
+  - **Aplica a**: refinador | implementación | revisión.

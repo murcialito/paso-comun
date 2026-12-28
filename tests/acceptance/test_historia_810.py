@@ -285,10 +285,11 @@ def test_ca3_la_ficha_lleva_la_cita_del_bocm(
         == pls.compute_legal_status_bocm_historic_text_hash()
     )
     block = legal_status_sidecar(notes)
+    mark = notes.bocm_historic_validation
     assert block["textos_bocm_historico"] == {
-        "validado_por_fundador": "2026-12-14",
-        "url": "https://github.com/murcialito/paso-comun/pull/811",
-        "huella": "c9a070b6dc03fe8d6bc0077e67fb63584e886faba7843b6bcf09d932548d3fc0",
+        "validado_por_fundador": mark.validated_by_founder.isoformat(),
+        "url": mark.validation_url,
+        "huella": mark.text_hash,
     }
     assert "textos_bocm_referencia" in block
     check_legal_status_sidecar_block(block, KEYS)
@@ -303,7 +304,6 @@ def test_ca3_el_texto_de_la_cita_lleva_la_marca_aprobada() -> None:
     (`referencia_clasificacion_bocm`) sigue SIN marca hasta su visto bueno."""
     mark = pls.LEGAL_STATUS_BOCM_HISTORIC_TEXT_VALIDATION
     assert mark is not None
-    assert mark.validated_by_founder.isoformat() == "2026-12-14"
     assert mark.text_hash == pls.compute_legal_status_bocm_historic_text_hash()
     assert mark.text_hash == "c9a070b6dc03fe8d6bc0077e67fb63584e886faba7843b6bcf09d932548d3fc0"
     assert set(pls.LEGAL_STATUS_BOCM_HISTORIC_TEXTS) == {"LEGAL_STATUS_BOCM_HISTORIC_CITATION"}

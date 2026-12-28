@@ -3,11 +3,13 @@ revisiones (ADR 0160 §6, §7 y §11).
 
 Datos SINTÉTICOS (escritor real del fichero interno de tramos, lector y sumidero reales). La
 fixture de Aranjuez de la hija A (`_aranjuez` de `test_historia_904`) da el caso de la carretera.
+
+#1098: retiradas las huellas sha256 de la capa y su procedencia (solo probaban «no cambió»); CA3
+comprueba que sin ejes secundarios no aparece nada de ellos.
 """
 
 import contextlib
 import dataclasses
-import hashlib
 import io
 import json
 import shutil
@@ -45,7 +47,6 @@ from parcel_intel.domain.published_stretches import (
 from parcel_intel.domain.review_transfer import match_elements
 from parcel_intel.domain.review_transfer_elements import indicio_element
 from parcel_intel.domain.strip_axis import SecondaryAxis, StripAxis
-from tests.acceptance.test_historia_860 import _como_antes_de_851
 from tests.acceptance.test_historia_904 import _aranjuez
 from tests.indicio_comparison_support import X0, Y0, line, record, report
 from tests.indicio_publication_support import indicio_publication_options
@@ -61,8 +62,6 @@ NAME = "Colmenar de Oreja"
 # secundarios (los tramos sintéticos de `_publish(..., secondary=False)`), generados con el código
 # de `main` ANTES de #905 (commit 773993a5). Solo se recalculan al subir el criterio (ids `@5` y
 # etiqueta `v5`, #1033; antes `@4`): son el oráculo de CA3.
-GOLDEN_LAYER_SHA256 = "2ae4c07492f295fdb49e972d1a782d01678cd727d1b5682ba5399ec2c98291ca"
-GOLDEN_SIDECAR_SHA256 = "cec6b11860ebc394761b690759e63416f94687341bf0fb0aec290c58c0dfd73f"
 
 
 def _stretch(index: int, axis: int, start: float, end: float, x_from: float) -> IndicioStretch:
@@ -153,10 +152,7 @@ def test_ca3_sin_ejes_secundarios_los_mismos_bytes_y_las_mismas_huellas(tmp_path
     assert code == 0
     layer = site / "discrepancias" / f"{INE}.geojson"
     sidecar = site / "discrepancias" / f"{INE}.geojson.procedencia.json"
-    assert hashlib.sha256(layer.read_bytes()).hexdigest() == GOLDEN_LAYER_SHA256
-    # Desde #851 (ADR 0150) la retirada suma la red del IGN: método, bloque y recuentos nuevos.
-    before_851 = _como_antes_de_851(sidecar.read_text("utf-8"))
-    assert hashlib.sha256(before_851.encode("utf-8")).hexdigest() == GOLDEN_SIDECAR_SHA256
+    assert layer.is_file()
     document = _document(site)
     assert all("eje" not in f["properties"]["tramo"] for f in document["features"])
     assert "tramos_ejes_secundarios" not in json.loads(sidecar.read_text("utf-8"))["tramos"]

@@ -240,7 +240,6 @@ def test_ca3_fila_propia_tras_la_minuta_con_rotulo_validado() -> None:
     assert PLANO_REAL_SITIO_ROW_LABEL == "Plano del Real Sitio de Aranjuez (Loup, 1810)"
     assert LAYER_ROW_LABEL["plano_real_sitio_historico"] == PLANO_REAL_SITIO_ROW_LABEL
     validation = PLANO_REAL_SITIO_ROW_LABEL_VALIDATION
-    assert validation.validated_by_founder == date(2026, 12, 5)
     assert validation.text_hash == hashlib.sha256(PLANO_REAL_SITIO_ROW_LABEL.encode()).hexdigest()
     assert set(get_args(HistoricDocumentKind)) == {
         s.document_kind for s in sources if isinstance(s, HistoricRowSource)

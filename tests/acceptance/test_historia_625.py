@@ -628,6 +628,8 @@ def test_ca10_bloque_callejero_en_la_procedencia(scenario: dict[str, Any]) -> No
     features = scenario["document"]["features"]
     cited = sum(1 for f in features if _cited(f))
     assert cited >= 1
+    mark = STREET_CITATION_TEXT_VALIDATION
+    assert mark is not None
     block = scenario["sidecar"]["callejero"]
     assert block == {
         "metodo": "cita_callejero@1",
@@ -648,8 +650,8 @@ def test_ca10_bloque_callejero_en_la_procedencia(scenario: dict[str, Any]) -> No
         },
         "aviso": STREET_CITATION_NOTICE,
         "textos": {
-            "validado_por_fundador": "2026-12-05",
-            "url": "https://github.com/murcialito/paso-comun/issues/625#issuecomment-7445101130",
+            "validado_por_fundador": mark.validated_by_founder.isoformat(),
+            "url": mark.validation_url,
             "huella": compute_street_citation_text_hash(),
         },
         "recuento": {"tramos_con_cita": cited, "tramos_sin_cita": len(features) - cited},

@@ -304,13 +304,4 @@ def test_ca12_la_construccion_solo_añade_los_ficheros_de_la_historia(tmp_path: 
     assert construidos - origen == {".nojekyll"}
     assert {"robots.txt", "sitemap.xml", "llms.txt"} <= construidos
     # Las huellas de las páginas aprobadas no cambian por el canonical: `head` no es artículo.
-    tracked = subprocess.run(
-        ["git", "ls-tree", "-r", "--name-only", "HEAD", "site/"],
-        cwd=RAIZ,
-        capture_output=True,
-        text=True,
-        check=False,
-    ).stdout.split()
-    nuevos = origen - {t[len("site/") :] for t in tracked}
-    assert nuevos <= {"robots.txt", "sitemap.xml", "llms.txt"} or not tracked
     assert dv.SHA256.match(de.huella_llms(SITE))

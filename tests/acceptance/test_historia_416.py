@@ -75,6 +75,7 @@ from tests.convergence_support import (
 )
 from tests.indicio_publication_support import no_withdrawal_signal_reports
 from tests.km_support import k0, pairs
+from tests.marcas import assert_url_comentario
 from tests.site.paginas import problemas_validacion
 
 pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
@@ -837,11 +838,7 @@ def test_ca15_viñeta_en_metodologia_y_marca() -> None:
         (ROOT / "curated" / "paginas" / "validaciones.json").read_text(encoding="utf-8")
     )
     mark = marks["paginas"]["metodologia"]
-    # #819 renovó la marca de la página entera con la aprobación del párrafo del SOLAPE.
-    assert mark["comentario"].endswith(
-        ("/issues/703#issuecomment-7529207684", "/issues/819#issuecomment-7783163821")
-    )
-    assert mark["fecha"] >= "2026-12-09"
+    assert_url_comentario(mark["comentario"])
     assert (
         problemas_validacion(ROOT / "site", ROOT / "curated" / "paginas" / "validaciones.json")
         == []

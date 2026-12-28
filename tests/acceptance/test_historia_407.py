@@ -2,12 +2,13 @@
 
 La lógica del controlador se prueba con los tests de módulo de `tests/site/visor.test.mjs`
 (prefijo «H407 CAn»), con un índice sintético de cuatro municipios en fila.
+
+#1098: retirada la comprobación `git status` de `site/datos/` (hecho de una vez de su PR).
 """
 
 from __future__ import annotations
 
 import json
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -80,14 +81,6 @@ def test_ca8_el_elegido_se_resalta_y_no_se_oculta_ningun_vecino(tmp_path: Path) 
 def test_ca9_no_cambia_ningun_fichero_publicado() -> None:
     """CA9. Dados los ficheros de `site/datos/`, cuando se ejecutan los tests, entonces no
     cambia ningún fichero publicado ni el índice."""
-    cambiados = subprocess.run(
-        ["git", "status", "--porcelain", "--", "site/datos"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
-    assert cambiados == "", cambiados
     # El cambio no necesita tocar el índice: ya trae el `bbox` de cada municipio.
     indice = json.loads((ROOT / "site/datos/indice.json").read_text(encoding="utf-8"))
     assert all(len(m["bbox"]) == 4 for m in indice["municipios"])

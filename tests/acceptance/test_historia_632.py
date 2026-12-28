@@ -34,6 +34,7 @@ from parcel_intel.domain.named_place import (
 )
 from parcel_intel.domain.public_card import TextValidation
 from tests.fixtures.published_layers import write_real_derived_layers
+from tests.marcas import assert_marca
 from tests.named_place_support import (
     INE,
     TRAIL_Y,
@@ -302,11 +303,7 @@ def test_ca3_con_la_marca_vigente_publica_y_la_ficha_es_el_texto_aprobado(
     assert NAMED_PLACE_CARD == APPROVED_CARD
     assert named_place_text_fingerprint() == f"FICHA|{APPROVED_CARD}"
     mark = NAMED_PLACE_TEXT_VALIDATION
-    assert (mark.validated_by_founder.isoformat(), mark.validation_url) == (
-        "2026-12-05",
-        "https://github.com/murcialito/paso-comun/issues/619#issuecomment-7445101368",
-    )
-    assert mark.text_hash == compute_named_place_text_hash()
+    assert_marca(mark, compute_named_place_text_hash())
     assert named_place.named_place_texts_approved()
     salida, _, _ = published
     assert (salida / LAYER / f"{INE}.geojson").is_file()

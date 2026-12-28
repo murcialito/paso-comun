@@ -58,6 +58,7 @@ from parcel_intel.domain.published_discrepancy import indicio_stretches, publish
 from tests.fixtures.historia_456.generar import publish_candidates
 from tests.indicio_comparison_support import line, record, report, two_part_line
 from tests.indicio_publication_support import indicio_publication_options
+from tests.marcas import assert_referencia_aprobacion
 from tests.site.nodo import _node_json, assert_node_tests_pass
 
 pytestmark = pytest.mark.acceptance
@@ -389,10 +390,7 @@ def test_ca5_aviso_aprobado_literal_con_validacion_y_huella(published: dict[str,
     literal = INDICIO_IMAGES_WARNING
     assert literal.startswith("Este indicio no ha sido revisado por una persona.")
     assert compute_indicio_images_text_hash() == INDICIO_IMAGES_TEXT_VALIDATION.text_hash
-    assert INDICIO_IMAGES_TEXT_VALIDATION.validated_by_founder.isoformat() == "2026-12-21"
-    assert INDICIO_IMAGES_TEXT_VALIDATION.validation_url == (
-        "https://github.com/murcialito/paso-comun/issues/861#issuecomment-7912241745"
-    )
+    assert_referencia_aprobacion(INDICIO_IMAGES_TEXT_VALIDATION.validation_url)
     for feature in published["document"]["features"]:
         assert _block(feature)["aviso"] == literal
     assert published["sidecar"]["imagenes_comparacion"]["aviso"] == literal

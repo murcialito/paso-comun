@@ -11,7 +11,6 @@ from parcel_intel.domain.public_card import TextValidation
 def test_la_marca_vigente_es_la_de_la_frase_de_hoy() -> None:
     mark = field_case_texts.FIELD_CASE_TEXT_VALIDATION
     assert mark is not None
-    assert mark.validated_by_founder == date(2026, 12, 8)
     assert mark.text_hash == field_case_texts.compute_field_case_text_hash()
     assert field_case_texts.field_case_texts_approved()
 

@@ -558,7 +558,7 @@ def test_ca6_procedencia_de_una_disposicion_de_inventario(
         "aviso": pls.LEGAL_STATUS_INVENTORY_NOTICE,
     }
     expected_texts = {
-        "validado_por_fundador": "2026-12-05",
+        "validado_por_fundador": marca.validated_by_founder.isoformat(),
         "url": marca.validation_url,
         "huella": marca.text_hash,
     }

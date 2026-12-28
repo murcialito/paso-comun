@@ -23,7 +23,7 @@ def test_ningun_texto_lleva_palabras_vetadas() -> None:
 
 def test_la_marca_vigente_es_la_de_los_textos_de_hoy() -> None:
     mark = texts.WATERCOURSE_CROSSING_REVIEW_TEXT_VALIDATION
-    assert mark is not None and mark.validated_by_founder == date(2026, 12, 25)
+    assert mark is not None
     assert mark.text_hash == compute_watercourse_crossing_review_text_hash()
     check_watercourse_crossing_review_texts()
 
@@ -45,7 +45,7 @@ def test_un_cambio_de_texto_caduca_la_marca(monkeypatch: pytest.MonkeyPatch) -> 
 def test_textos_transversales_sin_palabras_vetadas_y_con_marca_vigente() -> None:
     assert texts.watercourse_traversal_review_text_problems() == ()
     mark = texts.WATERCOURSE_TRAVERSAL_REVIEW_TEXT_VALIDATION
-    assert mark is not None and mark.validated_by_founder == date(2026, 12, 25)
+    assert mark is not None
     assert mark.text_hash == texts.compute_watercourse_traversal_review_text_hash()
     texts.check_watercourse_traversal_review_texts()
     with pytest.raises(WatercourseCrossingReviewTextsError):

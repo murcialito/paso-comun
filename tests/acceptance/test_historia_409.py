@@ -2,11 +2,12 @@
 
 La lógica se prueba con los tests de módulo de `tests/site/visor.test.mjs` (prefijo «H409 CAn»),
 con dobles del mapa, la vista y la geolocalización. Sin Python de producción.
+
+#1098: retirada la comprobación `git status` de `site/datos/` (hecho de una vez de su PR).
 """
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -80,14 +81,6 @@ def test_ca9_no_cambia_site_datos_ni_la_csp(tmp_path: Path) -> None:
     """CA9. Dado el sitio completo, cuando se ejecutan los tests, entonces no cambia ningún
     fichero de `site/datos/` y la CSP del `index.html` no se relaja."""
     assert_node_tests_pass("H409 CA9:", tmp_path)
-    estado = subprocess.run(
-        ["git", "status", "--porcelain", "site/datos"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    assert estado.stdout == ""
 
 
 def test_ca10_contraste_y_sin_animaciones(tmp_path: Path) -> None:

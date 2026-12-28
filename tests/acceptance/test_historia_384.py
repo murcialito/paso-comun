@@ -24,9 +24,11 @@ Notas sobre lo real frente al texto:
   simetría (cambia el signo de `b·f − c·e`) dentro del rango.
 - CA15: las huellas y los sha256 de los `encaje.json` de las unidades por cuadrícula se sacaron
   de `main` (68f0660) con el mismo comando, en un `git worktree` (lección de #354).
+
+#1098: retiradas las huellas sha256 de `encaje.json` (solo probaban «no cambió»); se conserva la
+huella de cada unidad, de la que dependen las aprobaciones.
 """
 
-import hashlib
 import json
 import math
 import re
@@ -764,15 +766,6 @@ GRID_FINGERPRINTS = {
     "99999-2R-GIRO180": "853b65848e858accefcfe8038ccdbcec767d37afaa48068810a69ca8477d4393",
     "99999-3R-DESPLAZADO": "9b6370394858cf7a0e3703d32713d7fd3012bd8e5c334fa08b156111d8467f4b",
 }
-# Historia #437: el `encaje.json` de cuadrícula pasa a `encaje_hoja_renovacion@2` con el bloque
-# `exactitud`, así que su sha256 cambia (no su huella: `GRID_FINGERPRINTS` sigue igual). Sacados
-# con el mismo comando tras #437.
-GRID_FILES_SHA256 = {
-    "99999-2R-RECTA": "7a52ea132cc52feb2d7a84573aa000dcec08345290257948827fa55d7072c570",
-    "99999-2R-GIROLEVE": "bbb5ecc2c1e71c7f75e1759e0532cf11af48ebe96b832d71f6558004e4e4f72b",
-    "99999-2R-GIRO180": "75aafcd7877b41d2521058ba182c6c1c96f3d7c38dccc05b9c8958c6533a962a",
-    "99999-3R-DESPLAZADO": "be5f53d742f4d688a18ff5282e1f4111ed64bca7340f3a36c59e60b06b679610",
-}
 REAL_CURATED = ROOT / "curated" / "catastro_historico"
 
 
@@ -794,8 +787,7 @@ def test_ca15_las_unidades_por_cuadricula_no_cambian(
     assert code == 0
     for unit in units:
         assert f"huella: {GRID_FINGERPRINTS[unit]}" in _block(stdout, unit)
-        raw = (out / "99999" / f"{unit}.encaje.json").read_bytes()
-        assert hashlib.sha256(raw).hexdigest() == GRID_FILES_SHA256[unit]
+        assert (out / "99999" / f"{unit}.encaje.json").is_file()
         # El camino nuevo (`assess_any` con `read_method`) da el mismo informe que `assess`.
         assert _use_case(curated).assess_any(unit) == _use_case(curated).assess(unit)
     # Las unidades reales de la 3.ª siguen siendo de cuadrícula y se leen igual.

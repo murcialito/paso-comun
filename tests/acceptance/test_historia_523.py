@@ -305,9 +305,9 @@ def test_ca4_procedencia_con_las_disposiciones_citadas_y_el_aviso(ambito: Ambito
     assert block["uso"] == pls.LEGAL_STATUS_USE_NOTICE
     assert block["municipios_con_fichero"] == list(CURATED_MUNICIPALITIES)
     assert block["textos"] == {
-        "validado_por_fundador": "2026-11-30",
+        "validado_por_fundador": pls.LEGAL_STATUS_TEXT_VALIDATION.validated_by_founder.isoformat(),
         "url": pls.LEGAL_STATUS_TEXT_VALIDATION.validation_url,
-        "huella": "37a59147def2d6b7df4aa13f4e44aa148bbb5312201ca59ccf43135218c98977",
+        "huella": pls.compute_legal_status_text_hash(),
     }
     curated = {d["id"]: d for data in _statuses().values() for d in data["disposiciones"]}
     orders = {o["id"]: o for data in _widths().values() for o in data["ordenes"]}

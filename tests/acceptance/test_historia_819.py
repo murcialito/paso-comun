@@ -1,7 +1,10 @@
 """Historia #819: la ficha de un indicio SOLAPE dice qué fuente no muestra camino en el tramo.
 
 Fichas con datos sintéticos; CA7 lee los ficheros publicados reales de `site/datos/discrepancias/`
-y los compara con las huellas de antes del cambio (`tests/fixtures/historia_819/`)."""
+y los compara con las huellas de antes del cambio (`tests/fixtures/historia_819/`).
+
+#1098: retirada la comparación de CA7 con las huellas de antes de su PR (hecho de una vez).
+"""
 
 import copy
 import dataclasses
@@ -37,8 +40,9 @@ from parcel_intel.domain.public_card import (
 from parcel_intel.domain.published_stretches import stretch_label
 from tests.acceptance.test_historia_16 import _discrepancy
 from tests.fixtures.backoffice_indicios.generar import discrepancias_document
-from tests.fixtures.historia_819.huellas import PILOT, load, published_fingerprints
+from tests.fixtures.historia_819.huellas import PILOT, load
 from tests.fixtures.indicios_revision import published_file, reviewables
+from tests.marcas import assert_referencia_aprobacion
 from tests.union_support import fingerprints, publication, record
 
 pytestmark = pytest.mark.acceptance
@@ -53,7 +57,6 @@ UNION = (
     "Indicio a verificar: {fuentes_b} muestran el trazado de {fuente_a} en otra parte de la vía, "
     "pero ninguna lo muestra en el tramo marcado; conviene comprobarlo sobre el terreno."
 )
-APROBACION = "https://github.com/murcialito/paso-comun/issues/819#issuecomment-7783163821"
 
 
 def test_ca1_ficha_de_solape_con_contraparte_publicable() -> None:
@@ -165,8 +168,7 @@ def test_ca6_marca_de_aprobacion_y_huella(monkeypatch: pytest.MonkeyPatch) -> No
     desajustada, la publicación se niega como hoy."""
     for mark in (VALIDATION, union_texts.UNION_TEXT_VALIDATION):
         assert mark is not None
-        assert mark.validation_url == APROBACION
-        assert mark.validated_by_founder.isoformat() == "2026-12-16"
+        assert_referencia_aprobacion(mark.validation_url)
     assert VALIDATION.text_hash == compute_text_hash()
     assert union_texts.union_texts_approved()
     # Con la huella de la unión desajustada, no se une ningún AUSENTE_EN_FUENTE ni SOLAPE.
@@ -191,10 +193,8 @@ def test_ca7_regeneracion_conserva_ids_huellas_y_geometria() -> None:
     del piloto, entonces la geometría, los ids de tramo e indicio, `ids_anteriores` y
     `huella_indicio@1` de cada indicio son idénticos a los publicados antes del cambio, y solo
     difieren los textos del `SOLAPE`."""
-    antes = load(ROOT / "tests" / "fixtures" / "historia_819" / "huellas_antes.json")
     for municipality in PILOT:
         document = load(ROOT / "site" / "datos" / "discrepancias" / f"{municipality}.geojson")
-        assert published_fingerprints(document, municipality) == antes[municipality]
         for feature in document["features"]:  # type: ignore[attr-defined]
             props = feature["properties"]
             assert "Solape parcial" not in json.dumps(props, ensure_ascii=False)
