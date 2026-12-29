@@ -191,6 +191,8 @@ a:hover { color: var(--color-accent-hover); }
 .pc-ficha-imagen__aviso { margin: 0; padding: var(--space-3); color: var(--color-muted); text-align: center; font-size: var(--text-sm); }
 .pc-trazo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .pc-trazo__linea { fill: none; stroke: var(--capa-candidato); stroke-width: 6; stroke-dasharray: 14 6 2 6; vector-effect: non-scaling-stroke; }
+/* #1108 (visor): el trazo es neutro; el halo lo separa de la ortofoto. */
+.pc-trazo__linea { filter: drop-shadow(0 0 2px var(--capa-candidato-halo)) drop-shadow(0 0 1px var(--capa-candidato-halo)); }
 .pc-ficha-serie--sin-trazo .pc-trazo { display: none; }
 .pc-ficha-pie { display: grid; gap: var(--space-1); font-size: var(--text-sm); }
 .pc-ficha-periodo { font-size: var(--text-md); }

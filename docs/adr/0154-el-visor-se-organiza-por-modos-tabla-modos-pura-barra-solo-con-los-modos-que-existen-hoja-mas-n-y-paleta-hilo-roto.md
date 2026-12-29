@@ -75,3 +75,15 @@ No bloquean; cambiarlos es tocar una constante y anotarlo aquí.
 - Qué muestra la tarjeta mínima en móvil (hoy, el aviso fijo).
 - Ancho del panel de escritorio (23,5rem).
 - (#866) Violeta del Camino actual en `hebras`; se parece algo a la capa de contexto de planeamiento (gris violáceo, apagada por defecto), de la que la separan el patrón y el relleno.
+
+## Enmienda 2026-12-29 (historia #1108): el visor abre en conocer y recorrer
+
+Decisión del fundador (épica #1107): al entrar, el visor invita a conocer y recorrer, no a vigilar.
+
+1. **Capas por defecto.** Caminos y Ruta listan `discrepancias` y `candidatos` en `apagadas`, como ya hacía Historia. Un enlace a un tramo enciende su capa; como las capas por zona solo se piden encendidas (#878), al abrir un enlace con `tramo` se pide además el fichero de indicios del municipio.
+2. **Un solo control**, «Estado de los caminos», el mismo objeto de ajuste en los tres modos. Lleva `cualquiera: true`: se muestra encendido si alguna de sus capas lo está y entonces las apaga todas. Sustituye a «Indicios a verificar» (§ de la tabla de modos). Ruta suma `candidatos` a sus capas. Con el control apagado, la cinta de Ruta es un trazo liso, sin leyenda ni «sin nada por comprobar», con una frase que dice cómo verlos. La hoja «+N» conserva un interruptor por capa como desglose, agrupados bajo el mismo nombre.
+3. **Color neutro.** Indicios y tramos pasan a un gris neutro `#666c72` con halo blanco (contraste 5:1 con el halo y 3:1 con la superficie oscura, así las muestras sirven en los dos temas) en `BASE`, en los tokens y en el original del sistema de diseño; desaparecen el ámbar de `hiloRoto`/`hiloFino` y el bermellón de `candidato`. Se distinguen de vías y camino por patrón (puntos; raya y punto). Los tokens son los mismos en el backoffice (copia idéntica).
+4. **Portada.** Lema, título, metadatos y dos entradas («Recorre una vía», «Las vías de la comarca»). En móvil se pliegan al entrar en un municipio, en Ruta o Historia o con una hoja abierta.
+5. **Invitación** «¿Has pasado por aquí? Cuéntanos cómo está» en las fichas: enlace a `contacto/`, o el formulario existente si el aviso es posible. No guarda ni promete publicar nada.
+6. **Grosor según el zoom** (petición del fundador en la PR de #1108). Los grosores de `BASE` son los de cerca (zoom 15 o más); de lejos se multiplican por un factor interpolado (`GROSOR_ZOOM`: 0,3 a zoom 9, 0,4 a 11, 0,65 a 13), con un mínimo de línea y de halo para conservar el contraste. El patrón y el orden de grosor entre capas no cambian. `mapa.js` repinta al terminar cada zoom. La zona de toque no adelgaza: las capas pulsables llevan una diana invisible de 16 px como mínimo (`dianaPulsables`).
+7. **Cinta y revisados** (revisión de la PR). Los tramos revisados a mano no llevan km, así que la cinta no puede pintarlos: su gris dice «Sin marcas automáticas en las fuentes consultadas», no «nada», y una frase avisa de que los revisados se miran en el mapa. La cinta está encendida si lo está el control (cualquiera de sus dos capas).

@@ -3347,6 +3347,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: la entrada de publicación lleva en su manifiesto el commit y la fecha, así que su sha256 cambia con cada commit o cada día: `subir-entrada-publicacion` solo dice `sin cambios` si se repite el mismo día sobre el mismo `HEAD`. Repetir la pasada sube entradas nuevas (inmutables, no pasa nada), pero no lo tomes por un cambio de datos.
 - **Aplica a**: `datos-privados subir-entrada-publicacion`, `pasada-publicacion`.
 
+## [2026-12-29] Historia #1108 — el visor abre en conocer y recorrer
+
+- **Lección**: apagar por defecto una capa por zona rompe en silencio los enlaces `?tramo=`: desde #878 sus ficheros solo se piden con la capa encendida, así que el visor decía «ya no está publicado». Quien cambie lo que nace encendido prueba también abrir un enlace a un tramo.
+- **Aplica a**: `site/controlador.js`, `site/modos.js`, implementación.
+- **Lección**: cambiar un rótulo del visor toca decenas de tests de historias anteriores que fijan el literal o la paleta; lanzar primero `tests/site/visor.test.mjs` entero localiza casi todos antes de la suite de Python. Los nombres de capa que vienen en `site/datos/` no cambian con los del visor.
+- **Aplica a**: `site/config.js`, `site/index.html`, tests.
 ## [2026-12-29] Historia #1106 — Releases inmutables y subida reanudable
 
 - **Lección**: el repo privado tiene releases inmutables: borrar una no libera su etiqueta (`tag_name was used by an immutable release`), y la etiqueta es fecha y huella. Una subida de varios pasos (release, procedencia, catálogo) tiene que poder repetirse: se compara nombre, tamaño y `digest` del adjunto, se acepta el fichero ya escrito con los mismos bytes y el conflicto del catálogo (HTTP 409 o sha) se relee y reconstruye, nunca se reescribe a ciegas. Probar una subida real dos veces seguidas antes de darla por idempotente.
@@ -3361,3 +3367,5 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Aplica a**: `curated/relatos/`.
 - **Lección**: que el documento citado esté en `curated/` no basta: en la revisión faltaba un deslinde de 1972 en un relato. El test compara en los dos sentidos las fechas y anchuras del texto con los actos y anchuras de `vias.json` (todo acto fechado se cuenta; ninguna fecha sin dato curado). La licencia de una fuente la fija su tipo (ADR 0180): un «asumido:» del documento va en el nombre de la fuente.
 - **Aplica a**: `curated/relatos/`, `tests/acceptance/test_historia_1113.py`.
+- **Lección**: al adelgazar trazos con el zoom, el área pulsable se adelgaza con ellos: la diana invisible va en las capas pulsables. Y el `L` falso de `visor.test.mjs` guarda un solo manejador por evento de mapa: un segundo `mapa.on("zoomend")` pisa al primero.
+- **Aplica a**: `site/mapa.js`, `tests/site/visor.test.mjs`.

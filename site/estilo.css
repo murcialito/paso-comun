@@ -59,6 +59,13 @@ a { color: var(--color-accent); }
 .cabecera .logo { display: block; height: 1.75rem; min-height: 24px; width: auto; }
 .pc-lema { margin: var(--space-1) 0 var(--space-3); font-size: var(--text-sm); color: var(--color-muted); }
 .pc-lema strong { color: var(--color-fg); }
+/* Historia #1108: invitación de portada (recorrer una vía y las vías de la comarca). */
+.pc-invitacion { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-3); }
+.pc-invitacion__enlace { display: inline-flex; align-items: center; justify-content: center; flex: 1 1 auto; min-height: var(--tap); padding: 0 var(--space-3); font-size: var(--text-sm); text-align: center; text-decoration: none; white-space: nowrap; }
+.pc-invitacion .pc-invitacion__enlace--principal { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
+.pc-invitacion .pc-invitacion__enlace--principal:hover { background: var(--color-accent-hover); }
+.pc-ficha__invitacion { margin: var(--space-3) 0 0; }
+.pc-ficha__invitacion .pc-boton { min-height: var(--tap); display: inline-flex; align-items: center; text-align: left; }
 /* Menú del sitio (historia #602, ADR 0108): sustituye al enlace «Divulgación» de #525. Es un
    <details>: funciona sin JavaScript; app.js y vista.js solo lo cierran con Escape, al pulsar
    fuera o al elegir. En escritorio va arriba a la derecha de la tarjeta; en móvil, al final de la
@@ -236,7 +243,7 @@ legend { padding: 0; font-size: var(--text-xs); font-weight: var(--weight-bold);
 .pc-muestra--informativo .h { stroke: var(--capa-informativo-halo); stroke-opacity: 0.45; stroke-width: 6; }
 .pc-muestra--informativo .l { stroke: var(--capa-informativo); stroke-opacity: 0.75; stroke-width: 3; }
 .pc-muestra--candidato .h, .pc-muestra--candidato .l { stroke-dasharray: 14 6 2 6; }
-.pc-muestra--candidato .h { stroke: var(--capa-candidato-halo); stroke-opacity: 0.7; stroke-width: 7; }
+.pc-muestra--candidato .h { stroke: var(--capa-candidato-halo); stroke-opacity: 0.9; stroke-width: 7; }
 .pc-muestra--candidato .l { stroke: var(--capa-candidato); stroke-width: 4; }
 .pc-capa__resumen:not(:empty) { padding: 0 0 var(--space-2) calc(44px + var(--space-3)); color: var(--color-muted); font-size: var(--text-sm); }
 .pc-capa__resumen p { margin: var(--space-1) 0 0; }
@@ -244,11 +251,11 @@ legend { padding: 0; font-size: var(--text-xs); font-weight: var(--weight-bold);
 .pc-detalle.pc-medicion { border-top: 0; padding-top: 0; }
 .pc-medicion .pc-detalle__titulo { min-height: var(--tap); font-weight: var(--weight-regular); color: var(--color-accent); }
 .pc-medicion[open] > .pc-detalle__titulo { color: var(--color-fg); }
-.pc-muestra--baja .h { stroke-width: 8; stroke-opacity: 0.55; stroke-dasharray: 1 12; }
+.pc-muestra--baja .h { stroke-width: 8; stroke-opacity: 0.9; stroke-dasharray: 1 12; }
 .pc-muestra--baja .l { stroke-width: 5; stroke-dasharray: 1 12; }
-.pc-muestra--media .h { stroke-width: 10; stroke-opacity: 0.65; stroke-dasharray: 1 11; }
+.pc-muestra--media .h { stroke-width: 10; stroke-opacity: 0.9; stroke-dasharray: 1 11; }
 .pc-muestra--media .l { stroke-width: 7; stroke-dasharray: 1 11; }
-.pc-muestra--alta .h { stroke-width: 12; stroke-opacity: 0.75; stroke-dasharray: 1 10; }
+.pc-muestra--alta .h { stroke-width: 12; stroke-opacity: 0.9; stroke-dasharray: 1 10; }
 .pc-muestra--alta .l { stroke-width: 9; stroke-dasharray: 1 10; }
 
 /* Interruptor: el apagado usa --color-muted (--color-line-strong no llega a 3:1, lección de #114). */
@@ -318,8 +325,8 @@ legend { padding: 0; font-size: var(--text-xs); font-weight: var(--weight-bold);
 .pc-ficha__cuerpo { overflow-y: auto; padding: var(--space-4) var(--space-5) var(--space-5); overscroll-behavior: contain; }
 .pc-ficha[data-tipo="candidato"] .pc-ficha__tipo { color: var(--color-fg); }
 .pc-ficha[data-tipo="candidato"] .pc-ficha__tipo::before, .pc-ficha[data-tipo="indicio"] .pc-ficha__tipo::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: var(--space-2); border-radius: 50%; vertical-align: 0; }
-.pc-ficha[data-tipo="candidato"] .pc-ficha__tipo::before { background: var(--capa-candidato); }
-.pc-ficha[data-tipo="indicio"] .pc-ficha__tipo::before { background: var(--capa-indicio); }
+.pc-ficha[data-tipo="candidato"] .pc-ficha__tipo::before { background: var(--capa-candidato); box-shadow: 0 0 0 2px var(--capa-candidato-halo); }
+.pc-ficha[data-tipo="indicio"] .pc-ficha__tipo::before { background: var(--capa-indicio); box-shadow: 0 0 0 2px var(--capa-indicio-halo); }
 body[data-ficha="abierta"] .leaflet-right { right: calc(var(--ficha-ancho) + var(--hueco)); }
 
 .ficha > * { margin: 0; }
@@ -464,6 +471,7 @@ button.pc-tramos__fila:hover { background: var(--color-surface-2); }
 .pc-comparacion__lienzo img { display: block; width: 100%; height: auto; }
 .pc-comparacion__trazo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .pc-comparacion__trazo[hidden] { display: none; }
+.pc-comparacion__trazo { filter: drop-shadow(0 0 2px var(--capa-candidato-halo)) drop-shadow(0 0 1px var(--capa-candidato-halo)); }
 .pc-comparacion__trazo polyline { stroke: var(--capa-candidato); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .pc-comparacion__imagen figcaption { margin-top: var(--space-1); }
 .pc-comparacion__periodo { font-weight: var(--weight-bold); }
@@ -595,8 +603,8 @@ body[data-paleta="hiloRoto"] { --capa-vias: var(--capa-hilo-camino); --capa-vias
 /* Base casi monocroma: el mapa gris del IGN algo atenuado para que el camino sea el único color. Solo el
    fondo «Mapa»: la ortofoto que Caminos pone al entrar en un municipio (#980) va al 100 %. */
 body[data-modo="caminos"] #mapa .pc-fondo--mapa { opacity: 0.72; }
-/* Rótulo «Indicio a verificar» / «Tramo a verificar» en el mapa (zoom ≥ 15): botón pulsable (#974); la zona táctil llega a 44 px con un halo invisible. */
-.leaflet-tooltip.pc-etiqueta-indicio { padding: 1px var(--space-2); font: var(--weight-bold) var(--text-xs)/1.3 var(--font-sans); color: var(--color-fg); background: var(--color-surface); border: 2px dashed var(--capa-indicio); border-radius: var(--radius-pill); box-shadow: var(--shadow-1); pointer-events: auto; cursor: pointer; }
+/* Rótulo «Tramo por comprobar» en el mapa (zoom ≥ 15): botón pulsable (#974); la zona táctil llega a 44 px con un halo invisible. */
+.leaflet-tooltip.pc-etiqueta-indicio { padding: 1px var(--space-2); font: var(--weight-bold) var(--text-xs)/1.3 var(--font-sans); color: var(--color-fg); background: var(--color-surface); border: 2px dashed var(--color-fg); border-radius: var(--radius-pill); box-shadow: var(--shadow-1); pointer-events: auto; cursor: pointer; }
 .leaflet-tooltip.pc-etiqueta-indicio::after { content: ""; position: absolute; inset: -11px -6px; }
 .leaflet-tooltip.pc-etiqueta-indicio:hover { border-style: solid; }
 .leaflet-tooltip.pc-etiqueta-indicio::before { display: none; }
@@ -810,18 +818,27 @@ body[data-recorrido="abierto"] .pc-cortina { display: none; }
     left: var(--hueco);
     right: var(--hueco);
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1) var(--space-2);
     padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
     background: var(--color-surface);
     border: 1px solid var(--color-line);
-    border-radius: var(--radius-pill);
+    border-radius: calc(var(--tap) / 2 + var(--space-1));
     box-shadow: var(--shadow-map);
   }
   .cabecera h1 { margin: 0; flex: none; min-height: 0; padding-right: 0; }
   .cabecera .logo { height: 1.5rem; }
-  /* En la barra móvil no cabe: el aviso del mapa dice lo mismo, siempre visible. */
-  .pc-lema { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* #1108: la invitación es la segunda fila de la barra. Fuera de la primera pantalla (municipio,
+     Ruta, Historia o ficha) se pliega para no tapar el mapa. */
+  .pc-lema { order: 5; flex: 1 0 100%; margin: 0; font-size: var(--text-sm); text-align: center; }
+  .pc-invitacion { order: 6; flex: 1 0 100%; flex-wrap: nowrap; margin: 0; padding: 0 var(--space-1) var(--space-1) 0; margin-left: calc(-1 * var(--space-2)); }
+  .pc-invitacion__enlace { flex: 1 1 0; padding: 0 var(--space-2); border-radius: var(--radius-pill); }
+  body[data-ambito="municipio"] .pc-lema, body[data-ambito="municipio"] .pc-invitacion,
+  body[data-modo="ruta"] .pc-lema, body[data-modo="ruta"] .pc-invitacion,
+  body[data-modo="historia"] .pc-lema, body[data-modo="historia"] .pc-invitacion,
+  body[data-ficha="abierta"] .pc-lema, body[data-ficha="abierta"] .pc-invitacion,
+  body[data-panel="abierto"] .pc-lema, body[data-panel="abierto"] .pc-invitacion { display: none; }
   .pc-buscador { flex: 1; min-width: 0; }
   .pc-buscador input { min-height: 40px; }
   /* Menú: icono de 44 px al final de la píldora; el panel cae bajo ella, a todo su ancho. */
@@ -848,7 +865,8 @@ body[data-recorrido="abierto"] .pc-cortina { display: none; }
   .pc-cuerpo__tirador { display: block; width: 36px; height: 4px; border-radius: var(--radius-pill); background: var(--color-muted); }
   .pc-cuerpo__contenido { padding-top: 0; }
   .pc-ficha { max-height: 55%; }
-  .pc-ficha[data-ampliada="true"] { max-height: calc(100% - 64px); }
+  /* #1108: ampliada, deja a la vista la barra y el aviso permanente. */
+  .pc-ficha[data-ampliada="true"] { max-height: calc(100% - var(--barra-bajo, 60px) - 72px); }
   .pc-ficha__cabecera { padding: var(--space-1) var(--space-2) var(--space-3) var(--space-4); }
   .pc-ficha__asa { display: flex; grid-column: 1 / -1; align-items: center; justify-content: center; width: 100%; min-height: 28px; padding: 0; background: none; border: 0; cursor: pointer; }
   .pc-ficha__cerrar { grid-row: 2 / span 2; margin-top: 0; }
@@ -857,7 +875,7 @@ body[data-recorrido="abierto"] .pc-cortina { display: none; }
   /* La hoja abierta tapa la atribución del mapa: la repite en su pie fijo, siempre visible. */
   .pc-hoja__atribucion { display: block; flex: none; margin: 0; padding: var(--space-1) var(--space-4) calc(var(--space-1) + env(safe-area-inset-bottom)); font-size: var(--text-xs); line-height: 1.4; color: var(--color-fg); background: var(--color-surface-2); border-top: 1px solid var(--color-line); }
   body:not([data-panel="abierto"]) #panel-atribucion { display: none; }
-  .pc-avisos { left: var(--hueco); right: var(--hueco); bottom: auto; top: calc(var(--hueco) + 60px); max-width: none; }
+  .pc-avisos { left: var(--hueco); right: var(--hueco); bottom: auto; top: calc(var(--barra-bajo, 60px) + var(--space-1)); max-width: none; }
   /* La atribución sube por encima del dock de modos (app.js mide su alto en --modos-alto). */
   .leaflet-bottom { bottom: var(--modos-alto, var(--asa-alto)); }
   /* Dock de modos (#856): barra de modos abajo, al alcance del pulgar; la fila de ajustes y la
@@ -906,7 +924,7 @@ body[data-recorrido="abierto"] .pc-cortina { display: none; }
   .pc-atrib-control { display: block; margin: 0 var(--hueco) var(--hueco) 0; }
   .pc-atrib--plegada { display: none; }
   .leaflet-container .leaflet-right .leaflet-control-attribution { max-width: calc(100vw - 2 * var(--hueco)); margin: 0 var(--hueco) var(--space-2) 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--color-line); box-shadow: var(--shadow-2); }
-  .pc-toast { top: calc(var(--hueco) + 120px); }
+  .pc-toast { top: calc(var(--barra-bajo, 60px) + 68px); }
 }
 
 /* --- Recorrido por los vuelos (historia #862, ADR 0157) ---------------------------------------
@@ -1017,7 +1035,7 @@ body[data-ficha="abierta"] .pc-recorrer { right: calc(var(--ficha-ancho) + 2 * v
 .pc-recorrer__nota { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--color-muted); }
 .pc-recorrer__precision { color: var(--color-fg); }
 @media (max-width: 899px) {
-  .pc-recorrer { top: calc(var(--hueco) + 120px); bottom: auto; left: var(--hueco); right: var(--hueco); max-width: none; flex-direction: column; align-items: flex-end; }
+  .pc-recorrer { top: calc(var(--barra-bajo, 60px) + 68px); bottom: auto; left: var(--hueco); right: var(--hueco); max-width: none; flex-direction: column; align-items: flex-end; }
   body[data-ficha="abierta"] .pc-recorrer { right: var(--hueco); }
   .pc-recorrer__tarjeta { align-self: stretch; }
 }

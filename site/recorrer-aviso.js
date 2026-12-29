@@ -11,15 +11,15 @@ export const AVISO_RECORRER_TEXTOS = Object.freeze({
   parrafos: Object.freeze([
     "Que un trazado figure en el mapa no da permiso para entrar en una finca cerrada. Si hay una puerta cerrada, una valla o un cercado, no pases ni los saltes.",
     "Si el paso parece cortado, anota dónde y cuándo y haz una foto desde donde puedas estar. No discutas con nadie.",
-    "El mapa es orientativo: lo que ves es un indicio a verificar, y tu posición puede fallar varios metros.",
+    "El mapa es orientativo: lo que ves está por comprobar, y tu posición puede fallar varios metros.",
   ]),
   // Solo con avisos abiertos y un tramo publicado seleccionado.
   enlaceAviso: "¿Has encontrado el paso cortado? Envía un aviso",
 });
 
 export const AVISO_RECORRER_VALIDACION = Object.freeze({
-  fecha: "2026-11-29",
-  comentario: "comentario del fundador en la issue #410",
+  fecha: "2026-12-29",
+  comentario: "issue #410; última frase renovada por encargo del fundador en la historia #1108",
 });
 
 // Rótulos de los controles (no son parte del texto aprobado).

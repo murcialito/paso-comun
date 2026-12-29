@@ -8,6 +8,17 @@
 
 export const MODO_POR_DEFECTO = "caminos";
 
+// Historia #1108: el único control de los tramos por comprobar, el mismo en todos los modos.
+// `cualquiera`: se muestra encendido si alguna de sus capas lo está (un enlace enciende solo una) y
+// pulsarlo entonces apaga todas.
+const ESTADO_CAMINOS = Object.freeze({
+  id: "indicios",
+  tipo: "capas",
+  texto: "Estado de los caminos",
+  capas: Object.freeze(["discrepancias", "candidatos"]),
+  cualquiera: true,
+});
+
 export const MODOS = Object.freeze([
   Object.freeze({
     id: "caminos", // [a-z]{1,20}; es el valor de `modo=` en el enlace
@@ -15,15 +26,12 @@ export const MODOS = Object.freeze([
     // Decisión del fundador (21-12-2026): vías pecuarias, camino actual e indicios.
     capas: Object.freeze(["vias_pecuarias", "camino_actual", "discrepancias", "candidatos"]),
     ajustes: Object.freeze([
-      Object.freeze({
-        id: "indicios",
-        tipo: "capas",
-        texto: "Indicios a verificar",
-        capas: Object.freeze(["discrepancias", "candidatos"]),
-      }),
+      ESTADO_CAMINOS,
       Object.freeze({ id: "camino", tipo: "capas", texto: "Camino actual", capas: Object.freeze(["camino_actual"]) }),
       Object.freeze({ id: "fondo", tipo: "fondo" }), // Mapa / Ortofoto, rótulos de CONFIG.fondos
     ]),
+    // Historia #1108: el estado de los caminos nace apagado; lo enciende la persona o un enlace.
+    apagadas: Object.freeze(["discrepancias", "candidatos"]),
     fondo: "mapa", // en España (enmienda del ADR 0051 §3)
     // Historia #980: al entrar en un municipio, la ortofoto con rótulos (ADR 0051 §10); opcional.
     fondoMunicipio: "ortofoto",
@@ -39,11 +47,9 @@ export const MODOS = Object.freeze([
   Object.freeze({
     id: "ruta",
     nombre: "Ruta",
-    capas: Object.freeze(["vias_pecuarias", "camino_actual", "discrepancias"]),
-    ajustes: Object.freeze([
-      Object.freeze({ id: "indicios", tipo: "capas", texto: "Indicios a verificar", capas: Object.freeze(["discrepancias"]) }),
-      Object.freeze({ id: "fondo", tipo: "fondo" }),
-    ]),
+    capas: Object.freeze(["vias_pecuarias", "camino_actual", "discrepancias", "candidatos"]),
+    ajustes: Object.freeze([ESTADO_CAMINOS, Object.freeze({ id: "fondo", tipo: "fondo" })]),
+    apagadas: Object.freeze(["discrepancias", "candidatos"]),
     fondo: "mapa",
     paleta: "hiloRoto",
     etiquetas: Object.freeze(["discrepancias"]),
@@ -61,12 +67,7 @@ export const MODOS = Object.freeze([
     ajustes: Object.freeze([
       Object.freeze({ id: "vias", tipo: "capas", texto: "Vías pecuarias", capas: Object.freeze(["vias_pecuarias"]) }),
       Object.freeze({ id: "camino", tipo: "capas", texto: "Camino actual", capas: Object.freeze(["camino_actual"]) }),
-      Object.freeze({
-        id: "indicios",
-        tipo: "capas",
-        texto: "Indicios a verificar",
-        capas: Object.freeze(["discrepancias", "candidatos"]),
-      }),
+      ESTADO_CAMINOS,
     ]),
     // Campo de #864: capas del modo que nacen apagadas (se encienden con su ajuste).
     apagadas: Object.freeze(["discrepancias", "candidatos"]),
@@ -228,7 +229,7 @@ export function estadoAjustes(modo, visibles, fondo, fondos = [], capas = []) {
       id: ajuste.id,
       tipo: "capas",
       texto: ajuste.texto,
-      activo: ajuste.capas.every((id) => visibles[id] === true),
+      activo: ajuste.cualquiera === true ? ajuste.capas.some((id) => visibles[id] === true) : ajuste.capas.every((id) => visibles[id] === true),
       muestra: primera?.muestra ?? null,
     };
   });

@@ -28,15 +28,16 @@ def _html() -> str:
 
 def test_ca1_capa_en_el_panel_apagada_y_con_atribucion_condicionada(tmp_path: Path) -> None:
     """CA1. Dado un índice con la capa `candidatos` en un municipio, cuando se abre el visor,
-    entonces la capa aparece en el panel con el título «Tramos a verificar (no son un
-    dictamen)», **apagada**, y su atribución solo se muestra en el mapa cuando se activa y está
+    entonces la capa aparece en el panel con el título «Tramos por comprobar revisados a
+    mano (no son un dictamen)» (#1108), **apagada**, y su atribución solo se muestra
+    en el mapa cuando se activa y está
     cargada."""
     html = _html()
     casilla = re.search(r'<input[^>]*id="capa-candidatos"[^>]*>', html)
     assert casilla is not None and "checked" not in casilla.group(0)
     assert re.search(
         r'<label for="capa-candidatos"[^>]*>.*?'
-        r"Tramos a verificar \(no son un dictamen\)</span>",
+        r"Tramos por comprobar revisados a mano \(no son un dictamen\)</span>",
         html,
         re.DOTALL,
     )
@@ -72,8 +73,11 @@ def test_ca4_fichero_roto_o_sin_medicion_da_error_sin_tramos(tmp_path: Path) -> 
 
 def test_ca5_sin_la_capa_en_el_indice_dice_sin_tramos_publicados(tmp_path: Path) -> None:
     """CA5. Dado un municipio cuyo índice no lista `candidatos`, cuando se elige, entonces la
-    capa muestra «sin tramos a verificar publicados» (no error) y no se pide ningún fichero."""
-    assert "sin tramos a verificar publicados" in (SITE / "config.js").read_text(encoding="utf-8")
+    capa muestra «sin tramos revisados a mano publicados» (no error; #1108)
+    y no se pide ningún fichero."""
+    assert "sin tramos revisados a mano publicados" in (SITE / "config.js").read_text(
+        encoding="utf-8"
+    )
     assert_node_tests_pass("^H171 CA5:|^H171: al cambiar", tmp_path, minimum=2)
 
 
@@ -102,9 +106,8 @@ def test_ca7_estilo_propio_distinguible_con_tema_oscuro_halo_y_orden(tmp_path: P
     assert re.search(rf"--capa-candidato:\s*{color};", tokens)
     halo = re.search(r'candidato: \{.*?halo: \{ color: "(#\w+)"', estilos)
     assert halo is not None and f"--capa-candidato-halo: {halo.group(1)};" in tokens
-    oscuro = re.search(r'oscuro\.candidato\.color = "(#\w+)"', estilos)
-    assert oscuro is not None
-    assert tokens.count(f"--capa-candidato: {oscuro.group(1)};") == 2  # preferencia y forzado
+    # #1108: el neutro es el mismo en claro y en los dos bloques oscuros (preferencia y forzado).
+    assert tokens.count(f"--capa-candidato: {color};") == 3
     muestra = re.search(r"\.pc-muestra--candidato \.h, [^{]*\{\s*stroke-dasharray:\s*([^;]+);", css)
     assert muestra is not None and muestra.group(1) == patron
     assert_node_tests_pass("^H171 CA7:", tmp_path, minimum=2)
@@ -120,8 +123,11 @@ def test_ca8_textos_visibles_sin_palabras_vetadas_ni_referencias_catastrales(
     `public_card.WARNING`."""
     config = (SITE / "config.js").read_text(encoding="utf-8")
     titulo = re.search(r'id: "candidatos",\s*titulo: "([^"]+)"', config)
-    assert titulo is not None and titulo.group(1) == CANDIDATE_LAYER_NAME
-    assert CANDIDATE_LAYER_NAME in _html()
+    # #1108: el visor rotula la capa «por comprobar»; los datos publicados y el dominio
+    # conservan su nombre (la issue no los toca).
+    assert titulo is not None
+    assert titulo.group(1) == "Tramos por comprobar revisados a mano (no son un dictamen)"
+    assert titulo.group(1) in _html()
     publicado = json.loads(CANDIDATOS.read_text(encoding="utf-8"))
     assert publicado["properties"]["nombre_capa"] == CANDIDATE_LAYER_NAME
     assert publicado["properties"]["aviso"] == WARNING

@@ -133,6 +133,8 @@ def test_ca2_caminos_enciende_vias_camino_e_indicios_y_el_mapa_ocupa_la_pantalla
     assert_node_tests_pass("H856 CA2:", tmp_path)
     modos = (SITE / "modos.js").read_text(encoding="utf-8")
     assert '["vias_pecuarias", "camino_actual", "discrepancias", "candidatos"]' in modos
+    # #1108: el modo las ofrece, pero nacen apagadas hasta encender «Estado de los caminos».
+    assert 'apagadas: Object.freeze(["discrepancias", "candidatos"])' in modos
     # El HTML sigue con los indicios sin `checked` (#95, #171): lo que los enciende es el modo.
     html = INDEX.read_text(encoding="utf-8")
     for ident in ("discrepancias", "candidatos", *CONTEXTO):
@@ -141,7 +143,7 @@ def test_ca2_caminos_enciende_vias_camino_e_indicios_y_el_mapa_ocupa_la_pantalla
     assert re.search(
         r"\.pc-mapa \{ position: absolute; inset: 0; \}", ESTILO.read_text(encoding="utf-8")
     )
-    assert "Cartografía informativa, no es un deslinde." in html
+    assert "Cartografía informativa, no es un deslinde;" in html  # #1108
 
 
 def test_ca3_base_casi_monocroma_camino_en_color_y_hueco_ambar_con_etiqueta(tmp_path: Path) -> None:
@@ -193,7 +195,7 @@ def test_ca5_hoja_con_los_interruptores_agrupados(tmp_path: Path) -> None:
         leyendas.append((g.attrs["data-grupo"], leyenda))
     assert [g for g, _ in leyendas] == ["oficiales", "actuales", "indicios", "contexto"]
     html = INDEX.read_text(encoding="utf-8")
-    for titulo in ("Oficiales", "Actuales", "Indicios", "Contexto"):
+    for titulo in ("Oficiales", "Actuales", "Estado de los caminos", "Contexto"):  # #1108
         assert f"<legend>{titulo}</legend>" in html
     assert "Históricas" not in html, "un grupo sin capas no se escribe"
     for ident in (
@@ -356,7 +358,8 @@ def test_ca14_paleta_hilo_roto_sin_rojo_y_contraste(tmp_path: Path) -> None:
     # Las muestras siguen la paleta con tokens del sistema de diseño (copia fiel en docs/).
     for ruta in (SITE / "css" / "tokens.css", RAIZ / "docs/design-system/site/css/tokens.css"):
         tokens = ruta.read_text(encoding="utf-8")
-        assert "--capa-hilo-camino: #0072b2" in tokens and "--capa-hilo-indicio: #e69f00" in tokens
+        # #1108: el estado de los caminos es neutro, sin ámbar.
+        assert "--capa-hilo-camino: #0072b2" in tokens and "--capa-hilo-indicio: #666c72" in tokens
 
 
 def test_ca15_invariantes_sobre_la_estructura_nueva() -> None:
@@ -369,7 +372,7 @@ def test_ca15_invariantes_sobre_la_estructura_nueva() -> None:
     apagadas."""
     html = INDEX.read_text(encoding="utf-8")
     # Aviso fijo y aviso del panel.
-    assert "Cartografía informativa, no es un deslinde." in html
+    assert "Cartografía informativa, no es un deslinde;" in html  # #1108
     assert "<strong>Aviso:</strong> la capa de vías pecuarias es cartografía" in html
     # Atribución visible: pies de las hojas y control de Leaflet por encima del dock.
     assert 'id="panel-atribucion"' in html and 'id="ficha-atribucion"' in html

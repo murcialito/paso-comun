@@ -216,8 +216,8 @@ def test_ca8_falla_sin_canonical_o_con_description_repetida(tmp_path: Path) -> N
 def test_ca9_portada_no_exagera_el_ambito() -> None:
     """Dada la portada, cuando se lee su `meta description` y `og:description`, entonces no
     dicen «en España» ni plural de comunidades; dicen que el piloto cubre Colmenar de Oreja y su
-    entorno en la Comunidad de Madrid, y siguen diciendo «indicios a verificar, nunca
-    ilegalidades»."""
+    entorno en la Comunidad de Madrid, y siguen diciendo que lo por comprobar no es un
+    dictamen (#1108)."""
     assert de.problemas_descripcion_portada(SITE) == []
 
 

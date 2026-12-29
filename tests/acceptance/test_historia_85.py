@@ -199,8 +199,13 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
     # los únicos enlaces relativos admitidos son las secciones del menú común del sitio, y cada
     # una debe existir en el sitio.
     secciones = {"divulgacion/", "metodologia/", "colabora/", "quienes-somos/", "contacto/"}
+    # #1108: la invitación de la portada abre el modo Ruta y la página de las vías.
+    invitacion = {"?modo=ruta": "index.html", "divulgacion/vias-de-la-comarca.html": None}
     enlaces = [a.get("href") or "" for t, a in html.tags if t == "a"]
     for enlace in enlaces:
+        if enlace in invitacion:
+            assert (sitio / (invitacion[enlace] or enlace)).is_file(), enlace
+            continue
         if enlace in secciones:
             assert (sitio / enlace / "index.html").is_file(), enlace
             continue
@@ -354,12 +359,12 @@ def test_ca5_aviso_de_vias_pecuarias_e_indicios_en_html_estatico() -> None:
     """CA5. Dado cualquier estado del visor cuando se carga la página entonces se ve, escrito en
     el HTML estático (no inyectado por JS), el aviso de `NOTICE` para vías pecuarias
     («cartografía de carácter informativo, no un deslinde»), además de la frase de principios
-    «indicios a verificar» que ya tiene la portada."""
+    que lo por comprobar no es un dictamen (#1108)."""
     aviso = _aviso_vias_pecuarias_notice()
     assert aviso == "cartografía de carácter informativo, no un deslinde"
     texto = _texto_visible(_html())
     assert aviso in texto
-    assert "indicios a verificar" in texto
+    assert "por comprobar no es un dictamen" in texto  # #1108
     # No depende de ningún estado: no está en ningún elemento que el JS reescriba.
     # #185: el selector pasa a buscador y la ficha a un panel; ninguno lleva el aviso.
     reescritos = {

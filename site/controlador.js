@@ -1010,6 +1010,7 @@ export function crearControlador({
     zonaVista: new Set(), // ine que cortaban el encuadre en la última pasada
     zonaLejos: false, // aviso de zoom bajo mostrado (#878)
     zonaOmitidos: new Set(), // ine en pantalla sin pedir por el zoom o el tope (#878)
+    tramoPendiente: false, // #1108: se está abriendo el tramo de un enlace
     procedencias: new Map(), // `capa|ine` -> `.procedencia.json` válida o null (#412)
     erroresMunicipio: [], // fallos de las capas por municipio elegido (montes, cauces, tramos)
     temporizador: null,
@@ -1054,7 +1055,8 @@ export function crearControlador({
   // los necesita (sin ellos diría «sin indicios» donde no lo sabe).
   const quiereCapaZona = (capa) =>
     !soloEncendidas || estado.capas[capa.id].visible || derivadasDe(capa).some((d) => estado.capas[d.id].visible) ||
-    (capa.id === CAPA_INDICIOS_RUTA && (rutaConVia() || enHistoria())); // #864: su tabla `recorrido`
+    // #864: su tabla `recorrido`. #1108: y para abrir el tramo de un enlace, aunque nazcan apagados.
+    (capa.id === CAPA_INDICIOS_RUTA && (rutaConVia() || enHistoria() || estado.tramoPendiente));
   const claveZona = (capaId, ine) => `${capaId}|${ine}`;
   // Historia #825: una capa derivada (`datosDe`) no tiene fichero propio; se alimenta del de su
   // fuente. `ficheroDe` es la capa cuyo fichero se pide; `derivadasDe`, las que reparten el suyo.
@@ -1176,7 +1178,8 @@ export function crearControlador({
   function cambiarAjuste(id) {
     const ajuste = modoActual()?.ajustes.find((a) => a.id === id);
     if (!ajuste || ajuste.tipo !== "capas") return;
-    const encender = !ajuste.capas.every((capaId) => estado.capas[capaId]?.visible === true);
+    const vistas = ajuste.capas.filter((capaId) => estado.capas[capaId]?.visible === true).length;
+    const encender = ajuste.cualquiera === true ? vistas === 0 : vistas < ajuste.capas.length;
     for (const capaId of ajuste.capas) {
       cambiarCapa(capaId, encender);
       vista.marcarCapa?.(capaId, encender);
@@ -1535,8 +1538,7 @@ export function crearControlador({
     estado.rutaIds = new Set(features.filter((f) => f?.properties?.tramo?.via === via?.id).map((f) => String(f.id)));
     if (rutaConVia() && [...estado.rutaIds].join("|") !== antes) mapa.reestilar?.(CAPA_INDICIOS_RUTA, atenuadoZona(CAPA_INDICIOS_RUTA));
     const sel = estado.seleccion?.capaId === CAPA_INDICIOS_RUTA ? String(estado.seleccion.id) : null;
-    ruta.vista.poner(
-      modeloRuta(
+    const modelo = modeloRuta(
         {
           vias: estado.vias.porId,
           municipios: estado.municipios,
@@ -1548,8 +1550,13 @@ export function crearControlador({
           textos: ruta.textos,
         },
         ruta,
-      ),
     );
+    // Historia #1108: con «Estado de los caminos» apagado, la cinta no marca tramos ni dice que no los haya.
+    // Los revisados a mano no llevan km: la cinta no los pinta y lo dice. El estado de la cinta es
+    // el del control: encendido si alguna de sus dos capas lo está.
+    const conRevisados = municipiosDeVia().some((ine) => "candidatos" in (estado.municipios.find((m) => m.ine === ine)?.capas ?? {}));
+    const apagado = ![CAPA_INDICIOS_RUTA, "candidatos"].some((id) => estado.capas[id]?.visible === true);
+    ruta.vista.poner({ ...modelo, apagado, conRevisados });
   }
   // Resalta la vía elegida (sus trozos no astilla de cualquier municipio) y atenúa lo demás.
   function pintarViaDeRuta({ encuadrar = true } = {}) {
@@ -2261,12 +2268,14 @@ export function crearControlador({
       vista.ponerEstadoCapa(capa.id, capa.id in municipio.capas ? "cargando" : estadoVacio(capa));
     }
     // Capas por zona (#407): el elegido y los vecinos que entran en el encuadre de destino.
+    estado.tramoPendiente = tramo !== null;
     const zona = cargarZona(municipio.bbox);
     const resultados = await Promise.allSettled(
       pendientes.map((capa) => cargarCapa(capa, municipio.capas[capa.id])),
     );
     await zona;
     if (peticion !== estado.peticion) return; // otra elección más reciente manda
+    estado.tramoPendiente = false;
 
     const errores = [];
     resultados.forEach((resultado, i) => {
@@ -2499,6 +2508,7 @@ export function crearControlador({
       if (encuadre) cargarZona(encuadre);
     }
     if (capa && esZona(capa)) for (const c of capasZona) actualizarVistaZona(c);
+    if (id === CAPA_INDICIOS_RUTA || id === "candidatos") refrescarRuta(); // #1108: la cinta sigue al control
   }
 
   function buscar(texto) {

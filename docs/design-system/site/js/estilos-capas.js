@@ -14,9 +14,9 @@
       // 3. Trazado histórico (planimetrías 1870-1880): discontinua
       trazadoHistorico: { color: '#e3a6d0', weight: 3,   opacity: 1,   dashArray: '10 7',  lineCap: 'butt',  halo: { color: '#2a1424', extra: 3, opacity: 0.6 } },
       // 4. Indicios de corte: punteado; la confianza sube con el tamaño y la densidad del punto
-      indicioBaja:      { color: '#56b4e9', weight: 5,   opacity: 0.85, dashArray: '1 12', lineCap: 'round', halo: { color: '#0b2433', extra: 3, opacity: 0.55, dashArray: '1 12' } },
-      indicioMedia:     { color: '#56b4e9', weight: 7,   opacity: 0.95, dashArray: '1 11', lineCap: 'round', halo: { color: '#0b2433', extra: 3, opacity: 0.65, dashArray: '1 11' } },
-      indicioAlta:      { color: '#56b4e9', weight: 9,   opacity: 1,   dashArray: '1 10',  lineCap: 'round', halo: { color: '#0b2433', extra: 3, opacity: 0.75, dashArray: '1 10' } }
+      indicioBaja:      { color: '#666c72', weight: 5,   opacity: 0.85, dashArray: '1 12', lineCap: 'round', halo: { color: '#ffffff', extra: 3, opacity: 0.9, dashArray: '1 12' } },
+      indicioMedia:     { color: '#666c72', weight: 7,   opacity: 0.95, dashArray: '1 11', lineCap: 'round', halo: { color: '#ffffff', extra: 3, opacity: 0.9, dashArray: '1 11' } },
+      indicioAlta:      { color: '#666c72', weight: 9,   opacity: 1,   dashArray: '1 10',  lineCap: 'round', halo: { color: '#ffffff', extra: 3, opacity: 0.9, dashArray: '1 10' } }
     },
     seleccionHalo: { claro: '#ffffff', oscuro: '#e8ebe8' }
   };
@@ -25,7 +25,6 @@
   BASE.oscuro.viasPecuarias.color = '#f2b33d';
   BASE.oscuro.caminoActual.color = '#fff6d6';
   BASE.oscuro.trazadoHistorico.color = '#edb9dd';
-  ['indicioBaja', 'indicioMedia', 'indicioAlta'].forEach(function (k) { BASE.oscuro[k].color = '#7cc8f0'; });
 
   /* Atenuado de los rasgos de los municipios vecinos (historia #478): factores sobre el estilo
      normal, por tema. Valores iniciales no validados. Solo afecta al estado 'normal'. */

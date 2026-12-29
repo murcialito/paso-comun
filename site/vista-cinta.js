@@ -317,11 +317,21 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
     } else if (elegida.cargando) {
       nodos.push(crear("p", "pc-ruta__estado", textos.cargando));
     } else if (!elegida.ocultarCinta) {
-      const secundarios = Array.isArray(elegida.secundarios) ? elegida.secundarios : [];
-      nodos.push(nodoCinta({ longitudKm: elegida.longitudKm, tramos: elegida.tramos, empalmes: elegida.empalmes ?? [] }, elegida.nombre));
+      // Historia #1108: apagado el control, la cinta es un solo trazo sin marcas ni leyenda (no
+      // dice que no haya tramos por comprobar) y una frase explica cómo verlos.
+      const apagado = modelo.apagado === true;
+      const liso = (eje) =>
+        apagado ? { ...eje, tramos: [{ kmInicio: 0, kmFin: eje.longitudKm, tipo: "apagado", ids: [], muyCorto: false }] } : eje;
+      const secundarios = (Array.isArray(elegida.secundarios) ? elegida.secundarios : []).map(liso);
+      nodos.push(nodoCinta(liso({ longitudKm: elegida.longitudKm, tramos: elegida.tramos, empalmes: elegida.empalmes ?? [] }), elegida.nombre));
       for (const eje of secundarios) nodos.push(nodoEjeSecundario(eje));
-      nodos.push(nodoLeyenda([elegida, ...secundarios].some((e) => e.tramos.some((t) => t.tipo === "indicio"))));
-      if (elegida.sinSituar.length > 0) nodos.push(nodoSinSituar(elegida));
+      if (apagado) {
+        nodos.push(crear("p", "pc-ruta__estado", textos.apagado));
+      } else {
+        nodos.push(nodoLeyenda([elegida, ...secundarios].some((e) => e.tramos.some((t) => t.tipo === "indicio"))));
+        if (elegida.sinSituar.length > 0) nodos.push(nodoSinSituar(elegida));
+        if (modelo.conRevisados === true) nodos.push(crear("p", "pc-ruta__estado", textos.revisados));
+      }
       nodos.push(nodoNota());
     }
     cuerpo.replaceChildren(...nodos);
@@ -332,6 +342,8 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
   const firmaDe = (m) =>
     JSON.stringify([
       m.lista.map((v) => v.id),
+      m.apagado === true,
+      m.conRevisados === true,
       m.elegida && [m.elegida.id, m.elegida.sinEje, m.elegida.cargando, m.elegida.error, m.elegida.ocultarCinta, m.elegida.tramos, m.elegida.sinSituar, m.elegida.empalmes, m.elegida.secundarios],
     ]);
 

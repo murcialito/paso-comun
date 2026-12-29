@@ -145,8 +145,8 @@ def test_ca3_un_paso_por_vuelo_a_distancia_fija_y_corte(tmp_path: Path) -> None:
 def test_ca4_ritmo_espera_a_la_imagen_cierre_fijo_y_sin_estado_por_vuelo(tmp_path: Path) -> None:
     """CA4. Dado el reproductor en marcha, cuando avanza, entonces la pausa de cada paso sigue la
     regla del punto 5 (función pura probada con los periodos reales de `FLIGHTS`), no cuenta hasta
-    que la imagen carga o falla, el último paso se queda y cierra en «Indicio a verificar»
-    (indicios) o «Tramo a verificar» (tramos a verificar), y el botón pasa a «Repetir». No hay
+    que la imagen carga o falla, el último paso se queda y cierra en «Tramo por comprobar»
+    o «Tramo revisado, por comprobar» (#1108), y el botón pasa a «Repetir». No hay
     ningún texto de estado por vuelo («Sin cambios», «Sigue sin verse» no aparecen en ningún sitio
     del visor)."""
     assert_node_tests_pass("H862 CA4:", tmp_path)
@@ -154,8 +154,8 @@ def test_ca4_ritmo_espera_a_la_imagen_cierre_fijo_y_sin_estado_por_vuelo(tmp_pat
     datos = _textos_recorrido(tmp_path)
     assert datos["ritmo"]["pausaBaseMs"] == 900 and datos["ritmo"]["topeMs"] == 2200
     assert datos["textos"]["cierre"] == {
-        "indicio": "Indicio a verificar",
-        "tramo": "Tramo a verificar",
+        "indicio": "Tramo por comprobar",  # #1108
+        "tramo": "Tramo revisado, por comprobar",
     }
     for fichero in sorted(SITE.rglob("*")):
         if fichero.suffix not in {".js", ".html", ".css"} or "vendor" in fichero.parts:

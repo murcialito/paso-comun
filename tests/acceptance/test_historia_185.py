@@ -150,14 +150,15 @@ def test_ca5_invariantes(tmp_path: Path) -> None:
     html = _html()
     visible = _texto_visible(html)
     # Aviso del mapa y del panel, en el HTML estático.
-    assert "Cartografía informativa, no es un deslinde." in visible
-    assert "Indicios a verificar, no ilegalidades." in visible
+    # #1108: el aviso es una sola frase.
+    assert "Cartografía informativa, no es un deslinde;" in visible
+    assert "lo que está por comprobar no es un dictamen." in visible
     assert "cartografía de carácter informativo, no un deslinde" in visible
     # Lenguaje de indicio y nada catastral en lo que se ve y en los textos de config.js.
     textos = re.findall(r':\s*"([^"]+)"', _config())
     # Los principios del proyecto nombran lo que el mapa NO hace («nunca ilegalidades», «no
     # muestra datos de propietarios»): son la negación que exige la guía, no un hallazgo.
-    principios = ("nunca ilegalidades", "no ilegalidades", "No muestra datos de propietarios")
+    principios = ("No muestra datos de propietarios",)
     for frase in principios:
         assert frase in visible
         visible = visible.replace(frase, "")
