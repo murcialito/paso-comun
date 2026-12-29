@@ -1087,3 +1087,5 @@ body[data-ficha="abierta"] .pc-recorrer { right: calc(var(--ficha-ancho) + 2 * v
 .pc-relato__no-localizado { padding-top: var(--space-3); border-top: 1px solid var(--color-line); color: var(--color-muted); }
 .pc-relato__no-localizado .pc-relato__fuentes { margin-bottom: 0; }
 .pc-relato__aviso { margin: 0; }
+.pc-relato-seccion .pc-relato__titulo { margin: var(--space-1) 0 var(--space-4); }
+.pc-relato .pc-relato__lista .ficha-enlace { display: inline; min-height: 0; line-height: 1.4; }

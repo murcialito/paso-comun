@@ -34,7 +34,7 @@ export const MEDICION_TEXTOS_VALIDACION = null;
 // con claves ordenadas, sin espacios y sin escapar lo no ASCII. Sin marca no se pinta ningún relato.
 export const RELATOS_TEXTOS_VALIDACION = Object.freeze({
   fecha: "2026-12-29",
-  comentario: "comentario de la sesión en la PR de la historia #1112",
+  comentario: "comentario de la sesión en la PR #1118",
   sha256: "d70cbb5e4cc3bdcaea622f11e9bbe7d311fd80837bd43074e2f1736646fe5b33",
 });
 

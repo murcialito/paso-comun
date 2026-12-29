@@ -3369,3 +3369,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Aplica a**: `curated/relatos/`, `tests/acceptance/test_historia_1113.py`.
 - **Lección**: al adelgazar trazos con el zoom, el área pulsable se adelgaza con ellos: la diana invisible va en las capas pulsables. Y el `L` falso de `visor.test.mjs` guarda un solo manejador por evento de mapa: un segundo `mapa.on("zoomend")` pisa al primero.
 - **Aplica a**: `site/mapa.js`, `tests/site/visor.test.mjs`.
+## [2026-12-29] Historia #1112 — Relatos en la ficha
+
+- **Lección**: una sección nueva de la ficha que puede estar vacía no se crea como `section`: varios tests de la ficha de vía cuentan las `section` y sus `h3`; un `div` con `role="region"` no los altera. Y `.ficha-via p { margin: 0 }` gana a cualquier clase suelta sobre un `p` dentro de la ficha.
+  - **Aplica a**: implementación (visor).
