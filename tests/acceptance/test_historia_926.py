@@ -105,7 +105,7 @@ def test_ca3_rapida_ejecuta_lint_tipado_capas_y_pytest_en_paralelo() -> None:
         "-n auto",
         "--ignore=tests/acceptance",
         "elegir_aceptaciones.py",
-        "aceptaciones.txt",
+        "$ACEPTACIONES",
     ):
         assert esperado in pasos, esperado
 

@@ -138,16 +138,9 @@ jobs:
         run: |
           code=0
           uv run pytest -n auto -m "not integration and not serie" \
-            --fragmento "$FRAGMENTO" --durations=25 -rf --tb=short -q \
-            --guardar-duraciones "duraciones-${FRAGMENTO%/*}.json" || code=$?
+            --fragmento "$FRAGMENTO" --durations=25 -rf --tb=short -q || code=$?
           if [ "$code" -eq 5 ]; then exit 0; fi
           exit "$code"
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: duraciones-${{ matrix.fragmento }}
-          path: duraciones-*.json
 
   # Los marcados `serie` dependen de estado global o de orden y corren sin paralelo.
   serie-y-postgis:

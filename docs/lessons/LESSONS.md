@@ -3337,3 +3337,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 ## [2026-12-28] Historia #1098 — Tests de reglas, no de datos publicados
 - **Lección**: un test que fija sobre `site/` o `curated/` el recuento, la fecha, la URL del comentario, la versión vigente o el sha256 de «lo de antes» obliga a editarlo en cada regeneración o aprobación. Sobre datos reales, invariante (coherencia con la procedencia, huella de la marca, lista que declara producción); valores exactos solo sobre fixtures; lo que solo vale para una PR se comprueba en la PR. Para saber qué tests fijan datos, mutar una copia de trabajo (renovar marcas, retirar un elemento de una capa, añadir una revisión y un `.js`) y pasar la suite.
   - **Aplica a**: refinador | implementación | revisión.
+
+## [2026-12-29] Historia #1095 — `rapida` repartida en fragmentos
+
+- **Lección**: la suite se reparte en CI por fichero según `tests/duraciones.json` (`--fragmento i/N`, `tests/fragmentos_support.py`): la tanda en paralelo pasó de 25,6 min a 8 fragmentos de 3 a 7 min ya sin duraciones. Las duraciones se miden en CI (`--guardar-duraciones` y un artefacto temporal), no en el portátil: con otras sesiones a la vez la suite local es varias veces más lenta. Un check obligatorio nuevo que dependa de varios jobs corre con `if: always()` y exige `success` de todos: omitido cuenta como aprobado.
+  - **Aplica a**: `.github/workflows/ci.yml`, implementación.
