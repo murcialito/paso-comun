@@ -227,14 +227,14 @@ class _ScriptedGh:
         self.calls.append(argv)
         if argv[1:3] == ("release", "upload"):
             self.size = Path(argv[4]).stat().st_size
-        if argv[1:3] == ("release", "view") and "--json" in argv:
+        if argv[1:3] == ("release", "view") and argv[-1] == "assets":
             size = self.size if self.uploaded_size is None else self.uploaded_size
             name = Path(self.calls[-2][4]).name
             listing = json.dumps({"assets": [{"name": name, "size": size}]})
             return CommandResult(0, listing.encode(), b"")
         if argv[1:3] == ("release", "view"):
-            if self.tag_exists:
-                return CommandResult(0, b"{}", b"")
+            if self.tag_exists:  # publicada con otro contenido
+                return CommandResult(0, b'{"isDraft": false, "assets": []}', b"")
             return CommandResult(1, b"", b"release not found")
         if argv[1:3] == ("api", "--method") and argv[-1].endswith("backoffice_paquetes.json"):
             return CommandResult(1, b"", b"gh: Not Found (HTTP 404)")
@@ -247,7 +247,7 @@ def _kinds(calls: Sequence[tuple[str, ...]]) -> list[str]:
     kinds = []
     for argv in calls:
         if argv[1:3] == ("release", "view"):
-            kinds.append("view-assets" if "--json" in argv else "view")
+            kinds.append("view-assets" if argv[-1] == "assets" else "view")
         elif argv[1] == "release":
             kinds.append(argv[2] + (":draft" if "--draft" in argv else ""))
         elif "PUT" in argv:
@@ -287,7 +287,10 @@ def test_ca5_orden_de_escritura_y_fallos(
     existing = _ScriptedGh(tag_exists=True)
     monkeypatch.setattr(cli, "build_package_publisher", lambda: gh_publisher(existing, FAKE_REPO))
     code, out, err = upload(capsys, packages)
-    assert code == 1 and err == f"FALLO {INE}: la etiqueta de la release ya existe\n"
+    assert (
+        code == 1
+        and err == f"FALLO {INE}: la etiqueta de la release ya existe con otro contenido\n"
+    )
     assert _kinds(existing.calls) == ["get", "get", "view"]  # catálogo, acceso, etiqueta
 
     # Adjunto con otro tamaño: no se publica ni se escribe nada más.

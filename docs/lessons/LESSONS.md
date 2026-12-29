@@ -3346,3 +3346,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: la entrada de publicación lleva en su manifiesto el commit y la fecha, así que su sha256 cambia con cada commit o cada día: `subir-entrada-publicacion` solo dice `sin cambios` si se repite el mismo día sobre el mismo `HEAD`. Repetir la pasada sube entradas nuevas (inmutables, no pasa nada), pero no lo tomes por un cambio de datos.
 - **Aplica a**: `datos-privados subir-entrada-publicacion`, `pasada-publicacion`.
+
+## [2026-12-29] Historia #1106 — Releases inmutables y subida reanudable
+
+- **Lección**: el repo privado tiene releases inmutables: borrar una no libera su etiqueta (`tag_name was used by an immutable release`), y la etiqueta es fecha y huella. Una subida de varios pasos (release, procedencia, catálogo) tiene que poder repetirse: se compara nombre, tamaño y `digest` del adjunto, se acepta el fichero ya escrito con los mismos bytes y el conflicto del catálogo (HTTP 409 o sha) se relee y reconstruye, nunca se reescribe a ciegas. Probar una subida real dos veces seguidas antes de darla por idempotente.
+- **Aplica a**: `adapters/private_data/gh_publisher.py`, `application/private_catalog_write.py`, `subir-paquetes`, `subir-cruces`, `subir-entrada-publicacion`.
+- **Lección**: el recorte sin huecos (#997) se cableó solo en las capas; un fallo del mismo tipo salió después en `paquete-evidencia`. Al añadir un adapter alternativo, revisa cada composition root que inyecta el antiguo.
+- **Aplica a**: `cli/main.py`.
+

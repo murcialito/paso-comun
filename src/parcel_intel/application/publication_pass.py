@@ -63,10 +63,10 @@ class PublicationPassUseCase:
                 "`pasada-publicacion`. No se ha subido nada."
             )
             return EXIT_SITE_CHANGED
-        with_packages = self._check(codes, commit)
-        if with_packages is None:
+        checked = self._check(codes, commit)
+        if checked is None:
             return EXIT_FAILED
-        return self._upload(codes, with_packages, commit)
+        return self._upload(codes, *checked, commit)
 
     def _guards(self) -> str | None:
         """El commit de `HEAD`, o `None` (ya dicho el motivo) si no se puede publicar."""
@@ -100,8 +100,11 @@ class PublicationPassUseCase:
             self._error(f"FALLO {step} {code}")
         self._error("no se ha subido nada")
 
-    def _check(self, codes: Sequence[str], commit: str) -> tuple[str, ...] | None:
-        """Los municipios con paquetes de candidatos, o `None` si alguna comprobación falla."""
+    def _check(
+        self, codes: Sequence[str], commit: str
+    ) -> tuple[tuple[str, ...], tuple[str, ...]] | None:
+        """Los municipios con paquetes de candidatos y los que tienen entrada de publicación, o
+        `None` si alguna comprobación falla."""
         self._report("comprobando en local")
         outcomes = self._steps.build_evidence_packages(codes)
         failed = [code for code in codes if outcomes.get(code, "fallo") == "fallo"]
@@ -113,14 +116,24 @@ class PublicationPassUseCase:
         if problems:
             self._fail("preparar-despliegue-backoffice", problems)
             return None
-        rehearsed = [(code, self._steps.rehearse(code, commit)) for code in codes]
+        with_indicios = tuple(code for code in codes if self._steps.has_indicios(code))
+        for code in codes:
+            if code not in with_indicios:
+                self._report(f"{code}: sin indicios publicados, no se sube entrada")
+        rehearsed = [(code, self._steps.rehearse(code, commit)) for code in with_indicios]
         broken = [(code, reason) for code, reason in rehearsed if reason is not None]
         if broken:
             self._fail("ensayo republicar-decisiones", [f"{c} ({r})" for c, r in broken])
             return None
-        return with_packages
+        return with_packages, with_indicios
 
-    def _upload(self, codes: Sequence[str], with_packages: Sequence[str], commit: str) -> int:
+    def _upload(
+        self,
+        codes: Sequence[str],
+        with_packages: Sequence[str],
+        with_indicios: Sequence[str],
+        commit: str,
+    ) -> int:
         self._report("subiendo al repo privado")
         pending: list[str] = []
         with_crossings = tuple(code for code in codes if self._steps.has_crossings(code))
@@ -137,8 +150,8 @@ class PublicationPassUseCase:
             ),
             (
                 "subir-entrada-publicacion",
-                codes,
-                lambda: self._steps.upload_inputs(codes, commit),
+                with_indicios,
+                lambda: self._steps.upload_inputs(with_indicios, commit),
             ),
             (
                 "subir-cache-historica",

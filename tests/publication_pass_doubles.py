@@ -54,6 +54,7 @@ class FakeSteps:
         self.assembly: tuple[str, ...] = ()
         self.rehearsal: dict[str, str] = {}
         self.crossings: set[str] = set()
+        self.without_indicios: set[str] = set()
         self.upload_results: dict[str, tuple[UploadOutcome, ...]] = {}
         self.raising: dict[str, Exception] = {}
         self.no_access = False
@@ -82,6 +83,9 @@ class FakeSteps:
     def check_assembly(self, candidate_codes: Sequence[str]) -> tuple[str, ...]:
         self._log("armado", candidate_codes)
         return self.assembly
+
+    def has_indicios(self, code: str) -> bool:
+        return code not in self.without_indicios
 
     def rehearse(self, code: str, commit: str) -> str | None:
         self._log("ensayo", (code,))

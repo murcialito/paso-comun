@@ -60,3 +60,13 @@ def test_una_excepcion_al_subir_no_frena_al_resto() -> None:
     assert steps.uploads()[-1] == "subir-historico"
     assert "queda por subir: subir-paquetes 28013, subir-paquetes 28043" in err
     assert not any("data/" in line for line in err)
+
+
+def test_sin_ningun_municipio_con_indicios_sigue_sin_subir_entradas() -> None:
+    steps = FakeSteps()
+    steps.without_indicios = set(CODES)
+    launcher = FakeLauncher()
+    code, out, _ = _run(FakeGit(), steps, launcher)
+    assert code == 0 and launcher.launched == 1
+    assert "ensayo" not in steps.names() and "subir-entradas" not in steps.names()
+    assert "28013: sin indicios publicados, no se sube entrada" in out
