@@ -9,6 +9,8 @@ from parcel_intel.domain.geometry import Geometry, polygon_area
 from parcel_intel.ports.errors import ClippedGeometryHasHolesError
 from tests.municipal_layer_fixtures import idem_fixture_for, municipal_boundaries
 
+pytestmark = pytest.mark.usefixtures("solo_piloto_publicado")
+
 
 def _rect(x0: float, y0: float, x1: float, y1: float, srid: int = 25830) -> Geometry:
     ring = ((x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0))

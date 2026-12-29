@@ -18,6 +18,8 @@ from tests.legal_status_support import (
 )
 from tests.legal_width_support import real_layers
 
+pytestmark = pytest.mark.usefixtures("solo_piloto_publicado")
+
 
 @pytest.fixture(scope="module")
 def cache_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:

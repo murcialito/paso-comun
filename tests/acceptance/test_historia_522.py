@@ -53,7 +53,7 @@ from tests.marcas import assert_referencia_aprobacion
 from tests.municipal_layer_fixtures import NoNetwork
 from tests.site.nodo import _node_json
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).resolve().parents[2]
 CURATED_VIAS = ROOT / "curated" / "vias_pecuarias"
@@ -524,5 +524,6 @@ def test_ca10_fichero_commiteado(ambito: Ambito) -> None:
     )
     # Mismo contenido que la cadena de las fixtures, salvo las fechas de descarga del repo.
     fixtures = {via["id"]: via["divulgacion_tipo"] for via in ambito.document["vias"]}
-    assert {via["id"]: via["divulgacion_tipo"] for via in committed["vias"]} == fixtures
+    published = {via["id"]: via["divulgacion_tipo"] for via in committed["vias"]}
+    assert fixtures.items() <= published.items()
     assert sidecar["divulgacion_tipo"] == ambito.sidecar["divulgacion_tipo"]

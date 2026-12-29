@@ -29,7 +29,7 @@ from tests.caminos_catastro_support import TODAY, FixtureCatastroHttp
 from tests.cut_signal_support import base_record, line, report_of
 from tests.municipal_layer_fixtures import IGN_FIXTURE, municipal_boundaries
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 COLMENAR_BBOX_37: BBox = (449341.0, 4431623.0, 470702.0, 4442906.0)
 _BBOX_FIXTURE = "469000,4439000,469600,4439600"

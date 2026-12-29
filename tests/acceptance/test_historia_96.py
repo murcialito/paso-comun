@@ -26,7 +26,7 @@ from parcel_intel.domain.street_directory_citation import without_approved_stree
 from tests.acceptance.test_historia_94 import EVIDENCE_KEYS, FEATURE_KEYS
 from tests.indicio_publication_support import indicio_publication_options
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).resolve().parents[2]
 SITE = ROOT / "site"
@@ -189,10 +189,14 @@ def test_ca1_ambito_publica_un_fichero_por_municipio_con_indicios(
     (por licencia: lado A o contraparte no redistribuible; por Catastro)."""
     assert set(AMBITO_HITO_INE) == set(CON_INDICIOS) | set(SIN_INDICIOS)
     # Lo desplegado: un fichero y su procedencia por municipio con indicios, nada más.
-    assert sorted(p.name for p in DISCREPANCIAS.glob("*.geojson")) == [
-        f"{ine}.geojson" for ine in sorted(CON_INDICIOS)
-    ]
-    for ine in CON_INDICIOS:
+    # El ámbito publicado crece por tandas (#1083): los del piloto con indicios están, y todo
+    # fichero publicado es de un municipio publicado, con procedencia y sin estar vacío.
+    publicados = {p.name.removesuffix(".geojson") for p in DISCREPANCIAS.glob("*.geojson")}
+    assert set(CON_INDICIOS) <= publicados
+    assert not set(SIN_INDICIOS) & publicados
+    indice = _load(DISCREPANCIAS.parent / "indice.json")
+    assert publicados <= {e["ine"] for e in indice["municipios"]}
+    for ine in publicados:
         assert (DISCREPANCIAS / f"{ine}.geojson.procedencia.json").is_file()
         assert _load(DISCREPANCIAS / f"{ine}.geojson")["features"], ine
 
@@ -229,9 +233,11 @@ def test_ca2_indice_con_discrepancias_exactamente_donde_hay_fichero() -> None:
     fichero que existe, y las capas `vias_pecuarias` y `camino_actual` quedan idénticas a las de
     antes (regenerar el índice con el comando, nunca a mano)."""
     index = _load(DATOS / "indice.json")
-    assert {m["ine"] for m in index["municipios"]} == set(AMBITO_HITO_INE)
+    assert set(AMBITO_HITO_INE) <= {m["ine"] for m in index["municipios"]}
     for entry in index["municipios"]:
         ine = entry["ine"]
+        if ine not in AMBITO_HITO_INE:
+            continue  # tandas posteriores al piloto
         con_fichero = (DISCREPANCIAS / f"{ine}.geojson").is_file()
         assert ("discrepancias" in entry["capas"]) == con_fichero, ine
         assert con_fichero == (ine in CON_INDICIOS), ine
@@ -339,7 +345,8 @@ def test_ca6_lenguaje_referencias_y_titularidad_en_los_ficheros_reales(tmp_path:
     ficheros = sorted(DISCREPANCIAS.glob("*.geojson")) + sorted(
         DISCREPANCIAS.glob("*.procedencia.json")
     )
-    assert len(ficheros) == 2 * len(CON_INDICIOS)
+    assert len(ficheros) == 2 * len(list(DISCREPANCIAS.glob("*.geojson")))
+    assert {f"{ine}.geojson" for ine in CON_INDICIOS} <= {f.name for f in ficheros}
     assert auditar_discrepancias(DISCREPANCIAS) == []
 
     # El detector detecta, nombrando el fichero y el hallazgo.
@@ -451,6 +458,6 @@ def test_ca9_el_sitio_construido_no_referencia_ficheros_inexistentes(tmp_path: P
         listados += 1
         assert (destino / "datos" / relative).is_file(), relative
         assert (destino / "datos" / f"{relative}.procedencia.json").is_file(), relative
-    assert listados == len(CON_INDICIOS)
+    assert listados == len(list(DISCREPANCIAS.glob("*.geojson")))
     assert shutil.which("python3") is not None
     assert peso.comprobar(destino) == []

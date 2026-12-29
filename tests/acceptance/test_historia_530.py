@@ -26,8 +26,11 @@ SLUG = "vias-de-la-comarca"
 MUNICIPIOS = {
     "28013": "Aranjuez",
     "28019": "Belmonte de Tajo",
+    "28040": "Ciempozuelos",
     "28043": "Colmenar de Oreja",
     "28052": "Chinchón",
+    "28091": "Morata de Tajuña",
+    "28147": "Titulcia",
     "28157": "Valdelaguna",
     "28170": "Villaconejos",
     "28180": "Villarejo de Salvanés",

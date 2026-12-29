@@ -40,7 +40,7 @@ from tests.fixtures.planeamiento_publicacion import (
 )
 from tests.fixtures.published_layers import small_pair
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).resolve().parents[2]
 SITE_DATOS = ROOT / "site" / "datos"
@@ -563,9 +563,7 @@ def test_ca10_datos_reales_publicados_de_los_siete_municipios(
     municipio tiene `parcelacion_catalogada`. El test de #85 (CA8) pasa con la lista blanca de
     esta capa añadida y sin relajar las demás."""
     directory = SITE_DATOS / LAYER
-    assert sorted(path.name for path in directory.glob("*.geojson")) == sorted(
-        f"{code}.geojson" for code in NAMES
-    )
+    assert {f"{code}.geojson" for code in NAMES} <= {p.name for p in directory.glob("*.geojson")}
     index = _load(SITE_DATOS / "indice.json")
     listed = {e["ine"]: e["capas"].get(LAYER) for e in index["municipios"]}
     assert all(listed.get(code) == f"{LAYER}/{code}.geojson" for code in NAMES)

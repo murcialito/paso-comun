@@ -812,6 +812,10 @@ Un tramo rechazado con calificativo no se publica en ninguna capa (tampoco en la
 7. **`subir-entrada-publicacion`** de cada municipio del piloto y **`republicar-decisiones`**, como en #851 y #1007. Si la PR del paso 6 no está fusionada, sale `entrada_desactualizada`.
 8. **Lote 1** (tanda en revisión): `revision-tanda`, `trasladar-tanda` (ADR 0175) y `datos-privados subir-paquetes-revision --tanda lote-1`. Hecho el 2026-12-26; ver el comentario de la issue #1034.
 
+### Pasar una tanda cerrada a `publicada` (historia #1083)
+
+Con la PR de cierre fusionada y sin cambios de criterio desde entonces, en local y a petición del fundador: (1) `publicada` en `domain/scope.py` con fecha y dónde consta; (2) `candidatos-corte` → `prioridad-red` → `medir-candidatos` de la tanda, e `imagenes-comparacion` / `imagenes-serie` de sus candidatos; (3) `publicar-capas`, `publicar-discrepancias`, `publicar-candidatos` (no escribe si no hay aprobados) y `publicar-cobertura --ambito`; (4) `revision-indicios` y `revision-campo` de cada municipio con 0; (5) textos con la lista de municipios y sus marcas de validación; (6) PR, que fusiona el fundador; (7) después, `subir-entrada-publicacion` de cada municipio y `republicar-decisiones`.
+
 ## 12. El backoffice no carga durante un partido (posible bloqueo de IPs)
 
 Historia #533, ADR 0109.

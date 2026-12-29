@@ -15,7 +15,7 @@ from parcel_intel.domain.scope import (
     ScopeStage,
 )
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).resolve().parents[2]
 BATCH = "lote-prueba"

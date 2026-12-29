@@ -14,13 +14,13 @@ from parcel_intel.ports.errors import MunicipalBoundaryUnusableError
 
 FIXTURE = Path(__file__).parents[2] / "fixtures" / "caminos" / "ign_au_ambito_7_municipios.xml"
 BBOX = (39.98, -3.62, 40.22, -3.15)
+MEMBERS = FIXTURE.read_bytes().count(b"<wfs:member>")
 
 
 def test_parsing_extrae_ine_nombre_nivel_y_cuenta_todas_las_features() -> None:
     parsed = parse_administrative_units(FIXTURE.read_bytes())
 
-    assert parsed["number_matched"] == 8
-    assert len(parsed["units"]) == 8
+    assert parsed["number_matched"] == len(parsed["units"]) == MEMBERS
     colmenar = next(u for u in parsed["units"] if u["ine_code"] == "28043")
     assert colmenar["name"] == "Colmenar de Oreja"
     assert is_municipality(colmenar)
@@ -31,7 +31,7 @@ def test_parsing_extrae_ine_nombre_nivel_y_cuenta_todas_las_features() -> None:
 
 
 def test_parsing_sin_number_matched_no_lo_exige() -> None:
-    body = FIXTURE.read_bytes().replace(b'numberMatched="8"', b"")
+    body = FIXTURE.read_bytes().replace(f'numberMatched="{MEMBERS}"'.encode(), b"")
 
     assert parse_administrative_units(body)["number_matched"] is None
 

@@ -11,7 +11,7 @@ from parcel_intel.domain.cadastre_codes import CADASTRE_MUNICIPALITIES
 from parcel_intel.domain.evidence_package import package_document_problems
 from tests.docs import test_runbook_piloto as rb
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 
 def test_ca1_runbook_con_orden_y_tabla_de_los_7_municipios() -> None:

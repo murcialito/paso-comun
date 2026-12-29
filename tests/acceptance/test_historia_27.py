@@ -31,7 +31,7 @@ from tests.road_layer_fixtures import (
     recorte_for,
 )
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 D1 = date(2026, 11, 26)
 D2 = date(2027, 1, 15)

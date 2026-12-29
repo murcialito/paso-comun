@@ -43,7 +43,7 @@ from parcel_intel.domain.municipality import MunicipalBoundary
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from tests.municipal_layer_fixtures import NoNetwork, prepare_cache
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).resolve().parents[2]
 SITE = ROOT / "site"
@@ -785,6 +785,11 @@ def test_ca10_fichero_publicado(ambito: Ambito) -> None:
         assert vias[0]["nombre"] == nombre, (municipio, identifier)
     assert len(placement) == len(published)
     assert len({via["id"] for via in document["vias"]}) == len(document["vias"])
+    # La IDEM no ha cambiado el ámbito medido: cada vía de las fixtures sigue publicada con al menos
+    # sus municipios (lo publicado puede llevar tandas posteriores).
+    published_in = {v["id"]: set(v["municipios"]) for v in document["vias"]}
+    for via in ambito.document["vias"]:
+        assert set(via["municipios"]) <= published_in[via["id"]], via["id"]
 
 
 def test_ca11_arquitectura() -> None:

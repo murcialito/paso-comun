@@ -40,7 +40,7 @@ from tests.infra.nodo_revision import (
     written_case_names,
 )
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 HISTORIA = 567
 PUBLIC = WORKER / "public"

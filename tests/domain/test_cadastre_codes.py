@@ -17,6 +17,8 @@ from parcel_intel.domain.cadastre_codes import (
     verified_municipality_names,
 )
 
+pytestmark = pytest.mark.usefixtures("solo_piloto_publicado")
+
 
 def test_consulta_por_ine_y_vuelta_por_codigo() -> None:
     assert cadastre_municipality("28052").cadastre_name == "CHINCHON"

@@ -10,6 +10,8 @@ from parcel_intel.adapters.postgis.repository import PostgisParcelRepository
 from parcel_intel.adapters.postgis.rule_repository import PostgisRuleRepository
 from tests.red_support import run_with_service_retries
 
+pytest_plugins = ["tests.ambito_support"]
+
 
 @pytest.fixture(scope="session", autouse=True)
 def _crossings_default_in_tmp(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:

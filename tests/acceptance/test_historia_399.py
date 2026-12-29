@@ -67,7 +67,7 @@ from tests.legal_status_support import (
 )
 from tests.marcas import assert_referencia_aprobacion
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 
 @pytest.fixture(autouse=True)

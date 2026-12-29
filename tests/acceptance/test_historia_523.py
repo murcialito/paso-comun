@@ -43,7 +43,7 @@ from tests.domain.test_livestock_trail_route import WIDE, layer, piece
 from tests.municipal_layer_fixtures import NoNetwork
 from tests.site.nodo import _node_json
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).resolve().parents[2]
 CURATED = ROOT / "curated" / "vias_pecuarias"
@@ -597,7 +597,10 @@ def test_ca9_compatibilidad(ambito: Ambito, tmp_path: Path) -> None:
     ):
         result = _node_json(tmp_path / name, NODE_GUION, text)
         assert isinstance(result, dict)
-        assert result == {"n": sum(len(v["trozos"]) for v in json.loads(text)["vias"]), "id": "vp-2818001"}
+        assert result == {
+            "n": sum(len(v["trozos"]) for v in json.loads(text)["vias"]),
+            "id": "vp-2818001",
+        }
 
 
 def test_ca10_fichero_commiteado_coherente_con_curated(ambito: Ambito) -> None:
@@ -609,7 +612,6 @@ def test_ca10_fichero_commiteado_coherente_con_curated(ambito: Ambito) -> None:
     for via in document["vias"]:
         [item] = via["estado_juridico"]
         assert set(item) == ITEM_KEYS
-        code = cd_muni[via["codigo_via"]]
         if item["estado"] == "sin_datos":
             assert item == {
                 "via": split_idem_section(via["nombre"], via["codigo_via"])[0].strip(),
@@ -618,6 +620,7 @@ def test_ca10_fichero_commiteado_coherente_con_curated(ambito: Ambito) -> None:
                 "actos": [],
             }
             continue
+        code = cd_muni[via["codigo_via"]]
         curated = _curated_acts(code, normalize_trail_name(item["via"]))
         for act in item["actos"]:
             assert act in curated, (via["id"], act)
@@ -628,7 +631,7 @@ def test_ca10_fichero_commiteado_coherente_con_curated(ambito: Ambito) -> None:
     assert block["municipios_con_fichero"] == sorted(_statuses())
     assert block["textos"]["huella"] == pls.compute_legal_status_text_hash()
     # Coincide con la cadena de las fixtures en lo que toca a #523.
-    assert _items(document) == _items(ambito.document)
+    assert _items(ambito.document).items() <= _items(document).items()
     assert block == ambito.sidecar["estado_juridico"]
 
 

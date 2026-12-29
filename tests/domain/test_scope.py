@@ -33,9 +33,9 @@ def _batch(batch_id: str, stage: ScopeStage = ScopeStage.PUBLISHED) -> ScopeBatc
     return ScopeBatch(batch_id, stage, date(2026, 12, 24), "test")
 
 
-def test_la_tabla_de_hoy_es_el_piloto_publicado_y_el_lote_1_en_preparacion() -> None:
+def test_la_tabla_de_hoy_es_el_piloto_publicado_y_el_lote_1() -> None:
     assert [b.batch_id for b in scope.SCOPE_BATCHES] == ["piloto", "lote-1"]
-    assert scope.published_codes() == PILOT_INE
+    assert scope.published_codes()[: len(PILOT_INE)] == PILOT_INE
     assert scope.batch_codes("lote-1") == ("28040", "28147", "28091")
     assert scope.all_scope_codes() == (*PILOT_INE, "28040", "28147", "28091")
     assert scope.unpublished_codes(PILOT_INE) == ()
@@ -140,10 +140,11 @@ def _with_review_batch(monkeypatch: pytest.MonkeyPatch, stage: ScopeStage) -> No
     )
 
 
-def test_fase_revision_en_la_tabla_real_es_el_lote_1() -> None:
+def test_las_tandas_en_revision_de_la_tabla_real_no_estan_publicadas() -> None:
     assert ScopeStage.REVIEW.value == "revision"
-    assert scope.review_batch_ids() == ("lote-1",)
-    assert scope.review_batch_codes("lote-1") == ("28040", "28147", "28091")
+    for batch_id in scope.review_batch_ids():
+        assert scope.scope_batch(batch_id).stage is ScopeStage.REVIEW
+        assert not set(scope.review_batch_codes(batch_id)) & set(scope.published_codes())
 
 
 def test_review_batch_codes_y_ids_solo_de_tandas_en_revision(

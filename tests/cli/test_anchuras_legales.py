@@ -8,6 +8,8 @@ import pytest
 from parcel_intel.cli import main as cli
 from tests.legal_width_support import CURATED, SENTINEL, document, real_layers, write_catalog
 
+pytestmark = pytest.mark.usefixtures("solo_piloto_publicado")
+
 
 @pytest.fixture(scope="module")
 def cache_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:

@@ -18,7 +18,7 @@ from tests import network_priority_support as s
 from tests.legal_width_support import real_layers
 from tests.trail_factories import MUNICIPALITY
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 VIA: SourceKind = "via_pecuaria_oficial"
 IGN: SourceKind = "ign_red_transporte"

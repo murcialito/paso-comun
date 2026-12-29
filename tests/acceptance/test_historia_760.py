@@ -72,7 +72,7 @@ from tests.infra.nodo_revision import (
 )
 from tests.network_guard import no_network
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 HISTORIA = 760
 INE = "28043"

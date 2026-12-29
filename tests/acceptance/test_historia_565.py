@@ -24,7 +24,7 @@ from tests.fixtures.indicios_revision import (
     write_reviews,
 )
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 
 def _run(

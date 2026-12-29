@@ -41,7 +41,7 @@ from tests.legal_status_support import (
 )
 from tests.legal_width_support import CURATED, SENTINEL, idem_trail, real_layers
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 REPO = Path(__file__).resolve().parents[2]
 REGISTRY = REPO / "src" / "parcel_intel" / "sources" / "REGISTRY.md"

@@ -25,7 +25,7 @@ from tests.application import test_close_tanda as w
 from tests.fixtures import traslados_tanda as fx
 from tests.fixtures.backoffice.subir import clear_env
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 BATCH = "lote-1"
 CODES = scope.batch_codes(BATCH)

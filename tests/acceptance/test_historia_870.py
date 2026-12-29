@@ -55,7 +55,7 @@ from tests.fixtures.indicios_revision import (
 from tests.infra.nodo_revision import WORKER, run_node_script
 from tests.network_guard import no_network
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 _TRAMO_LINE = re.compile(r"^  ([0-9a-f]{16}(?:-[1-9][0-9]*)?) ")
 ROOT = Path(__file__).resolve().parents[2]

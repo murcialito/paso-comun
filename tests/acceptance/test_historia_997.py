@@ -20,7 +20,7 @@ from parcel_intel.domain.geometry import Geometry, polygon_area
 from parcel_intel.domain.scope import batch_codes
 from tests.fixtures.callejero_madrid import generar_zip_sintetico as gen
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).resolve().parents[2]
 DOC_COMANDOS = (ROOT / "docs" / "comandos.md").read_text(encoding="utf-8")
