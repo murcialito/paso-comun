@@ -330,6 +330,7 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
       } else {
         nodos.push(nodoLeyenda([elegida, ...secundarios].some((e) => e.tramos.some((t) => t.tipo === "indicio"))));
         if (elegida.sinSituar.length > 0) nodos.push(nodoSinSituar(elegida));
+        if (modelo.conRevisados === true) nodos.push(crear("p", "pc-ruta__estado", textos.revisados));
       }
       nodos.push(nodoNota());
     }
@@ -342,6 +343,7 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
     JSON.stringify([
       m.lista.map((v) => v.id),
       m.apagado === true,
+      m.conRevisados === true,
       m.elegida && [m.elegida.id, m.elegida.sinEje, m.elegida.cargando, m.elegida.error, m.elegida.ocultarCinta, m.elegida.tramos, m.elegida.sinSituar, m.elegida.empalmes, m.elegida.secundarios],
     ]);
 

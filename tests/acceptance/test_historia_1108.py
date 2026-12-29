@@ -150,6 +150,12 @@ def test_ca7_aviso_permanente_y_lenguaje() -> None:
         assert f'id="{ident}"' in html
 
 
+def test_grosor_segun_el_zoom(tmp_path: Path) -> None:
+    """Enmienda del fundador en la PR: trazo más fino de lejos que de cerca y toque ancho."""
+    assert_node_tests_pass("H1108 ZOOM:", tmp_path, minimum=2)
+    assert "dianaPulsables: true" in _texto("app.js")
+
+
 @pytest.mark.integration
 def test_ca8_enmienda_y_capturas() -> None:
     """CA8. Dado el ADR 0154, entonces una enmienda recoge capas por defecto, control y color;

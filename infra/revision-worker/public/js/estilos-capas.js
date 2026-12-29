@@ -154,15 +154,48 @@ export const ATENUADO = congelar({
 
 const redondear = (n) => Math.round(n * 100) / 100;
 
+// Grosor según el zoom (historia #1108): los grosores de `BASE` son los de cerca; de lejos todo se
+// afina para que se vea el mapa de fondo. Interpolación lineal entre [zoom, factor]. La zona de
+// toque no depende de esto (diana de mapa.js).
+export const GROSOR_ZOOM = congelar([
+  [9, 0.3],
+  [11, 0.4],
+  [13, 0.65],
+  [15, 1],
+]);
+const LINEA_MIN = 1;
+const HALO_MIN = 1.5;
+
+// Factor de grosor a un zoom; 1 si no se conoce el zoom.
+export function factorZoom(zoom) {
+  if (!Number.isFinite(zoom)) return 1;
+  const [primero] = GROSOR_ZOOM;
+  if (zoom <= primero[0]) return primero[1];
+  for (let i = 1; i < GROSOR_ZOOM.length; i += 1) {
+    const [z0, f0] = GROSOR_ZOOM[i - 1];
+    const [z1, f1] = GROSOR_ZOOM[i];
+    if (zoom <= z1) return redondear(f0 + ((f1 - f0) * (zoom - z0)) / (z1 - z0));
+  }
+  return GROSOR_ZOOM[GROSOR_ZOOM.length - 1][1];
+}
+
+function aZoom(b, zoom) {
+  const f = factorZoom(zoom);
+  if (f === 1) return b;
+  const weight = redondear(Math.max(Math.min(LINEA_MIN, b.weight), b.weight * f));
+  const extra = redondear(Math.max(Math.min(HALO_MIN, b.halo.extra), b.halo.extra * f));
+  return { ...b, weight, halo: { ...b.halo, extra } };
+}
+
 // Devuelve { halo, linea } nuevos en cada llamada. Error si clave, estado o tema no existen.
 // `atenuado` (#478): línea y halo más finos y translúcidos; la diferencia entre capas (patrón y
 // grosor relativo) se conserva porque el factor es el mismo para todas.
 // `paleta` (#856): una clave de `PALETAS`, aplicada antes del atenuado; error si no existe.
-export function estilo(clave, estado = "normal", tema = "claro", atenuado = false, paleta = "base") {
+export function estilo(clave, estado = "normal", tema = "claro", atenuado = false, paleta = "base", zoom = null) {
   if (!TEMAS.includes(tema)) throw new Error(`Tema desconocido: ${tema}`);
   if (!ESTADOS.includes(estado)) throw new Error(`Estado desconocido: ${estado}`);
   if (!CLAVES.includes(clave)) throw new Error(`Capa desconocida: ${clave}`);
-  const b = basePaleta(clave, tema, paleta);
+  const b = aZoom(basePaleta(clave, tema, paleta), zoom);
   const linea = { color: b.color, weight: b.weight, opacity: b.opacity, dashArray: b.dashArray, lineCap: b.lineCap, lineJoin: "round" };
   const halo = { color: b.halo.color, weight: b.weight + b.halo.extra, opacity: b.halo.opacity, dashArray: b.halo.dashArray || null, lineCap: b.lineCap, lineJoin: "round", interactive: false };
   if (atenuado === true && estado === "normal") {
@@ -201,8 +234,8 @@ export const ESTILOS = congelar(
 
 // Estilo de un trazado concreto. El halo es solo contorno; la línea de un polígono lleva además
 // un relleno tenue del color de la línea si la capa tiene `RELLENO` (CA7).
-export function estiloTrazado(clave, estado, tema, poligono, atenuado = false, paleta = "base") {
-  const { halo, linea } = estilo(clave, estado, tema, atenuado, paleta);
+export function estiloTrazado(clave, estado, tema, poligono, atenuado = false, paleta = "base", zoom = null) {
+  const { halo, linea } = estilo(clave, estado, tema, atenuado, paleta, zoom);
   halo.fill = false;
   // #864: una paleta con `TRAZO` aclara también el relleno de los polígonos.
   const factor = Object.hasOwn(TRAZO, paleta) ? TRAZO[paleta].relleno : 1;
@@ -235,13 +268,14 @@ export const RECORRER = congelar({
 // { halo, linea } de un trazado de vía pecuaria con el modo recorrer activo (`destacada`: la más
 // cercana). Parte del estilo normal de la capa y solo cambia relleno, grosor y, si está
 // destacada, color. Los demás estados (hover, seleccionado) siguen mandando sobre este.
-export function estiloFranjaRecorrer(destacada, tema, poligono = true, paleta = "base") {
-  const { halo, linea } = estiloTrazado("viasPecuarias", "normal", tema, poligono, false, paleta);
+export function estiloFranjaRecorrer(destacada, tema, poligono = true, paleta = "base", zoom = null) {
+  const { halo, linea } = estiloTrazado("viasPecuarias", "normal", tema, poligono, false, paleta, zoom);
   const r = RECORRER[tema][destacada ? "cercana" : "general"];
-  linea.weight = r.weight;
+  const grosor = redondear(r.weight * factorZoom(zoom));
+  linea.weight = grosor;
   linea.opacity = r.opacity;
   if (r.color !== undefined) linea.color = r.color;
-  halo.weight = r.weight + 3;
+  halo.weight = grosor + 3;
   if (poligono) {
     linea.fill = true;
     linea.fillColor = r.color ?? linea.color;

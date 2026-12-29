@@ -41,7 +41,7 @@ LITERALES = (
     "Ruta",
     "Elige una vía pecuaria",
     "Tramo por comprobar",
-    "Sin nada por comprobar en las fuentes consultadas",
+    "Sin marcas automáticas en las fuentes consultadas",
     "Esto no dice si se puede o no pasar: señala qué partes conviene comprobar",
     "Esta vía no tiene eje calculado: no podemos dibujar su cinta",
 )

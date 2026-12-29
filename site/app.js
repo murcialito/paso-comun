@@ -151,6 +151,7 @@ const mapa = crearMapa(document.getElementById("mapa"), {
   animar: !sinMovimiento,
   etiquetasZoomMin: CONFIG.etiquetas.zoomMin,
   posicionCortina: posicionAClip, // #864
+  dianaPulsables: true, // #1108: trazo fino de lejos, toque ancho
 });
 consulta?.addEventListener?.("change", () => mapa.ponerTema(temaActual()));
 

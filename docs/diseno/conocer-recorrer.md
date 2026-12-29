@@ -24,3 +24,4 @@ La primera pantalla encendía los indicios en ámbar y decía «Señala indicios
 ## Cómo resuelve la issue
 - CA1 y CA2: capas apagadas y un solo control. CA3: gris neutro y patrón. CA4: lema, metadatos y dos entradas. CA5: «por comprobar». CA6: invitación. CA7: aviso en una frase. CA8: ADR y capturas en `capturas/conocer-1108/`.
 - Los textos que vienen en `site/datos/` (ficha, etiqueta del tramo, GPX, avisos) siguen diciendo «indicio» o «a verificar»; no se tocan en esta historia.
+- Grosor: fino de lejos para que se vea el mapa de fondo y el de siempre desde zoom 15; toque de 16 px (ADR 0154, enmienda §6).

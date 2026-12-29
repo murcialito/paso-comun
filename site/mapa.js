@@ -38,7 +38,7 @@
 // Sin popups: al pulsar un trazado se llama a `alPulsar` y la ficha la pinta la vista en su
 // panel (historia #185).
 
-import { CLAVES, COBERTURA, RADIO_PUNTO, estiloFranjaRecorrer, estiloTrazado } from "./estilos-capas.js";
+import { CLAVES, COBERTURA, RADIO_PUNTO, estiloFranjaRecorrer, estiloTrazado, factorZoom } from "./estilos-capas.js";
 
 // Zoom desde el que se piden los rótulos de la ortofoto (historia #864).
 // Historia #971: esperas (ms) antes de cada reintento de una tesela de la cortina; el número de
@@ -97,6 +97,8 @@ export function veloCobertura(geojson) {
 
 // Ancho mínimo (px) del trazo invisible que recibe el clic o el toque de un rasgo atenuado (#478).
 const DIANA_MIN = 10;
+// Historia #1108: ancho mínimo de la diana de las capas pulsables, cómodo para el dedo.
+const DIANA_TOQUE = 16;
 
 // Botón «Fuentes» (#884): pliega y despliega el control de atribución. Los textos de atribución
 // no cambian; solo se muestran tras un toque en pantallas estrechas. Usa `L` aquí (ADR 0037).
@@ -154,6 +156,8 @@ export function crearMapa(contenedor, opciones) {
     animar = true,
     // Historia #856: zoom desde el que se ven los rótulos de `ponerEtiquetas`.
     etiquetasZoomMin = 15,
+    // Historia #1108: diana ancha e invisible en las capas pulsables (la pide app.js).
+    dianaPulsables = false,
     // Historia #864: `posicionAClip(fraccion, ancho, relleno)` de cortina.js (la inyecta app.js).
     posicionCortina = (f, ancho, r) => r.izquierda + f * (ancho - r.izquierda - r.derecha),
   } = opciones;
@@ -374,12 +378,16 @@ export function crearMapa(contenedor, opciones) {
   let recorrerRecorte = null; // función (geometría, zonas) -> geometría recortada o null; la entrega recorrer.js
   let recorrerZonas = null; // zonas de planeamiento excluidas (#411): la franja se dibuja sin ellas
 
+  // #1108: el grosor depende del zoom; antes del primer encuadre no hay zoom (grosor de cerca).
+  const zoomDeMapa = () => (typeof mapa.getZoom === "function" ? (mapa.getZoom() ?? null) : null);
+  let zoomPintado = null;
+
   function pintar(trazado, estado) {
     trazado.estado = estado;
     const enRecorrer = estado === "normal" && recorrerCapa !== null && trazado.capaId === recorrerCapa;
     const estilos = enRecorrer
-      ? estiloFranjaRecorrer(trazado.id !== null && trazado.id === recorrerDestacada, tema, trazado.poligono, paleta)
-      : estiloTrazado(trazado.clave, estado, tema, trazado.poligono || trazado.punto, trazado.atenuado === true, paleta);
+      ? estiloFranjaRecorrer(trazado.id !== null && trazado.id === recorrerDestacada, tema, trazado.poligono, paleta, zoomDeMapa())
+      : estiloTrazado(trazado.clave, estado, tema, trazado.poligono || trazado.punto, trazado.atenuado === true, paleta, zoomDeMapa());
     trazado.halo.setStyle(estilos.halo);
     trazado.linea.setStyle(estilos.linea);
     if (trazado.punto && typeof trazado.linea.setRadius === "function") {
@@ -432,15 +440,17 @@ export function crearMapa(contenedor, opciones) {
     const halos = new Map();
     const enlaces = new Map(); // feature -> enlazar(capa pulsable)
     const trazados = [];
-    const conDiana = typeof atenuar === "function";
-    const atenuadoDe = (feature) => conDiana && atenuar(feature) === true;
+    const conAtenuado = typeof atenuar === "function";
+    // #1108: de lejos el trazo es fino; con `dianaPulsables`, toda capa pulsable lleva diana.
+    const conDiana = conAtenuado || (dianaPulsables && typeof alPulsar === "function");
+    const atenuadoDe = (feature) => conAtenuado && atenuar(feature) === true;
     const porId = new Map();
     const capaHalo = L.geoJSON(geojson, {
       pane,
       interactive: false,
       pointToLayer: pointToLayerDe(pane, true),
       style: (feature) =>
-        estiloTrazado(claveDeFeature(feature), "normal", tema, esPoligono(feature) || esPunto(feature), atenuadoDe(feature), paleta).halo,
+        estiloTrazado(claveDeFeature(feature), "normal", tema, esPoligono(feature) || esPunto(feature), atenuadoDe(feature), paleta, zoomDeMapa()).halo,
       onEachFeature: (feature, layer) => halos.set(feature, layer),
     });
     // Un feature `Multi*` es un único layer: una sola selección para todas sus partes.
@@ -448,7 +458,7 @@ export function crearMapa(contenedor, opciones) {
       pane,
       pointToLayer: pointToLayerDe(pane, false),
       style: (feature) =>
-        estiloTrazado(claveDeFeature(feature), "normal", tema, esPoligono(feature) || esPunto(feature), atenuadoDe(feature), paleta).linea,
+        estiloTrazado(claveDeFeature(feature), "normal", tema, esPoligono(feature) || esPunto(feature), atenuadoDe(feature), paleta, zoomDeMapa()).linea,
       onEachFeature: (feature, layer) => {
         const trazado = {
           capaId: id,
@@ -496,9 +506,10 @@ export function crearMapa(contenedor, opciones) {
     const capaDiana = conDiana
       ? L.geoJSON(geojson, {
           pane,
+          filter: (feature) => !esPunto(feature),
           style: (feature) => {
             const { halo } = estiloTrazado(claveDeFeature(feature), "normal", tema, esPoligono(feature));
-            return { color: "#000000", weight: Math.max(halo.weight, DIANA_MIN), opacity: 0, fill: false, lineCap: "round", lineJoin: "round" };
+            return { color: "#000000", weight: Math.max(halo.weight, dianaPulsables ? DIANA_TOQUE : DIANA_MIN), opacity: 0, fill: false, lineCap: "round", lineJoin: "round" };
           },
           onEachFeature: (feature, layer) => enlaces.get(feature)?.(layer),
         })
@@ -630,7 +641,7 @@ export function crearMapa(contenedor, opciones) {
       {
         pane,
         interactive: false,
-        style: () => estiloTrazado(trazados[0].clave, "seleccionado", tema, trazados[0].poligono, false, paleta).linea,
+        style: () => estiloTrazado(trazados[0].clave, "seleccionado", tema, trazados[0].poligono, false, paleta, zoomDeMapa()).linea,
       },
     );
     viaResaltada = unidos;
@@ -826,7 +837,21 @@ export function crearMapa(contenedor, opciones) {
     );
     actualizarEtiquetas();
   }
-  mapa.on?.("zoomend", () => actualizarEtiquetas());
+  mapa.on?.("zoomend", () => {
+    repintarPorZoom();
+    actualizarEtiquetas();
+  });
+
+  // #1108: repinta los trazados (y la vía resaltada) cuando el zoom cambia su grosor.
+  function repintarPorZoom() {
+    const factor = factorZoom(zoomDeMapa());
+    if (factor === zoomPintado) return;
+    zoomPintado = factor;
+    for (const { trazados } of capas.values()) {
+      for (const trazado of trazados) pintar(trazado, trazado.estado);
+    }
+    viaResaltada?.setStyle?.(viaResaltada.options.style);
+  }
 
   function ponerTema(nuevo) {
     tema = nuevo;

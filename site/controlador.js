@@ -1552,7 +1552,11 @@ export function crearControlador({
         ruta,
     );
     // Historia #1108: con «Estado de los caminos» apagado, la cinta no marca tramos ni dice que no los haya.
-    ruta.vista.poner({ ...modelo, apagado: estado.capas[CAPA_INDICIOS_RUTA]?.visible !== true });
+    // Los revisados a mano no llevan km: la cinta no los pinta y lo dice. El estado de la cinta es
+    // el del control: encendido si alguna de sus dos capas lo está.
+    const conRevisados = municipiosDeVia().some((ine) => "candidatos" in (estado.municipios.find((m) => m.ine === ine)?.capas ?? {}));
+    const apagado = ![CAPA_INDICIOS_RUTA, "candidatos"].some((id) => estado.capas[id]?.visible === true);
+    ruta.vista.poner({ ...modelo, apagado, conRevisados });
   }
   // Resalta la vía elegida (sus trozos no astilla de cualquier municipio) y atenúa lo demás.
   function pintarViaDeRuta({ encuadrar = true } = {}) {
@@ -2504,7 +2508,7 @@ export function crearControlador({
       if (encuadre) cargarZona(encuadre);
     }
     if (capa && esZona(capa)) for (const c of capasZona) actualizarVistaZona(c);
-    if (id === CAPA_INDICIOS_RUTA) refrescarRuta(); // #1108: la cinta sigue al control
+    if (id === CAPA_INDICIOS_RUTA || id === "candidatos") refrescarRuta(); // #1108: la cinta sigue al control
   }
 
   function buscar(texto) {

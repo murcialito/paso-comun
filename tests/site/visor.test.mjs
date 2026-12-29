@@ -351,7 +351,7 @@ function instalarLFalso() {
         vistas: [],
         encuadres: [],
         eventos: {},
-        zoom: 6,
+        zoom: null, // sin zoom: grosor de cerca (#1108); cada test fija el que necesite
         on(evento, fn) {
           m.eventos[evento] = fn;
           return m;
@@ -5210,7 +5210,7 @@ test("H410 CA3: el texto es el aprobado y no contiene palabras vetadas ni «denu
   assert.deepEqual([...AVISO_RECORRER_TEXTOS.parrafos], [
     "Que un trazado figure en el mapa no da permiso para entrar en una finca cerrada. Si hay una puerta cerrada, una valla o un cercado, no pases ni los saltes.",
     "Si el paso parece cortado, anota dónde y cuándo y haz una foto desde donde puedas estar. No discutas con nadie.",
-    "El mapa es orientativo: lo que ves es un indicio a verificar, y tu posición puede fallar varios metros.",
+    "El mapa es orientativo: lo que ves está por comprobar, y tu posición puede fallar varios metros.",
   ]);
   assert.equal(AVISO_RECORRER_TEXTOS.enlaceAviso, "¿Has encontrado el paso cortado? Envía un aviso");
   assert.match(avisoMod.AVISO_RECORRER_VALIDACION.fecha, /^\d{4}-\d{2}-\d{2}$/);
@@ -10291,7 +10291,7 @@ test("H980 CA6/CA9: los literales del modo no llevan números, palabras vetadas 
 });
 
 // --- historia #886: una sola frase para indicios y tramos a verificar -------------------
-const FRASE_UNIDA = "Indicios y tramos a verificar elaborados por Paso Común a partir de las fuentes que cita cada ficha";
+const FRASE_UNIDA = "Tramos por comprobar y tramos revisados elaborados por Paso Común a partir de las fuentes que cita cada ficha";
 const DISC = CONFIG.capas.find((c) => c.id === "discrepancias");
 const CAND = CONFIG.capas.find((c) => c.id === "candidatos");
 const estado886 = (ids) => ({
@@ -11170,7 +11170,7 @@ test("unidad: H865 posicion, cajaDeTramo con mínimo tocable y marcas de km", ()
   assert.equal(intervaloKm(2.115, 2.12), "2,115–2,120");
   const textos = CONFIG.textos.ruta;
   assert.equal(textoDeTramo({ tipo: "indicio", kmInicio: 2.1, kmFin: 2.8 }, textos), "km 2,1–2,8: tramo por comprobar");
-  assert.equal(textoDeTramo({ tipo: "sin_indicio", kmInicio: 0, kmFin: 2.1 }, textos), "km 0,0–2,1: sin nada por comprobar en las fuentes consultadas");
+  assert.equal(textoDeTramo({ tipo: "sin_indicio", kmInicio: 0, kmFin: 2.1 }, textos), "km 0,0–2,1: sin marcas automáticas en las fuentes consultadas");
 });
 
 test("H865 CA1: la barra lleva Ruta tras Caminos; ?modo=ruta la abre; Caminos sigue por defecto", async () => {
@@ -11345,11 +11345,11 @@ test("H865 CA6: la cinta es una lista con el texto de cada tramo, el aviso de km
   vr.poner(r.ultimo());
   const pista = buscar(doc.raiz, (n) => n.className === "pc-cinta__pista");
   assert.deepEqual(pista.children.map((li) => li.textContent), [
-    "km 0,0–1,0: sin nada por comprobar en las fuentes consultadas",
+    "km 0,0–1,0: sin marcas automáticas en las fuentes consultadas",
     "km 1,0–1,5: tramo por comprobar",
-    "km 1,5–3,0: sin nada por comprobar en las fuentes consultadas",
+    "km 1,5–3,0: sin marcas automáticas en las fuentes consultadas",
     "km 3,000–3,001: tramo por comprobar",
-    "km 3,0–5,0: sin nada por comprobar en las fuentes consultadas",
+    "km 3,0–5,0: sin marcas automáticas en las fuentes consultadas",
   ]);
   const texto = doc.raiz.textContent;
   assert.ok(texto.includes(CONFIG.textos.ruta.avisoKm));
@@ -11380,7 +11380,7 @@ test("H865 CA8: sin eje, con indicios sin situar o sin indicios", async () => {
   const v2 = vistaRutaFalsa();
   v2.vr.poner(sinInd.ultimo());
   const pista = buscar(v2.doc.raiz, (n) => n.className === "pc-cinta__pista");
-  assert.deepEqual(pista.children.map((li) => li.textContent), ["km 0,0–1,2: sin nada por comprobar en las fuentes consultadas"]);
+  assert.deepEqual(pista.children.map((li) => li.textContent), ["km 0,0–1,2: sin marcas automáticas en las fuentes consultadas"]);
   assert.equal(todos(v2.doc.raiz, (n) => n.className === "pc-cinta__clave").length, 1);
   // Con indicios sin situar: aviso y lista enlazada, solo con la marca del fundador; sin ella la
   // cinta no se dibuja (no diría «sin indicios» callando los que no tienen km).
@@ -12369,7 +12369,70 @@ test("H1108 CA6: la ficha invita a contar cómo está: contacto con avisos apaga
     const [invitacion] = porClase862(nodo, "pc-ficha__invitacion");
     const [hijo] = invitacion.children;
     assert.equal(hijo.textContent, "¿Has pasado por aquí? Cuéntanos cómo está");
-    if (avisable) assert.equal(hijo.tagName, "button");
-    else assert.equal(hijo.getAttribute("href"), "contacto/");
+    if (avisable) {
+      assert.equal(hijo.tagName, "button");
+      hijo.disparar("click");
+      assert.equal(abierto, 1, "el botón abre el formulario");
+    } else assert.equal(hijo.getAttribute("href"), "contacto/");
   }
+});
+
+test("H1108 CA6: la ficha de una vía también invita, con enlace a contacto", () => {
+  const { nodo } = fichaVista524(VIAS524.vias[0]);
+  const [invitacion] = porClase862(nodo, "pc-ficha__invitacion");
+  assert.equal(invitacion.children[0].textContent, "¿Has pasado por aquí? Cuéntanos cómo está");
+  assert.equal(invitacion.children[0].getAttribute("href"), "contacto/");
+});
+
+test("H1108 CA2: con solo los revisados encendidos la cinta no pide encender el control, y avisa de que no los pinta", async () => {
+  const r = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`), encendido: false });
+  assert.equal(r.ultimo().apagado, true);
+  r.ctl.cambiarCapa("candidatos", true);
+  await esperar();
+  assert.equal(r.ultimo().apagado, false);
+  const textos = { ...TEXTOS_RUTA_865, revisados: CONFIG.textos.ruta.revisados };
+  const { doc, vr } = vistaRutaFalsa(textos);
+  vr.poner({ ...r.ultimo(), conRevisados: true });
+  assert.ok(doc.raiz.textContent.includes(textos.revisados));
+  assert.doesNotMatch(doc.raiz.textContent, /sin nada por comprobar/i);
+});
+
+// --- historia #1108: grosor según el zoom y zona de toque ------------------------------
+test("H1108 ZOOM: el trazo es más fino de lejos que de cerca, sin perder el halo ni el orden entre capas", () => {
+  const { factorZoom, estilo, estiloFranjaRecorrer, PALETAS, CLAVES } = estilosMod;
+  const zooms = [5, 8, 9, 10, 11, 12, 13, 14, 15, 18];
+  for (let i = 1; i < zooms.length; i += 1) assert.ok(factorZoom(zooms[i]) >= factorZoom(zooms[i - 1]));
+  assert.ok(factorZoom(9) < factorZoom(15));
+  assert.equal(factorZoom(null), factorZoom(18), "sin zoom, el grosor de cerca");
+  for (const tema of ["claro", "oscuro"]) {
+    for (const paleta of Object.keys(PALETAS)) {
+      for (const clave of CLAVES) {
+        const lejos = estilo(clave, "normal", tema, false, paleta, 9);
+        const cerca = estilo(clave, "normal", tema, false, paleta, 16);
+        assert.ok(lejos.linea.weight <= cerca.linea.weight && lejos.halo.weight <= cerca.halo.weight, clave);
+        if (/^(viasPecuarias|caminoActual|indicio(Baja|Media|Alta)|candidato)$/.test(clave)) assert.ok(lejos.linea.weight < cerca.linea.weight, clave);
+        assert.ok(lejos.linea.weight >= Math.min(1, cerca.linea.weight) && lejos.halo.weight > lejos.linea.weight, clave);
+        assert.equal(lejos.linea.dashArray, cerca.linea.dashArray, clave);
+      }
+    }
+    const w = (clave) => estilo(clave, "normal", tema, false, "hiloRoto", 9).linea.weight;
+    assert.ok(w("viasPecuarias") > w("caminoActual") && w("indicioAlta") > w("indicioBaja"));
+    assert.ok(estiloFranjaRecorrer(false, tema, true, "base", 9).linea.weight < estiloFranjaRecorrer(false, tema, true, "base", 16).linea.weight);
+  }
+});
+
+test("H1108 ZOOM: mapa.js repinta al cambiar el zoom y la zona de toque no adelgaza con él", () => {
+  const { reg, mapa, m } = mapaReal({ dianaPulsables: true });
+  m.zoom = 9;
+  mapa.anadirCapa("vias_pecuarias", coleccion(propsIndicio()), { clave: "viasPecuarias", orden: 10, alPulsar: () => {} });
+  const [halo, linea, diana] = reg.geojsons.slice(-3);
+  const lejos = linea.opciones.style(linea.datos.features[0]).weight;
+  const toque = diana.opciones.style(diana.datos.features[0]);
+  assert.equal(toque.opacity, 0);
+  assert.ok(toque.weight >= 16 && toque.weight > lejos * 3, "diana cómoda con el trazo fino");
+  m.zoom = 16;
+  m.eventos.zoomend();
+  const cerca = linea.subcapas[0].ultimoEstilo?.weight ?? linea.subcapas[0].estilos.at(-1).weight;
+  assert.ok(cerca > lejos);
+  assert.ok(halo.subcapas.length === 1);
 });

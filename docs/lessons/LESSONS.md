@@ -3367,3 +3367,5 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Aplica a**: `curated/relatos/`.
 - **Lección**: que el documento citado esté en `curated/` no basta: en la revisión faltaba un deslinde de 1972 en un relato. El test compara en los dos sentidos las fechas y anchuras del texto con los actos y anchuras de `vias.json` (todo acto fechado se cuenta; ninguna fecha sin dato curado). La licencia de una fuente la fija su tipo (ADR 0180): un «asumido:» del documento va en el nombre de la fuente.
 - **Aplica a**: `curated/relatos/`, `tests/acceptance/test_historia_1113.py`.
+- **Lección**: al adelgazar trazos con el zoom, el área pulsable se adelgaza con ellos: la diana invisible va en las capas pulsables. Y el `L` falso de `visor.test.mjs` guarda un solo manejador por evento de mapa: un segundo `mapa.on("zoomend")` pisa al primero.
+- **Aplica a**: `site/mapa.js`, `tests/site/visor.test.mjs`.
