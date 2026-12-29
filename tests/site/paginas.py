@@ -43,7 +43,8 @@ LISTA_MENU: Final = "pc-menu__lista"
 LISTA_PIE: Final = "pc-sitio-pie__enlaces"
 PIE_FIJO: Final[tuple[str, ...]] = (
     "Paso Común · Asociación Paso Común (en constitución)",
-    "Herramienta abierta y sin ánimo de lucro para conocer, recorrer y cuidar lo público. Lo que marca está por comprobar, no es un dictamen.",
+    "Herramienta abierta y sin ánimo de lucro para conocer, recorrer y cuidar lo público. "
+    "Lo que marca está por comprobar, no es un dictamen.",
 )
 # Historia #1109: «Las vías de la comarca» la edita #1112 a la vez; admite el pie anterior hasta que
 # se iguale allí.

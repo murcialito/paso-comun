@@ -334,8 +334,8 @@ def test_ca6_lenguaje_sin_vetadas_ni_referencias(tmp_path: Path) -> None:
     sitio = _sitio(tmp_path / "catastro")
     _reemplazar(
         sitio / "metodologia" / "index.html",
-        "<p>Todavía no hay tramos a verificar publicados.</p>",
-        "<p>Todavía no hay tramos a verificar publicados: 28043A01200034.</p>",
+        "Ya hay tramos revisados publicados en algunos municipios.",
+        "Ya hay tramos revisados publicados en algunos municipios: 28043A01200034.",
     )
     assert pg.problemas_lenguaje(sitio) == [
         "metodologia/index.html: algo con forma de referencia catastral"
