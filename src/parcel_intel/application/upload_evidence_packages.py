@@ -15,18 +15,15 @@ from datetime import date
 from pathlib import Path
 
 from parcel_intel.application.assemble_backoffice_deployment import candidate_package_problems
+from parcel_intel.application.private_catalog_write import parse_blob, write_catalog
 from parcel_intel.domain.package_upload import (
     CANDIDATE_PACKAGES,
+    PackageUpload,
     UploadKind,
     build_package_upload,
     current_entry,
 )
-from parcel_intel.domain.private_catalog import (
-    CatalogDocument,
-    PrivateCatalog,
-    PrivateCatalogError,
-    parse_catalog,
-)
+from parcel_intel.domain.private_catalog import PrivateCatalog, PrivateCatalogError
 from parcel_intel.ports.backoffice_deployment import (
     BackofficeDeploymentDirectory,
     MunicipalPackageFiles,
@@ -103,36 +100,42 @@ class UploadEvidencePackagesUseCase:
         packages = len(files.documents)
         try:
             blob = self._publisher.catalog_blob(self._kind.source)
-            existing = self._parse(blob)
+            existing = parse_blob(self._kind, blob)
             previous = current_entry(existing, code)
             if previous is not None and previous.sha256 == sha256:
                 return MunicipalUpload(code, "sin_cambios", previous.entry_id, packages, size)
-            upload = build_package_upload(
-                existing=existing,
-                municipality_code=code,
-                day=day,
-                commit=commit,
-                repository_url=repository_url,
-                sha256=sha256,
-                size_bytes=size,
-                package_count=packages,
-                kind=self._kind,
-            )
+
+            def build(latest: PrivateCatalog | None) -> PackageUpload:
+                return build_package_upload(
+                    existing=latest,
+                    municipality_code=code,
+                    day=day,
+                    commit=commit,
+                    repository_url=repository_url,
+                    sha256=sha256,
+                    size_bytes=size,
+                    package_count=packages,
+                    kind=self._kind,
+                )
+
+            upload = build(existing)
             asset = target.parent / upload.asset_name
             target.rename(asset)
             message = f"Paquetes de evidencia {code}: {upload.entry_id}"
             self._publisher.publish_release_asset(upload.entry_id, upload.asset_name, asset)
             self._publisher.commit_file(upload.provenance_path, upload.provenance, None, message)
-            self._publisher.commit_file(
-                self._kind.catalog_path, upload.catalog, None if blob is None else blob[1], message
+            write_catalog(
+                self._publisher,
+                self._kind,
+                municipality_code=code,
+                sha256=sha256,
+                blob=blob,
+                upload=upload,
+                build=build,
+                message=message,
             )
         except PrivateCatalogError:
             return MunicipalUpload(code, "fallo", reason=REASON_CATALOG)
         except PrivateDataStoreError as error:
             return MunicipalUpload(code, "fallo", reason=error.reason)
         return MunicipalUpload(code, "subido", upload.entry_id, packages, size)
-
-    def _parse(self, blob: tuple[bytes, str] | None) -> PrivateCatalog | None:
-        if blob is None:
-            return None
-        return parse_catalog(CatalogDocument(name=f"{self._kind.source}.json", content=blob[0]))

@@ -7603,7 +7603,8 @@ def build_evidence_packages_use_case(
         discrepancies=GeoJsonDiscrepancyReportReader(discrepancies_dir),
         layers=layers,
         line_clipping=ShapelyLineClipper(),
-        polygon_clipping=ShapelyPolygonClipper(),
+        # Un recorte con huecos se parte en piezas sin anillos interiores (#997, #1106).
+        polygon_clipping=ShapelyHolePartitioningClipper(),
         comparisons=comparisons,
         measurement=JsonMeasurementReportReader(measurement_path),
         priorities=JsonNetworkPriorityReader(priority_dir),

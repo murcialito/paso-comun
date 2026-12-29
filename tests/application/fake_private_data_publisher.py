@@ -36,9 +36,12 @@ class FakePrivateDataPublisher:
     def publish_release_asset(self, tag: str, asset_name: str, payload: Path) -> None:
         self.calls.append("release")
         self._maybe_fail("release")
+        key = f"{tag}/{asset_name}"
         if tag in self.existing_tags:
-            raise PrivateDataStoreError("la etiqueta de la release ya existe")
-        self.assets[f"{tag}/{asset_name}"] = payload.read_bytes()
+            if self.assets.get(key) != payload.read_bytes():
+                raise PrivateDataStoreError("la etiqueta de la release ya existe")
+            return
+        self.assets[key] = payload.read_bytes()
         self.existing_tags.add(tag)
 
     def commit_file(

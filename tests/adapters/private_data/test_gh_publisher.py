@@ -89,3 +89,16 @@ def test_el_adjunto_debe_llamarse_como_se_indica(tmp_path: Path) -> None:
     with pytest.raises(PrivateDataStoreError):
         gh_publisher(runner, REPO).publish_release_asset("t", "t.tar.gz", payload)
     assert runner.calls == []
+
+
+def test_commit_file_sin_blob_da_por_bueno_el_fichero_identico() -> None:
+    body = json.dumps({"sha": "a", "content": base64.b64encode(b"hola").decode()})
+    runner = RecordingRunner(
+        {
+            "api -X": CommandResult(1, b"", b"HTTP 422"),
+            "api --method": CommandResult(0, body.encode(), b""),
+        }
+    )
+    gh_publisher(runner, REPO).commit_file("x.json", b"hola", None, "m")
+    with pytest.raises(PrivateDataStoreError):
+        gh_publisher(runner, REPO).commit_file("x.json", b"otra", None, "m")
