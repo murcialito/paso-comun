@@ -167,6 +167,9 @@ def test_ensayo_sin_entrada_completa(tmp_path: Path, monkeypatch: pytest.MonkeyP
 
 def test_hay_cruces_solo_con_fichero(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
+    # Carpeta propia: la de por defecto de los tests (conftest) es de sesión y otro test puede
+    # haber dejado ya un `28043.json` según el orden del fragmento.
+    monkeypatch.setattr(main, "DEFAULT_CROSSINGS_DIR", tmp_path / "cruces")
     steps = CliPublicationSteps()
     assert not steps.has_crossings("28043")
     folder = main.DEFAULT_CROSSINGS_DIR

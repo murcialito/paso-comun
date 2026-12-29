@@ -44,8 +44,13 @@ def _eventos(datos: dict[Any, Any]) -> dict[str, Any]:
     return eventos
 
 
+# Desde #1095 `rapida` es un job final y lo que comprobaba está repartido en estos.
+RAPIDA = ("preparar", "estaticas", "fragmentos", "serie-y-postgis", "rapida")
+
+
 def _pasos(job: str) -> str:
-    return json.dumps(_ci()["jobs"][job]["steps"])
+    jobs = RAPIDA if job == "rapida" else (job,)
+    return json.dumps([s for j in jobs for s in _ci()["jobs"][j]["steps"]])
 
 
 def _proyecto_real() -> Any:
@@ -73,7 +78,7 @@ def test_ca2_ci_tiene_tres_jobs_sin_agentes_ni_secretos_prohibidos() -> None:
     `red-externa` (sin cambios). Ninguno tiene agentes ni usa secretos de Cloudflare ni del repo
     privado."""
     datos = _ci()
-    assert set(datos["jobs"]) == {"rapida", "completa", "red-externa"}
+    assert set(datos["jobs"]) == {*RAPIDA, "completa", "red-externa"}
     eventos = _eventos(datos)
     assert {"pull_request", "push", "schedule", "workflow_dispatch"} <= set(eventos)
     assert datos["jobs"]["completa"]["if"] == "github.event_name != 'pull_request'"
@@ -100,7 +105,7 @@ def test_ca3_rapida_ejecuta_lint_tipado_capas_y_pytest_en_paralelo() -> None:
         "-n auto",
         "--ignore=tests/acceptance",
         "elegir_aceptaciones.py",
-        "aceptaciones.txt",
+        "$ACEPTACIONES",
     ):
         assert esperado in pasos, esperado
 
@@ -299,11 +304,11 @@ def test_ca7_pr_de_riesgo_site_curated_textos_y_configuracion() -> None:
     assert ea.elegir(["src/parcel_intel/domain/parcel.py"], proyecto).riesgo == ()
     pasos = _pasos("rapida")
     assert "completa por riesgo" in pasos
-    assert "steps.elegir.outputs.riesgo == 'si'" in pasos
+    assert "needs.preparar.outputs.riesgo == 'si'" in pasos
     assert "tests/acceptance" not in json.dumps(
         [
             s
-            for s in _ci()["jobs"]["rapida"]["steps"]
+            for s in _ci()["jobs"]["fragmentos"]["steps"]
             if s.get("name") == "Suite completa en paralelo"
         ]
     )
