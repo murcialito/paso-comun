@@ -3,6 +3,7 @@ git sobre un repo temporal y lanzador de `gh`. Sin red y sin `data/` real."""
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -77,7 +78,7 @@ def test_publicar_discrepancias_nombra_el_municipio_sin_rutas(
 ) -> None:
     def fake(args: Any) -> int:
         print("publicado data/derived/x")
-        print("ERROR 28043: data/derived/discrepancias", file=main.sys.stderr)
+        print("ERROR 28043: data/derived/discrepancias", file=sys.stderr)
         return 1
 
     monkeypatch.setattr(main, "_publicar_discrepancias", fake)

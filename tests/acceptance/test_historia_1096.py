@@ -2,6 +2,7 @@
 dobles; sin red."""
 # ruff: noqa: E501  (las docstrings copian el criterio literal)
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -156,12 +157,12 @@ def test_ca8_sin_ids_ni_rutas_internas(
 
     def noisy(args: object) -> int:
         print("publicado data/derived/discrepancias/interno/28043.geojson 28043-c1")
-        print("ERROR 28043: data/derived/x", file=cli.sys.stderr)
+        print("ERROR 28043: data/derived/x", file=sys.stderr)
         return 1
 
     monkeypatch.setattr(cli, "_publicar_discrepancias", noisy)
     real = REAL_STEPS.publish_discrepancies
-    world.steps.publish_discrepancies = lambda codes: real(world.steps, codes)  # type: ignore[assignment,method-assign,arg-type]
+    world.steps.publish_discrepancies = lambda codes: real(world.steps, codes)  # type: ignore[method-assign,arg-type]
     assert world.run("--municipio", "28043") == 1
     captured = capsys.readouterr()
     text = captured.out + captured.err

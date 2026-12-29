@@ -13,6 +13,7 @@ import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 
+from parcel_intel.adapters.curated_indicios import CuratedIndicioReviewFiles
 from parcel_intel.adapters.private_data.publication_input_files import LocalPublicationInputFiles
 from parcel_intel.adapters.published_tree import FilePublicationInputSource, FilePublishedTree
 from parcel_intel.application.republish_decisions import RepublishDecisionsUseCase
@@ -165,7 +166,7 @@ class CliPublicationSteps:
                     FilePublicationInputSource(entries),
                     FilePublishedTree(site),
                     CommandPublicationRehearsal(entries, site, args.cache_historico, curated),
-                    main.CuratedIndicioReviewFiles(
+                    CuratedIndicioReviewFiles(
                         curated / "indicios", curated / "candidatos" / "revisoras.json"
                     ),
                 ).execute([code])
