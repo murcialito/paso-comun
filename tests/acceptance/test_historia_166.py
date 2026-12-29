@@ -388,7 +388,7 @@ def test_ca3_avisos_y_atribucion_visibles_sin_interaccion(tmp_path: Path) -> Non
         assert nodo.tag != "details" and "hidden" not in nodo.attrs
     texto = div.contenido()
     assert "Cartografía informativa, no es un deslinde" in texto
-    assert "Indicios a verificar, no ilegalidades" in texto
+    assert "lo que está por comprobar no es un dictamen" in texto  # #1108: una sola frase
     # El aviso del panel (NOTICE) sigue en el HTML estático.
     notice = re.search(r"Aviso obligatorio: es (.+?)\.\n", NOTICE.read_text(encoding="utf-8"))
     assert notice is not None

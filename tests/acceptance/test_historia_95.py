@@ -30,12 +30,12 @@ def test_ca1_capa_dibujada_con_estilo_distinto_y_casilla_rotulada(tmp_path: Path
     """CA1. Dado el `indice.json` de un municipio con la capa `discrepancias` cuando se elige ese
     municipio entonces el visor carga `datos/<ruta del índice>`, la dibuja sobre el mapa con un
     estilo distinto del de las otras capas y su casilla aparece en «Capas» con el rótulo
-    «Indicios a verificar (no son un dictamen)»."""
+    «Tramos por comprobar (no son un dictamen)» (#1108)."""
     html = _html()
     assert 'id="capa-discrepancias"' in html
     assert re.search(
         r'<label for="capa-discrepancias"[^>]*>.*?'
-        r"Indicios a verificar \(no son un dictamen\)</span>",
+        r"Tramos por comprobar \(no son un dictamen\)</span>",
         html,
         # #166: la etiqueta ocupa varias líneas y el rótulo es el nombre de la fila.
         re.DOTALL,
@@ -58,9 +58,9 @@ def test_ca2_la_capa_nace_apagada_y_su_atribucion_va_con_la_casilla(tmp_path: Pa
 
 def test_ca3_sin_capa_en_el_indice_dice_sin_indicios_publicados(tmp_path: Path) -> None:
     """CA3. Dado un municipio cuyo `indice.json` no lista la capa `discrepancias` (o cuyo fichero
-    no existe en el índice) cuando se elige entonces el estado de la capa dice «sin indicios
-    publicados», sin mensaje de error y sin afectar a las demás capas."""
-    assert "sin indicios publicados" in (SITE / "config.js").read_text(encoding="utf-8")
+    no existe en el índice) cuando se elige entonces el estado de la capa dice «sin tramos por
+    comprobar publicados» (#1108), sin mensaje de error y sin afectar a las demás capas."""
+    assert "sin tramos por comprobar publicados" in (SITE / "config.js").read_text(encoding="utf-8")
     assert_node_tests_pass("^H95 CA3:", tmp_path)
 
 

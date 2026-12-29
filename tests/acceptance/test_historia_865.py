@@ -40,15 +40,15 @@ NUEVOS = ("cinta.js", "vista-cinta.js")
 LITERALES = (
     "Ruta",
     "Elige una vía pecuaria",
-    "Indicio a verificar",
-    "Sin indicios en las fuentes consultadas",
+    "Tramo por comprobar",
+    "Sin nada por comprobar en las fuentes consultadas",
     "Esto no dice si se puede o no pasar: señala qué partes conviene comprobar",
     "Esta vía no tiene eje calculado: no podemos dibujar su cinta",
 )
 # Textos que no venían en la issue, aprobados por el fundador el 2026-12-22 (`RUTA_PENDIENTES`).
 PENDIENTES = (
-    "{n} indicios de esta vía no se pueden situar en la cinta",
-    "1 indicio de esta vía no se puede situar en la cinta",
+    "{n} tramos por comprobar de esta vía no se pueden situar en la cinta",
+    "1 tramo por comprobar de esta vía no se puede situar en la cinta",
     "Ninguna vía pecuaria con ese nombre",
 )
 VETADAS_RUTA = ("libre", "transitable", "cortado", "cortada", "usurpación", "ilegal", "invasión")
@@ -143,11 +143,12 @@ def test_ca6_lista_accesible_textos_y_sin_desborde(tmp_path: Path) -> None:
 
 def test_ca7_paleta_ajustes_y_atribuciones(tmp_path: Path) -> None:
     """CA7. Dado el modo Ruta, entonces usa la paleta «hilo roto», los ajustes «Indicios a
-    verificar» y Mapa/Ortofoto, el «+N» y las atribuciones de siempre."""
+    verificar» (desde #1108, «Estado de los caminos») y Mapa/Ortofoto,
+    el «+N» y las atribuciones de siempre."""
     assert_node_tests_pass("H865 CA7:", tmp_path)
     bloque = _bloque_modo("ruta")
     assert 'paleta: "hiloRoto"' in bloque and 'fondo: "mapa"' in bloque
-    assert 'texto: "Indicios a verificar"' in bloque
+    assert "ESTADO_CAMINOS" in bloque  # #1108: el control común
 
 
 def test_ca8_sin_eje_sin_situar_y_sin_indicios(tmp_path: Path) -> None:
@@ -171,7 +172,7 @@ def test_ca8_sin_eje_sin_situar_y_sin_indicios(tmp_path: Path) -> None:
     marca = datos["marca"]
     assert marca is not None, "textos aprobados el 2026-12-22: falta la marca"
     assert marca["sha256"] == huella, "textos cambiados sin renovar la marca"
-    assert marca["fecha"] == "2026-12-22"
+    assert marca["fecha"] == "2026-12-29"  # textos renovados en #1108
     assert "github.com" not in marca["comentario"]
     # Sin marca, app.js no los entrega (la cinta con indicios sin situar no se dibuja).
     app = (SITE / "app.js").read_text(encoding="utf-8")
@@ -182,8 +183,13 @@ def test_ca9_candidatos_fuera_y_capas_del_modo(tmp_path: Path) -> None:
     """CA9. Dados los candidatos, entonces no entran en la cinta; Ruta enciende `vias_pecuarias`,
     `camino_actual` y `discrepancias`, no `candidatos`."""
     assert_node_tests_pass("H865 CA9:", tmp_path)
-    capas = 'capas: Object.freeze(["vias_pecuarias", "camino_actual", "discrepancias"])'
-    assert capas in _bloque_modo("ruta")
+    # #1108: el modo ofrece los dos, apagados hasta encender el control.
+    bloque = _bloque_modo("ruta")
+    assert (
+        'capas: Object.freeze(["vias_pecuarias", "camino_actual", "discrepancias", "candidatos"])'
+        in bloque
+    )
+    assert 'apagadas: Object.freeze(["discrepancias", "candidatos"])' in bloque
 
 
 def _ambito_con_tramos(base: Path) -> tuple[Ambito, Path, str]:

@@ -32,9 +32,9 @@ export const MEDICION_TEXTOS_VALIDACION = null;
 // Historia #460: marca de validación del fundador de `CONFIG.tramos.textos` (aprobados el 2026-12-02
 // en la issue). Cambiar un texto sin renovar la huella hace fallar el test de CA8.
 export const TRAMOS_TEXTOS_VALIDACION = Object.freeze({
-  fecha: "2026-12-02",
-  comentario: "comentario del fundador en la issue #460",
-  sha256: "d56b5b2931f95049f7256c0fb30fe808481ddfabd6853131247bd3a7cd40742d",
+  fecha: "2026-12-29",
+  comentario: "issue #460, textos renovados por encargo del fundador en la historia #1108",
+  sha256: "70d4ed9241495b9d4611e62c3fab0f85e788137e004d7d50eae2a3b4ffea45a8",
 });
 
 // Historia #825 (ADR 0145): marca de validación del fundador de los textos de la capa informativa
@@ -53,9 +53,9 @@ export const INFORMATIVOS_VALIDACION = Object.freeze({
 // 2026-12-22 (comentario de la PR #898). Cambiar un texto sin renovar la huella hace fallar
 // el test de CA10 de #862.
 export const RECORRIDO_TEXTOS_VALIDACION = Object.freeze({
-  fecha: "2026-12-22",
-  comentario: "comentario del fundador en la PR #898 (issuecomment-7943728967)",
-  sha256: "e6d898f0fc937401065849ddb25563619e89f8ecb5d7a1bcde353f153347a8d7",
+  fecha: "2026-12-29",
+  comentario: "encargo del fundador en la historia #1108",
+  sha256: "d504465d644b99508257667195d1cbed7175c91d0e3be037e092f4f4cb218e3f",
 });
 // Historia #865 (modo Ruta): textos que NO estaban en la propuesta comentada en la issue (los pide el
 // CA8 o el selector). Con la marca a `null`, app.js no los entrega: sin «N indicios … no se pueden
@@ -64,14 +64,14 @@ export const RECORRIDO_TEXTOS_VALIDACION = Object.freeze({
 // #901). La marca lleva el sha256 del JSON de `RUTA_PENDIENTES` con claves ordenadas, sin espacios y
 // sin escapar lo no ASCII: cambiar un texto sin renovarla hace fallar el test de CA8 de #865.
 export const RUTA_PENDIENTES = Object.freeze({
-  sinSituar: "{n} indicios de esta vía no se pueden situar en la cinta",
-  sinSituarUno: "1 indicio de esta vía no se puede situar en la cinta",
+  sinSituar: "{n} tramos por comprobar de esta vía no se pueden situar en la cinta",
+  sinSituarUno: "1 tramo por comprobar de esta vía no se puede situar en la cinta",
   sinResultados: "Ninguna vía pecuaria con ese nombre",
 });
 export const RUTA_PENDIENTES_VALIDACION = Object.freeze({
-  fecha: "2026-12-22",
-  comentario: "comentario del fundador en la PR #901 (issuecomment-7948883534)",
-  sha256: "3dee44b3e2462b5c43c0abac1f8e4299d774df8febcb08e981e6f2572c5ff3bf",
+  fecha: "2026-12-29",
+  comentario: "encargo del fundador en la historia #1108",
+  sha256: "1850a6f0fd616cfbdb08a75e06e984f3c51311b0a0d7d9f553e89b56ad8d851a",
 });
 
 // Historia #906 (ADR 0160 §6 y §8): rótulos de las cintas de los ejes secundarios del modo Ruta
@@ -227,7 +227,7 @@ export const CONFIG = Object.freeze({
     Object.freeze({ id: "oficiales", titulo: "Oficiales" }),
     Object.freeze({ id: "actuales", titulo: "Actuales" }),
     Object.freeze({ id: "historicas", titulo: "Históricas" }),
-    Object.freeze({ id: "indicios", titulo: "Indicios" }),
+    Object.freeze({ id: "indicios", titulo: "Estado de los caminos" }),
     Object.freeze({ id: "contexto", titulo: "Contexto" }),
   ]),
   // Historia #856: rótulos «Indicio a verificar» / «Tramo a verificar» en el mapa desde este zoom
@@ -383,9 +383,9 @@ export const CONFIG = Object.freeze({
     // de una vía pecuaria y del camino actual.
     Object.freeze({
       id: "discrepancias",
-      titulo: "Indicios a verificar (no son un dictamen)",
-      nombre: "Indicio a verificar",
-      kitNombre: "Indicios a verificar (no son un dictamen)",
+      titulo: "Tramos por comprobar (no son un dictamen)",
+      nombre: "Tramo por comprobar",
+      kitNombre: "Tramos por comprobar (no son un dictamen)",
       fuente: "Parcel Intel, indicios de discrepancia entre trazados",
       atribucion: "Indicios elaborados por Paso Común a partir de las fuentes que cita cada ficha",
       propiedadNombre: null,
@@ -433,9 +433,9 @@ export const CONFIG = Object.freeze({
     // apagada, como los indicios; su ficha es la de los indicios (misma forma, ADR 0044).
     Object.freeze({
       id: "candidatos",
-      titulo: "Tramos a verificar (no son un dictamen)",
-      nombre: "Tramo a verificar",
-      kitNombre: "Tramos a verificar (no son un dictamen)",
+      titulo: "Tramos por comprobar revisados a mano (no son un dictamen)",
+      nombre: "Tramo revisado, por comprobar",
+      kitNombre: "Tramos por comprobar revisados a mano (no son un dictamen)",
       fuente: "Paso Común, tramos a verificar revisados a mano",
       atribucion: "Tramos a verificar elaborados por Paso Común a partir de las fuentes que cita cada ficha",
       propiedadNombre: null,
@@ -768,12 +768,12 @@ export const CONFIG = Object.freeze({
   // 2026-12-02; la huella está en `TRAMOS_TEXTOS_VALIDACION`). «{n}» es el número de tramos.
   tramos: Object.freeze({
     textos: Object.freeze({
-      titulo: "Tramos de este indicio",
+      titulo: "Partes de esta zona por comprobar",
       muyCorto: "muy corto (menos de 50 m)",
       herencia:
-        "La ficha, las fuentes, el estado jurídico y las imágenes son los del indicio completo, que abarca {n} tramos. No son específicos de este tramo.",
+        "La ficha, las fuentes, el estado jurídico y las imágenes son los de la zona completa, que abarca {n} tramos. No son específicos de este tramo.",
       sinEje:
-        "Este indicio no se ha podido ordenar a lo largo de una vía, así que se muestra como zona completa, sin tramos ni kilómetros.",
+        "Esta zona no se ha podido ordenar a lo largo de una vía, así que se muestra completa, sin tramos ni kilómetros.",
       anterior: "Tramo anterior",
       siguiente: "Tramo siguiente",
     }),
@@ -825,9 +825,9 @@ export const CONFIG = Object.freeze({
     // rótulo usa el nombre de la capa y la confianza en palabras tal cual la publica la ficha.
     rotuloConfianza: "{nombre} · confianza {nivel}",
     leyendaConfianza: Object.freeze({
-      titulo: "Confianza del indicio",
+      titulo: "Confianza de cada tramo",
       // Comprobada contra `descripcion_criterio` y la metodología publicada (ADR 0154, enmienda #866).
-      frase: "La confianza indica cuánta evidencia respalda el indicio. No es un dictamen.",
+      frase: "La confianza indica cuánta evidencia hay detrás de cada tramo por comprobar. No es un dictamen.",
       niveles: Object.freeze(["alta", "media", "baja"]),
     }),
     // Historia #862 (ADR 0157): reproductor del recorrido. Textos aprobados el 2026-12-22
@@ -853,7 +853,7 @@ export const CONFIG = Object.freeze({
       pausado: "Pausado en {periodo}",
       fin: "Fin del recorrido",
       cerrado: "Recorrido cerrado",
-      cierre: Object.freeze({ indicio: "Indicio a verificar", tramo: "Tramo a verificar" }),
+      cierre: Object.freeze({ indicio: "Tramo por comprobar", tramo: "Tramo revisado, por comprobar" }),
     }),
     // Historia #864 (modo Historia): literales del comentario del refinador en la issue (#864,
     // issuecomment-7954284055), aprobados tal cual por el fundador el 2026-12-22 (marca
@@ -878,15 +878,19 @@ export const CONFIG = Object.freeze({
     // mismo aviso que ya lleva cada tramo publicado. Un test compara las dos copias.
     ruta: Object.freeze({
       titulo: "Elige una vía pecuaria",
-      indicio: "Indicio a verificar",
-      sinIndicio: "Sin indicios en las fuentes consultadas",
+      indicio: "Tramo por comprobar",
+      sinIndicio: "Sin nada por comprobar en las fuentes consultadas",
+      apagado: "Para ver los tramos por comprobar de esta vía, enciende «Estado de los caminos».",
       nota: "Esto no dice si se puede o no pasar: señala qué partes conviene comprobar",
       sinEje: "Esta vía no tiene eje calculado: no podemos dibujar su cinta",
       avisoKm:
         "Los km se miden sobre un eje calculado a partir de la vía pecuaria completa de la cartografía de la Comunidad de Madrid (IDEM), desde su extremo oeste. Son orientativos: no son un deslinde ni corresponden a hitos sobre el terreno.",
     }),
-    sinIndicios: "sin indicios publicados",
-    sinCandidatos: "sin tramos a verificar publicados",
+    sinIndicios: "sin tramos por comprobar publicados",
+    sinCandidatos: "sin tramos revisados a mano publicados",
+    // Historia #1108: invitación de las fichas; con avisos apagados lleva a `contacto/`.
+    invitacion: "¿Has pasado por aquí? Cuéntanos cómo está",
+    invitacionRuta: "contacto/",
     anioNoDeclarado: "año no declarado",
     // Historia #178: rótulos del visor para las imágenes de comparación. Los demás textos
     // (atribución, huecos, omitidas, «no disponible») vienen del fichero publicado.

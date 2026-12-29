@@ -105,8 +105,8 @@ def test_ca2_logo_en_picture_y_h1() -> None:
     dentro de un `<picture>`: `paso-comun-horizontal-oscuro.svg` con
     `media="(prefers-color-scheme: dark)"` y `paso-comun-horizontal.svg` como `<img>` por
     defecto, con `alt="Paso Común"`, ruta relativa y alto mínimo de 24 px en `estilo.css`. El
-    `<h1>` conserva el texto «Paso Común» (accesible, sin duplicar el lema) y el aviso «indicios
-    a verificar, nunca ilegalidades» sigue en la cabecera."""
+    `<h1>` conserva el texto «Paso Común» (accesible, sin duplicar el lema) y el lema (#1108)
+    sigue en la cabecera."""
     crudo = (SITE / "index.html").read_text(encoding="utf-8")
     cabecera = re.search(r"<header.*?</header>", crudo, re.DOTALL)
     assert cabecera is not None
@@ -120,7 +120,7 @@ def test_ca2_logo_en_picture_y_h1() -> None:
     assert imagen is not None
     assert 'src="img/logo/paso-comun-horizontal.svg"' in imagen.group(1)
     assert 'alt="Paso Común"' in imagen.group(1)
-    assert "indicios a verificar</strong>, nunca ilegalidades" in bloque
+    assert "Conoce, recorre y cuida</strong>" in bloque  # #1108: lema nuevo
     css = (SITE / "estilo.css").read_text(encoding="utf-8")
     regla = re.search(r"\.cabecera \.logo\s*\{([^}]*)\}", css)
     assert regla is not None
@@ -139,7 +139,7 @@ def test_ca3_open_graph_y_description() -> None:
     html = _html()
     descripcion = _meta(html, "name", "description")
     assert descripcion and "Paso Común" in descripcion
-    assert "indicios a verificar, nunca ilegalidades" in descripcion
+    assert "por comprobar no es un dictamen" in descripcion  # #1108
     assert _meta(html, "property", "og:title")
     assert _meta(html, "property", "og:description")
     assert _meta(html, "property", "og:type") == "website"

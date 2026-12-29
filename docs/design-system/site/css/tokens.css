@@ -74,19 +74,19 @@
   --capa-vias: #e69f00;      --capa-vias-halo: #1b1408;
   --capa-camino: #fdf3c4;    --capa-camino-halo: #1b1b17;
   --capa-historico: #e3a6d0; --capa-historico-halo: #2a1424;
-  --capa-indicio: #56b4e9;   --capa-indicio-halo: #0b2433;
+  --capa-indicio: #666c72;   --capa-indicio-halo: #ffffff;
   --capa-sin-confirmar: #8a9096; --capa-sin-confirmar-halo: #15181b;
   --capa-informativo: #9db8a4; --capa-informativo-halo: #17201a;
-  --capa-candidato: #d55e00; --capa-candidato-halo: #2b1100;
+  --capa-candidato: #666c72; --capa-candidato-halo: #ffffff;
   --capa-monte: #3c8d4f;     --capa-monte-halo: #0f1f13;
   --capa-servidumbre: #5b7f95; --capa-servidumbre-halo: #101a20;
   --capa-ngbe: #1d6f8a;      --capa-ngbe-halo: #0d1b20;
   --capa-planeamiento: #7a6a99; --capa-planeamiento-halo: #1a1524;
   --capa-seleccion-halo: #ffffff;
   --capa-cobertura: #2f6b3f; --capa-cobertura-velo: rgb(46 52 48 / .22);
-  /* Paleta «hilo roto» del modo Caminos (historia #856, ADR 0154): camino en azul, indicios en ámbar. */
+  /* Paleta «hilo roto» del modo Caminos (historia #856, ADR 0154): camino en azul, tramos por comprobar en neutro (#1108). */
   --capa-hilo-camino: #0072b2; --capa-hilo-camino-halo: #0b1e2c;
-  --capa-hilo-indicio: #e69f00; --capa-hilo-indicio-halo: #1b1408;
+  --capa-hilo-indicio: #666c72; --capa-hilo-indicio-halo: #ffffff;
   /* Cortina del modo Historia (historia #864, ADR 0161): línea clara con halo oscuro y tirador oscuro
      con borde claro, iguales en los dos temas: van sobre fotos aéreas, no sobre la interfaz. */
   --cortina-linea: #ffffff; --cortina-halo: rgb(0 0 0 / .6); --cortina-tirador: #1f2421;
@@ -100,12 +100,12 @@
     --color-nota-bg: #2a2316; --color-nota-fg: #f0d49a; --color-nota-border: #4a3d22; --color-focus: #7cc290;
     --shadow-1: 0 1px 2px rgb(0 0 0 / .4); --shadow-2: 0 2px 6px rgb(0 0 0 / .35), 0 8px 24px rgb(0 0 0 / .4);
     --map-tiles-filter: brightness(.82) saturate(.9);
-    --capa-vias: #f2b33d; --capa-camino: #fff6d6; --capa-historico: #edb9dd; --capa-indicio: #7cc8f0;
-    --capa-sin-confirmar: #b9c0c6; --capa-informativo: #c4dccb; --capa-candidato: #f08a3a; --capa-monte: #6fc185; --capa-servidumbre: #9dbfd3; --capa-ngbe: #6cc1dc; --capa-planeamiento: #b9aad6;
+    --capa-vias: #f2b33d; --capa-camino: #fff6d6; --capa-historico: #edb9dd; --capa-indicio: #666c72;
+    --capa-sin-confirmar: #b9c0c6; --capa-informativo: #c4dccb; --capa-candidato: #666c72; --capa-monte: #6fc185; --capa-servidumbre: #9dbfd3; --capa-ngbe: #6cc1dc; --capa-planeamiento: #b9aad6;
     --capa-seleccion-halo: #e8ebe8;
     --map-mapa-filter: brightness(.88) contrast(.92);
     --capa-cobertura: #7cc290; --capa-cobertura-velo: rgb(0 0 0 / .28);
-    --capa-hilo-camino: #56b4e9; --capa-hilo-indicio: #f2b33d;
+    --capa-hilo-camino: #56b4e9; --capa-hilo-indicio: #666c72;
   }
 }
 :root[data-tema="oscuro"] {
@@ -115,12 +115,12 @@
   --color-nota-bg: #2a2316; --color-nota-fg: #f0d49a; --color-nota-border: #4a3d22; --color-focus: #7cc290;
   --shadow-1: 0 1px 2px rgb(0 0 0 / .4); --shadow-2: 0 2px 6px rgb(0 0 0 / .35), 0 8px 24px rgb(0 0 0 / .4);
   --map-tiles-filter: brightness(.82) saturate(.9);
-  --capa-vias: #f2b33d; --capa-camino: #fff6d6; --capa-historico: #edb9dd; --capa-indicio: #7cc8f0;
-  --capa-sin-confirmar: #b9c0c6; --capa-informativo: #c4dccb; --capa-candidato: #f08a3a; --capa-monte: #6fc185; --capa-servidumbre: #9dbfd3; --capa-ngbe: #6cc1dc; --capa-planeamiento: #b9aad6;
+  --capa-vias: #f2b33d; --capa-camino: #fff6d6; --capa-historico: #edb9dd; --capa-indicio: #666c72;
+  --capa-sin-confirmar: #b9c0c6; --capa-informativo: #c4dccb; --capa-candidato: #666c72; --capa-monte: #6fc185; --capa-servidumbre: #9dbfd3; --capa-ngbe: #6cc1dc; --capa-planeamiento: #b9aad6;
   --capa-seleccion-halo: #e8ebe8;
   --map-mapa-filter: brightness(.88) contrast(.92);
   --capa-cobertura: #7cc290; --capa-cobertura-velo: rgb(0 0 0 / .28);
-  --capa-hilo-camino: #56b4e9; --capa-hilo-indicio: #f2b33d;
+  --capa-hilo-camino: #56b4e9; --capa-hilo-indicio: #666c72;
   color-scheme: dark;
 }
 :root[data-tema="claro"] { color-scheme: light; }

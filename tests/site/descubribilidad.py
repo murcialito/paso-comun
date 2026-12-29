@@ -233,8 +233,9 @@ def problemas_descripcion_portada(raiz_sitio: Path) -> list[str]:
             problemas.append(f"index.html: {rotulo} exagera el ámbito")
         if "colmenar de oreja" not in bajo or "comunidad de madrid" not in bajo:
             problemas.append(f"index.html: {rotulo} no dice el ámbito del piloto")
-        if "indicios a verificar, nunca ilegalidades" not in bajo:
-            problemas.append(f"index.html: {rotulo} no dice «indicios a verificar»")
+        # #1108: la portada habla de lo que está por comprobar, y que no es un dictamen.
+        if "por comprobar no es un dictamen" not in bajo:
+            problemas.append(f"index.html: {rotulo} no dice que lo por comprobar no es un dictamen")
     return problemas
 
 
@@ -359,7 +360,7 @@ def problemas_llms_contenido(raiz_sitio: Path, raiz_repo: Path) -> list[str]:
     bajo = _colapsar(texto).lower()
     problemas: list[str] = []
     for frase in (
-        "indicios a verificar",
+        "tramos por comprobar",
         "nunca ilegalidades",
         "comunidad de madrid",
         "cc by 4.0",

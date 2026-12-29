@@ -3346,3 +3346,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: la entrada de publicación lleva en su manifiesto el commit y la fecha, así que su sha256 cambia con cada commit o cada día: `subir-entrada-publicacion` solo dice `sin cambios` si se repite el mismo día sobre el mismo `HEAD`. Repetir la pasada sube entradas nuevas (inmutables, no pasa nada), pero no lo tomes por un cambio de datos.
 - **Aplica a**: `datos-privados subir-entrada-publicacion`, `pasada-publicacion`.
+
+## [2026-12-29] Historia #1108 — el visor abre en conocer y recorrer
+
+- **Lección**: apagar por defecto una capa por zona rompe en silencio los enlaces `?tramo=`: desde #878 sus ficheros solo se piden con la capa encendida, así que el visor decía «ya no está publicado». Quien cambie lo que nace encendido prueba también abrir un enlace a un tramo.
+- **Aplica a**: `site/controlador.js`, `site/modos.js`, implementación.
+- **Lección**: cambiar un rótulo del visor toca decenas de tests de historias anteriores que fijan el literal o la paleta; lanzar primero `tests/site/visor.test.mjs` entero localiza casi todos antes de la suite de Python. Los nombres de capa que vienen en `site/datos/` no cambian con los del visor.
+- **Aplica a**: `site/config.js`, `site/index.html`, tests.

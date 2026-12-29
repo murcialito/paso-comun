@@ -48,7 +48,11 @@ def test_ca3_confianza_en_palabras_en_caminos(tmp_path: Path) -> None:
     assert_node_tests_pass("H980 CA3:", tmp_path)
     assert "confianza: true" in (SITE / "modos.js").read_text(encoding="utf-8")
     config = (SITE / "config.js").read_text(encoding="utf-8")
-    assert "La confianza indica cuánta evidencia respalda el indicio. No es un dictamen." in config
+    assert (
+        "La confianza indica cuánta evidencia hay detrás de cada tramo por comprobar. "
+        "No es un dictamen."
+        in config
+    )
 
 
 def test_ca4_la_tabla_de_fuentes_sigue_en_la_ficha(tmp_path: Path) -> None:

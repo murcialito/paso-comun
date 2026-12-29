@@ -38,20 +38,21 @@ const claro = {
   caminoActual: { color: "#fdf3c4", weight: 2.5, opacity: 1, dashArray: null, lineCap: "round", halo: { color: "#1b1b17", extra: 3, opacity: 0.75 } },
   // Trazado histórico (planimetrías): discontinua.
   trazadoHistorico: { color: "#e3a6d0", weight: 3, opacity: 1, dashArray: "10 7", lineCap: "butt", halo: { color: "#2a1424", extra: 3, opacity: 0.6 } },
-  // Indicios: punteado; la confianza sube con el tamaño y la densidad del punto.
-  indicioBaja: { color: "#56b4e9", weight: 5, opacity: 0.85, dashArray: "1 12", lineCap: "round", halo: { color: "#0b2433", extra: 3, opacity: 0.55, dashArray: "1 12" } },
-  indicioMedia: { color: "#56b4e9", weight: 7, opacity: 0.95, dashArray: "1 11", lineCap: "round", halo: { color: "#0b2433", extra: 3, opacity: 0.65, dashArray: "1 11" } },
-  indicioAlta: { color: "#56b4e9", weight: 9, opacity: 1, dashArray: "1 10", lineCap: "round", halo: { color: "#0b2433", extra: 3, opacity: 0.75, dashArray: "1 10" } },
+  // Tramos por comprobar (indicios): punteado; la confianza sube con el tamaño y la densidad del
+  // punto. Color neutro (grafito con halo claro) desde #1108: es estado, no alarma.
+  indicioBaja: { color: "#666c72", weight: 5, opacity: 0.85, dashArray: "1 12", lineCap: "round", halo: { color: "#ffffff", extra: 3, opacity: 0.9, dashArray: "1 12" } },
+  indicioMedia: { color: "#666c72", weight: 7, opacity: 0.95, dashArray: "1 11", lineCap: "round", halo: { color: "#ffffff", extra: 3, opacity: 0.9, dashArray: "1 11" } },
+  indicioAlta: { color: "#666c72", weight: 9, opacity: 1, dashArray: "1 10", lineCap: "round", halo: { color: "#ffffff", extra: 3, opacity: 0.9, dashArray: "1 10" } },
   // Indicio revisado a mano «sin confirmar» (historia #736): no desaparece, pero se lee distinto de
   // los tres de confianza (punteado azul) y del atenuado de #478 (el mismo estilo, más fino):
   // gris, raya corta discontinua de cabo recto y menos opacidad. No es parte del sistema de diseño.
   indicioSinConfirmar: { color: "#8a9096", weight: 5, opacity: 0.8, dashArray: "9 6", lineCap: "butt", halo: { color: "#15181b", extra: 3, opacity: 0.6, dashArray: "9 6" } },
-  // Tramos a verificar (historia #171): raya y punto en bermellón, distinta de las demás por
-  // color y por patrón. No es parte del sistema de diseño original (docs/design-system).
+  // Tramos revisados (historia #171): raya y punto, en el mismo neutro que los indicios (#1108);
+  // se distingue por patrón. No es parte del sistema de diseño original (docs/design-system).
   // Historia #825: capa informativa (prioridad baja); menos enfática que `indicioBaja` y distinta
   // de `indicioSinConfirmar`. Valor inicial a revisar con el fundador (ADR 0145).
   indicioInformativo: { color: "#9db8a4", weight: 3, opacity: 0.75, dashArray: "2 8", lineCap: "round", halo: { color: "#17201a", extra: 3, opacity: 0.45, dashArray: "2 8" } },
-  candidato: { color: "#d55e00", weight: 4, opacity: 1, dashArray: "14 6 2 6", lineCap: "butt", halo: { color: "#2b1100", extra: 3, opacity: 0.7, dashArray: "14 6 2 6" } },
+  candidato: { color: "#666c72", weight: 4, opacity: 1, dashArray: "14 6 2 6", lineCap: "butt", halo: { color: "#ffffff", extra: 3, opacity: 0.9, dashArray: "14 6 2 6" } },
   // Montes de utilidad pública (historia #226): capa de contexto, no indicio. Contorno verde fino y
   // continuo con relleno tenue y halo discreto; sin punteado.
   montesUtilidadPublica: { color: "#3c8d4f", weight: 2, opacity: 0.95, dashArray: null, lineCap: "round", halo: { color: "#0f1f13", extra: 2, opacity: 0.4 } },
@@ -70,10 +71,8 @@ const oscuro = JSON.parse(JSON.stringify(claro));
 oscuro.viasPecuarias.color = "#f2b33d";
 oscuro.caminoActual.color = "#fff6d6";
 oscuro.trazadoHistorico.color = "#edb9dd";
-for (const clave of ["indicioBaja", "indicioMedia", "indicioAlta"]) oscuro[clave].color = "#7cc8f0";
 oscuro.indicioSinConfirmar.color = "#b9c0c6";
 oscuro.indicioInformativo.color = "#c4dccb";
-oscuro.candidato.color = "#f08a3a";
 oscuro.montesUtilidadPublica.color = "#6fc185";
 oscuro.servidumbreCauces.color = "#9dbfd3";
 oscuro.planeamiento.color = "#b9aad6";
@@ -88,21 +87,14 @@ export const BASE = congelar({
 // Paletas de los modos (historia #856, ADR 0154). Sustituciones parciales por clave sobre `BASE`:
 // solo `color`, `opacity`, `halo.color` y `halo.opacity`, nunca el patrón ni el grosor, para que la
 // diferencia entre capas siga sin depender solo del color. `base` es `BASE` tal cual.
-// «hiloRoto» (modo Caminos): el camino (vía pecuaria) es el único color, en azul; lo que falta
-// (indicios y tramos a verificar) va en ámbar con su punteado de siempre. Sin rojo ni bermellón
-// (test de tono de #856). Valores iniciales aceptados por el fundador (21-12-2026), a revisar.
-const AMBAR = { claro: "#e69f00", oscuro: "#f2b33d" };
-const HALO_AMBAR = "#1b1408";
-const ambar = (tema) => ({ color: AMBAR[tema], halo: { color: HALO_AMBAR } });
+// «hiloRoto» (modo Caminos): el camino (vía pecuaria) es el único color, en azul; los tramos por
+// comprobar van en el neutro de `BASE` con su punteado de siempre (historia #1108: sin rojo,
+// bermellón, naranja ni ámbar; test de tono).
 const hiloRoto = (tema) => ({
   viasPecuarias: { color: tema === "claro" ? "#0072b2" : "#56b4e9", halo: { color: "#0b1e2c" } },
-  indicioBaja: ambar(tema),
-  indicioMedia: ambar(tema),
-  indicioAlta: ambar(tema),
-  candidato: ambar(tema),
 });
-// «hiloFino» (modo Historia, historia #864): los colores de `hiloRoto` (camino azul, indicios en
-// ámbar, sin rojo) sobre una imagen que hay que poder leer. Lo fino lo da `TRAZO`.
+// «hiloFino» (modo Historia, historia #864): los colores de `hiloRoto` sobre una imagen que hay que
+// poder leer. Lo fino lo da `TRAZO`.
 export const PALETAS = congelar({
   base: { claro: {}, oscuro: {} },
   hiloRoto: { claro: hiloRoto("claro"), oscuro: hiloRoto("oscuro") },

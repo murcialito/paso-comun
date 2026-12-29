@@ -609,6 +609,8 @@ export function crearVista(documento, textos) {
     nodo.appendChild(parrafo("ficha-fuente", `${textos.fuente}: ${ficha.fuente}`));
     if (atribucion) nodo.appendChild(parrafo("ficha-fuente", atribucion));
     nodo.appendChild(nodoAcciones(false));
+    const invitacion = nodoInvitacion(false);
+    if (invitacion !== null) nodo.appendChild(invitacion);
     return nodo;
   }
 
@@ -836,6 +838,24 @@ export function crearVista(documento, textos) {
 
   // `avisable` (historia #369): añade «Enviar un aviso», solo si el controlador lo permite (el
   // interruptor encendido y un indicio o tramo publicado).
+  // Historia #1108: «¿Has pasado por aquí?». Con un aviso posible abre el formulario existente; si
+  // no, enlaza a la página de contacto. No promete publicar nada.
+  function nodoInvitacion(avisable = false) {
+    if (typeof textos.invitacion !== "string") return null;
+    const p = crear("p", "pc-ficha__invitacion");
+    if (avisable === true) {
+      const boton = crear("button", "pc-boton pc-boton--texto", textos.invitacion);
+      boton.setAttribute("type", "button");
+      boton.addEventListener("click", () => acciones.alAvisar?.());
+      p.appendChild(boton);
+    } else {
+      const enlace = crear("a", "pc-boton pc-boton--texto", textos.invitacion);
+      enlace.setAttribute("href", textos.invitacionRuta);
+      p.appendChild(enlace);
+    }
+    return p;
+  }
+
   function nodoAcciones(avisable = false) {
     const barra = crear("div", "pc-ficha__acciones");
     const acercar = crear("button", "pc-boton", textos.acercar);
@@ -966,6 +986,8 @@ export function crearVista(documento, textos) {
       }
     }
     nodo.appendChild(nodoAcciones(avisable));
+    const invitacion = nodoInvitacion(avisable);
+    if (invitacion !== null) nodo.appendChild(invitacion);
     if (convergencia !== null) nodo.appendChild(nodoConvergencia(convergencia));
     // Historia #862: botón del recorrido, arriba de las imágenes, solo con un recorrido válido.
     if (recorrido === true && typeof textos.recorrido?.boton === "string") nodo.appendChild(nodoBotonRecorrido());

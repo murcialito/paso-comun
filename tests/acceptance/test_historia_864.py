@@ -160,7 +160,7 @@ def test_ca7_trazo_fino_indicios_apagados_y_avisos_visibles(tmp_path: Path) -> N
         "copia literal del aviso aprobado (ADR 0155 §4)"
     )
     html = (SITE / "index.html").read_text(encoding="utf-8")
-    assert "Cartografía informativa, no es un deslinde." in html
+    assert "Cartografía informativa, no es un deslinde;" in html  # #1108
     # La línea va en el mapa por debajo de controles (1000) y avisos; el tirador, a 2/3 de alto.
     linea = _bloque_css(".pc-cortina-linea")
     assert "z-index: 450" in linea and "pointer-events: none" in linea

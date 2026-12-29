@@ -331,6 +331,15 @@ entrada.addEventListener("keydown", (evento) => vista.teclaBuscador(evento));
 entrada.addEventListener("blur", () => setTimeout(() => vista.cerrarSugerencias(), 120));
 entrada.form.addEventListener("submit", (evento) => evento.preventDefault());
 
+// Historia #1108: la invitación de portada pasa al modo Ruta sin recargar (el `href` sirve sin
+// JavaScript); el foco va al selector de vía.
+document.getElementById("recorrer-una-via")?.addEventListener("click", (evento) => {
+  if (evento.defaultPrevented || evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.button > 0) return;
+  evento.preventDefault();
+  controlador.elegirModo("ruta");
+  document.querySelector("#ruta input")?.focus?.({ preventScroll: true });
+});
+
 // --- panel, capas y fondo -----------------------------------------------------------------
 document.getElementById("ver-espana").addEventListener("click", () => controlador.verEspana());
 const plegar = document.getElementById("plegar");
@@ -371,6 +380,16 @@ new MutationObserver(() => {
 }).observe(document.body, { attributes: true, attributeFilter: ["data-ficha"] });
 // La atribución de Leaflet sube por encima de la barra de modos y su fila (`--modos-alto`).
 const dock = document.getElementById("dock");
+// Historia #1108: en móvil la barra de arriba tiene dos filas (buscador e invitación) o una; el
+// aviso permanente y «Recorrer» se colocan debajo de ella (`--barra-bajo`).
+const barra = document.querySelector(".pc-barra");
+const medirBarra = () => {
+  if (barra === null) return;
+  const bajo = esMovil() ? Math.ceil(barra.getBoundingClientRect().bottom) : 0;
+  if (bajo > 0) document.documentElement.style.setProperty("--barra-bajo", `${bajo}px`);
+  else document.documentElement.style.removeProperty?.("--barra-bajo");
+  medirCortina();
+};
 const medirDock = () => {
   const alto = esMovil() ? Math.ceil(dock.getBoundingClientRect().height) : 0;
   document.documentElement.style.setProperty("--modos-alto", `${alto}px`);
@@ -390,6 +409,8 @@ if (vistaHistoria !== null) {
 }
 globalThis.ResizeObserver ? new ResizeObserver(medirDock).observe(dock) : medirDock();
 globalThis.addEventListener?.("resize", medirDock);
+globalThis.ResizeObserver && barra !== null ? new ResizeObserver(medirBarra).observe(barra) : medirBarra();
+globalThis.addEventListener?.("resize", medirBarra);
 
 for (const capa of CONFIG.capas) {
   const casilla = document.getElementById(`capa-${capa.id}`);
