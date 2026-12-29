@@ -207,7 +207,7 @@ def test_ca5_sin_propietarios_ni_fincas_y_con_vocabulario_de_indicios() -> None:
     minusculas = texto.lower()
     for vetada in ("propietari", "finca", "parcela", "referencia catastral", "titular"):
         assert vetada not in minusculas, vetada
-    assert "señala indicios a verificar, nunca dictámenes" in minusculas
+    assert "está por comprobar, nunca es un dictamen" in minusculas
     enlaces = {e.split("|", 1)[1] for e in pagina.eventos if e.startswith("A|https://")}
     assert {URL_LEY_3, URL_LEY_8} <= enlaces
 

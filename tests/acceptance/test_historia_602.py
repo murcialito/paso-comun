@@ -175,7 +175,7 @@ def test_ca2_quienes_somos() -> None:
         "Sin ánimo de lucro.",
         "Independencia.",
         "Transparencia.",
-        "Indicios, nunca dictámenes.",
+        "Por comprobar, nunca dictámenes.",
         "Revisión humana.",
         "No identificamos a personas.",
         "No damos dictámenes.",

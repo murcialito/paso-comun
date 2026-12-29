@@ -43,8 +43,15 @@ LISTA_MENU: Final = "pc-menu__lista"
 LISTA_PIE: Final = "pc-sitio-pie__enlaces"
 PIE_FIJO: Final[tuple[str, ...]] = (
     "Paso Común · Asociación Paso Común (en constitución)",
-    "Herramienta abierta y sin ánimo de lucro. Señala indicios a verificar, nunca dictámenes.",
+    "Herramienta abierta y sin ánimo de lucro para conocer, recorrer y cuidar lo público. Lo que marca está por comprobar, no es un dictamen.",
 )
+# Historia #1109: «Las vías de la comarca» la edita #1112 a la vez; admite el pie anterior hasta que
+# se iguale allí.
+PIE_ANTERIOR_PENDIENTE: Final[dict[str, str]] = {
+    "divulgacion/vias-de-la-comarca.html": (
+        "Herramienta abierta y sin ánimo de lucro. Señala indicios a verificar, nunca dictámenes."
+    ),
+}
 NO_TEXTO: Final = frozenset({"script", "style"})
 # Excepciones acotadas a una página y a una frase literal (no a la palabra): decisión del
 # fundador en la PR #611. La frase aprobada «tal cual» niega que se nombre a nadie.
@@ -205,7 +212,11 @@ def problemas_navegacion(raiz_sitio: Path) -> list[str]:
             problemas.extend(
                 _comparar(f"{nombre}: {rotulo}", listas[0], esperado, actual if marcada else None)
             )
-        if sitio.pie[: len(PIE_FIJO)] != list(PIE_FIJO):
+        anterior = PIE_ANTERIOR_PENDIENTE.get(nombre)
+        admitidos = [list(PIE_FIJO)]
+        if anterior is not None:
+            admitidos.append([PIE_FIJO[0], anterior])
+        if sitio.pie[: len(PIE_FIJO)] not in admitidos:
             problemas.append(f"{nombre}: el pie no empieza por el texto común")
         if not any(CORREO in p for p in sitio.pie):
             problemas.append(f"{nombre}: el pie no lleva el correo del proyecto")
