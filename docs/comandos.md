@@ -1253,6 +1253,9 @@ uv run python -m parcel_intel.cli.main datos-privados subir-cruces --municipio 2
 # «sin acceso al repo de datos privados». Ninguna salida lleva ids de candidato, referencias catastrales ni rutas. La subida real es de la sesión local cuando el fundador lo pida (`pendiente-local`).
 uv run python -m parcel_intel.cli.main datos-privados subir-entrada-publicacion --municipio 28043 [--municipio ...] [--historico] [--derivados data/derived] [--publicado site/datos] [--cache-historico data/raw/ign_planimetrias]
 
+# La pasada de publicación en un solo comando (historia #1096, solo local y solo cuando el fundador la pida): guardas (rama `main`, `HEAD` = `origin/main`, sin cambios en src/, site/ ni curated/), `publicar-discrepancias` y `publicar-candidatos`; si `site/datos` cambia sale con 3 sin subir nada (PR y repetir). Si no, `paquete-evidencia`, armado del despliegue del backoffice (con los indicios del ámbito, en un temporal) y ensayo de `republicar-decisiones` (`sin cambios`); después `subir-paquetes`, `subir-cruces`, `subir-entrada-publicacion` y `--historico`, y `gh workflow run republicar-decisiones.yml -f forzar=true`. Sin `--municipio`, todos los publicados. Salidas: 0 bien, 1 fallo (con `CI` o `GITHUB_ACTIONS` se niega), 2 tanda no publicada, 3 `site/datos` cambia. No regenera la tubería de detección ni abre PR.
+uv run python -m parcel_intel.cli.main pasada-publicacion [--municipio 28043 ...]
+
 # Comprobar sin red que un lote de descarga manual es apto para copiarlo al repo privado (historia #981, hija A de #967, ADR 0167): solo lee `--crudos` (no usa red,
 # `gh` ni el repo privado: funciona igual con `CI` definida). `--fuente` es `catastro_shapefile` (lote = cada subdirectorio de `data/raw/catastro_shapefile/`) o
 # `lidar_mdt02` (lote único `data/raw/lidar/originales/`, sin `--lote`); sin `--lote` revisa todos, ordenados por nombre. Lista blanca todo o nada: extensiones

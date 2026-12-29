@@ -144,6 +144,7 @@ from parcel_intel.adapters.fototeca_cnig import client as fototeca_client
 from parcel_intel.adapters.fototeca_cnig.footprints import FototecaFootprintAdapter
 from parcel_intel.adapters.fototeca_cnig.window import FototecaFrameWindowAdapter
 from parcel_intel.adapters.git import GitHeadError, read_head_commit
+from parcel_intel.adapters.git.workspace import SubprocessGitWorkspace
 from parcel_intel.adapters.historic_frame_files.evidence_reader import (
     HistoricFrameEvidenceFiles,
 )
@@ -233,6 +234,7 @@ from parcel_intel.adapters.postgis.georeference_repository import PostgisGeorefe
 from parcel_intel.adapters.postgis.rule_repository import PostgisRuleRepository
 from parcel_intel.adapters.private_data import GhCliPrivateDataStore, LocalPrivateDataArea
 from parcel_intel.adapters.private_data.gh_publisher import GhCliPrivateDataPublisher
+from parcel_intel.adapters.private_data.gh_republication import GhCliRepublicationLauncher
 from parcel_intel.adapters.private_data.package_archive import ReproducibleTarArchiver
 from parcel_intel.adapters.private_data.publication_input_files import LocalPublicationInputFiles
 from parcel_intel.adapters.private_data.raw_source_directory import LocalRawSourceDirectory
@@ -597,6 +599,7 @@ from parcel_intel.application.prepare_historic_frames import (
     PrepareHistoricFramesUseCase,
 )
 from parcel_intel.application.prioritize_candidates import PrioritizeCandidatesUseCase
+from parcel_intel.application.publication_pass import PublicationPassUseCase
 from parcel_intel.application.publish_candidates import PublishCandidatesUseCase
 from parcel_intel.application.publish_coverage import PublishCoverageUseCase
 from parcel_intel.application.publish_discrepancies import PublishDiscrepanciesUseCase
@@ -923,6 +926,7 @@ from parcel_intel.ports.notice_store import NoticeStore
 from parcel_intel.ports.osm_road import OsmRoadPort
 from parcel_intel.ports.physical_barrier import BarrierDataUnavailableError, PhysicalBarrierPort
 from parcel_intel.ports.private_data_publisher import PrivateDataPublisher
+from parcel_intel.ports.publication_pass import GitWorkspace, RepublicationLauncher
 from parcel_intel.ports.strip_fingerprint_source import StripFingerprintSource
 from parcel_intel.ports.strip_signal_source import StripSignalSource
 from parcel_intel.ports.width_signal import MunicipalLivestockTrailLayerPort
@@ -1046,6 +1050,7 @@ PUBLISHING_COMMANDS: frozenset[str] = frozenset(
         "datos-privados comprobar-fuente",
         "datos-privados subir-cruces",
         "datos-privados subir-entrada-publicacion",
+        "pasada-publicacion",
         "avisos listar",
         "avisos caducidad",
         "avisos borrar",
@@ -9243,14 +9248,38 @@ def _datos_privados_subir_paquetes(args: argparse.Namespace) -> int:
     except GitHeadError as error:
         print(str(error), file=sys.stderr)
         return 1
-    strips = args.fuente == "franjas"
-    packages_root = args.paquetes_franjas if strips else args.paquetes
+    try:
+        results = run_package_upload(
+            args.paquetes,
+            args.paquetes_franjas,
+            codes,
+            commit,
+            strips=args.fuente == "franjas",
+        )
+    except PrivateDataUnavailable:
+        print(PRIVATE_UPLOAD_NO_ACCESS, file=sys.stderr)
+        return 1
+    for result in results:
+        _print_package_upload(result)
+    return 1 if any(result.status == "fallo" for result in results) else 0
+
+
+def run_package_upload(
+    packages: Path,
+    strip_packages: Path,
+    codes: tuple[str, ...],
+    commit: str,
+    *,
+    strips: bool = False,
+) -> tuple[MunicipalUpload, ...]:
+    """Composition root de la subida de paquetes (`subir-paquetes` y `pasada-publicacion`)."""
+    packages_root = strip_packages if strips else packages
     with tempfile.TemporaryDirectory(prefix="subir-paquetes-") as work:
         directory = FileBackofficeDeploymentDirectory(
-            args.paquetes,
+            packages,
             Path("infra/revision-worker"),
             Path(work) / "despliegue",
-            strip_packages_dir=args.paquetes_franjas,
+            strip_packages_dir=strip_packages,
         )
         if strips:
             use_case = UploadEvidencePackagesUseCase(
@@ -9271,16 +9300,9 @@ def _datos_privados_subir_paquetes(args: argparse.Namespace) -> int:
                 packages_root=packages_root,
                 work_dir=Path(work),
             )
-        try:
-            results = use_case.execute(
-                codes, day=_upload_today(), commit=commit, repository_url=REPOSITORY_URL
-            )
-        except PrivateDataUnavailable:
-            print(PRIVATE_UPLOAD_NO_ACCESS, file=sys.stderr)
-            return 1
-    for result in results:
-        _print_package_upload(result)
-    return 1 if any(result.status == "fallo" for result in results) else 0
+        return use_case.execute(
+            codes, day=_upload_today(), commit=commit, repository_url=REPOSITORY_URL
+        )
 
 
 TANDA_TRANSFER_UPLOAD_MISSING = (
@@ -9391,30 +9413,52 @@ def _datos_privados_subir_entrada_publicacion(args: argparse.Namespace) -> int:
     except GitHeadError as error:
         print(str(error), file=sys.stderr)
         return 1
-    results: list[MunicipalUpload] = []
-    with tempfile.TemporaryDirectory(prefix="subir-entrada-publicacion-") as work:
-        use_case = UploadPublicationInputsUseCase(
-            files=LocalPublicationInputFiles(args.derivados, args.publicado, args.cache_historico),
-            archiver=ReproducibleTarArchiver(recursive=True),
-            publisher=build_package_publisher(),
-            historic_root=args.cache_historico,
-            work_dir=Path(work),
+    try:
+        results = run_publication_input_upload(
+            args.derivados,
+            args.publicado,
+            args.cache_historico,
+            codes,
+            commit,
+            historic=args.historico,
         )
-        try:
-            day = _upload_today()
-            results.extend(
-                use_case.execute(codes, day=day, commit=commit, repository_url=REPOSITORY_URL)
-            )
-            if args.historico:
-                results.append(
-                    use_case.execute_historic(day=day, commit=commit, repository_url=REPOSITORY_URL)
-                )
-        except PrivateDataUnavailable:
-            print(PRIVATE_UPLOAD_NO_ACCESS, file=sys.stderr)
-            return 1
+    except PrivateDataUnavailable:
+        print(PRIVATE_UPLOAD_NO_ACCESS, file=sys.stderr)
+        return 1
     for result in results:
         _print_publication_input_upload(result)
     return 1 if any(result.status == "fallo" for result in results) else 0
+
+
+def run_publication_input_upload(
+    derived: Path,
+    published: Path,
+    historic_cache: Path,
+    codes: tuple[str, ...],
+    commit: str,
+    *,
+    historic: bool = False,
+) -> list[MunicipalUpload]:
+    """Composition root de la subida de entradas (`subir-entrada-publicacion` y
+    `pasada-publicacion`)."""
+    results: list[MunicipalUpload] = []
+    with tempfile.TemporaryDirectory(prefix="subir-entrada-publicacion-") as work:
+        use_case = UploadPublicationInputsUseCase(
+            files=LocalPublicationInputFiles(derived, published, historic_cache),
+            archiver=ReproducibleTarArchiver(recursive=True),
+            publisher=build_package_publisher(),
+            historic_root=historic_cache,
+            work_dir=Path(work),
+        )
+        day = _upload_today()
+        results.extend(
+            use_case.execute(codes, day=day, commit=commit, repository_url=REPOSITORY_URL)
+        )
+        if historic:
+            results.append(
+                use_case.execute_historic(day=day, commit=commit, repository_url=REPOSITORY_URL)
+            )
+    return results
 
 
 def _print_publication_input_upload(result: MunicipalUpload) -> None:
@@ -9447,23 +9491,30 @@ def _datos_privados_subir_cruces(args: argparse.Namespace) -> int:
     except GitHeadError as error:
         print(str(error), file=sys.stderr)
         return 1
-    with tempfile.TemporaryDirectory(prefix="subir-cruces-") as work:
-        use_case = UploadInfrastructureCrossingsUseCase(
-            source=JsonInfrastructureCrossingReader(args.cruces),
-            publisher=build_package_publisher(),
-            crossings_root=args.cruces,
-            work_dir=Path(work),
-        )
-        try:
-            results = use_case.execute(
-                codes, day=_upload_today(), commit=commit, repository_url=REPOSITORY_URL
-            )
-        except PrivateDataUnavailable:
-            print(PRIVATE_UPLOAD_NO_ACCESS, file=sys.stderr)
-            return 1
+    try:
+        results = run_crossing_upload(args.cruces, codes, commit)
+    except PrivateDataUnavailable:
+        print(PRIVATE_UPLOAD_NO_ACCESS, file=sys.stderr)
+        return 1
     for result in results:
         _print_crossing_upload(result)
     return 1 if any(result.status == "fallo" for result in results) else 0
+
+
+def run_crossing_upload(
+    crossings: Path, codes: tuple[str, ...], commit: str
+) -> tuple[MunicipalUpload, ...]:
+    """Composition root de la subida de cruces (`subir-cruces` y `pasada-publicacion`)."""
+    with tempfile.TemporaryDirectory(prefix="subir-cruces-") as work:
+        use_case = UploadInfrastructureCrossingsUseCase(
+            source=JsonInfrastructureCrossingReader(crossings),
+            publisher=build_package_publisher(),
+            crossings_root=crossings,
+            work_dir=Path(work),
+        )
+        return use_case.execute(
+            codes, day=_upload_today(), commit=commit, repository_url=REPOSITORY_URL
+        )
 
 
 def _print_crossing_upload(result: MunicipalUpload) -> None:
@@ -9825,6 +9876,43 @@ def _republicar_decisiones(args: argparse.Namespace) -> int:
         except OSError:
             print("ERROR: no se pudo escribir el resumen", file=sys.stderr)
     return 1 if result.failed else 0
+
+
+def build_publication_git() -> GitWorkspace:
+    return SubprocessGitWorkspace(Path("."))
+
+
+def build_republication_launcher() -> RepublicationLauncher:
+    return GhCliRepublicationLauncher(PRIVATE_DATA_REPO)
+
+
+def _pasada_publicacion(args: argparse.Namespace) -> int:
+    """Historia #1096: la pasada de publicación en un solo comando. Solo local: con `CI` o
+    `GITHUB_ACTIONS` definidas se niega sin excepción y antes de llamar a `gh` o a git."""
+    if _private_data_guard_active():
+        print(PRIVATE_UPLOAD_REFUSAL, file=sys.stderr)
+        return 1
+    published = published_codes()
+    codes = tuple(dict.fromkeys(args.municipio)) or published
+    if not all(code in published for code in codes):
+        print("--municipio: código INE de un municipio publicado esperado", file=sys.stderr)
+        return 1
+    from parcel_intel.cli.pasada import CliPublicationSteps
+
+    if review_batch_ids():
+        print(
+            f"AVISO hay tandas en revisión ({', '.join(review_batch_ids())}): no entran en esta "
+            "pasada; siguen su runbook (docs/runbook-backoffice.md, «Tanda en revisión»)"
+        )
+    use_case = PublicationPassUseCase(
+        build_publication_git(),
+        CliPublicationSteps(),
+        build_republication_launcher(),
+        report=lambda line: print(line, flush=True),
+        report_error=lambda line: print(line, file=sys.stderr, flush=True),
+        no_access_message=PRIVATE_UPLOAD_NO_ACCESS,
+    )
+    return use_case.execute(codes)
 
 
 def _cuerpo_pr_republicacion(args: argparse.Namespace) -> int:
@@ -14138,6 +14226,19 @@ def _build_parser() -> argparse.ArgumentParser:
             "(solo lectura)",
         )
     revision_tanda_parser.set_defaults(func=_revision_tanda)
+
+    pasada_parser = subparsers.add_parser(
+        "pasada-publicacion",
+        help="Publicar, comprobar, subir al repo privado y lanzar la republicación (historia "
+        "#1096); solo en local",
+    )
+    pasada_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE publicado (repetible); sin él, todos los publicados",
+    )
+    pasada_parser.set_defaults(func=_pasada_publicacion)
 
     privados_parser = subparsers.add_parser(
         "datos-privados",

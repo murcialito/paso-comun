@@ -47,6 +47,24 @@ REASON_NO_HISTORIC = "no hay caché histórica"
 HISTORIC_LABEL = "histórico"
 
 
+def stage_publication_input(
+    files: PublicationInputFiles,
+    code: str,
+    present: tuple[str, ...],
+    staging: Path,
+    day: date,
+    commit: str,
+) -> tuple[tuple[str, str, int], ...]:
+    """Copia a `staging` los miembros presentes y escribe el manifiesto, como irían en la entrada
+    (también lo usa el ensayo de `pasada-publicacion`, #1096)."""
+    fingerprint = published_fingerprint(code, files.published_files(code))
+    staging.mkdir(parents=True, exist_ok=True)
+    members = files.copy_members(code, present, staging)
+    manifest = PublicationInputManifest(code, commit, day, members, fingerprint)
+    (staging / MANIFEST_NAME).write_bytes(manifest.to_json())
+    return members
+
+
 class UploadPublicationInputsUseCase:
     def __init__(
         self,
@@ -99,11 +117,7 @@ class UploadPublicationInputsUseCase:
         staging = self._work_dir / code / "entrada"
         target = self._work_dir / code / "adjunto.tar.gz"
         try:
-            fingerprint = published_fingerprint(code, self._files.published_files(code))
-            staging.mkdir(parents=True, exist_ok=True)
-            members = self._files.copy_members(code, present, staging)
-            manifest = PublicationInputManifest(code, commit, day, members, fingerprint)
-            (staging / MANIFEST_NAME).write_bytes(manifest.to_json())
+            members = stage_publication_input(self._files, code, present, staging, day, commit)
             sha256, size = self._archiver.archive(staging, target)
         except PublicationInputError:
             return MunicipalUpload(code, "fallo", reason=REASON_PUBLISHED)
