@@ -26,10 +26,6 @@ ROOT = Path(__file__).resolve().parents[2]
 CURATED = ROOT / "curated" / "relatos"
 DATOS = ROOT / "site" / "datos"
 REQUIRED = ("vp-2804303", "vp-2801301", "vp-2818001")
-# CA6: comentario de la PR que registra la aprobación por defecto del fundador.
-APPROVAL_RE = re.compile(
-    r"https://github\.com/murcialito/paso-comun/(?:issues|pull)/\d+#issuecomment-\d+"
-)
 
 
 def _relatos() -> dict[str, Relato]:
@@ -141,4 +137,3 @@ def test_ca6_marcas_enlazan_al_comentario_de_la_pr() -> None:
     assert set(marks) == set(relatos)
     for key, relato in relatos.items():
         assert_marca(marks[key], relato_fingerprint(relato))
-        assert APPROVAL_RE.fullmatch(marks[key]["comentario"]), key

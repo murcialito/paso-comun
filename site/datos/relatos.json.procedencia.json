@@ -1,0 +1,291 @@
+{
+ "fecha_descarga": "2026-12-29",
+ "fuente": "Paso Común, relatos redactados a mano a partir de las fuentes citadas (curated/relatos/)",
+ "fuentes_citadas": [
+  {
+   "consultado": "2026-11-29",
+   "licencia": "Obra de dominio público (Public Domain Mark 1.0), Biblioteca Digital de Madrid",
+   "nombre": "BOPM de 1833 a 1983, Biblioteca Digital de Madrid",
+   "tipo": "biblioteca_digital_madrid",
+   "url": "https://bibliotecavirtualmadrid.comunidad.madrid/bvmadrid_publicacion/es/bib/554.do"
+  },
+  {
+   "consultado": "2026-11-29",
+   "licencia": "Obra de dominio público (Public Domain Mark 1.0), Biblioteca Digital de Madrid",
+   "nombre": "BOPM de 31-05-1913, p. 3, Biblioteca Digital de Madrid",
+   "tipo": "biblioteca_digital_madrid",
+   "url": "https://bibliotecavirtualmadrid.comunidad.madrid/bvmadrid_publicacion/es/media/group/1109449.do"
+  },
+  {
+   "consultado": "2026-12-05",
+   "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+   "nombre": "BOCM de 11-10-2000, p. 44",
+   "tipo": "bocm",
+   "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2000/10/11/24200.PDF"
+  },
+  {
+   "consultado": "2026-12-05",
+   "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+   "nombre": "BOCM de 17-11-1999, p. 29",
+   "tipo": "bocm",
+   "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/1999/11/17/27300.pdf"
+  },
+  {
+   "consultado": "2026-12-05",
+   "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+   "nombre": "BOCM de 19-06-2001, p. 25",
+   "tipo": "bocm",
+   "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2001/06/19/14400.PDF"
+  },
+  {
+   "consultado": "2026-12-05",
+   "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+   "nombre": "BOCM de 31-07-2001, p. 49",
+   "tipo": "bocm",
+   "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2001/07/31/18000.PDF"
+  },
+  {
+   "consultado": "2026-11-30",
+   "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+   "nombre": "BOCM-20100420-5 (BOCM de 20-04-2010)",
+   "tipo": "bocm",
+   "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2010/04/20/BOCM-20100420-5.PDF"
+  },
+  {
+   "consultado": "2026-11-30",
+   "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+   "nombre": "BOCM-20100826-21 (BOCM de 26-08-2010)",
+   "tipo": "bocm",
+   "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2010/08/26/BOCM-20100826-21.PDF"
+  },
+  {
+   "consultado": "2026-11-29",
+   "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+   "nombre": "BOCM-20110114-14 (BOCM de 14-01-2011)",
+   "tipo": "bocm",
+   "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2011/01/14/BOCM-20110114-14.PDF"
+  },
+  {
+   "consultado": "2026-11-30",
+   "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+   "nombre": "BOCM-20120726-25 (BOCM de 26-07-2012)",
+   "tipo": "bocm",
+   "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2012/07/26/BOCM-20120726-25.PDF"
+  },
+  {
+   "consultado": "2026-11-29",
+   "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+   "nombre": "BOCM-20130417-22 (BOCM de 17-04-2013)",
+   "tipo": "bocm",
+   "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2013/04/17/BOCM-20130417-22.PDF"
+  },
+  {
+   "consultado": "2026-11-29",
+   "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+   "nombre": "Buscador del BOCM, de 2009 en adelante",
+   "tipo": "bocm",
+   "url": "https://www.bocm.es/advanced-search"
+  },
+  {
+   "consultado": "2026-11-27",
+   "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+   "nombre": "Buscador del BOE, por título",
+   "tipo": "boe",
+   "url": "https://www.boe.es/buscar/boe.php"
+  },
+  {
+   "consultado": "2026-12-05",
+   "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+   "nombre": "Gaceta de Madrid de 26-01-1850 (BOE)",
+   "tipo": "boe",
+   "url": "https://www.boe.es/datos/pdfs/BOE//1850/5658/A00001-00001.pdf"
+  },
+  {
+   "consultado": "2026-12-05",
+   "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+   "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 1",
+   "tipo": "boe",
+   "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a1"
+  },
+  {
+   "consultado": "2026-12-05",
+   "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+   "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 17",
+   "tipo": "boe",
+   "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a17"
+  },
+  {
+   "consultado": "2026-12-05",
+   "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+   "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 2",
+   "tipo": "boe",
+   "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a2"
+  },
+  {
+   "consultado": "2026-12-05",
+   "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+   "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 4",
+   "tipo": "boe",
+   "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a4"
+  },
+  {
+   "consultado": "2026-12-05",
+   "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+   "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 7",
+   "tipo": "boe",
+   "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a7"
+  },
+  {
+   "consultado": "2026-12-05",
+   "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+   "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 8",
+   "tipo": "boe",
+   "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a8"
+  },
+  {
+   "consultado": "2026-12-05",
+   "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+   "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 9",
+   "tipo": "boe",
+   "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a9"
+  },
+  {
+   "consultado": "2026-12-05",
+   "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+   "nombre": "Ley 8/1998, de Vías Pecuarias de la Comunidad de Madrid (BOE), art. 10",
+   "tipo": "boe",
+   "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a10"
+  },
+  {
+   "consultado": "2026-12-05",
+   "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+   "nombre": "Ley 8/1998, de Vías Pecuarias de la Comunidad de Madrid (BOE), art. 15",
+   "tipo": "boe",
+   "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a15"
+  },
+  {
+   "consultado": "2026-12-05",
+   "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+   "nombre": "Ley 8/1998, de Vías Pecuarias de la Comunidad de Madrid (BOE), art. 16",
+   "tipo": "boe",
+   "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a16"
+  },
+  {
+   "consultado": "2026-12-05",
+   "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+   "nombre": "Ley 8/1998, de Vías Pecuarias de la Comunidad de Madrid (BOE), art. 3",
+   "tipo": "boe",
+   "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a3"
+  },
+  {
+   "consultado": "2026-12-05",
+   "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+   "nombre": "Ley 8/1998, de Vías Pecuarias de la Comunidad de Madrid (BOE), art. 56",
+   "tipo": "boe",
+   "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a56"
+  },
+  {
+   "consultado": "2026-11-27",
+   "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+   "nombre": "Orden de clasificación de 08-10-1969 (BOE)",
+   "tipo": "boe",
+   "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1969-49149"
+  },
+  {
+   "consultado": "2026-11-27",
+   "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+   "nombre": "Orden de clasificación de 13-07-1972 (BOE)",
+   "tipo": "boe",
+   "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1972-46448"
+  },
+  {
+   "consultado": "2026-11-27",
+   "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+   "nombre": "Orden de clasificación de 20-05-1974 (BOE)",
+   "tipo": "boe",
+   "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1974-44784"
+  },
+  {
+   "consultado": "2026-11-27",
+   "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+   "nombre": "Orden de modificación de la clasificación de 20-05-1974 (BOE)",
+   "tipo": "boe",
+   "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1974-44786"
+  },
+  {
+   "consultado": "2026-12-25",
+   "licencia": "CC BY 4.0 Comunidad de Madrid",
+   "nombre": "Vías pecuarias, IDEM de la Comunidad de Madrid (cartografía informativa)",
+   "tipo": "idem",
+   "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
+  },
+  {
+   "consultado": "2026-12-05",
+   "licencia": "La Comunidad de Madrid permite la reutilización de todos los contenidos y datos difundidos por medio de este sitio, siempre que no se indique lo contrario, a condición de que no se altere el contenido de la información, no se modifique o desnaturalice el sentido de la información, se mencione la fuente, se indique la fecha de extracción o uso de la información, y no se pueda deducir que la Comunidad de Madrid patrocina o apoya la actividad en la que se reutiliza la información.",
+   "nombre": "Inventario de vías pecuarias de la Comunidad de Madrid, datos a mayo de 2026",
+   "tipo": "inventario_cm",
+   "url": "https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/inventario_vp_mayo_2026.xlsx"
+  }
+ ],
+ "licencia": "CC BY 4.0",
+ "metodo": "relatos@1",
+ "redistribucion": "publicable",
+ "url": "https://github.com/murcialito/paso-comun/tree/main/curated/relatos",
+ "validaciones": {
+  "red": {
+   "fecha": "2026-12-29",
+   "sha256": "3b63a7bb5a28b249cea20f2f147180eff18fd50052dc06cd2cff1b9235edd054",
+   "url": "https://github.com/murcialito/paso-comun/pull/1115#issuecomment-8195218574"
+  },
+  "vp-2801301": {
+   "fecha": "2026-12-29",
+   "sha256": "1e643e1df32a006bf06dd8f4065596c6e76f7aec7fde64873d8b396ce3cf6556",
+   "url": "https://github.com/murcialito/paso-comun/pull/1115#issuecomment-8195218574"
+  },
+  "vp-2801308": {
+   "fecha": "2026-12-29",
+   "sha256": "a1afe8f13755e3c159614c1011839f0b4d5b96ced2191ac945e9f76c973a5210",
+   "url": "https://github.com/murcialito/paso-comun/pull/1115#issuecomment-8195218574"
+  },
+  "vp-2801309": {
+   "fecha": "2026-12-29",
+   "sha256": "f306f8dc225bf2a78b79f9b9c01da4c8feb1028b550eda78635cb29e858b0afd",
+   "url": "https://github.com/murcialito/paso-comun/pull/1115#issuecomment-8195218574"
+  },
+  "vp-2804303": {
+   "fecha": "2026-12-29",
+   "sha256": "ba502a738be2ab1eb49d8bbc0d7c2e6474b4e967a721ba07ed1fa07a80491918",
+   "url": "https://github.com/murcialito/paso-comun/pull/1115#issuecomment-8195218574"
+  },
+  "vp-2805203-1": {
+   "fecha": "2026-12-29",
+   "sha256": "bc06ab0db823629b75ac71f46c70fb1c90264173b52406c644a97f9c9599416f",
+   "url": "https://github.com/murcialito/paso-comun/pull/1115#issuecomment-8195218574"
+  },
+  "vp-2805204": {
+   "fecha": "2026-12-29",
+   "sha256": "6dde5a0a4ff35d3ed1dd00442ab57fa7a6a408f372842b1c3a97cc4403906958",
+   "url": "https://github.com/murcialito/paso-comun/pull/1115#issuecomment-8195218574"
+  },
+  "vp-2817001": {
+   "fecha": "2026-12-29",
+   "sha256": "a4fda8999fd77a5bce610820929a9bfdf73a0d1e7164146e9a4c40ce9f5adf78",
+   "url": "https://github.com/murcialito/paso-comun/pull/1115#issuecomment-8195218574"
+  },
+  "vp-2818001": {
+   "fecha": "2026-12-29",
+   "sha256": "0dfec6ba4738c3018fb00a2ad82b5b5a76ab804ae701b6ca30975d28c855bb10",
+   "url": "https://github.com/murcialito/paso-comun/pull/1115#issuecomment-8195218574"
+  },
+  "vp-2818002": {
+   "fecha": "2026-12-29",
+   "sha256": "dc04c60f038c339708b9234e63fb0592893aa6c1b8f4edd1dd266a9f06501915",
+   "url": "https://github.com/murcialito/paso-comun/pull/1115#issuecomment-8195218574"
+  },
+  "vp-2818003-1": {
+   "fecha": "2026-12-29",
+   "sha256": "3e23f45992ee5e2578b4952cca92a52ed1b873796db4af505b12dfae1890b3ad",
+   "url": "https://github.com/murcialito/paso-comun/pull/1115#issuecomment-8195218574"
+  }
+ }
+}

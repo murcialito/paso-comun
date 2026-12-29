@@ -3354,3 +3354,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: el recorte sin huecos (#997) se cableó solo en las capas; un fallo del mismo tipo salió después en `paquete-evidencia`. Al añadir un adapter alternativo, revisa cada composition root que inyecta el antiguo.
 - **Aplica a**: `cli/main.py`.
 
+
+## [2026-12-29] Historia #1113 — Redactar relatos sobre fuentes curadas
+
+- **Lección**: el filtro de los relatos veta palabras del propio texto legal (la del art. 15 de la Ley 8/1998 sobre el efecto del deslinde): parafrasea, no aflojes la lista. Y una fecha del inventario de la Comunidad es de la entrada de un municipio (código `28013xx` = Aranjuez): en una vía compartida con Colmenar no la des como fecha de toda la vía, porque Colmenar tiene otra clasificación.
+- **Aplica a**: `curated/relatos/`.
