@@ -3354,3 +3354,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: el recorte sin huecos (#997) se cableó solo en las capas; un fallo del mismo tipo salió después en `paquete-evidencia`. Al añadir un adapter alternativo, revisa cada composition root que inyecta el antiguo.
 - **Aplica a**: `cli/main.py`.
 
+
+## [2026-12-29] Historia #1113 — Redactar relatos sobre fuentes curadas
+
+- **Lección**: el filtro de los relatos veta palabras del propio texto legal (la del art. 15 de la Ley 8/1998 sobre el efecto del deslinde): parafrasea, no aflojes la lista. Y una fecha del inventario de la Comunidad es de la entrada de un municipio (código `28013xx` = Aranjuez): en una vía compartida con Colmenar no la des como fecha de toda la vía, porque Colmenar tiene otra clasificación.
+- **Aplica a**: `curated/relatos/`.
+- **Lección**: que el documento citado esté en `curated/` no basta: en la revisión faltaba un deslinde de 1972 en un relato. El test compara en los dos sentidos las fechas y anchuras del texto con los actos y anchuras de `vias.json` (todo acto fechado se cuenta; ninguna fecha sin dato curado). La licencia de una fuente la fija su tipo (ADR 0180): un «asumido:» del documento va en el nombre de la fuente.
+- **Aplica a**: `curated/relatos/`, `tests/acceptance/test_historia_1113.py`.
