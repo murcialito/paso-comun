@@ -7477,7 +7477,7 @@ test("H524 CA3: cada estado jurídico con su texto y sus actos citados; sin dato
 test("H524 CA4: sin `paginaHistoria` no hay enlace; con una ruta válida del sitio, sí, y la página existe", () => {
   assert.equal(CONFIG.paginaHistoria, null);
   const sin = fichaVista524(VIAS524.vias[0]);
-  assert.equal(sin.modelo.historia, null);
+  assert.equal(sin.modelo.paginaHistoria, null);
   assert.ok(!hijos(sin.nodo).some((n) => n.className === "ficha-enlace-interno"));
   const ruta = "divulgacion/historia.html";
   assert.ok(rutaPropiaValida(ruta));
@@ -7492,7 +7492,7 @@ test("H524 CA4: sin `paginaHistoria` no hay enlace; con una ruta válida del sit
   for (const mala of ["https://example.org/x", "//example.org", "/abs", "../x", "a/../b", "javascript:alert(1)", "a b", "", " ", 3, undefined]) {
     assert.ok(!rutaPropiaValida(mala), String(mala));
     const m = fichaVista524(VIAS524.vias[0], { ...CONFIG, paginaHistoria: mala });
-    assert.equal(m.modelo.historia, null);
+    assert.equal(m.modelo.paginaHistoria, null);
   }
 });
 
@@ -12436,3 +12436,187 @@ test("H1108 ZOOM: mapa.js repinta al cambiar el zoom y la zona de toque no adelg
   assert.ok(cerca > lejos);
   assert.ok(halo.subcapas.length === 1);
 });
+
+// --- historia #1112: «Su historia» en la ficha de la vía y la historia de la red -----------------
+{
+  const { validarRelatos, relatoModelo } = controladorMod;
+  const fuente1112 = (extra = {}) => ({ tipo: "boe", nombre: "Norma sintética", url: "https://www.boe.es/x", consultado: "2026-12-05", licencia: "Condiciones sintéticas", ...extra });
+  const relato1112 = (titulo = "Relato sintético") => ({
+    titulo,
+    fragmentos: [
+      { tipo: "tradicion", texto: "Lo que se cuenta.", fuentes: [fuente1112()] },
+      { tipo: "documentado", texto: "Lo que consta.", fuentes: [fuente1112({ tipo: "bocm", licencia: "solo datos de cita, uso interno" })] },
+    ],
+    no_localizado: [{ que: "la orden de clasificación", fuentes: [] }],
+  });
+  const JSON1112 = () => ({ formato: "relatos@1", red: relato1112("La red sintética"), vias: { "vp-2801301": relato1112() } });
+  const via1112 = () => validarVias(VIAS405, CONFIG).porTrozo.get("28043|2801301") ?? VIAS405.vias[0];
+  const pintar1112 = (ficha) => {
+    const doc = documentoFalso();
+    const vista = crearVista(doc, { ...CONFIG.textos });
+    vista.abrirFicha(ficha);
+    return { doc, vista, nodo: doc.elementos["ficha-cuerpo"].children[0] };
+  };
+  const textos1112 = (nodo) => hijos(nodo).map((n) => n.textContent);
+  const fichaDeVia = (historia) => ({
+    tipo: "via", nombreCapa: "Vía pecuaria", ficha: fichaDe(VIAS, { nombre: "X" }), atribucion: VIAS.atribucion,
+    via: { ...fichaVia(VIAS405.vias[0], NOMBRES405, "aviso", CONFIG), historia },
+  });
+  const modelo1112 = (r = relato1112()) => relatoModelo(validarRelatos({ formato: "relatos@1", vias: {}, red: r }, CONFIG).red, CONFIG);
+
+  const conRelatos = async (relatos = JSON1112(), { enlace = {}, config = CONFIG_HEREDADA, modos = null } = {}) => {
+    const peticiones = [];
+    const base = cargadorVias405(VIAS405, peticiones);
+    const cargarJson = async (ruta) => {
+      if (!ruta.endsWith("relatos.json")) return base(ruta);
+      peticiones.push(ruta);
+      if (relatos === "404") throw new Error("HTTP 404");
+      return relatos;
+    };
+    const mapa = crearMapaDoble();
+    const vista = crearVistaDoble();
+    vista.anadidas = [];
+    vista.ponerHistoriaVia = (m) => vista.anadidas.push(m);
+    Object.assign(vista, { ponerModos: () => {}, ponerModoActivo: () => {}, ponerAjustes: () => {}, ponerMas: () => {}, ponerLeyenda: () => {}, anunciar: () => {}, ponerCapaDisponible: () => {} });
+    const enlaces = [];
+    const ctl = crearControlador({ mapa, cargarJson, vista, config, ...(modos ? { modos } : {}), alCambiarEnlace: (e) => enlaces.push(e) });
+    await ctl.iniciar(enlace);
+    const pedidas = () => peticiones.filter((r) => r.endsWith("relatos.json")).length;
+    const espera = () => new Promise((ok) => setTimeout(ok, 0));
+    return { ctl, mapa, vista, enlaces, pedidas, espera };
+  };
+
+  test("H1112 CA1: la ficha de la vía añade «Su historia» con documentado, tradición aparte y no localizado", () => {
+    const validos = validarRelatos(JSON1112(), CONFIG);
+    const ficha = fichaVia(via1112(), NOMBRES405, "aviso", CONFIG, null, validos.porVia.get("vp-2801301"));
+    assert.equal(ficha.historia.titulo, "Relato sintético");
+    assert.equal(ficha.historia.documentado.length, 1);
+    assert.equal(ficha.historia.tradicion.length, 1);
+    assert.equal(ficha.historia.noLocalizado[0].texto, "No localizado en las fuentes consultadas: la orden de clasificación.");
+    assert.equal(ficha.historia.documentado[0].fuentes[0].detalle, "El BOCM no publica condiciones de reutilización: aquí solo se cita · consultado el 05/12/2026");
+    const { nodo } = pintar1112(fichaDeVia(ficha.historia));
+    const textos = textos1112(nodo);
+    for (const t of ["Su historia", "Relato sintético", "Documentado", "De la tradición", "Lo que consta.", "Lo que se cuenta.", "Fuentes (1)", CONFIG.relatos.textos.aviso]) {
+      assert.ok(textos.includes(t), t);
+    }
+    assert.ok(textos.indexOf("Lo que consta.") < textos.indexOf("Lo que se cuenta."), "documentado antes que tradición");
+    assert.ok(!textos.some((t) => t.includes("uso interno")), "la licencia literal del BOCM no se pinta");
+    const atajo = hijos(nodo).find((n) => n.className.includes("pc-ficha__historia"));
+    assert.equal(atajo.textContent, "Su historia");
+    assert.ok(!("hidden" in atajo.atributos), "con relato, el atajo se ve");
+  });
+
+  test("H1112 CA1: sin relato, sin fichero o con otro formato no aparece nada ni ningún mensaje", async () => {
+    for (const mal of [null, 3, [], {}, { formato: "relatos@2", vias: {} }, { formato: "relatos@1" }]) {
+      assert.equal(validarRelatos(mal, CONFIG), null);
+    }
+    const roto = validarRelatos({ formato: "relatos@1", vias: { a: { titulo: "T", fragmentos: [{ tipo: "otro", texto: "x", fuentes: [fuente1112()] }, { tipo: "documentado", texto: "", fuentes: [fuente1112()] }, { tipo: "documentado", texto: "x", fuentes: [] }] } } }, CONFIG);
+    assert.equal(roto.porVia.size, 0);
+    const { nodo } = pintar1112(fichaDeVia(null));
+    assert.ok(!textos1112(nodo).includes("Su historia"));
+    for (const caso of ["404", { formato: "otro" }, { formato: "relatos@1", red: null, vias: {} }]) {
+      const d = await conRelatos(caso, { enlace: { municipio: A.ine } });
+      const antes = d.vista.mensajes.length;
+      pulsar(d.mapa, "vias_pecuarias", 0);
+      await d.espera();
+      assert.equal(d.vista.ficha.via.historia, null);
+      assert.deepEqual(d.vista.anadidas, []);
+      assert.equal(d.vista.mensajes.length, antes);
+      pulsar(d.mapa, "vias_pecuarias", 1);
+      await d.espera();
+      assert.equal(d.pedidas(), 1, "no se reintenta");
+    }
+  });
+
+  test("H1112 CA1: relatos.json se pide al abrir la primera ficha de vía, no antes, también en Historia y Ruta", async () => {
+    for (const modo of [null, "historia", "ruta"]) {
+      const d = await conRelatos(JSON1112(), { enlace: { municipio: A.ine, ...(modo ? { modo } : {}) }, modos: modo ? modosDe() : null });
+      assert.equal(d.pedidas(), 0);
+      pulsar(d.mapa, "vias_pecuarias", 0);
+      if (modo === "ruta") pulsar(d.mapa, "vias_pecuarias", 0); // el primer toque elige la vía
+      await d.espera();
+      assert.equal(d.vista.ficha.tipo, "via", String(modo));
+      assert.equal(d.pedidas(), 1);
+    }
+  });
+
+  test("H1112 CA2: `?relato=red` abre el panel, cerrarlo quita el parámetro y los enlaces de antes no cambian", async () => {
+    assert.equal(leerEnlace("?relato=red").relato, "red");
+    for (const otro of ["?relato=otra", "?relato=", "?relato=RED", "?relato=red2"]) assert.ok(!("relato" in leerEnlace(otro)), otro);
+    assert.equal(escribirEnlace({ municipio: "28043", modo: "ruta", relato: "red" }), "?municipio=28043&modo=ruta&relato=red");
+    assert.equal(escribirEnlace({ relato: "x" }), "");
+    for (const enlace of ["", "?municipio=28043", "?municipio=28043&tramo=2801301&historia=1", "?modo=historia&vuelo=2009"]) {
+      assert.equal(escribirEnlace(leerEnlace(enlace)), enlace);
+    }
+    const d = await conRelatos(JSON1112(), { enlace: leerEnlace("?relato=red") });
+    assert.equal(d.vista.ficha.tipo, "relato");
+    assert.equal(d.vista.ficha.nombreCapa, "La historia de la red");
+    assert.equal(d.vista.ficha.historia.titulo, "La red sintética");
+    assert.equal(d.enlaces.at(-1).relato, "red");
+    d.ctl.cerrarFicha();
+    assert.equal(d.vista.ficha, null);
+    assert.ok(!("relato" in d.enlaces.at(-1)));
+    for (const caso of ["404", { formato: "relatos@1", red: null, vias: {} }]) {
+      const sin = await conRelatos(caso, { enlace: leerEnlace("?relato=red") });
+      assert.ok(!sin.vista.ficha);
+      assert.ok(!("relato" in (sin.enlaces.at(-1) ?? {})));
+    }
+  });
+
+  test("H1112 CA2: el panel de la red se pinta en el contenedor de la ficha, sin botón de GPX", () => {
+    const { doc, nodo } = pintar1112({ tipo: "relato", nombreCapa: "La historia de la red", historia: modelo1112() });
+    assert.equal(doc.elementos["ficha-tipo"].textContent, "La historia de la red");
+    assert.equal(doc.elementos["ficha-titulo"].textContent, "Relato sintético");
+    assert.equal(doc.elementos.ficha.dataset.tipo, "relato");
+    assert.ok(!hijos(nodo).some((n) => n.className.includes("gpx")));
+  });
+
+  test("H1112 CA4: el texto hostil se pinta como texto y solo se enlaza https con noopener noreferrer", () => {
+    const hostil = '<script>alert("x")</script>';
+    const fuentes = ["https://www.boe.es/ok", "javascript:alert(1)", "http://www.boe.es/x", 'https://a b"', undefined]
+      .map((url, i) => fuente1112({ url, nombre: `${hostil} ${i}`, consultado: hostil }));
+    const relato = { titulo: hostil, fragmentos: [{ tipo: "documentado", texto: hostil, fuentes }], no_localizado: [{ que: hostil, fuentes }] };
+    const { nodo } = pintar1112(fichaDeVia(modelo1112(relato)));
+    assert.ok(textos1112(nodo).includes(hostil));
+    assert.ok(!hijos(nodo).some((n) => n.tagName === "script"));
+    const enlazados = enlaces(nodo).filter((a) => a.getAttribute("href")?.includes("boe") || a.getAttribute("href")?.includes(":"));
+    assert.ok(enlazados.length >= 2);
+    for (const a of enlazados) {
+      assert.match(a.getAttribute("href"), /^https:\/\/\S+$/);
+      assert.equal(a.getAttribute("rel"), "noopener noreferrer");
+    }
+  });
+
+  test("H1112 CA5: los textos fijos llevan marca por huella, sin palabras vetadas, y sin marca no hay sección", async () => {
+    const { RELATOS_TEXTOS_VALIDACION } = await importar("config.js");
+    const { createHash } = await import("node:crypto");
+    const canon = (v) => (v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(",")}}` : JSON.stringify(v));
+    const huella = createHash("sha256").update(canon(CONFIG.relatos.textos)).digest("hex");
+    assert.equal(RELATOS_TEXTOS_VALIDACION.sha256, huella, `huella actual: ${huella}`);
+    assert.equal(CONFIG.relatos.validacion, RELATOS_TEXTOS_VALIDACION);
+    assert.ok(!RELATOS_TEXTOS_VALIDACION.comentario.includes("://"));
+    const todo = JSON.stringify(CONFIG.relatos.textos).toLowerCase();
+    for (const palabra of JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]")) assert.ok(!todo.includes(palabra), palabra);
+    const sinMarca = { ...CONFIG_HEREDADA, relatos: { ...CONFIG.relatos, validacion: null } };
+    assert.equal(relatoModelo(validarRelatos(JSON1112(), CONFIG).red, sinMarca), null);
+    const d = await conRelatos(JSON1112(), { enlace: { municipio: A.ine, relato: "red" }, config: sinMarca });
+    pulsar(d.mapa, "vias_pecuarias", 0);
+    await d.espera();
+    assert.equal(d.vista.ficha.via.historia, null);
+    assert.equal(d.pedidas(), 0);
+  });
+
+  test("H1112 CA1: el relatos.json publicado se lee entero y cada vía tiene su modelo", async () => {
+    const json = JSON.parse(await readFile(join(DATOS, "relatos.json"), "utf8"));
+    const validos = validarRelatos(json, CONFIG);
+    assert.equal(validos.porVia.size, Object.keys(json.vias).length);
+    for (const [id, relato] of [["red", validos.red], ...validos.porVia]) {
+      const original = id === "red" ? json.red : json.vias[id];
+      const modelo = relatoModelo(relato, CONFIG);
+      assert.equal(modelo.documentado.length + modelo.tradicion.length, original.fragmentos.length, id);
+      for (const f of [...modelo.documentado, ...modelo.tradicion]) {
+        for (const fuente of f.fuentes) assert.ok(fuente.url !== null && !fuente.detalle.includes("uso interno"), id);
+      }
+    }
+  });
+}

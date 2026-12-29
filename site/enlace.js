@@ -21,6 +21,8 @@ const MODO_RUTA = "ruta";
 // reescribe sin él. La posición de la cortina no va al enlace.
 const VUELO = /^\d{4}(?:-\d{4})?$/;
 const MODO_HISTORIA = "historia";
+// Historia #1112: `relato=red` abre «La historia de la red»; cualquier otro valor se ignora.
+const RELATO = /^red$/;
 
 export function leerEnlace(busqueda) {
   const parametros = new URLSearchParams(typeof busqueda === "string" ? busqueda : "");
@@ -39,6 +41,7 @@ export function leerEnlace(busqueda) {
   const viaValida = modoValido === MODO_RUTA && via !== null && VIA.test(via) ? via : null;
   const vuelo = parametros.get("vuelo");
   const vueloValido = modoValido === MODO_HISTORIA && vuelo !== null && VUELO.test(vuelo) ? vuelo : null;
+  const relato = parametros.get("relato");
   return {
     municipio: municipioValido,
     tramo: tramoValido,
@@ -46,12 +49,13 @@ export function leerEnlace(busqueda) {
     ...(historia ? { historia: true } : {}),
     ...(viaValida !== null ? { via: viaValida } : {}),
     ...(vueloValido !== null ? { vuelo: vueloValido } : {}),
+    ...(relato !== null && RELATO.test(relato) ? { relato } : {}),
   };
 }
 
 // Cadena de búsqueda («?…» o «» para la vista de España). Orden: municipio, tramo, modo, vuelo,
-// historia, via; sin `modo`, `vuelo`, `historia` ni `via` la salida es byte a byte la de antes de #856.
-export function escribirEnlace({ municipio = null, tramo = null, modo = null, historia = false, via = null, vuelo = null } = {}) {
+// historia, via, relato; sin `modo`, `vuelo`, `historia`, `via` ni `relato` la salida es byte a byte la de antes de #856.
+export function escribirEnlace({ municipio = null, tramo = null, modo = null, historia = false, via = null, vuelo = null, relato = null } = {}) {
   const parametros = new URLSearchParams();
   let conTramo = false;
   if (municipio !== null && INE.test(municipio)) {
@@ -65,6 +69,7 @@ export function escribirEnlace({ municipio = null, tramo = null, modo = null, hi
   if (modo === MODO_HISTORIA && vuelo !== null && VUELO.test(vuelo)) parametros.set("vuelo", vuelo); // #864
   if (historia === true && conTramo) parametros.set("historia", "1");
   if (modo === MODO_RUTA && via !== null && VIA.test(via)) parametros.set("via", via); // #865
+  if (relato !== null && RELATO.test(relato)) parametros.set("relato", relato); // #1112, el último
   const texto = parametros.toString();
   return texto === "" ? "" : `?${texto}`;
 }

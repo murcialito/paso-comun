@@ -29,6 +29,15 @@ export const MEDICION_ACTIVA = false;
 // canónica de los textos). Cambiar un texto la invalida.
 export const MEDICION_TEXTOS_VALIDACION = null;
 
+// Historia #1112: marca de validación de `CONFIG.relatos.textos` (aprobación permanente del fundador
+// de 2026-12-29, registrada en un comentario de la PR). La huella es el sha256 del JSON de los textos
+// con claves ordenadas, sin espacios y sin escapar lo no ASCII. Sin marca no se pinta ningún relato.
+export const RELATOS_TEXTOS_VALIDACION = Object.freeze({
+  fecha: "2026-12-29",
+  comentario: "comentario de la sesión en la PR de la historia #1112",
+  sha256: "d70cbb5e4cc3bdcaea622f11e9bbe7d311fd80837bd43074e2f1736646fe5b33",
+});
+
 // Historia #460: marca de validación del fundador de `CONFIG.tramos.textos` (aprobados el 2026-12-02
 // en la issue). Cambiar un texto sin renovar la huella hace fallar el test de CA8.
 export const TRAMOS_TEXTOS_VALIDACION = Object.freeze({
@@ -726,6 +735,34 @@ export const CONFIG = Object.freeze({
   // Historia #524: ruta de la página de historia de las vías pecuarias (#520) o `null` mientras no exista:
   // sin ella no se pinta enlace. Activarlo es una historia posterior.
   paginaHistoria: null,
+
+  // Historia #1112 (ADR 0180): «Su historia» en la ficha de la vía y el panel de la red. El fichero se
+  // pide la primera vez que hace falta. `licencias` dice en llano la licencia de cada tipo de fuente
+  // (la literal está en el dato y en su procedencia).
+  relatos: Object.freeze({
+    ruta: "relatos.json",
+    formato: "relatos@1",
+    textos: Object.freeze({
+      seccion: "Su historia",
+      panel: "La historia de la red",
+      documentado: "Documentado",
+      tradicion: "De la tradición",
+      noLocalizado: "No localizado en las fuentes consultadas: {que}.",
+      fuentes: "Fuentes ({n})",
+      buscado: "Dónde se ha buscado ({n})",
+      consultado: "consultado el {fecha}",
+      aviso: "Relato redactado por Paso Común a partir de las fuentes citadas; cartografía informativa, no deslinde",
+      licencias: Object.freeze({
+        idem: "CC BY 4.0, Comunidad de Madrid",
+        boe: "Reutilizable según las condiciones del BOE",
+        bocm: "El BOCM no publica condiciones de reutilización: aquí solo se cita",
+        biblioteca_digital_madrid: "Obra de dominio público, Biblioteca Digital de Madrid",
+        inventario_cm: "Reutilizable citando fuente y fecha, sin alterar su sentido (Comunidad de Madrid)",
+        ign: "CC BY 4.0, Instituto Geográfico Nacional de España",
+      }),
+    }),
+    validacion: RELATOS_TEXTOS_VALIDACION,
+  }),
 
   fichaVia: Object.freeze({
     ruta: "vias.json",
