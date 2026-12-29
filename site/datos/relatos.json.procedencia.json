@@ -96,7 +96,7 @@
   {
    "consultado": "2026-12-05",
    "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-   "nombre": "Gaceta de Madrid de 26-01-1850 (BOE)",
+   "nombre": "Gaceta de Madrid de 26-01-1850 (BOE); licencia de reutilización asumida",
    "tipo": "boe",
    "url": "https://www.boe.es/datos/pdfs/BOE//1850/5658/A00001-00001.pdf"
   },
@@ -234,7 +234,7 @@
  "validaciones": {
   "red": {
    "fecha": "2026-12-29",
-   "sha256": "3b63a7bb5a28b249cea20f2f147180eff18fd50052dc06cd2cff1b9235edd054",
+   "sha256": "c78062220c25e65d750631688c6565edd73af9f5b3bda67fca5e699859de67bb",
    "url": "https://github.com/murcialito/paso-comun/pull/1115#issuecomment-8195218574"
   },
   "vp-2801301": {
@@ -249,7 +249,7 @@
   },
   "vp-2801309": {
    "fecha": "2026-12-29",
-   "sha256": "f306f8dc225bf2a78b79f9b9c01da4c8feb1028b550eda78635cb29e858b0afd",
+   "sha256": "79cd2747ada7bdede9092db7196cb18bf7dc74c54b227ac49b43b5978122f3a0",
    "url": "https://github.com/murcialito/paso-comun/pull/1115#issuecomment-8195218574"
   },
   "vp-2804303": {
@@ -284,7 +284,7 @@
   },
   "vp-2818003-1": {
    "fecha": "2026-12-29",
-   "sha256": "3e23f45992ee5e2578b4952cca92a52ed1b873796db4af505b12dfae1890b3ad",
+   "sha256": "7d875691161ae9e44553ed2e79d2635fa88152837be8bd3a9b84bb2895450b13",
    "url": "https://github.com/murcialito/paso-comun/pull/1115#issuecomment-8195218574"
   }
  }

@@ -47,6 +47,21 @@
     },
     {
       "tipo": "documentado",
+      "texto": "El mismo inventario anota además un deslinde parcial de la vereda, aprobado el 20-04-1972.",
+      "fuentes": [
+        {
+          "tipo": "inventario_cm",
+          "nombre": "Inventario de vías pecuarias de la Comunidad de Madrid, datos a mayo de 2026",
+          "url": "https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/inventario_vp_mayo_2026.xlsx",
+          "consultado": "2026-12-05",
+          "licencia": "La Comunidad de Madrid permite la reutilización de todos los contenidos y datos difundidos por medio de este sitio, siempre que no se indique lo contrario, a condición de que no se altere el contenido de la información, no se modifique o desnaturalice el sentido de la información, se mencione la fuente, se indique la fecha de extracción o uso de la información, y no se pueda deducir que la Comunidad de Madrid patrocina o apoya la actividad en la que se reutiliza la información.",
+          "identificador": "INVENTARIO-VP-CM-2026-05",
+          "fecha_documento": "2026-05-20"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
       "texto": "El BOCM de 19-06-2001 (p. 25) se refiere a la clasificación de la vía.",
       "fuentes": [
         {
