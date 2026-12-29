@@ -14,6 +14,8 @@ from tests.fixtures.indicios_revision import (
     write_reviews,
 )
 
+pytestmark = pytest.mark.usefixtures("solo_piloto_publicado")
+
 
 def _reader(tmp_path: Path) -> CuratedIndicioReviewFiles:
     return CuratedIndicioReviewFiles(tmp_path / "curated", tmp_path / "revisoras.json")

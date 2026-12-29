@@ -65,7 +65,7 @@ from tests.strip_publication_support import (
 )
 from tests.strip_review_support import PIECES, current_fingerprints, layer_text
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).resolve().parents[2]
 A = "revisora-a"

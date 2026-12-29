@@ -55,7 +55,7 @@ from tests.indicio_publication_support import indicio_publication_options
 from tests.inventario_vp_support import FIXTURE, contrast, read_inventory
 from tests.legal_width_support import real_layers
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).resolve().parents[2]
 CURATED = ROOT / "curated" / "vias_pecuarias"
@@ -457,9 +457,9 @@ def test_ca4_vias_json_e_indicios_de_chinchon_y_villaconejos(
     assert now == {k: v for k, v in before.items() if not k.startswith("vp-28013")}
     # El repo lleva lo regenerado (estado jurídico; #630 actualiza solo las vías de 28013).
     committed = _load(ROOT / "site" / "datos" / "vias.json")
-    assert {v["id"]: v["estado_juridico"] for v in committed["vias"]} == {
-        v["id"]: v["estado_juridico"] for v in ambito.document["vias"]
-    }
+    published = {v["id"]: v["estado_juridico"] for v in committed["vias"]}
+    for via in ambito.document["vias"]:
+        assert published[via["id"]] == via["estado_juridico"], via["id"]
     sidecar = _load(ROOT / "site" / "datos" / "vias.json.procedencia.json")
     assert sidecar["estado_juridico"] == block
 
@@ -806,7 +806,8 @@ def test_ca9_aranjuez_sintetico_con_las_plantillas_de_inventario(
 def test_ca10_sin_integracion_todo_con_fixtures() -> None:
     """CA10. [integración] No hay: todo con fixtures, sin red."""
     marks = pytestmark if isinstance(pytestmark, list) else [pytestmark]
-    assert [mark.name for mark in marks] == ["acceptance"]
+    names = [mark.name for mark in marks]
+    assert "acceptance" in names and "integration" not in names
     assert FIXTURE.is_file()
     sidecar = json.loads(Path(f"{FIXTURE}.procedencia.json").read_text(encoding="utf-8"))
     assert sidecar["url"] == INVENTORY_URL

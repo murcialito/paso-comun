@@ -37,7 +37,7 @@ from tests.fixtures.callejero_madrid.servidor import (
 from tests.municipal_layer_fixtures import FakeIgnHttp, municipal_boundaries
 from tests.network_guard import no_network
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 RAIZ = Path(__file__).resolve().parents[2]
 FIXTURES = RAIZ / "tests" / "fixtures" / "callejero_madrid"

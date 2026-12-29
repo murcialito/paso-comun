@@ -51,6 +51,8 @@ from tests.fixtures.inventario.sintetico import (
 )
 from tests.legal_status_publication_support import FakeStatusCatalog
 
+pytestmark = pytest.mark.usefixtures("solo_piloto_publicado")
+
 
 class FakeCatalogs:
     def __init__(

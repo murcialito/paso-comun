@@ -3322,6 +3322,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Ruta `STALE_FINAL` de `cerrar-tanda` (revisor de #1087): una aprobación ya en `curated/` con huella distinta de la desplegada deja un tramo caducado tras cerrar y la tanda falla sin escribir; se fuerza escribiendo a mano esa aprobación con `CuratedIndicioReviewerFilesWriter` antes de ejecutar.
   - **Aplica a**: `src/parcel_intel/application/close_tanda.py`, `tests/application/test_close_tanda.py`.
 
+## Publicar una tanda (#1083)
+
+- **Lección**: pasar una tanda a `publicada` no se agota en `publicar-discrepancias`/`publicar-candidatos`. Para que salga «como el piloto» hacen falta también `publicar-capas` (vías, camino actual, planeamiento, cauces, montes) y `publicar-cobertura --ambito`; `publicar-candidatos` no escribe nada si la tanda no tiene candidatos aprobados. Los candidatos internos de la tanda pueden ser de un criterio anterior: regenerarlos antes.
+- **Lección**: metodología, `quienes-somos`, `llms.txt` y el JSON-LD llevan marca de validación del fundador (`curated/paginas/`, `curated/descubribilidad/`). Añadir municipios las caduca: el agente no las escribe; se piden al fundador en la PR.
+- **Lección**: para generar desde un worktree sin `data/`, clona `data/derived` (`cp -cR`), enlaza `data/raw`, copia de vuelta solo los ficheros de la tanda y borra `data/` antes de pasar los tests.
+- **Aplica a**: ampliaciones del ámbito (#961).
 ## Historia #1097: auto-merge nativo de GitHub
 
 - El auto-merge activado sobrevive a los commits posteriores de quien tiene permiso de escritura y no mira etiquetas: `--match-head-commit` solo protege el momento de activarlo. Antes de añadir commits o de poner `pendiente-local` se desactiva con `gh pr merge <pr> --disable-auto`. `gh pr merge --auto` sobre una PR ya en verde fusiona al momento.

@@ -370,6 +370,7 @@ def test_ca5_sin_red_es_identico_byte_a_byte_y_un_hueco_falla(
 
 @pytest.mark.integration
 @pytest.mark.red
+@pytest.mark.usefixtures("solo_piloto_publicado")  # REGISTRY.md solo anota el piloto
 def test_ca5_integracion_recuentos_reales_casan_con_registry(tmp_path: Path) -> None:
     """[integración] La primera descarga real (7 municipios) comprueba que los recuentos
     «dentro del término», por clase (5.5, 2.2.1) y por palabra inicial casan con

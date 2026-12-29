@@ -2,7 +2,7 @@
 
 > Mapa abierto y sin ánimo de lucro de vías pecuarias y caminos públicos en el piloto de la Comunidad de Madrid. Reconstruye qué trazados deberían ser públicos a partir de fuentes oficiales y señala los tramos donde hoy parecen desaparecer o quedar dentro de una finca cerrada. Señala indicios a verificar, nunca ilegalidades ni dictámenes, y no nombra a personas ni sociedades.
 
-Ámbito actual: siete municipios de la Comunidad de Madrid (Colmenar de Oreja, Aranjuez, Chinchón, Belmonte de Tajo, Villaconejos, Villarejo de Salvanés y Valdelaguna). Ninguna otra zona está cubierta todavía.
+Ámbito actual: diez municipios de la Comunidad de Madrid (Colmenar de Oreja, Aranjuez, Chinchón, Belmonte de Tajo, Villaconejos, Villarejo de Salvanés, Valdelaguna, Ciempozuelos, Titulcia y Morata de Tajuña). Ninguna otra zona está cubierta todavía.
 
 Cada indicio lleva su confianza y la evidencia en que se apoya, y debe contrastarse con la administración competente. Nada del sitio es un deslinde ni una resolución oficial. Los datos derivados que se publican tienen licencia CC BY 4.0; el código tiene licencia Apache 2.0. Cada capa se publica con su fuente, su fecha de descarga y su licencia.
 

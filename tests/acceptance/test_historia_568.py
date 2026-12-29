@@ -34,7 +34,7 @@ from parcel_intel.domain.report_recipient import (
 from parcel_intel.domain.trail import SourceKind
 from parcel_intel.ports.errors import RecipientCatalogFileError
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 REPO = Path(__file__).resolve().parents[2]
 FIXTURE = REPO / "tests" / "fixtures" / "informes" / "destinatarios.json"

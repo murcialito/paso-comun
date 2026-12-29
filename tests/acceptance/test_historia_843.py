@@ -47,7 +47,7 @@ from tests.fixtures import traslados as tr
 from tests.fixtures.traslados import Spec
 from tests.km_support import k0
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).resolve().parents[2]
 PILOT = ("28013", "28019", "28043", "28052", "28157", "28170", "28180")

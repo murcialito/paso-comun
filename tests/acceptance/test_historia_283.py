@@ -59,7 +59,7 @@ from tests.legal_width_support import (
     write_catalog,
 )
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 SRC = REPO / "src" / "parcel_intel"
 MODULES = (

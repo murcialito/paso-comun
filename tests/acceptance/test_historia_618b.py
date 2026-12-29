@@ -35,7 +35,7 @@ from tests.indicio_publication_support import indicio_publication_options
 from tests.inventario_vp_support import contrast, read_inventory
 from tests.legal_width_support import real_layers
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).resolve().parents[2]
 CURATED = ROOT / "curated" / "vias_pecuarias"

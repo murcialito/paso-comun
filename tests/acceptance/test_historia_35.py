@@ -188,14 +188,17 @@ def test_ca6_number_matched_distinto_de_features_lanza_error(tmp_path: Path) -> 
     """Dada una respuesta WFS con `numberMatched` distinto del número de features parseadas
     (fixture sintética, etiquetada como tal), cuando se procesa, entonces se lanza
     `IncompleteWfsResponseError`."""
-    # Fixture SINTÉTICA: la real con numberMatched="8" reescrito a "9" (hay 8 features).
-    synthetic = FIXTURE.read_bytes().replace(b'numberMatched="8"', b'numberMatched="9"')
+    # Fixture SINTÉTICA: la real con numberMatched reescrito a una feature más de las que hay.
+    members = FIXTURE.read_bytes().count(b"<wfs:member>")
+    synthetic = FIXTURE.read_bytes().replace(
+        f'numberMatched="{members}"'.encode(), f'numberMatched="{members + 1}"'.encode()
+    )
     assert synthetic != FIXTURE.read_bytes()
 
     with pytest.raises(IncompleteWfsResponseError) as excinfo:
         _adapter(_Http(synthetic), tmp_path).get_municipal_boundaries(AMBITO)
 
-    assert (excinfo.value.number_matched, excinfo.value.number_parsed) == (9, 8)
+    assert (excinfo.value.number_matched, excinfo.value.number_parsed) == (members + 1, members)
     # Una respuesta truncada no llega a la caché inmutable.
     assert not [p for p in tmp_path.rglob("*") if p.is_file()]
 

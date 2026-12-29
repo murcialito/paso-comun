@@ -17,7 +17,7 @@ from parcel_intel.domain.scope import batch_codes
 from parcel_intel.ports.errors import LivestockTrailCacheUnavailableError
 from tests.municipal_layer_fixtures import municipal_boundaries
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).resolve().parents[2]
 LESSONS = (ROOT / "docs" / "lessons" / "LESSONS.md").read_text(encoding="utf-8")

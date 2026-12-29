@@ -20,6 +20,8 @@ from parcel_intel.domain.backoffice_scope import (
     render_backoffice_scope,
 )
 
+pytestmark = pytest.mark.usefixtures("solo_piloto_publicado")
+
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "backoffice_ambito"
 
 

@@ -58,7 +58,7 @@ from tests.parcel_strip_support import (
     strip_piece,
 )
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 DEFAULT_OUT = Path("data/derived/parcela_franja/interno")
 SRC = Path(__file__).resolve().parents[2] / "src" / "parcel_intel"

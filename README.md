@@ -20,7 +20,7 @@ Más detalle en [`docs/vision.md`](docs/vision.md).
 
 ## Estado
 
-Piloto en siete municipios del sureste de la Comunidad de Madrid: Colmenar de Oreja, Aranjuez, Belmonte de Tajo, Chinchón, Valdelaguna, Villaconejos y Villarejo de Salvanés.
+Piloto en diez municipios del sureste de la Comunidad de Madrid: Colmenar de Oreja, Aranjuez, Belmonte de Tajo, Chinchón, Valdelaguna, Villaconejos, Villarejo de Salvanés, Ciempozuelos, Titulcia y Morata de Tajuña.
 
 El objetivo del piloto es llegar a la máxima precisión posible, con todas las fuentes disponibles y comprobaciones sobre el terreno, antes de ampliar a otros territorios.
 

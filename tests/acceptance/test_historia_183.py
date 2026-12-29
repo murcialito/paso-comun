@@ -47,7 +47,7 @@ from tests.indicio_publication_support import indicio_publication_options
 from tests.red_support import assert_exit_ok
 from tests.road_layer_fixtures import prepare_road_batches, recorte_for
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 ROOT = Path(__file__).parents[2]
 D1 = date(2026, 11, 26)

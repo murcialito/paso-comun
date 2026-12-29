@@ -30,6 +30,7 @@ from parcel_intel.domain.candidate_review import candidate_fingerprint
 from parcel_intel.domain.cut_candidate import CutCandidate, MunicipalCutCandidateReport
 from parcel_intel.domain.geometry import MultiLineGeometry
 from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE
+from parcel_intel.domain.scope import published_codes
 from tests.adapters.pnoa.helpers import FIXTURES_DIR as PNOA_FIXTURES
 from tests.adapters.pnoa.helpers import LayerFixtureHttpGet
 from tests.fixtures.candidatos_revision import generar
@@ -577,7 +578,7 @@ def test_ca8_sin_red_sin_base_sin_escribir_y_lote_por_municipio(
 
     code, out, err = _run(capsys, dirs, ambito=True)
     assert code == 0, err
-    assert sum(line.startswith("municipio ") for line in out.splitlines()) == 7
+    assert sum(line.startswith("municipio ") for line in out.splitlines()) == len(published_codes())
 
     code, _, err = _run(capsys, dirs)
     assert code == 1

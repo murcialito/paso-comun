@@ -29,7 +29,7 @@ from tests.fixtures.backoffice_indicios.generar import INE as INE_PAQUETES
 from tests.fixtures.backoffice_indicios.generar import approved_mark, package_files
 from tests.infra.nodo_revision import WORKER
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 BATCH = "lote-prueba"
 OTHER = "lote-otro"

@@ -244,7 +244,7 @@
   },
   "uso": "Solo datos de cita de cada disposición (tipo de acto, fecha, identificador y URL); no se reproduce su texto. «No localizado» describe lo buscado en las fuentes consultadas, no afirma una ausencia."
  },
- "fecha_descarga": "2026-12-01",
+ "fecha_descarga": "2026-12-25",
  "fuente": "idem",
  "licencia": "CC BY 4.0 Comunidad de Madrid",
  "longitud_eje": {
@@ -265,6 +265,12 @@
    "licencia": "CC BY 4.0 ign.es",
    "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
   },
+  "28040": {
+   "fecha_descarga": "2026-11-27",
+   "fuente": "ign_unidades_administrativas",
+   "licencia": "CC BY 4.0 ign.es",
+   "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
+  },
   "28043": {
    "fecha_descarga": "2026-11-27",
    "fuente": "ign_unidades_administrativas",
@@ -272,6 +278,18 @@
    "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
   },
   "28052": {
+   "fecha_descarga": "2026-11-27",
+   "fuente": "ign_unidades_administrativas",
+   "licencia": "CC BY 4.0 ign.es",
+   "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
+  },
+  "28091": {
+   "fecha_descarga": "2026-11-27",
+   "fuente": "ign_unidades_administrativas",
+   "licencia": "CC BY 4.0 ign.es",
+   "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
+  },
+  "28147": {
    "fecha_descarga": "2026-11-27",
    "fuente": "ign_unidades_administrativas",
    "licencia": "CC BY 4.0 ign.es",
@@ -301,6 +319,10 @@
    "fecha_descarga": "2026-12-01",
    "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=425170.10479054373%2C4415269.891606754%2C456195.9524819986%2C4442418.443386027%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
   },
+  "28040": {
+   "fecha_descarga": "2026-12-25",
+   "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=443155.47045812226%2C4439993.681255227%2C453937.9075368317%2C4449722.05900014%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
+  },
   "28043": {
    "fecha_descarga": "2026-11-27",
    "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
@@ -308,6 +330,14 @@
   "28052": {
    "fecha_descarga": "2026-12-01",
    "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=450481.2643447236%2C4438903.484455425%2C467201.7415247015%2C4452070.124828265%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
+  },
+  "28091": {
+   "fecha_descarga": "2026-12-25",
+   "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=456969.894484711%2C4449699.241064647%2C466434.62014819495%2C4456529.3987539355%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
+  },
+  "28147": {
+   "fecha_descarga": "2026-12-25",
+   "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=450253.13042901445%2C4441415.977093388%2C454384.5562848871%2C4446918.848039398%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
   },
   "28157": {
    "fecha_descarga": "2026-12-01",

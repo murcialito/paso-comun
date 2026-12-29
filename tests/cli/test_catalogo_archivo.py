@@ -9,6 +9,8 @@ import pytest
 
 from parcel_intel.cli import main as cli
 
+pytestmark = pytest.mark.usefixtures("solo_piloto_publicado")
+
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "archivo"
 
 

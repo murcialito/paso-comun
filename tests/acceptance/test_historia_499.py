@@ -30,7 +30,7 @@ from tests.site.nodo import (
     dump_notice_config,
 )
 
-pytestmark = pytest.mark.acceptance
+pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
 
 CONFIG_JS = SITE / "config.js"
 APP_JS = SITE / "app.js"

@@ -8,8 +8,12 @@ import shlex
 from dataclasses import dataclass
 from pathlib import Path
 
+import pytest
+
 from parcel_intel.cli import main
 from parcel_intel.domain.cadastre_codes import CADASTRE_MUNICIPALITIES
+
+pytestmark = pytest.mark.usefixtures("solo_piloto_publicado")
 
 RUNBOOK = Path(__file__).resolve().parents[2] / "docs" / "runbook-piloto-candidatos.md"
 REGISTRY = Path(__file__).resolve().parents[2] / "src" / "parcel_intel" / "sources" / "REGISTRY.md"

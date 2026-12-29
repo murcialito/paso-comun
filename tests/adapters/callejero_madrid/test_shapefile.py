@@ -13,6 +13,8 @@ from parcel_intel.ports.errors import StreetDirectoryFormatError
 from tests.fixtures.callejero_madrid import generar_zip_sintetico as gen
 from tests.municipal_layer_fixtures import municipal_boundaries
 
+pytestmark = pytest.mark.usefixtures("solo_piloto_publicado")
+
 
 def test_prj_real_es_utm30_etrs89() -> None:
     check_prj(gen.REAL_PRJ.decode("latin-1"))
