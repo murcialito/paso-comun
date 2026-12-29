@@ -146,6 +146,11 @@ class CliPublicationSteps:
             for failure in result.arming_failures
         ) or ("armado",)
 
+    def has_indicios(self, code: str) -> bool:
+        args = _defaults("datos-privados", "subir-entrada-publicacion", "--municipio", code)
+        published = args.publicado / "discrepancias" / f"{code}.geojson"
+        return bool(published.is_file() or (Path("curated") / "indicios" / code).is_dir())
+
     def rehearse(self, code: str, commit: str) -> str | None:
         args = _defaults("datos-privados", "subir-entrada-publicacion", "--municipio", code)
         files = LocalPublicationInputFiles(args.derivados, args.publicado, args.cache_historico)

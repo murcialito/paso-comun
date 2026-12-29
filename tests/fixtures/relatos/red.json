@@ -1,0 +1,33 @@
+{
+ "formato": "relato@1",
+ "clave": "red",
+ "titulo": "Una red de paso común",
+ "fragmentos": [
+  {
+   "tipo": "documentado",
+   "texto": "Las vías pecuarias de la comarca figuran en la cartografía oficial de la Comunidad de Madrid.",
+   "fuentes": [
+    {
+     "tipo": "idem",
+     "nombre": "IDEM, vías pecuarias",
+     "url": "https://idem.comunidad.madrid/catalogocartografia/",
+     "consultado": "2026-12-29",
+     "licencia": "CC BY 4.0 Comunidad de Madrid"
+    }
+   ]
+  },
+  {
+   "tipo": "tradicion",
+   "texto": "Se cuenta que por estos pasos bajaban los rebaños antes del invierno.",
+   "fuentes": [
+    {
+     "tipo": "ign",
+     "nombre": "Instituto Geográfico Nacional, minuta de 1878",
+     "url": "https://www.ign.es/web/ign/portal",
+     "consultado": "2026-12-29",
+     "licencia": "CC-BY 4.0 © Instituto Geográfico Nacional de España"
+    }
+   ]
+  }
+ ]
+}

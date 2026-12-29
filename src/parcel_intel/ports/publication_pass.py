@@ -61,6 +61,11 @@ class PublicationSteps(Protocol):
         """Problemas como `generacion 28043` o `candidatos 28043`; vacío si el armado vale."""
         ...
 
+    def has_indicios(self, code: str) -> bool:
+        """`False` solo sin fichero de indicios publicado ni `curated/indicios/<ine>/`: no hay
+        entrada de publicación que ensayar ni subir (historia #1106)."""
+        ...
+
     def rehearse(self, code: str, commit: str) -> str | None:
         """Motivo fijo si `republicar-decisiones` no dejaría `sin cambios`; `None` si sí."""
         ...

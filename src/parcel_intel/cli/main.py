@@ -636,7 +636,7 @@ from parcel_intel.application.upload_publication_inputs import (
     HISTORIC_LABEL,
     UploadPublicationInputsUseCase,
 )
-from parcel_intel.cli import bocm_historico, reglas_candidatas
+from parcel_intel.cli import bocm_historico, reglas_candidatas, relatos
 from parcel_intel.domain import dossier_frames, field_case_texts
 from parcel_intel.domain import field_case as field_case_domain
 from parcel_intel.domain import indicio_planning_context as planning_context_module
@@ -1020,6 +1020,7 @@ PUBLISHING_COMMANDS: frozenset[str] = frozenset(
         "publicar-vias",
         "publicar-cobertura",
         "publicar-inventario",
+        "publicar-relatos",
         "publicar-solicitud-inventario",
         "publicar-discrepancias",
         "publicar-kit-campo",
@@ -7603,7 +7604,8 @@ def build_evidence_packages_use_case(
         discrepancies=GeoJsonDiscrepancyReportReader(discrepancies_dir),
         layers=layers,
         line_clipping=ShapelyLineClipper(),
-        polygon_clipping=ShapelyPolygonClipper(),
+        # Un recorte con huecos se parte en piezas sin anillos interiores (#997, #1106).
+        polygon_clipping=ShapelyHolePartitioningClipper(),
         comparisons=comparisons,
         measurement=JsonMeasurementReportReader(measurement_path),
         priorities=JsonNetworkPriorityReader(priority_dir),
@@ -14432,6 +14434,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     bocm_historico.register(subparsers)
     reglas_candidatas.register(subparsers)
+    relatos.register(subparsers)
 
     _add_tanda_to_internal(parser)
     _install_scope_guards(parser)

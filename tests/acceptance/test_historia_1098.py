@@ -81,7 +81,11 @@ def test_ca2_las_marcas_reales_citan_un_comentario(path: Path) -> None:
     """CA2. Dada una marca de validación real, cuando se prueba, entonces se comprueba que casa
     con la huella calculada, que su texto está en la página y que `comentario` es la URL de un
     comentario de una issue del repo; no se fija cuál, ni su fecha."""
-    for marca in json.loads(path.read_text("utf-8"))["paginas"].values():
+    documento = json.loads(path.read_text("utf-8"))
+    # Las páginas marcan bajo «paginas»; los relatos (ADR 0180), bajo «relatos».
+    marcas = documento["relatos" if path.parent.name == "relatos" else "paginas"]
+    assert marcas
+    for marca in marcas.values():
         assert_url_comentario(marca["comentario"])
         date.fromisoformat(marca["fecha"])
         assert re.fullmatch(r"[0-9a-f]{64}", marca["sha256"])

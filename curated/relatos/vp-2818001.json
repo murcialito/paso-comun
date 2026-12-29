@@ -1,0 +1,102 @@
+{
+  "formato": "relato@1",
+  "clave": "vp-2818001",
+  "titulo": "Vereda del Cañuelo",
+  "fragmentos": [
+    {
+      "tipo": "tradicion",
+      "texto": "La cartografía oficial de la Comunidad de Madrid la recoge como Vereda del Cañuelo, en Villarejo de Salvanés.",
+      "fuentes": [
+        {
+          "tipo": "idem",
+          "nombre": "Vías pecuarias, IDEM de la Comunidad de Madrid (cartografía informativa)",
+          "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs",
+          "consultado": "2026-12-25",
+          "licencia": "CC BY 4.0 Comunidad de Madrid"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "La orden de clasificación de 8 de octubre de 1969, publicada en el BOE, le da una anchura de 20,89 metros y deja el deslinde para más adelante.",
+      "fuentes": [
+        {
+          "tipo": "boe",
+          "nombre": "Orden de clasificación de 08-10-1969 (BOE)",
+          "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1969-49149",
+          "consultado": "2026-11-27",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1969-49149",
+          "fecha_documento": "1969-10-08"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "El BOCM publica que el 5 de julio de 2010 se acordó iniciar su deslinde.",
+      "fuentes": [
+        {
+          "tipo": "bocm",
+          "nombre": "BOCM-20100826-21 (BOCM de 26-08-2010)",
+          "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2010/08/26/BOCM-20100826-21.PDF",
+          "consultado": "2026-11-30",
+          "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+          "identificador": "BOCM-20100826-21",
+          "fecha_documento": "2010-08-26"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "El 25 de junio de 2012 se abrió un periodo de información pública sobre el deslinde, según publica el BOCM.",
+      "fuentes": [
+        {
+          "tipo": "bocm",
+          "nombre": "BOCM-20120726-25 (BOCM de 26-07-2012)",
+          "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2012/07/26/BOCM-20120726-25.PDF",
+          "consultado": "2026-11-30",
+          "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+          "identificador": "BOCM-20120726-25",
+          "fecha_documento": "2012-07-26"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "La resolución de 8 de marzo de 2013, publicada en el BOCM de 17 de abril, aprueba el deslinde de la vereda.",
+      "fuentes": [
+        {
+          "tipo": "bocm",
+          "nombre": "BOCM-20130417-22 (BOCM de 17-04-2013)",
+          "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2013/04/17/BOCM-20130417-22.PDF",
+          "consultado": "2026-11-29",
+          "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+          "identificador": "BOCM-20130417-22",
+          "fecha_documento": "2013-04-17"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "La ley dice que el deslinde aprobado permite declarar que la vía es de la Comunidad como dominio público y da lugar a la colocación de mojones.",
+      "fuentes": [
+        {
+          "tipo": "boe",
+          "nombre": "Ley 8/1998, de Vías Pecuarias de la Comunidad de Madrid (BOE), art. 15",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a15",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1998-20648"
+        },
+        {
+          "tipo": "boe",
+          "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 8",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a8",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1995-7241"
+        }
+      ]
+    }
+  ]
+}

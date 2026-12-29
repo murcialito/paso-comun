@@ -3353,3 +3353,17 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Aplica a**: `site/controlador.js`, `site/modos.js`, implementación.
 - **Lección**: cambiar un rótulo del visor toca decenas de tests de historias anteriores que fijan el literal o la paleta; lanzar primero `tests/site/visor.test.mjs` entero localiza casi todos antes de la suite de Python. Los nombres de capa que vienen en `site/datos/` no cambian con los del visor.
 - **Aplica a**: `site/config.js`, `site/index.html`, tests.
+## [2026-12-29] Historia #1106 — Releases inmutables y subida reanudable
+
+- **Lección**: el repo privado tiene releases inmutables: borrar una no libera su etiqueta (`tag_name was used by an immutable release`), y la etiqueta es fecha y huella. Una subida de varios pasos (release, procedencia, catálogo) tiene que poder repetirse: se compara nombre, tamaño y `digest` del adjunto, se acepta el fichero ya escrito con los mismos bytes y el conflicto del catálogo (HTTP 409 o sha) se relee y reconstruye, nunca se reescribe a ciegas. Probar una subida real dos veces seguidas antes de darla por idempotente.
+- **Aplica a**: `adapters/private_data/gh_publisher.py`, `application/private_catalog_write.py`, `subir-paquetes`, `subir-cruces`, `subir-entrada-publicacion`.
+- **Lección**: el recorte sin huecos (#997) se cableó solo en las capas; un fallo del mismo tipo salió después en `paquete-evidencia`. Al añadir un adapter alternativo, revisa cada composition root que inyecta el antiguo.
+- **Aplica a**: `cli/main.py`.
+
+
+## [2026-12-29] Historia #1113 — Redactar relatos sobre fuentes curadas
+
+- **Lección**: el filtro de los relatos veta palabras del propio texto legal (la del art. 15 de la Ley 8/1998 sobre el efecto del deslinde): parafrasea, no aflojes la lista. Y una fecha del inventario de la Comunidad es de la entrada de un municipio (código `28013xx` = Aranjuez): en una vía compartida con Colmenar no la des como fecha de toda la vía, porque Colmenar tiene otra clasificación.
+- **Aplica a**: `curated/relatos/`.
+- **Lección**: que el documento citado esté en `curated/` no basta: en la revisión faltaba un deslinde de 1972 en un relato. El test compara en los dos sentidos las fechas y anchuras del texto con los actos y anchuras de `vias.json` (todo acto fechado se cuenta; ninguna fecha sin dato curado). La licencia de una fuente la fija su tipo (ADR 0180): un «asumido:» del documento va en el nombre de la fuente.
+- **Aplica a**: `curated/relatos/`, `tests/acceptance/test_historia_1113.py`.

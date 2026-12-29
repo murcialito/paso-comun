@@ -1,0 +1,100 @@
+{
+  "formato": "relato@1",
+  "clave": "vp-2817001",
+  "titulo": "Vereda del Raso",
+  "fragmentos": [
+    {
+      "tipo": "tradicion",
+      "texto": "La cartografía oficial de la Comunidad de Madrid la recoge como Vereda del Raso, en Villaconejos.",
+      "fuentes": [
+        {
+          "tipo": "idem",
+          "nombre": "Vías pecuarias, IDEM de la Comunidad de Madrid (cartografía informativa)",
+          "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs",
+          "consultado": "2026-12-25",
+          "licencia": "CC BY 4.0 Comunidad de Madrid"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "La orden de clasificación de 13 de julio de 1972, publicada en el BOE, le da una anchura de 20,89 metros y deja el deslinde para más adelante.",
+      "fuentes": [
+        {
+          "tipo": "boe",
+          "nombre": "Orden de clasificación de 13-07-1972 (BOE)",
+          "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1972-46448",
+          "consultado": "2026-11-27",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1972-46448",
+          "fecha_documento": "1972-07-13"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "La clasificación es el acto que determina la existencia, la anchura y el trazado de una vía pecuaria. El deslinde, que define sus límites sobre el terreno, es un paso posterior.",
+      "fuentes": [
+        {
+          "tipo": "boe",
+          "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 7",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a7",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1995-7241"
+        },
+        {
+          "tipo": "boe",
+          "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 8",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a8",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1995-7241"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "Como todas las vías pecuarias de la Comunidad de Madrid, es un bien de dominio público: la ley la declara inalienable, imprescriptible e inembargable. El paso del tiempo no le quita ese carácter.",
+      "fuentes": [
+        {
+          "tipo": "boe",
+          "nombre": "Ley 8/1998, de Vías Pecuarias de la Comunidad de Madrid (BOE), art. 3",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a3",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1998-20648"
+        },
+        {
+          "tipo": "boe",
+          "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 2",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a2",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1995-7241"
+        }
+      ]
+    }
+  ],
+  "no_localizado": [
+    {
+      "que": "un deslinde aprobado de la vereda",
+      "fuentes": [
+        {
+          "tipo": "biblioteca_digital_madrid",
+          "nombre": "BOPM de 1833 a 1983, Biblioteca Digital de Madrid",
+          "url": "https://bibliotecavirtualmadrid.comunidad.madrid/bvmadrid_publicacion/es/bib/554.do",
+          "consultado": "2026-11-29",
+          "licencia": "Obra de dominio público (Public Domain Mark 1.0), Biblioteca Digital de Madrid"
+        },
+        {
+          "tipo": "bocm",
+          "nombre": "Buscador del BOCM, de 2009 en adelante",
+          "url": "https://www.bocm.es/advanced-search",
+          "consultado": "2026-11-29",
+          "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno"
+        }
+      ]
+    }
+  ]
+}

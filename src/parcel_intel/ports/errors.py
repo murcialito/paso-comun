@@ -658,6 +658,14 @@ class PrivateDataStoreError(Exception):
         self.reason = reason
 
 
+class PrivateDataWriteConflictError(PrivateDataStoreError):
+    """El fichero del repo privado cambió entre la lectura y la escritura (HTTP 409 o sha que
+    no casa) -- historia #1106. No es `PrivateDataConflictError`, que es de lo local."""
+
+    def __init__(self) -> None:
+        super().__init__("conflicto al escribir en el repo privado")
+
+
 class PrivateDataConflictError(Exception):
     """Lo que hay en `data/` no es lo del catálogo (fichero o registro distintos, enlace
     simbólico, ruta fuera de `data/`): no se sustituye nada -- historia #295."""

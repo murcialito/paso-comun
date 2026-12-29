@@ -1,0 +1,173 @@
+{
+  "formato": "relato@1",
+  "clave": "vp-2801309",
+  "titulo": "Vereda del Vadillo de los Pastores",
+  "fragmentos": [
+    {
+      "tipo": "tradicion",
+      "texto": "La cartografía oficial la nombra Vereda del Vadillo de los Pastores o del Puente de Valdelascasas, en Aranjuez y Colmenar de Oreja. El nombre habla de pastores.",
+      "fuentes": [
+        {
+          "tipo": "idem",
+          "nombre": "Vías pecuarias, IDEM de la Comunidad de Madrid (cartografía informativa)",
+          "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs",
+          "consultado": "2026-12-25",
+          "licencia": "CC BY 4.0 Comunidad de Madrid"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "La ley llama veredas a las vías pecuarias cuya anchura no pasa de 20 metros. Es el máximo del tipo, no la anchura de esta vereda.",
+      "fuentes": [
+        {
+          "tipo": "boe",
+          "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 4",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a4",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1995-7241"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "El inventario de la Comunidad de Madrid la recoge entre las vías de Aranjuez: clasificación de 30-09-1935 y deslinde aprobado el 05-10-1944.",
+      "fuentes": [
+        {
+          "tipo": "inventario_cm",
+          "nombre": "Inventario de vías pecuarias de la Comunidad de Madrid, datos a mayo de 2026",
+          "url": "https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/inventario_vp_mayo_2026.xlsx",
+          "consultado": "2026-12-05",
+          "licencia": "La Comunidad de Madrid permite la reutilización de todos los contenidos y datos difundidos por medio de este sitio, siempre que no se indique lo contrario, a condición de que no se altere el contenido de la información, no se modifique o desnaturalice el sentido de la información, se mencione la fuente, se indique la fecha de extracción o uso de la información, y no se pueda deducir que la Comunidad de Madrid patrocina o apoya la actividad en la que se reutiliza la información.",
+          "identificador": "INVENTARIO-VP-CM-2026-05",
+          "fecha_documento": "2026-05-20"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "El mismo inventario anota además un deslinde parcial de la vereda, aprobado el 20-04-1972.",
+      "fuentes": [
+        {
+          "tipo": "inventario_cm",
+          "nombre": "Inventario de vías pecuarias de la Comunidad de Madrid, datos a mayo de 2026",
+          "url": "https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/inventario_vp_mayo_2026.xlsx",
+          "consultado": "2026-12-05",
+          "licencia": "La Comunidad de Madrid permite la reutilización de todos los contenidos y datos difundidos por medio de este sitio, siempre que no se indique lo contrario, a condición de que no se altere el contenido de la información, no se modifique o desnaturalice el sentido de la información, se mencione la fuente, se indique la fecha de extracción o uso de la información, y no se pueda deducir que la Comunidad de Madrid patrocina o apoya la actividad en la que se reutiliza la información.",
+          "identificador": "INVENTARIO-VP-CM-2026-05",
+          "fecha_documento": "2026-05-20"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "El BOCM de 19-06-2001 (p. 25) se refiere a la clasificación de la vía.",
+      "fuentes": [
+        {
+          "tipo": "bocm",
+          "nombre": "BOCM de 19-06-2001, p. 25",
+          "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2001/06/19/14400.PDF",
+          "consultado": "2026-12-05",
+          "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+          "fecha_documento": "2001-06-19"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "El BOCM de 31-07-2001 (p. 49) anuncia un amojonamiento de la vía, la señalización de sus límites sobre el terreno.",
+      "fuentes": [
+        {
+          "tipo": "bocm",
+          "nombre": "BOCM de 31-07-2001, p. 49",
+          "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2001/07/31/18000.PDF",
+          "consultado": "2026-12-05",
+          "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+          "fecha_documento": "2001-07-31"
+        },
+        {
+          "tipo": "boe",
+          "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 9",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a9",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1995-7241"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "Como todas las vías pecuarias de la Comunidad de Madrid, es un bien de dominio público: la ley la declara inalienable, imprescriptible e inembargable. El paso del tiempo no le quita ese carácter.",
+      "fuentes": [
+        {
+          "tipo": "boe",
+          "nombre": "Ley 8/1998, de Vías Pecuarias de la Comunidad de Madrid (BOE), art. 3",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a3",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1998-20648"
+        },
+        {
+          "tipo": "boe",
+          "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 2",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a2",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1995-7241"
+        }
+      ]
+    }
+  ],
+  "no_localizado": [
+    {
+      "que": "la orden de clasificación",
+      "fuentes": [
+        {
+          "tipo": "boe",
+          "nombre": "Buscador del BOE, por título",
+          "url": "https://www.boe.es/buscar/boe.php",
+          "consultado": "2026-11-27",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)"
+        },
+        {
+          "tipo": "bocm",
+          "nombre": "Buscador del BOCM, de 2009 en adelante",
+          "url": "https://www.bocm.es/advanced-search",
+          "consultado": "2026-11-29",
+          "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno"
+        },
+        {
+          "tipo": "inventario_cm",
+          "nombre": "Inventario de vías pecuarias de la Comunidad de Madrid, datos a mayo de 2026",
+          "url": "https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/inventario_vp_mayo_2026.xlsx",
+          "consultado": "2026-12-05",
+          "licencia": "La Comunidad de Madrid permite la reutilización de todos los contenidos y datos difundidos por medio de este sitio, siempre que no se indique lo contrario, a condición de que no se altere el contenido de la información, no se modifique o desnaturalice el sentido de la información, se mencione la fuente, se indique la fecha de extracción o uso de la información, y no se pueda deducir que la Comunidad de Madrid patrocina o apoya la actividad en la que se reutiliza la información.",
+          "identificador": "INVENTARIO-VP-CM-2026-05",
+          "fecha_documento": "2026-05-20"
+        }
+      ]
+    },
+    {
+      "que": "la resolución del deslinde de 1944",
+      "fuentes": [
+        {
+          "tipo": "biblioteca_digital_madrid",
+          "nombre": "BOPM de 1833 a 1983, Biblioteca Digital de Madrid",
+          "url": "https://bibliotecavirtualmadrid.comunidad.madrid/bvmadrid_publicacion/es/bib/554.do",
+          "consultado": "2026-11-29",
+          "licencia": "Obra de dominio público (Public Domain Mark 1.0), Biblioteca Digital de Madrid"
+        },
+        {
+          "tipo": "inventario_cm",
+          "nombre": "Inventario de vías pecuarias de la Comunidad de Madrid, datos a mayo de 2026",
+          "url": "https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/inventario_vp_mayo_2026.xlsx",
+          "consultado": "2026-12-05",
+          "licencia": "La Comunidad de Madrid permite la reutilización de todos los contenidos y datos difundidos por medio de este sitio, siempre que no se indique lo contrario, a condición de que no se altere el contenido de la información, no se modifique o desnaturalice el sentido de la información, se mencione la fuente, se indique la fecha de extracción o uso de la información, y no se pueda deducir que la Comunidad de Madrid patrocina o apoya la actividad en la que se reutiliza la información.",
+          "identificador": "INVENTARIO-VP-CM-2026-05",
+          "fecha_documento": "2026-05-20"
+        }
+      ]
+    }
+  ]
+}
