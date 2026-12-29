@@ -144,30 +144,10 @@ class CommandPublicationRehearsal:
             raise _Failed("publicacion_fallida")
         if result.failures:
             if all(failure.no_approved for failure in result.failures):
-                self._drop_candidates(code, site)
+                drop_candidates(code, site)
                 return True
             raise _Failed("publicacion_fallida")
         return False
-
-    def _drop_candidates(self, code: str, site: Path) -> None:
-        from parcel_intel.adapters.published_layers.geojson_sink import (
-            dump_compact,
-            dump_provenance,
-        )
-        from parcel_intel.adapters.published_layers.index import (
-            INDEX_FILENAME,
-            PROVENANCE_SUFFIX,
-            build_index,
-            read_existing_entries,
-        )
-        from parcel_intel.cli import main
-
-        for suffix in ("", PROVENANCE_SUFFIX):
-            (site / "candidatos" / f"{code}.geojson{suffix}").unlink(missing_ok=True)
-        entries = read_existing_entries(site, skip=set())
-        index, provenance = build_index(entries, main.REPOSITORY_URL)
-        write_atomic(site, INDEX_FILENAME, dump_compact(index))
-        write_atomic(site, INDEX_FILENAME + PROVENANCE_SUFFIX, dump_provenance(provenance))
 
     def _discrepancies(
         self, code: str, mirror: Path, work: Path, site: Path, historic: HistoricCoverageSource
@@ -197,3 +177,22 @@ class CommandPublicationRehearsal:
         result = use_case.execute([code])
         if result.failures:
             raise _Failed("publicacion_fallida")
+
+
+def drop_candidates(code: str, site: Path) -> None:
+    """Quita la capa de candidatos de un municipio sin aprobados y rehace el índice."""
+    from parcel_intel.adapters.published_layers.geojson_sink import dump_compact, dump_provenance
+    from parcel_intel.adapters.published_layers.index import (
+        INDEX_FILENAME,
+        PROVENANCE_SUFFIX,
+        build_index,
+        read_existing_entries,
+    )
+    from parcel_intel.cli import main
+
+    for suffix in ("", PROVENANCE_SUFFIX):
+        (site / "candidatos" / f"{code}.geojson{suffix}").unlink(missing_ok=True)
+    entries = read_existing_entries(site, skip=set())
+    index, provenance = build_index(entries, main.REPOSITORY_URL)
+    write_atomic(site, INDEX_FILENAME, dump_compact(index))
+    write_atomic(site, INDEX_FILENAME + PROVENANCE_SUFFIX, dump_provenance(provenance))

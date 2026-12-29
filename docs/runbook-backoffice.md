@@ -280,6 +280,21 @@ workflow ni un agente del repo público (ADR 0055 §5), y no lo hace sin que él
    y `docs/plantillas/paso-comun-datos/comprobar-cierre.sh` a `.github/scripts/comprobar-cierre.sh` del privado.
 3. Hacer commit y `git push` a `main` del privado, y comprobar en el log del push que el workflow aparece.
 
+### Camino normal de la pasada de publicación (historia #1096)
+
+La sesión local de Claude Code lo lanza solo cuando el fundador pide publicar o republicar:
+
+```bash
+uv run python -m parcel_intel.cli.main pasada-publicacion   # todos los publicados; --municipio para acotar
+```
+
+1. Desde `main` al día y sin cambios en `src/`, `site/` ni `curated/`.
+2. Publica tramos e indicios. Si `site/datos` cambia, sale con 3 sin subir nada: lleva esos ficheros en una PR, que fusiona el fundador, y vuelve a lanzar el mismo comando.
+3. Comprueba en local (paquetes, armado y ensayo de la republicación), sube paquetes, cruces, entradas y caché histórica, y lanza `republicar-decisiones`. La PR de republicación, si la hay, la fusiona el fundador.
+4. Si sale `queda por subir: …`, arregla la causa y repite el comando.
+
+No regenera la tubería de detección (`candidatos-corte`, `tramos-indicio`, imágenes…): se pasa antes, según qué haya cambiado. Las tandas en `revision` siguen su propio apartado. Los apartados siguientes describen los pasos sueltos, para cuando haya que repetir uno.
+
 ### Subir los cruces con infraestructura (paso de la pasada de publicación)
 
 `datos-privados subir-cruces` (historia #748, ADR 0131 §4) es un paso obligatorio de la pasada de

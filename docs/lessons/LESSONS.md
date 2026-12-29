@@ -3337,3 +3337,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 ## [2026-12-28] Historia #1098 — Tests de reglas, no de datos publicados
 - **Lección**: un test que fija sobre `site/` o `curated/` el recuento, la fecha, la URL del comentario, la versión vigente o el sha256 de «lo de antes» obliga a editarlo en cada regeneración o aprobación. Sobre datos reales, invariante (coherencia con la procedencia, huella de la marca, lista que declara producción); valores exactos solo sobre fixtures; lo que solo vale para una PR se comprueba en la PR. Para saber qué tests fijan datos, mutar una copia de trabajo (renovar marcas, retirar un elemento de una capa, añadir una revisión y un `.js`) y pasar la suite.
   - **Aplica a**: refinador | implementación | revisión.
+
+## [2026-12-29] Historia #1096 — `pasada-publicacion`
+
+- **Lección**: la entrada de publicación lleva en su manifiesto el commit y la fecha, así que su sha256 cambia con cada commit o cada día: `subir-entrada-publicacion` solo dice `sin cambios` si se repite el mismo día sobre el mismo `HEAD`. Repetir la pasada sube entradas nuevas (inmutables, no pasa nada), pero no lo tomes por un cambio de datos.
+- **Aplica a**: `datos-privados subir-entrada-publicacion`, `pasada-publicacion`.

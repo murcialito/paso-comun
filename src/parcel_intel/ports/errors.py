@@ -1525,3 +1525,7 @@ class TandaPreviousIndexError(Exception):
     def __init__(self, detail: str) -> None:
         super().__init__(f"Índices anteriores de tanda no válidos: {detail}")
         self.detail = detail
+
+
+class GitWorkspaceError(Exception):
+    """No se pudo consultar git (historia #1096). Sin valores ni rutas en el mensaje."""
