@@ -23,7 +23,11 @@ y cómo llega al visor, sin LLM y sin backend.
    inventario de la Comunidad e IGN), cada uno con su licencia literal, ya existente en el dominio, y su
    prefijo de URL. Del BOCM solo se usan datos de cita. Catastro, OSM, la bibliografía y las webs no entran.
 4. Texto vetado: `BANNED_WORDS`, términos de titularidad, `PERSON_MARKERS`, referencias catastrales y la
-   lista cerrada `RELATO_VETOED_TERMS` (el relato no trata de indicios ni de tramos por comprobar). Los
+   lista cerrada `RELATO_VETOED_TERMS` (el relato no trata de indicios ni de tramos por comprobar, ni
+   acusa). Se casa por palabra entera, así que la lista lleva cada forma flexionada: los plurales de
+   «finca», «parcela», «sociedad» y «polígono» (solo en los relatos; `PERSON_MARKERS` no cambia) y las
+   formas de «ocupar», «usurpar», «invadir», «cortar», «vallar» y «cerrado al paso». No se vetan, por
+   tener usos neutros, «corte», «corta», «valla» ni «cerrado» a secas. Los
    mensajes nunca repiten el valor. Los nombres de persona los vigila la revisión humana.
 5. Hay una marca por relato en `curated/relatos/validaciones.json` (`validaciones_relatos@1`, con las
    mismas claves que ADR 0106), sobre la huella sha256 de una forma canónica de líneas. Sin marca vigente

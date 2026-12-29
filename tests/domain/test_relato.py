@@ -95,6 +95,18 @@ def test_terminos_vetados(term: str) -> None:
     assert relato_text_problem(f"Algo {term.upper()} aquí.", 600) is not None
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "La vía corta el arroyo.",
+        "La valla del apeadero.",
+        "Un paraje cerrado entre lomas.",
+    ],
+)
+def test_usos_neutros_no_se_vetan(text: str) -> None:
+    assert relato_text_problem(text, 600) is None
+
+
 def test_corte_no_se_veta_y_la_atribucion_admite_autor() -> None:
     assert relato_text_problem("El camino de la Corte.", 600) is None
     payload = _payload()
