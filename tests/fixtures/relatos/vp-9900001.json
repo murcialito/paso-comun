@@ -1,0 +1,58 @@
+{
+ "formato": "relato@1",
+ "clave": "vp-9900001",
+ "titulo": "La cañada de prueba",
+ "fragmentos": [
+  {
+   "tipo": "documentado",
+   "texto": "La clasificación de la vía se publicó en 1969.",
+   "fuentes": [
+    {
+     "tipo": "boe",
+     "nombre": "Boletín Oficial del Estado",
+     "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-1969-0001",
+     "consultado": "2026-12-29",
+     "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+     "identificador": "BOE-A-1969-0001",
+     "fecha_documento": "1969-01-15"
+    }
+   ]
+  },
+  {
+   "tipo": "documentado",
+   "texto": "El boletín provincial de 1913 ya la menciona.",
+   "fuentes": [
+    {
+     "tipo": "biblioteca_digital_madrid",
+     "nombre": "BOPM de 1913, Biblioteca Digital de Madrid",
+     "url": "https://bibliotecavirtualmadrid.comunidad.madrid/bvmadrid_publicacion/es/consulta/registro.do",
+     "consultado": "2026-12-29",
+     "licencia": "Obra de dominio público (Public Domain Mark 1.0), Biblioteca Digital de Madrid"
+    }
+   ]
+  }
+ ],
+ "no_localizado": [
+  {
+   "que": "la resolución del deslinde",
+   "fuentes": [
+    {
+     "tipo": "boe",
+     "nombre": "Boletín Oficial del Estado",
+     "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-1969-0001",
+     "consultado": "2026-12-29",
+     "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+     "identificador": "BOE-A-1969-0001",
+     "fecha_documento": "1969-01-15"
+    },
+    {
+     "tipo": "idem",
+     "nombre": "IDEM, vías pecuarias",
+     "url": "https://idem.comunidad.madrid/catalogocartografia/",
+     "consultado": "2026-12-29",
+     "licencia": "CC BY 4.0 Comunidad de Madrid"
+    }
+   ]
+  }
+ ]
+}

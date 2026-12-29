@@ -1,0 +1,20 @@
+{
+ "formato": "relato@1",
+ "clave": "vp-9900002-1",
+ "titulo": "El cordel de prueba",
+ "fragmentos": [
+  {
+   "tipo": "documentado",
+   "texto": "El cordel aparece en la minuta cartográfica de 1878.",
+   "fuentes": [
+    {
+     "tipo": "ign",
+     "nombre": "Instituto Geográfico Nacional, minuta de 1878",
+     "url": "https://www.ign.es/web/ign/portal",
+     "consultado": "2026-12-29",
+     "licencia": "CC-BY 4.0 © Instituto Geográfico Nacional de España"
+    }
+   ]
+  }
+ ]
+}

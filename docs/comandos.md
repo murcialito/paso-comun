@@ -1627,3 +1627,12 @@ uv run python -m parcel_intel.cli.main descargas-pendientes [--municipios 28043,
 # ni fecha (lista blanca y barrera en `domain/rule_candidate_report.py`): solo recuentos y descripciones de las condiciones, y las huellas de la procedencia. Dos ejecuciones dan los mismos bytes.
 # Por defecto 5 casos, precisión 0.75 y 20 candidatas (`umbral_validado: false`). Imprime una línea por entrada, objetivo y regla activa, sin ids ni rutas leídas.
 uv run python -m parcel_intel.cli.main candidatas-reglas [--municipio INE ...] [--ambito] [--tanda piloto|lote-1] [--curated curated/indicios] [--revisoras curated/candidatos/revisoras.json] [--publicado site/datos] [--revisables data/derived/discrepancias/revisables] [--salida data/derived/candidatas_reglas/informe.json] [--soporte-minimo 5] [--precision-minima 0.75] [--maximo 20]
+
+```bash
+# Relatos de las vías y de la red (historia #1111, ADR 0180). PUBLICA `site/datos/relatos.json` (`relatos@1`) y su `.procedencia.json` a partir de `curated/relatos/<clave>.json` (`relato@1`,
+# clave `red` o el id `vp-…` de una vía de `vias.json`) y `curated/relatos/validaciones.json` (`validaciones_relatos@1`). Solo entra lo que tiene marca cuya huella casa; los demás se listan como
+# `sin marca vigente: <clave>` (no es un error). Fuente fuera de la tabla cerrada, texto vetado, clave de vía inexistente o marca sin fichero: sale con 1, `ERROR: relatos: <ubicación>: <motivo>;
+# no se ha publicado nada`, sin repetir el valor. Sin red, sin LLM, sin `data/` y sin fecha de generación (dos pasadas dan los mismos bytes). No entra en `pasada-publicacion`: se lanza en la PR
+# que cambia `curated/relatos/`. Imprime `publicados: N (red: sí|no, vías: M)`.
+uv run python -m parcel_intel.cli.main publicar-relatos [--curated-relatos curated/relatos] [--vias site/datos/vias.json] [--out site/datos]
+```

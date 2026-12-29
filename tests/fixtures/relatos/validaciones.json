@@ -1,0 +1,15 @@
+{
+ "formato": "validaciones_relatos@1",
+ "relatos": {
+  "red": {
+   "fecha": "2026-12-29",
+   "comentario": "https://github.com/murcialito/paso-comun/issues/1111#issuecomment-1",
+   "sha256": "c6221358333c66d695fb3b35a184249f46dfa7c673fa3fbe49eff1bf7afafc5c"
+  },
+  "vp-9900001": {
+   "fecha": "2026-12-29",
+   "comentario": "https://github.com/murcialito/paso-comun/issues/1111#issuecomment-1",
+   "sha256": "3bb44d40cc8a2ce3c20fd04ae6c41d9768f58e2648be9e1efae8fa8e2d4c20db"
+  }
+ }
+}
