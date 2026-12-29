@@ -10,7 +10,7 @@ from parcel_intel.adapters.postgis.repository import PostgisParcelRepository
 from parcel_intel.adapters.postgis.rule_repository import PostgisRuleRepository
 from tests.red_support import run_with_service_retries
 
-pytest_plugins = ["tests.ambito_support"]
+pytest_plugins = ["tests.ambito_support", "tests.fragmentos_support"]
 
 
 @pytest.fixture(scope="session", autouse=True)

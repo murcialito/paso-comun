@@ -94,16 +94,30 @@ La PR de una historia se fusiona (en modo local, ADR 0118) con el auto-merge nat
 
 El despliegue a GitHub Pages ocurre solo al fusionar en `main`.
 
-## CI: `rapida`, `completa` y PR de riesgo (historia #926)
+## CI: `rapida`, `completa` y PR de riesgo (historias #926 y #1095)
 
-Tres jobs en `.github/workflows/ci.yml`; ninguno usa agentes, credenciales de Cloudflare ni nada del repo privado.
+`rapida`, `completa` y `red-externa` en `.github/workflows/ci.yml`; ninguno usa agentes, credenciales de Cloudflare ni nada del repo privado.
 
-- **`rapida`** (en cada PR y en cada push a `main`): ruff, mypy, lint-imports, `pytest -n auto` de todo lo que no es `tests/acceptance/` y solo las aceptaciones que elige `scripts/elegir_aceptaciones.py` (a: las `test_historia_<n>.py` cambiadas; b: las que importan, de forma transitiva, un módulo cambiado de `src/parcel_intel/` o de los auxiliares de `tests/`; c: las que citan por ruta literal un fichero cambiado de `curated/`, `site/`, `tests/fixtures/`, `docs/` o `sources/`). Si el cambio no encaja en ninguna regla, o toca `pyproject.toml`, `uv.lock`, `.github/workflows/`, `tests/conftest.py`, `tests/*_support.py` o `tests/factories.py`, corren todas las aceptaciones. En local: `uv run python scripts/elegir_aceptaciones.py` (contra `origin/main`).
+- **`rapida`** (en cada PR y en cada push a `main`, repartida en jobs, ver abajo): ruff, mypy, lint-imports, `pytest -n auto` de todo lo que no es `tests/acceptance/` y solo las aceptaciones que elige `scripts/elegir_aceptaciones.py` (a: las `test_historia_<n>.py` cambiadas; b: las que importan, de forma transitiva, un módulo cambiado de `src/parcel_intel/` o de los auxiliares de `tests/`; c: las que citan por ruta literal un fichero cambiado de `curated/`, `site/`, `tests/fixtures/`, `docs/` o `sources/`). Si el cambio no encaja en ninguna regla, o toca `pyproject.toml`, `uv.lock`, `.github/workflows/`, `tests/conftest.py`, `tests/*_support.py` o `tests/factories.py`, corren todas las aceptaciones. En local: `uv run python scripts/elegir_aceptaciones.py` (contra `origin/main`).
 - Las aceptaciones elegidas que necesitan PostGIS (`integration`) también corren en `rapida` (migraciones y esas aceptaciones, ~1 min). Cambiar `docs/adr/` o `tests/fixtures/` elige todas las aceptaciones (los tests montan esas rutas por piezas).
 - **PR de riesgo**: la que toca `site/` (datos y visor), `curated/`, un módulo de `src/` que define una marca de validación de textos públicos (`TextValidation(`) o la configuración compartida de arriba. En ellas `rapida` pasa también la suite completa con PostGIS (la misma que `completa`) **antes de fusionar**, y escribe en el resumen «completa por riesgo: <rutas>». Antes de abrir una PR de ese tipo, pásala en local: `uv run pytest -n auto` (#924).
 - **`completa`** (push a `main`, cada noche a las 04:00 UTC y `workflow_dispatch`): todo lo que hacía `checks`, incluidas migraciones y aceptaciones con PostGIS. Si falla abre o actualiza una issue `ci-roto` con los tests rotos, el commit y el enlace al run, sin revertir ni bloquear nada; la cierra cuando una ejecución posterior pasa. Solo usa `github.token` con `issues: write`.
 - **`red-externa`**: sin cambios, no bloquea.
 - Los tests que dependen de orden o de estado global llevan `@pytest.mark.serie` y corren sin paralelo (`-p no:xdist`) después del resto. `pytest-xdist` es solo dependencia de desarrollo.
+
+**Fragmentos (#1095).** Para que `rapida` tarde 10 minutos o menos se reparte en jobs: `preparar` (selección y riesgo), `estaticas` (ruff, mypy, lint-imports), `fragmentos` (matriz de 8 con la suite en paralelo), `serie-y-postgis` (tests `serie` sin paralelo, migraciones y aceptaciones con PostGIS) y el job final `rapida`, el único obligatorio: corre con `if: always()` y falla si alguno de los anteriores no acaba en `success` (un check obligatorio omitido contaría como aprobado) o si la PR lleva `veto`. `tests/fragmentos_support.py` reparte por fichero con `--fragmento i/N`, equilibrando con `tests/duraciones.json`; un fichero sin duración se reparte igual según su número de tests. Cada fragmento escribe `--durations=25`.
+
+Reproducir un fragmento en local (PR de riesgo; en una sin riesgo, añade `--ignore=tests/acceptance` o pasa las aceptaciones elegidas):
+
+```bash
+uv run pytest -n auto -m "not integration and not serie" --fragmento 3/8
+```
+
+Si los fragmentos se desequilibran, regenera las duraciones con la suite completa y versiona el fichero:
+
+```bash
+uv run pytest -n auto -m "not integration and not serie" --guardar-duraciones tests/duraciones.json
+```
 
 **Protección de rama** (la aplica el fundador; comprobado el 2026-12-28: el ruleset de `main` ya tiene `non_fast_forward`, `deletion` y `required_status_checks` con `rapida`, sin exigir la rama al día): exigir solo `rapida`. El auto-merge además necesita `allow_auto_merge` en el repo (`gh api -X PATCH repos/murcialito/paso-comun -F allow_auto_merge=true`), que cambia solo el fundador o la sesión principal si él lo pide; sin eso, `--activar` falla en una PR que aún no está en verde. `completa` y `red-externa` no son obligatorios. Para volver a aplicarlo, primero lista el ruleset para ver su `id`:
 

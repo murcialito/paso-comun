@@ -1,9 +1,13 @@
 name: CI
 
-# Tres jobs (historia #926):
-# - `rapida`: en cada PR y en cada push a main. Lint, tipado, capas, tests unitarios en paralelo y
-#   solo las aceptaciones que elige scripts/elegir_aceptaciones.py. Es el único check que la
-#   protección de rama exige. Si la PR es «de riesgo» pasa además la suite completa, antes de fusionar.
+# `rapida` (historias #926 y #1095) corre en cada PR y en cada push a main, repartida en jobs:
+# - `preparar`: elige aceptaciones y decide si la PR es «de riesgo» (suite completa antes de fusionar).
+# - `estaticas`: ruff, mypy y lint-imports.
+# - `fragmentos`: la suite en paralelo, repartida por duración (`--fragmento i/N`).
+# - `serie-y-postgis`: tests `serie` sin paralelo y aceptaciones con PostGIS.
+# - `rapida`: job final y único check que exige la protección de rama; falla si cualquiera de los
+#   anteriores no ha acabado en verde.
+# Además:
 # - `completa`: tras fusionar (push a main), cada noche y a mano. Toda la suite, con PostGIS.
 #   Si falla abre (o actualiza) una issue `ci-roto`; no revierte ni bloquea nada.
 # - `red-externa`: servicios públicos en vivo, no bloqueante.
@@ -24,22 +28,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  rapida:
+  preparar:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    # PostGIS efímero para los criterios de aceptación [integración: PostGIS local]. Sin coste.
-    services:
-      db:
-        image: postgis/postgis:16-3.4
-        env:
-          POSTGRES_DB: parcel_intel
-          POSTGRES_USER: parcel_intel
-          POSTGRES_PASSWORD: parcel_intel
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U parcel_intel -d parcel_intel"
-          --health-interval 5s --health-timeout 5s --health-retries 20
+    timeout-minutes: 10
+    outputs:
+      riesgo: ${{ steps.elegir.outputs.riesgo }}
+      aceptaciones: ${{ steps.elegir.outputs.aceptaciones }}
     steps:
       - name: Veto del fundador
         if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'veto')
@@ -50,6 +44,32 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      # Qué aceptaciones corren y si la PR es de riesgo (site/, curated/, textos públicos con marca,
+      # configuración compartida). En un push a main el diff es el del último commit.
+      - name: Elegir aceptaciones
+        id: elegir
+        shell: bash
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then base=origin/main; else base=HEAD~1; fi
+          python3 scripts/elegir_aceptaciones.py --base "$base" > "$RUNNER_TEMP/seleccion.json"
+          aceptaciones=$(jq -r '.aceptaciones | join(" ")' "$RUNNER_TEMP/seleccion.json")
+          riesgo=$(jq -r '.riesgo | join(", ")' "$RUNNER_TEMP/seleccion.json")
+          echo "aceptaciones=$aceptaciones" >> "$GITHUB_OUTPUT"
+          echo "riesgo=$([ -n "$riesgo" ] && echo si || echo no)" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Selección de aceptaciones"
+            echo "- elegidas: $(jq -r '.aceptaciones | length' "$RUNNER_TEMP/seleccion.json")"
+            echo "- todas por: $(jq -r '.motivo_todas' "$RUNNER_TEMP/seleccion.json")"
+            if [ -n "$riesgo" ]; then echo "- completa por riesgo: $riesgo"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  estaticas:
+    needs: preparar
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
 
       - uses: astral-sh/setup-uv@v6
 
@@ -65,106 +85,151 @@ jobs:
       - name: Capas hexagonales
         run: uv run lint-imports
 
-      # Qué aceptaciones corren y si la PR es de riesgo (site/, curated/, textos públicos con marca,
-      # configuración compartida). En un push a main el diff es el del último commit.
-      - name: Elegir aceptaciones
-        id: elegir
-        shell: bash
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then base=origin/main; else base=HEAD~1; fi
-          python3 scripts/elegir_aceptaciones.py --base "$base" > "$RUNNER_TEMP/seleccion.json"
-          jq -r '.aceptaciones[]' "$RUNNER_TEMP/seleccion.json" > "$RUNNER_TEMP/aceptaciones.txt"
-          riesgo=$(jq -r '.riesgo | join(", ")' "$RUNNER_TEMP/seleccion.json")
-          echo "riesgo=$([ -n "$riesgo" ] && echo si || echo no)" >> "$GITHUB_OUTPUT"
-          {
-            echo "### Selección de aceptaciones"
-            echo "- elegidas: $(wc -l < "$RUNNER_TEMP/aceptaciones.txt")"
-            echo "- todas por: $(jq -r '.motivo_todas' "$RUNNER_TEMP/seleccion.json")"
-            if [ -n "$riesgo" ]; then echo "- completa por riesgo: $riesgo"; fi
-          } >> "$GITHUB_STEP_SUMMARY"
+  # La suite en paralelo, repartida en N fragmentos por fichero según tests/duraciones.json
+  # (tests/fragmentos_support.py). El denominador de FRAGMENTO es el número de la matriz.
+  fragmentos:
+    needs: preparar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        fragmento: [1, 2, 3, 4, 5, 6, 7, 8]
+    env:
+      FRAGMENTO: ${{ matrix.fragmento }}/8
+      ACEPTACIONES: ${{ needs.preparar.outputs.aceptaciones }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Instalar dependencias
+        run: uv sync --frozen --extra dev
 
       - name: Tests unitarios en paralelo
-        if: steps.elegir.outputs.riesgo == 'no'
-        run: uv run pytest -n auto -m "not integration and not serie" --ignore=tests/acceptance -q --tb=short
-
-      - name: Tests en serie
-        if: steps.elegir.outputs.riesgo == 'no'
+        if: needs.preparar.outputs.riesgo == 'no'
         shell: bash
         run: |
           code=0
-          uv run pytest -p no:xdist -m "serie and not integration" --ignore=tests/acceptance -q --tb=short || code=$?
+          uv run pytest -n auto -m "not integration and not serie" --ignore=tests/acceptance \
+            --fragmento "$FRAGMENTO" --durations=25 -q --tb=short || code=$?
+          # 5 = fragmento sin tests: no es un fallo.
           if [ "$code" -eq 5 ]; then exit 0; fi
           exit "$code"
 
       - name: Aceptaciones elegidas
-        if: steps.elegir.outputs.riesgo == 'no'
+        if: needs.preparar.outputs.riesgo == 'no' && !cancelled()
         shell: bash
         run: |
-          if [ ! -s "$RUNNER_TEMP/aceptaciones.txt" ]; then echo "Ninguna aceptación afectada."; exit 0; fi
+          if [ -z "$ACEPTACIONES" ]; then echo "Ninguna aceptación afectada."; exit 0; fi
+          read -r -a aceptaciones <<< "$ACEPTACIONES"
           code=0
-          # Sin xargs: convierte el 5 de pytest («nada que ejecutar») en 123.
-          mapfile -t aceptaciones < "$RUNNER_TEMP/aceptaciones.txt"
-          uv run pytest -n auto -m "not integration and not serie" -q --tb=short "${aceptaciones[@]}" || code=$?
+          uv run pytest -n auto -m "not integration and not serie" \
+            --fragmento "$FRAGMENTO" --durations=25 -q --tb=short "${aceptaciones[@]}" || code=$?
           if [ "$code" -eq 5 ]; then exit 0; fi
           exit "$code"
 
-      - name: Migraciones de PostGIS (aceptaciones elegidas)
-        if: steps.elegir.outputs.riesgo == 'no'
-        run: uv run python -m parcel_intel.adapters.postgis.migrate up
-
-      - name: Aceptaciones elegidas con PostGIS
-        if: steps.elegir.outputs.riesgo == 'no'
-        shell: bash
-        run: |
-          if [ ! -s "$RUNNER_TEMP/aceptaciones.txt" ]; then exit 0; fi
-          code=0
-          # Sin xargs: convierte el 5 de pytest («nada que ejecutar») en 123.
-          mapfile -t aceptaciones < "$RUNNER_TEMP/aceptaciones.txt"
-          uv run pytest -m "acceptance and integration and not fuera_de_ci and not red" -q --tb=short "${aceptaciones[@]}" || code=$?
-          if [ "$code" -eq 5 ]; then exit 0; fi
-          exit "$code"
-
-      # PR de riesgo: la suite completa (con PostGIS) pasa antes de fusionar, igual que `completa`.
-      # -n auto reparte los tests entre los núcleos del runner. Los marcados `serie` dependen de
-      # estado global o de orden y corren después, sin paralelo.
+      # PR de riesgo: la suite completa pasa antes de fusionar, igual que en `completa`.
       - name: Suite completa en paralelo
-        if: steps.elegir.outputs.riesgo == 'si'
+        if: needs.preparar.outputs.riesgo == 'si'
         shell: bash
         run: |
-          set -o pipefail
-          uv run pytest -n auto -m "not integration and not serie" -rf --tb=short -q \
-            | tee "$RUNNER_TEMP/pytest-paralelo.log"
+          code=0
+          uv run pytest -n auto -m "not integration and not serie" \
+            --fragmento "$FRAGMENTO" --durations=25 -rf --tb=short -q || code=$?
+          if [ "$code" -eq 5 ]; then exit 0; fi
+          exit "$code"
+
+  # Los marcados `serie` dependen de estado global o de orden y corren sin paralelo.
+  serie-y-postgis:
+    needs: preparar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # PostGIS efímero para los criterios de aceptación [integración: PostGIS local]. Sin coste.
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: parcel_intel
+          POSTGRES_USER: parcel_intel
+          POSTGRES_PASSWORD: parcel_intel
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U parcel_intel -d parcel_intel"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      ACEPTACIONES: ${{ needs.preparar.outputs.aceptaciones }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Instalar dependencias
+        run: uv sync --frozen --extra dev
 
       - name: Tests en serie
-        if: steps.elegir.outputs.riesgo == 'si'
         shell: bash
+        env:
+          RIESGO: ${{ needs.preparar.outputs.riesgo }}
         run: |
-          set -o pipefail
+          unitarios=()
+          if [ "$RIESGO" = "no" ]; then unitarios=(--ignore=tests/acceptance); fi
           code=0
-          uv run pytest -p no:xdist -m "serie and not integration" -rf --tb=short -q \
-            | tee "$RUNNER_TEMP/pytest-serie.log" || code=$?
+          uv run pytest -p no:xdist -m "serie and not integration" "${unitarios[@]}" \
+            -rf --tb=short -q || code=$?
           # 5 = ningún test recogido: no es un fallo.
           if [ "$code" -eq 5 ]; then exit 0; fi
           exit "$code"
 
       - name: Migraciones de PostGIS
-        if: steps.elegir.outputs.riesgo == 'si'
+        if: ${{ !cancelled() }}
         run: uv run python -m parcel_intel.adapters.postgis.migrate up
 
+      # Solo los de aceptación marcados integration: el resto corre en `fragmentos`.
+      # fuera_de_ci: servicios que rechazan los runners de GitHub (Catastro); se pasan en local.
+      # red: servicios públicos en vivo; van en el job red-externa, que no bloquea el merge.
       - name: Tests de aceptación con PostGIS
-        if: steps.elegir.outputs.riesgo == 'si'
+        if: ${{ !cancelled() }}
         shell: bash
+        env:
+          RIESGO: ${{ needs.preparar.outputs.riesgo }}
         run: |
-          set +e
-          # Solo los de aceptación marcados integration: el resto ya ha corrido en los pasos anteriores.
-          # fuera_de_ci: servicios que rechazan los runners de GitHub (Catastro); se pasan en local.
-          # red: servicios públicos en vivo; van en el job red-externa, que no bloquea el merge.
-          uv run pytest -m "acceptance and integration and not fuera_de_ci and not red" -rf --tb=short -q \
-            | tee "$RUNNER_TEMP/pytest-postgis.log"
-          code=${PIPESTATUS[0]}
-          # 5 = ningún test recogido: no es un fallo.
+          aceptaciones=()
+          if [ "$RIESGO" = "no" ]; then
+            if [ -z "$ACEPTACIONES" ]; then echo "Ninguna aceptación afectada."; exit 0; fi
+            read -r -a aceptaciones <<< "$ACEPTACIONES"
+          fi
+          code=0
+          uv run pytest -m "acceptance and integration and not fuera_de_ci and not red" \
+            -rf --tb=short -q "${aceptaciones[@]}" || code=$?
           if [ "$code" -eq 5 ]; then exit 0; fi
           exit "$code"
+
+  # Un check obligatorio omitido cuenta como aprobado: este job corre siempre y exige `success` de
+  # todos los anteriores. Ninguno se omite a propósito.
+  rapida:
+    needs: [preparar, estaticas, fragmentos, serie-y-postgis]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Veto del fundador
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'veto')
+        run: |
+          echo "::error::La PR tiene la etiqueta 'veto': el merge queda bloqueado."
+          exit 1
+
+      - name: Todos los jobs de comprobación en verde
+        env:
+          RESULTADOS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTADOS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$RESULTADOS" | jq -e 'length == 4 and all(.[]; .result == "success")' > /dev/null
 
   completa:
     if: github.event_name != 'pull_request'
