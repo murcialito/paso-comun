@@ -1,0 +1,286 @@
+{
+  "formato": "relato@1",
+  "clave": "red",
+  "titulo": "Una red que es de todos",
+  "fragmentos": [
+    {
+      "tipo": "documentado",
+      "texto": "Las vías pecuarias son las rutas por donde discurre, o ha venido discurriendo, el paso tradicional del ganado. Cañadas, cordeles, veredas y coladas forman esa red, con sus abrevaderos y descansaderos.",
+      "fuentes": [
+        {
+          "tipo": "boe",
+          "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 1",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a1",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1995-7241"
+        },
+        {
+          "tipo": "boe",
+          "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 4",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a4",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1995-7241"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "Son bienes de dominio público de la Comunidad de Madrid y, por eso, inalienables, imprescriptibles e inembargables: no se pueden vender ni se pierden porque pase el tiempo.",
+      "fuentes": [
+        {
+          "tipo": "boe",
+          "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 2",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a2",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1995-7241"
+        },
+        {
+          "tipo": "boe",
+          "nombre": "Ley 8/1998, de Vías Pecuarias de la Comunidad de Madrid (BOE), art. 3",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a3",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1998-20648"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "Además del ganado, admiten otros usos que la ley llama complementarios, como el paseo, el senderismo, la cabalgada y otros desplazamientos sin motor, siempre que respeten la prioridad del ganado.",
+      "fuentes": [
+        {
+          "tipo": "boe",
+          "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 1",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a1",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1995-7241"
+        },
+        {
+          "tipo": "boe",
+          "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 17",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a17",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1995-7241"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "La ley fija anchuras máximas según el tipo: hasta 75 metros las cañadas, hasta 37,5 los cordeles y hasta 20 las veredas. La anchura de cada vía, y la de las coladas, la fija su acto de clasificación.",
+      "fuentes": [
+        {
+          "tipo": "boe",
+          "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 4",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a4",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1995-7241"
+        },
+        {
+          "tipo": "boe",
+          "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 7",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a7",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1995-7241"
+        }
+      ]
+    },
+    {
+      "tipo": "tradicion",
+      "texto": "El nombre «Galiana» vive en la comarca en varias vías que la cartografía oficial recoge, como el Cordel de Titulcia o de la Senda Galiana, la Senda Galiana o Cañada de las Merinas y la Colada Senda de la Galiana. No las damos por una misma vía. La ley reconoce «galiana» como nombre de costumbre de las vías pecuarias.",
+      "fuentes": [
+        {
+          "tipo": "idem",
+          "nombre": "Vías pecuarias, IDEM de la Comunidad de Madrid (cartografía informativa)",
+          "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs",
+          "consultado": "2026-12-25",
+          "licencia": "CC BY 4.0 Comunidad de Madrid"
+        },
+        {
+          "tipo": "boe",
+          "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 4",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a4",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1995-7241"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "1850: la Gaceta publica el estado de las obras de 1849 del camino vecinal del puente colgado de Arganda a Colmenar de Oreja. Era un camino vecinal, no una vía pecuaria: otra obra en los caminos de la comarca.",
+      "fuentes": [
+        {
+          "tipo": "boe",
+          "nombre": "Gaceta de Madrid de 26-01-1850 (BOE)",
+          "url": "https://www.boe.es/datos/pdfs/BOE//1850/5658/A00001-00001.pdf",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1850-365",
+          "fecha_documento": "1850-01-26"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "1913: el Boletín Oficial de la Provincia recoge que en Colmenar de Oreja se designa una comisión para deslindar la Vereda de la Mesa, un acuerdo del 4 de febrero de ese año.",
+      "fuentes": [
+        {
+          "tipo": "biblioteca_digital_madrid",
+          "nombre": "BOPM de 31-05-1913, p. 3, Biblioteca Digital de Madrid",
+          "url": "https://bibliotecavirtualmadrid.comunidad.madrid/bvmadrid_publicacion/es/media/group/1109449.do",
+          "consultado": "2026-11-29",
+          "licencia": "Obra de dominio público (Public Domain Mark 1.0), Biblioteca Digital de Madrid",
+          "identificador": "BOPM-19130531-p3",
+          "fecha_documento": "1913-05-31"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "1935 y 1944: según el inventario de la Comunidad de Madrid, las vías de Aranjuez se clasificaron el 30-09-1935 y el deslinde se aprobó el 05-10-1944.",
+      "fuentes": [
+        {
+          "tipo": "inventario_cm",
+          "nombre": "Inventario de vías pecuarias de la Comunidad de Madrid, datos a mayo de 2026",
+          "url": "https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/inventario_vp_mayo_2026.xlsx",
+          "consultado": "2026-12-05",
+          "licencia": "La Comunidad de Madrid permite la reutilización de todos los contenidos y datos difundidos por medio de este sitio, siempre que no se indique lo contrario, a condición de que no se altere el contenido de la información, no se modifique o desnaturalice el sentido de la información, se mencione la fuente, se indique la fecha de extracción o uso de la información, y no se pueda deducir que la Comunidad de Madrid patrocina o apoya la actividad en la que se reutiliza la información.",
+          "identificador": "INVENTARIO-VP-CM-2026-05",
+          "fecha_documento": "2026-05-20"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "1969 a 1974: órdenes publicadas en el BOE clasifican vías de Villarejo de Salvanés (1969), Villaconejos (1972) y Chinchón (1974) y dan la anchura de ellas. De ahí salen las anchuras legales que muestra el mapa en esos municipios; donde no hay orden localizada figura «sin dato».",
+      "fuentes": [
+        {
+          "tipo": "boe",
+          "nombre": "Orden de clasificación de 08-10-1969 (BOE)",
+          "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1969-49149",
+          "consultado": "2026-11-27",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1969-49149",
+          "fecha_documento": "1969-10-08"
+        },
+        {
+          "tipo": "boe",
+          "nombre": "Orden de clasificación de 13-07-1972 (BOE)",
+          "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1972-46448",
+          "consultado": "2026-11-27",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1972-46448",
+          "fecha_documento": "1972-07-13"
+        },
+        {
+          "tipo": "boe",
+          "nombre": "Orden de clasificación de 20-05-1974 (BOE)",
+          "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1974-44784",
+          "consultado": "2026-11-27",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1974-44784",
+          "fecha_documento": "1974-05-20"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "1995 y 1998: la ley estatal y la de la Comunidad de Madrid declaran el dominio público de estas vías. La Comunidad debe recuperarlas, conservarlas y defenderlas, y cualquier persona puede exigir ante la Administración que se cumpla la normativa.",
+      "fuentes": [
+        {
+          "tipo": "boe",
+          "nombre": "Ley 8/1998, de Vías Pecuarias de la Comunidad de Madrid (BOE), art. 10",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a10",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1998-20648"
+        },
+        {
+          "tipo": "boe",
+          "nombre": "Ley 8/1998, de Vías Pecuarias de la Comunidad de Madrid (BOE), art. 56",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a56",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1998-20648"
+        },
+        {
+          "tipo": "boe",
+          "nombre": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias (BOE), art. 2",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a2",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1995-7241"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "1999 a 2001: el BOCM anuncia amojonamientos, es decir, la señalización sobre el terreno de vías ya deslindadas que el inventario recoge en Aranjuez. Los anuncios no son el documento del acto.",
+      "fuentes": [
+        {
+          "tipo": "bocm",
+          "nombre": "BOCM de 17-11-1999, p. 29",
+          "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/1999/11/17/27300.pdf",
+          "consultado": "2026-12-05",
+          "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+          "fecha_documento": "1999-11-17"
+        },
+        {
+          "tipo": "bocm",
+          "nombre": "BOCM de 11-10-2000, p. 44",
+          "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2000/10/11/24200.PDF",
+          "consultado": "2026-12-05",
+          "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+          "fecha_documento": "2000-10-11"
+        },
+        {
+          "tipo": "bocm",
+          "nombre": "BOCM de 31-07-2001, p. 49",
+          "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2001/07/31/18000.PDF",
+          "consultado": "2026-12-05",
+          "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+          "fecha_documento": "2001-07-31"
+        },
+        {
+          "tipo": "boe",
+          "nombre": "Ley 8/1998, de Vías Pecuarias de la Comunidad de Madrid (BOE), art. 16",
+          "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a16",
+          "consultado": "2026-12-05",
+          "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+          "identificador": "BOE-A-1998-20648"
+        }
+      ]
+    },
+    {
+      "tipo": "documentado",
+      "texto": "2010 a 2013: en Villarejo de Salvanés se aprueban el deslinde de una parte de la Vereda de las Asperillas (3 de diciembre de 2010) y el de las veredas del Cañuelo y de San José (8 de marzo de 2013).",
+      "fuentes": [
+        {
+          "tipo": "bocm",
+          "nombre": "BOCM-20110114-14 (BOCM de 14-01-2011)",
+          "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2011/01/14/BOCM-20110114-14.PDF",
+          "consultado": "2026-11-29",
+          "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+          "identificador": "BOCM-20110114-14",
+          "fecha_documento": "2011-01-14"
+        },
+        {
+          "tipo": "bocm",
+          "nombre": "BOCM-20130417-22 (BOCM de 17-04-2013)",
+          "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2013/04/17/BOCM-20130417-22.PDF",
+          "consultado": "2026-11-29",
+          "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+          "identificador": "BOCM-20130417-22",
+          "fecha_documento": "2013-04-17"
+        }
+      ]
+    }
+  ]
+}
