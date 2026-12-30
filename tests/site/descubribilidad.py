@@ -231,8 +231,11 @@ def problemas_descripcion_portada(raiz_sitio: Path) -> list[str]:
         bajo = texto.lower()
         if "en españa" in bajo or "comunidades autónomas" in bajo:
             problemas.append(f"index.html: {rotulo} exagera el ámbito")
-        if "colmenar de oreja" not in bajo or "comunidad de madrid" not in bajo:
-            problemas.append(f"index.html: {rotulo} no dice el ámbito del piloto")
+        # #1120: identidad genérica; la cobertura se dice como dato que cambia.
+        if "hoy hay datos de" not in bajo or "municipios" not in bajo:
+            problemas.append(f"index.html: {rotulo} no dice la cobertura de hoy")
+        if any(p in bajo for p in ("piloto", "comarca", "colmenar", "comunidad de madrid")):
+            problemas.append(f"index.html: {rotulo} presenta la zona como identidad")
         # #1108: la portada habla de lo que está por comprobar, y que no es un dictamen.
         if "por comprobar no es un dictamen" not in bajo:
             problemas.append(f"index.html: {rotulo} no dice que lo por comprobar no es un dictamen")

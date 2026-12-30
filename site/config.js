@@ -772,7 +772,7 @@ export const CONFIG = Object.freeze({
     validacion: "2026-12-01",
     textos: Object.freeze({
       competencia:
-        "Las vías pecuarias son bienes de dominio público de la Comunidad de Madrid. Los caminos municipales dependen del ayuntamiento.",
+        "Las vías pecuarias son bienes de dominio público de las comunidades autónomas; en Madrid, de la Comunidad de Madrid. Los caminos municipales dependen del ayuntamiento.",
       continuacion:
         "Esta vía continúa fuera de la zona con datos del visor (aquí se muestra el {n} % de su longitud).",
       longitud: "Longitud total según la IDEM: {n} m (de toda la vía, no solo de la parte visible).",
@@ -998,8 +998,8 @@ export const CONFIG = Object.freeze({
     // «{n}» es el número de municipios con datos.
     resumenCobertura:
       "{n} municipios con datos; el resto de España, aún sin cobertura. Elige uno en el buscador o en el mapa.",
-    etiquetaHito: "Primer hito · {n} municipios",
-    sinCoincidencias: "Aún sin cobertura. Por ahora hay datos de {n} municipios del sureste de Madrid.",
+    etiquetaHito: "Hoy hay datos de {n} municipios",
+    sinCoincidencias: "Aún sin cobertura. Hoy hay datos de {n} municipios.",
     tramoNoPublicado: "Ese tramo ya no está publicado en este municipio.",
     enlaceCopiado: "Enlace copiado",
     errorCobertura: "No se pudo cargar el mapa de cobertura.",

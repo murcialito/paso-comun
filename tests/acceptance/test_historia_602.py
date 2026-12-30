@@ -237,7 +237,7 @@ def test_ca3_como_funciona() -> None:
 
     casos = json.loads(CASOS.read_text(encoding="utf-8"))["casos"]
     en_zona = sum(1 for c in casos if c["ambito"] == "hito")
-    assert f"Tiene {len(casos)} casos, {en_zona} de ellos en la zona en la que trabajamos" in texto
+    assert f"Tiene {len(casos)} casos, {en_zona} de ellos en municipios con datos hoy" in texto
     fecha = re.search(r"^fecha: (\d{4})-11-(\d{2})$", CONGELADO.read_text(encoding="utf-8"), re.M)
     assert fecha is not None
     assert f"El conjunto se congeló el {int(fecha.group(2))} de noviembre de {fecha.group(1)}" in (

@@ -75,7 +75,7 @@ def test_ca3_color_neutro(tmp_path: Path) -> None:
 def test_ca4_portada(tmp_path: Path) -> None:
     """CA4. Dada la primera pantalla, entonces lema, título, `meta` descripción, Open Graph y
     JSON-LD hablan de conocer, recorrer y cuidar los caminos, y hay una entrada visible a recorrer
-    una vía y a «Las vías de la comarca», sin tapar el mapa en 390 px."""
+    una vía y a «Las vías, una a una», sin tapar el mapa en 390 px."""
     html = _texto("index.html")
     cabecera = re.search(r"<header.*?</header>", html, re.DOTALL)
     assert cabecera is not None
@@ -101,7 +101,7 @@ def test_ca4_portada(tmp_path: Path) -> None:
         assert all(raiz in minusculas for raiz in ("conoce", "recorr", "cuida")), bloque
     assert 'href="?modo=ruta"' in cabecera.group(0)
     assert 'href="divulgacion/vias-de-la-comarca.html"' in cabecera.group(0)
-    assert "Recorre una vía" in cabecera.group(0) and "Las vías de la comarca" in cabecera.group(0)
+    assert "Recorre una vía" in cabecera.group(0) and "Las vías, una a una" in cabecera.group(0)
     css = _texto("estilo.css")
     # En móvil la invitación se pliega fuera de la primera pantalla.
     assert 'body[data-ambito="municipio"] .pc-invitacion' in css
