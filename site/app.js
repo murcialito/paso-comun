@@ -430,6 +430,11 @@ for (const fondo of CONFIG.fondos) {
 // Pulsar fuera del menú lo cierra; dentro (un enlace) se navega a la página.
 document.addEventListener("click", (evento) => vista.pulsacionFueraDelMenu(evento.target));
 
+// --- historia de la red (#1122) -----------------------------------------------------------
+document.getElementById("historia-red").addEventListener("click", (evento) => {
+  vista.pulsacionRelatoRed(evento, (origen) => controlador.verRelatoRed(origen));
+});
+
 // --- ficha ------------------------------------------------------------------------------
 document.getElementById("ficha-cerrar").addEventListener("click", () => controlador.cerrarFicha());
 const ampliar = document.getElementById("ficha-ampliar");

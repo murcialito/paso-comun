@@ -1357,17 +1357,39 @@ export function crearControlador({
 
   // `?relato=red`: el panel «La historia de la red», en el contenedor de la ficha. Sin relato o sin
   // fichero no se abre nada. Si al llegar el fichero la persona ya tiene una ficha abierta, se queda.
+  const relatoRedModelo = () => (estado.relatos ? relatoModelo(estado.relatos.red, config) : null);
+
+  function pintarRelatoRed(modelo, extra = {}) {
+    estado.relatoRed = true;
+    vista.abrirFicha({ tipo: "relato", nombreCapa: config.relatos.textos.panel, historia: modelo, ...extra });
+    avisarEnlace();
+  }
+
   async function abrirRelatoRed() {
     await cargarRelatos();
-    const modelo = estado.relatos ? relatoModelo(estado.relatos.red, config) : null;
+    const modelo = relatoRedModelo();
     if (modelo === null || estado.seleccion !== null) {
       avisarEnlace();
       return false;
     }
-    estado.relatoRed = true;
-    vista.abrirFicha({ tipo: "relato", nombreCapa: config.relatos.textos.panel, historia: modelo });
-    avisarEnlace();
+    pintarRelatoRed(modelo);
     return true;
+  }
+
+  // Historia #1122: el botón de la cabecera. Lo pide la persona, así que sustituye la ficha abierta.
+  async function verRelatoRed(origen = null) {
+    await cargarRelatos();
+    const modelo = relatoRedModelo();
+    if (modelo === null) return false;
+    cerrarFicha();
+    pintarRelatoRed(modelo, { origen });
+    return true;
+  }
+
+  // El botón solo se ofrece si hay historia de la red que abrir (#1122). Nada lo espera.
+  async function ofrecerRelatoRed() {
+    await cargarRelatos();
+    vista.ponerRelatoRed?.(relatoRedModelo() === null ? null : config.relatos.textos.panel);
   }
 
   function avisarEnlace() {
@@ -2549,6 +2571,7 @@ export function crearControlador({
   async function iniciar(enlace = {}) {
     await iniciarVisor(enlace);
     if (enlace.relato === "red") await abrirRelatoRed();
+    ofrecerRelatoRed();
   }
 
   async function iniciarVisor({ municipio = null, tramo = null, modo = null, historia = false, via = null, vuelo = null } = {}) {
@@ -2649,6 +2672,7 @@ export function crearControlador({
   }
 
   return {
+    verRelatoRed,
     iniciar,
     elegirMunicipio,
     verEspana,

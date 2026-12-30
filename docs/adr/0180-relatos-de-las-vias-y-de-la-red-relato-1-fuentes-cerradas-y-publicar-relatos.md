@@ -56,8 +56,10 @@ y cómo llega al visor, sin LLM y sin backend.
 
 ## Visor (historia #1112, enmienda de 2026-12-29)
 
-- `relatos.json` se pide la primera vez que se abre una ficha de vía o el panel de la red, no en la
-  primera pantalla. Si falla, no se reintenta en la sesión y no se muestra ningún mensaje.
+- `relatos.json` se pide una sola vez, cuando la primera pantalla ya está cargada y sin que nada la
+  espere (o antes, si se abre una ficha de vía o el panel de la red). Enmienda de #1122: el botón
+  «La historia de la red» de la cabecera solo se ofrece si el fichero trae `red` (unos 5 KB
+  comprimido). Si falla, no se reintenta en la sesión y no se muestra ningún mensaje.
 - En la ficha, «Su historia» va al final, tras el estado jurídico y las acciones, con un atajo arriba.
   Las fuentes de cada fragmento van plegadas («Fuentes (n)»).
 - `?relato=red` abre «La historia de la red» en el contenedor de la ficha; es independiente del

@@ -1111,7 +1111,31 @@ export function crearVista(documento, textos) {
     };
   }
 
+  // Historia #1122: botón de la cabecera a «La historia de la red». `rotulo` null lo oculta.
+  function ponerRelatoRed(rotulo) {
+    const enlace = documento.getElementById("historia-red");
+    if (enlace === null) return;
+    if (rotulo === null) {
+      enlace.setAttribute("hidden", "");
+      return;
+    }
+    enlace.textContent = rotulo;
+    enlace.removeAttribute("hidden");
+  }
+
+  // Con teclas modificadoras u otro botón, el navegador sigue el enlace (otra pestaña o ventana).
+  function pulsacionRelatoRed(evento, abrir) {
+    if (evento.button > 0 || evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return false;
+    evento.preventDefault();
+    abrir(evento.currentTarget);
+    return true;
+  }
+
+  // Elemento que abrió la ficha; al cerrarla se le devuelve el foco (#1122).
+  let origenFicha = null;
+
   function abrirFicha(modelo) {
+    origenFicha = modelo.origen ?? null;
     botonRecorrido = null;
     huecoHistoria = null;
     atajoHistoria = null;
@@ -1170,7 +1194,8 @@ export function crearVista(documento, textos) {
     documento.body?.setAttribute?.("data-ficha", "abierta");
     // El foco pasa al panel si estaba en la página (clic en el mapa, teclado); al abrir desde
     // un enlace no se mueve, para no pintar el anillo sin que nadie haya interactuado.
-    if (documento.activeElement && documento.activeElement !== documento.body) {
+    // Si la ha abierto un botón (#1122), también: Safari no enfoca el enlace pulsado.
+    if (origenFicha !== null || (documento.activeElement && documento.activeElement !== documento.body)) {
       panel.focus?.({ preventScroll: true });
     }
   }
@@ -1227,6 +1252,8 @@ export function crearVista(documento, textos) {
     panel.setAttribute("hidden", "");
     porId("ficha-cuerpo").replaceChildren();
     documento.body?.removeAttribute?.("data-ficha");
+    origenFicha?.focus?.({ preventScroll: true });
+    origenFicha = null;
   }
 
   // Móvil: la hoja se abre a media altura (resumen) y se amplía para leer el detalle.
@@ -1369,6 +1396,8 @@ export function crearVista(documento, textos) {
     ponerGpxVia,
     cerrarFicha,
     enfocarTrasRecorrido,
+    ponerRelatoRed,
+    pulsacionRelatoRed,
     ampliarFicha,
     plegarPanel,
     cerrarMenu,
