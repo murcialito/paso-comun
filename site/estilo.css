@@ -459,6 +459,29 @@ button.pc-tramos__fila:hover { background: var(--color-surface-2); }
 .pc-convergencia__detalle > * { display: block; margin: var(--space-1) 0 0; }
 .pc-convergencia__detalle > :first-child { margin-top: 0; }
 .pc-convergencia__detalle .ficha-enlace { display: inline-block; min-height: var(--tap); line-height: var(--tap); }
+/* Historia #1128: ficha en tres niveles. */
+.pc-ficha__aviso-corto { flex: none; margin: 0; padding: var(--space-2) var(--space-5); font-size: var(--text-xs); line-height: 1.35; color: var(--color-nota-fg); background: var(--color-nota-bg); border-top: 1px solid var(--color-nota-border); }
+.pc-ficha__aviso-corto[hidden] { display: none; }
+.ficha-indicio > .pc-ficha__invitacion .pc-boton { width: 100%; justify-content: center; text-align: center; font-weight: var(--weight-bold); color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
+.ficha-indicio > .pc-ficha__invitacion .pc-boton:hover { background: var(--color-accent-hover); }
+.ficha-indicio > .pc-ficha__recorrido { width: 100%; }
+.pc-sellos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.pc-sellos > * { margin: 0; }
+.ficha-indicio > .pc-detalle + .pc-detalle { margin-top: var(--space-2); }
+.pc-porque > :not(summary) + :not(summary) { margin-top: var(--space-3); }
+.pc-zona .pc-tramos { margin: 0 0 var(--space-2); }
+.pc-convergencia__sin { font-size: var(--text-sm); color: var(--color-muted); overflow-wrap: anywhere; }
+/* Móvil: el primer nivel cabe sin desplazar con la ficha ampliada (#1128, CA8). */
+@media (max-width: 899px) {
+  .pc-ficha[data-tipo="indicio"] .pc-ficha__titulo, .pc-ficha[data-tipo="candidato"] .pc-ficha__titulo { font-size: var(--text-base); }
+  .pc-ficha[data-tipo="indicio"] .pc-ficha__cabecera, .pc-ficha[data-tipo="candidato"] .pc-ficha__cabecera { padding-bottom: var(--space-2); }
+  .ficha-indicio > * + * { margin-top: var(--space-2); }
+  .ficha-indicio .pc-tramos__cabecera { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); margin-bottom: 0; font-size: var(--text-sm); }
+  .ficha-indicio .pc-tramos__km { order: 1; flex-basis: 100%; padding: var(--space-1) var(--space-2); font-size: var(--text-xs); line-height: 1.35; }
+  .ficha-indicio .pc-tramos__corto { font-size: var(--text-xs); }
+  .ficha-indicio > .ficha-texto { font-size: var(--text-base); line-height: 1.4; }
+  .pc-ficha__aviso-corto { padding: var(--space-1) var(--space-2); text-align: center; font-size: 0.72rem; }
+}
 .pc-desaparicion > * { margin: 0; }
 .pc-desaparicion > * + * { margin-top: var(--space-2); }
 .pc-desaparicion__extremo > * { margin: 0; }
@@ -652,9 +675,14 @@ body[data-modo="cuida"] .pc-leyenda__confianza-frase { display: none; }
   body[data-modo="cuida"][data-panel="abierto"] .pc-dock { flex: none; max-height: 40vh; }
 }
 
-/* Ventanas bajas: la tarjeta pasa por delante de la leyenda para que las filas asomen al entrar. */
+/* Ventanas bajas (historia #1128): la leyenda se pliega tras su botón, encima de la tarjeta, para
+   que siga a mano sin empujar la lista. */
+.pc-leyenda__plegar { display: none; }
 @media (min-width: 900px) and (max-height: 799px) {
-  body[data-modo="cuida"] .pc-dock > .pc-leyenda { order: 1; }
+  body[data-modo="cuida"] .pc-dock:has(.pc-leyenda:not([hidden])) .pc-leyenda__plegar { display: inline-flex; align-self: flex-start; align-items: center; min-height: var(--tap); padding-left: 0; font-size: var(--text-sm); }
+  body[data-modo="cuida"] .pc-leyenda__plegar[aria-expanded="false"] + .pc-leyenda { display: none; }
+  .pc-leyenda__plegar::after { content: ""; width: 7px; height: 7px; margin-left: var(--space-2); border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); }
+  .pc-leyenda__plegar[aria-expanded="true"]::after { transform: rotate(45deg); }
 }
 
 /* --- Modo Ruta (historia #865): selector de vía y cinta de tramos ---------------------------

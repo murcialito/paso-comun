@@ -54,6 +54,14 @@ export const CUIDA_TEXTOS_VALIDACION = Object.freeze({
   sha256: "0c6be8be620316a05c36ac38eb27c8ea1acc58d3aa4b42c414e398a0d46ff2e4",
 });
 
+// Historia #1128: marca de validación de `CONFIG.textos.fichaNiveles` (huella de su JSON con las
+// claves ordenadas). Aprobación permanente del fundador; la renueva quien cambia un texto.
+export const FICHA_NIVELES_TEXTOS_VALIDACION = Object.freeze({
+  fecha: "2026-12-30",
+  comentario: "historia #1128, aprobación permanente de textos del fundador",
+  sha256: "43777995b1c05885fc309f84f5694e62c9fefde5a61cc277adead7c6d1fc8487",
+});
+
 // Historia #825 (ADR 0145): marca de validación del fundador de los textos de la capa informativa
 // (título, nota y los tres textos de ficha de `CONFIG.textos.informativos`), aprobados el
 // 2026-12-16 en #820. Es la misma huella que `INDICIO_INFORMATIVE_TEXT_VALIDATION` de
@@ -964,6 +972,13 @@ export const CONFIG = Object.freeze({
     // Historia #1108: invitación de las fichas; con avisos apagados lleva a `contacto/`.
     invitacion: "¿Has pasado por aquí? Cuéntanos cómo está",
     invitacionRuta: "contacto/",
+    // Historia #1128: la ficha de un tramo en tres niveles (huella en `FICHA_NIVELES_TEXTOS_VALIDACION`).
+    fichaNiveles: Object.freeze({
+      porQue: "Por qué lo marcamos",
+      tramosZona: "Tramos de esta zona ({n})",
+      sinCoberturaAqui: "Sin cobertura aquí: {lista}.",
+      avisoCorto: "Es una marca automática para comprobar, no un dictamen.",
+    }),
     // Historia #1127: tarjeta de Cuida (huella en `CUIDA_TEXTOS_VALIDACION`). `enlace` es la parte de
     // `frase` que lleva a `contacto/`.
     cuida: Object.freeze({
