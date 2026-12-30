@@ -200,7 +200,11 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
     # una debe existir en el sitio.
     secciones = {"divulgacion/", "metodologia/", "colabora/", "quienes-somos/", "contacto/"}
     # #1108: la invitación de la portada abre el modo Ruta y la página de las vías.
-    invitacion = {"?modo=ruta": "index.html", "divulgacion/vias-de-la-comarca.html": None}
+    invitacion = {
+        "?modo=ruta": "index.html",
+        "?relato=red": "index.html",  # #1122
+        "divulgacion/vias-de-la-comarca.html": None,
+    }
     enlaces = [a.get("href") or "" for t, a in html.tags if t == "a"]
     for enlace in enlaces:
         if enlace in invitacion:

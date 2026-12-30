@@ -62,8 +62,11 @@ a { color: var(--color-accent); }
 /* Historia #1108: invitación de portada (recorrer una vía y las vías de la comarca). */
 .pc-invitacion { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-3); }
 .pc-invitacion__enlace { display: inline-flex; align-items: center; justify-content: center; flex: 1 1 auto; min-height: var(--tap); padding: 0 var(--space-3); font-size: var(--text-sm); text-align: center; text-decoration: none; white-space: nowrap; }
+.pc-invitacion__enlace[hidden] { display: none; }
 .pc-invitacion .pc-invitacion__enlace--principal { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
 .pc-invitacion .pc-invitacion__enlace--principal:hover { background: var(--color-accent-hover); }
+/* #1122: en escritorio la principal ocupa la fila y las dos lecturas van debajo. */
+@media (min-width: 900px) { .pc-invitacion .pc-invitacion__enlace--principal { flex-basis: 100%; } }
 .pc-ficha__invitacion { margin: var(--space-3) 0 0; }
 .pc-ficha__invitacion .pc-boton { min-height: var(--tap); display: inline-flex; align-items: center; text-align: left; }
 /* Menú del sitio (historia #602, ADR 0108): sustituye al enlace «Divulgación» de #525. Es un
@@ -833,7 +836,7 @@ body[data-recorrido="abierto"] .pc-cortina { display: none; }
      Ruta, Historia o ficha) se pliega para no tapar el mapa. */
   .pc-lema { order: 5; flex: 1 0 100%; margin: 0; font-size: var(--text-sm); text-align: center; }
   .pc-invitacion { order: 6; flex: 1 0 100%; flex-wrap: nowrap; margin: 0; padding: 0 var(--space-1) var(--space-1) 0; margin-left: calc(-1 * var(--space-2)); }
-  .pc-invitacion__enlace { flex: 1 1 0; padding: 0 var(--space-2); border-radius: var(--radius-pill); }
+  .pc-invitacion__enlace { flex: 1 1 0; min-width: 0; padding: 0 var(--space-2); line-height: var(--leading-tight); white-space: normal; border-radius: var(--radius-pill); }
   body[data-ambito="municipio"] .pc-lema, body[data-ambito="municipio"] .pc-invitacion,
   body[data-modo="ruta"] .pc-lema, body[data-modo="ruta"] .pc-invitacion,
   body[data-modo="historia"] .pc-lema, body[data-modo="historia"] .pc-invitacion,

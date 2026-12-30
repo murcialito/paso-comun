@@ -3373,3 +3373,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: una sección nueva de la ficha que puede estar vacía no se crea como `section`: varios tests de la ficha de vía cuentan las `section` y sus `h3`; un `div` con `role="region"` no los altera. Y `.ficha-via p { margin: 0 }` gana a cualquier clase suelta sobre un `p` dentro de la ficha.
   - **Aplica a**: implementación (visor).
+
+## [2026-12-30] Historia #1122 — Botón de la historia de la red
+
+- **Lección**: en `vista.js`, `porId` lanza si falta el elemento y los documentos falsos de `visor.test.mjs` no tienen los que se añaden al HTML: un elemento opcional se busca con `documento.getElementById`. Y una petición nueva al principio de `iniciar()` descoloca los tests que retienen las cargas en una cola: pídela después de `iniciarVisor` y sin esperarla.
+- **Aplica a**: `site/vista.js`, `site/controlador.js`, `tests/site/visor.test.mjs`.

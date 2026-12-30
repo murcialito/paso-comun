@@ -6573,7 +6573,7 @@ const TEXTO_FICHA_490 =
 
 test("H490 CA1: la capa «Camino actual» lleva la nota aprobada, en la config y en el panel", () => {
   assert.equal(CAMINO.nota, NOTA_490);
-  const html = readFileSync(new URL("../../site/index.html", import.meta.url), "utf-8");
+  const html = readFileSync(join(FIXTURES, "..", "..", "..", "..", "site", "index.html"), "utf8");
   assert.ok(html.includes(`<span class="pc-capa__desc">${NOTA_490}</span>`), "la descripción del panel es la nota");
 });
 
@@ -6829,7 +6829,7 @@ test("H460 CA4: un tramo muy corto se marca con texto y su fila se atenúa; sigu
   assert.equal(marcas[0].textContent, TEXTOS_460.muyCorto);
   assert.equal(porClase(abierto.ficha, "pc-tramos__item--corto").length, 1);
   assert.equal(abierto.filas[3].tagName, "button");
-  const css = readFileSync(new URL("../../site/estilo.css", import.meta.url), "utf-8");
+  const css = readFileSync(join(FIXTURES, "..", "..", "..", "..", "site", "estilo.css"), "utf8");
   assert.match(css, /\.pc-tramos__item--corto \.pc-tramos__fila \{ opacity: 0\.75/);
 });
 
@@ -6925,7 +6925,7 @@ test("H460 CA10: lista semántica, filas-botón con tipo, objetivos de 44 px y h
   const seccion = porClase(d.ficha, "pc-tramos")[0];
   assert.equal(seccion.tagName, "section");
   assert.equal(seccion.getAttribute("aria-label"), TEXTOS_460.titulo);
-  const css = readFileSync(new URL("../../site/estilo.css", import.meta.url), "utf-8");
+  const css = readFileSync(join(FIXTURES, "..", "..", "..", "..", "site", "estilo.css"), "utf8");
   assert.match(css, /\.pc-tramos__fila \{[^}]*min-height: var\(--tap\)/);
   assert.match(css, /\.pc-tramos__lista \{[^}]*max-height: 40vh; overflow-y: auto/);
   assert.ok(!/\.pc-tramos[^{]*\{[^}]*outline: none/.test(css), "el foco visible es el global");
@@ -8602,9 +8602,9 @@ test("H871 CA9: un fichero antiguo con revision.estado = sin_confirmar se pinta 
   assert.equal(T.sinConfirmar, undefined);
   assert.equal(T.leyendaSinConfirmar, undefined);
   assert.equal((await importar("config.js")).REVISION_INDICIOS_VALIDACION, undefined);
-  const html = readFileSync(new URL("../../site/index.html", import.meta.url), "utf-8");
+  const html = readFileSync(join(FIXTURES, "..", "..", "..", "..", "site", "index.html"), "utf8");
   assert.ok(!html.includes("sin confirmar") && !html.includes("sinconfirmar"));
-  const css = readFileSync(new URL("../../site/estilo.css", import.meta.url), "utf-8");
+  const css = readFileSync(join(FIXTURES, "..", "..", "..", "..", "site", "estilo.css"), "utf8");
   assert.ok(!css.includes("pc-marca--sin-confirmar") && !css.includes("pc-muestra--sinconfirmar"));
   for (const fichero of ["controlador.js", "vista.js", "config.js"]) {
     const js = readFileSync(new URL(`../../site/${fichero}`, import.meta.url), "utf-8");
@@ -8669,7 +8669,7 @@ test("H736 CA5: las marcas se distinguen sin el color: texto de la marca y lecto
     assert.equal(icono[0].atributos["aria-hidden"], "true");
     assert.equal(icono[0].textContent, "");
   }
-  const css = readFileSync(new URL("../../site/estilo.css", import.meta.url), "utf-8");
+  const css = readFileSync(join(FIXTURES, "..", "..", "..", "..", "site", "estilo.css"), "utf8");
   assert.match(css, /\.pc-marca \{[^}]*font-size: var\(--text-sm\)/);
   assert.ok(!/\.pc-marca[^{]*\{[^}]*outline: none/.test(css));
 });
@@ -10258,7 +10258,7 @@ test("H980 CA5: Caminos pone la ortofoto al entrar en un municipio; España sigu
   dentro.ctl.cambiarFondo("mapa");
   assert.equal(dentro.ctl.estado.fondo, "mapa");
   // La opacidad del 72 % es del fondo «Mapa»: no se aplica a la ortofoto.
-  const css = readFileSync(new URL("../../site/estilo.css", import.meta.url), "utf-8");
+  const css = readFileSync(join(FIXTURES, "..", "..", "..", "..", "site", "estilo.css"), "utf8");
   assert.match(css, /body\[data-modo="caminos"\] #mapa \.pc-fondo--mapa \{ opacity: 0\.72; \}/);
   assert.doesNotMatch(css, /pc-fondo--ortofoto[^{]*\{[^}]*opacity: 0\.72/);
 });
@@ -12479,6 +12479,8 @@ test("H1108 ZOOM: mapa.js repinta al cambiar el zoom y la zona de toque no adelg
     const vista = crearVistaDoble();
     vista.anadidas = [];
     vista.ponerHistoriaVia = (m) => vista.anadidas.push(m);
+    vista.rotulosRed = [];
+    vista.ponerRelatoRed = (r) => vista.rotulosRed.push(r);
     Object.assign(vista, { ponerModos: () => {}, ponerModoActivo: () => {}, ponerAjustes: () => {}, ponerMas: () => {}, ponerLeyenda: () => {}, anunciar: () => {}, ponerCapaDisponible: () => {} });
     const enlaces = [];
     const ctl = crearControlador({ mapa, cargarJson, vista, config, ...(modos ? { modos } : {}), alCambiarEnlace: (e) => enlaces.push(e) });
@@ -12530,10 +12532,11 @@ test("H1108 ZOOM: mapa.js repinta al cambiar el zoom y la zona de toque no adelg
     }
   });
 
-  test("H1112 CA1: relatos.json se pide al abrir la primera ficha de vía, no antes, también en Historia y Ruta", async () => {
+  // Desde #1122 el fichero se pide al arrancar (el botón de la cabecera depende de él), una sola vez.
+  test("H1112 CA1: relatos.json se pide una sola vez, al arrancar, también en Historia y Ruta", async () => {
     for (const modo of [null, "historia", "ruta"]) {
       const d = await conRelatos(JSON1112(), { enlace: { municipio: A.ine, ...(modo ? { modo } : {}) }, modos: modo ? modosDe() : null });
-      assert.equal(d.pedidas(), 0);
+      assert.equal(d.pedidas(), 1);
       pulsar(d.mapa, "vias_pecuarias", 0);
       if (modo === "ruta") pulsar(d.mapa, "vias_pecuarias", 0); // el primer toque elige la vía
       await d.espera();
@@ -12570,6 +12573,74 @@ test("H1108 ZOOM: mapa.js repinta al cambiar el zoom y la zona de toque no adelg
     assert.ok(!hijos(repetido.nodo).some((n) => n.className === "pc-relato__titulo"));
     const propio = pintar1112(fichaDeVia(modelo1112()));
     assert.equal(hijos(propio.nodo).find((n) => n.className === "pc-relato__titulo").tagName, "h4");
+  });
+
+  test("H1122 CA1: la cabecera lleva el enlace a `?relato=red` con el rótulo de la configuración", () => {
+    const html = readFileSync(join(FIXTURES, "..", "..", "..", "..", "site", "index.html"), "utf8");
+    const nav = html.match(/<nav class="pc-invitacion"[\s\S]*?<\/nav>/)[0];
+    assert.ok(nav.includes(`id="historia-red" href="?relato=red">${CONFIG.relatos.textos.panel}</a>`));
+  });
+
+  test("H1122 CA2: el botón abre el panel, sustituye la ficha abierta y pasa la URL a `?relato=red`", async () => {
+    const d = await conRelatos(JSON1112(), { enlace: { municipio: A.ine } });
+    pulsar(d.mapa, "vias_pecuarias", 0);
+    await d.espera();
+    assert.equal(d.vista.ficha.tipo, "via");
+    assert.equal(await d.ctl.verRelatoRed(), true);
+    assert.equal(d.vista.ficha.tipo, "relato");
+    assert.equal(d.ctl.estado.seleccion, null);
+    assert.equal(d.enlaces.at(-1).relato, "red");
+    assert.equal(d.enlaces.at(-1).tramo, null);
+    assert.equal(d.pedidas(), 1);
+    d.ctl.cerrarFicha();
+    assert.ok(!("relato" in d.enlaces.at(-1)));
+  });
+
+  test("H1122 CA2: un clic corriente no recarga; con modificadores o botón central sigue el enlace", () => {
+    const vista = crearVista(documentoFalso(), { ...CONFIG.textos });
+    const clic = (extra) => {
+      const e = { button: 0, evitado: false, preventDefault() { this.evitado = true; }, ...extra };
+      let abierto = false;
+      vista.pulsacionRelatoRed(e, () => { abierto = true; });
+      return [e.evitado, abierto];
+    };
+    assert.deepEqual(clic({}), [true, true]);
+    for (const extra of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+      assert.deepEqual(clic(extra), [false, false]);
+    }
+  });
+
+  test("H1122 CA3: el botón solo se ofrece con `relatos.json` y su `red`", async () => {
+    const con = await conRelatos();
+    await con.espera();
+    assert.deepEqual(con.vista.rotulosRed, ["La historia de la red"]);
+    for (const caso of ["404", { formato: "otro" }, { formato: "relatos@1", red: null, vias: {} }]) {
+      const sin = await conRelatos(caso);
+      await sin.espera();
+      assert.deepEqual(sin.vista.rotulosRed, [null]);
+      assert.equal(await sin.ctl.verRelatoRed(), false);
+      assert.ok(!sin.vista.ficha);
+    }
+    const doc = documentoFalso();
+    const enlace = (doc.elementos["historia-red"] = new ElementoFalso("a"));
+    const vista = crearVista(doc, { ...CONFIG.textos });
+    vista.ponerRelatoRed(null);
+    assert.ok("hidden" in enlace.atributos);
+    vista.ponerRelatoRed("La historia de la red");
+    assert.ok(!("hidden" in enlace.atributos));
+    const css = readFileSync(join(FIXTURES, "..", "..", "..", "..", "site", "estilo.css"), "utf8");
+    assert.ok(css.includes(".pc-invitacion__enlace[hidden] { display: none; }"));
+  });
+
+  test("H1122 CA4: el foco va al panel al abrirse desde el botón y vuelve a él al cerrar", () => {
+    const doc = documentoFalso();
+    const focos = [];
+    doc.elementos.ficha.focus = () => focos.push("panel");
+    const vista = crearVista(doc, { ...CONFIG.textos });
+    // Safari no enfoca el enlace pulsado: el elemento activo sigue siendo la página.
+    vista.abrirFicha({ tipo: "relato", nombreCapa: "La historia de la red", historia: modelo1112(), origen: { focus: () => focos.push("boton") } });
+    vista.cerrarFicha();
+    assert.deepEqual(focos, ["panel", "boton"]);
   });
 
   test("H1112 CA2: `?relato=red` no sustituye una ficha abierta mientras cargaba", async () => {
