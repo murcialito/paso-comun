@@ -175,7 +175,7 @@ def test_ca2_quienes_somos() -> None:
         "Sin ánimo de lucro.",
         "Independencia.",
         "Transparencia.",
-        "Indicios, nunca dictámenes.",
+        "Por comprobar, nunca dictámenes.",
         "Revisión humana.",
         "No identificamos a personas.",
         "No damos dictámenes.",
@@ -233,7 +233,7 @@ def test_ca3_como_funciona() -> None:
     ):
         assert tipo in texto, tipo
     assert "ninguna inteligencia artificial" in texto
-    assert "Una persona revisa cada tramo antes de publicarlo." in texto
+    assert "Una persona revisa cada tramo revisado a mano antes de publicarlo." in texto
 
     casos = json.loads(CASOS.read_text(encoding="utf-8"))["casos"]
     en_zona = sum(1 for c in casos if c["ambito"] == "hito")
@@ -334,8 +334,8 @@ def test_ca6_lenguaje_sin_vetadas_ni_referencias(tmp_path: Path) -> None:
     sitio = _sitio(tmp_path / "catastro")
     _reemplazar(
         sitio / "metodologia" / "index.html",
-        "<p>Todavía no hay tramos a verificar publicados.</p>",
-        "<p>Todavía no hay tramos a verificar publicados: 28043A01200034.</p>",
+        "Ya hay tramos revisados publicados en algunos municipios.",
+        "Ya hay tramos revisados publicados en algunos municipios: 28043A01200034.",
     )
     assert pg.problemas_lenguaje(sitio) == [
         "metodologia/index.html: algo con forma de referencia catastral"

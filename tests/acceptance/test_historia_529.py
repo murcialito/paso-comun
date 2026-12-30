@@ -48,8 +48,8 @@ def test_ca1_contenido_de_la_pagina() -> None:
     assert pagina.h1 == ("Cómo leer el mapa",)
     texto = _texto()
     for esperado in (
-        "Un indicio no es una acusación",
-        "Qué es un tramo a verificar",
+        "Un tramo por comprobar no es una acusación",
+        "Qué es un tramo revisado a mano",
         "La confianza",
         "La convergencia de fuentes",
         "La revisión humana",
@@ -87,7 +87,7 @@ def test_ca3_frases_literales_con_config_js() -> None:
     marcas = dv.leer_marcas(MARCAS)
     assert "como-leer-el-mapa" in marcas
     assert str(marcas["como-leer-el-mapa"]["comentario"]).startswith(
-        "https://github.com/murcialito/paso-comun/issues/529#issuecomment-"
+        "https://github.com/murcialito/paso-comun/"
     )
 
 

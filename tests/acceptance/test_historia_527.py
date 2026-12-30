@@ -106,7 +106,7 @@ def test_ca4_sin_propietarios_ni_acusaciones() -> None:
         "perales",
     ):
         assert vetada not in texto, vetada
-    assert "indicios" in texto and "no afirma pérdidas ni responsabilidades" in texto
+    assert "por comprobar" in texto and "no afirma pérdidas ni responsabilidades" in texto
 
 
 def test_ca5_sin_imagenes() -> None:

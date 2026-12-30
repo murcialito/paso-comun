@@ -2,24 +2,24 @@
   "formato": "validaciones_paginas@1",
   "paginas": {
     "quienes-somos": {
-      "fecha": "2026-12-28",
-      "comentario": "https://github.com/murcialito/paso-comun/pull/1101#issuecomment-8164122200",
-      "sha256": "41f350a11aba0ad6c0f56bd65897ad261a54c753ed04582e984c9de0178cd84c"
+      "fecha": "2026-12-29",
+      "comentario": "https://github.com/murcialito/paso-comun/pull/1117#issuecomment-8201480929",
+      "sha256": "e61f6a5319cd3c1e6cbea8f6b5a1ec1414d630cfa870ae9f327f82f9c40209aa"
     },
     "metodologia": {
       "fecha": "2026-12-29",
-      "comentario": "https://github.com/murcialito/paso-comun/issues/1076#issuecomment-8146045976",
-      "sha256": "787f3d9163c63ae3af70ef3c07812264e744d7dddb0cfc25415c9a47a4c595d8"
+      "comentario": "https://github.com/murcialito/paso-comun/pull/1117#issuecomment-8201480929",
+      "sha256": "01c7866e92dc4cbd5a27475688579819ef7f527f69fce7b6901403cc80924852"
     },
     "colabora": {
-      "fecha": "2026-12-05",
-      "comentario": "https://github.com/murcialito/paso-comun/issues/602#issuecomment-7441449883",
-      "sha256": "2863c222b4ea3ec160e1dc4854ccb26a84e763b6f836ce943957cbab30083d23"
+      "fecha": "2026-12-29",
+      "comentario": "https://github.com/murcialito/paso-comun/pull/1117#issuecomment-8201480929",
+      "sha256": "ca94ef70ff217628e7b8d584443b1840da6de0803ce0f8913555f7d454b0f7c4"
     },
     "contacto": {
-      "fecha": "2026-12-05",
-      "comentario": "https://github.com/murcialito/paso-comun/issues/602#issuecomment-7441449883",
-      "sha256": "b41aefe107ee34fc9a25561e7637ee464eca58504e8b507373c92abfea2f2aeb"
+      "fecha": "2026-12-29",
+      "comentario": "https://github.com/murcialito/paso-comun/pull/1117#issuecomment-8201480929",
+      "sha256": "6086675f24576497a3516e13e4f2be87a1168f88b813cf30c690b569e56c1309"
     }
   }
 }
