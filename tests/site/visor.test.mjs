@@ -13513,14 +13513,21 @@ async function visor1129({ enlace = {}, fallar = () => false, cargar = datos1129
     anunciar: () => {}, ponerCapaDisponible: () => {}, ponerResumenMunicipio: (m) => (vista.resumen = m),
     ponerTramosVia: (m) => (vista.tramosVia = m), ponerCuida: (m) => (vista.cuida = m),
   });
+  let enCurso = 0;
   const cargarJson = async (ruta) => {
     if (fallar(ruta)) throw new Error("HTTP 404");
-    return cargar(ruta);
+    enCurso++;
+    try {
+      return await cargar(ruta);
+    } finally {
+      enCurso--;
+    }
   };
   const ctl = crearControlador({ mapa, cargarJson, vista, config: CONFIG, modos: modosDe() });
   await ctl.iniciar(enlace);
+  // Hasta que no quede ninguna lectura pendiente durante varias vueltas (en CI el disco va lento).
   const asentar = async () => {
-    for (let i = 0; i < 20; i++) await new Promise((ok) => setImmediate(ok));
+    for (let quietas = 0; quietas < 20; quietas = enCurso === 0 ? quietas + 1 : 0) await new Promise((ok) => setTimeout(ok, 1));
   };
   await asentar();
   return { ctl, mapa, vista, asentar };
