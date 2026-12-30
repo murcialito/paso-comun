@@ -71,14 +71,14 @@ NAMED_PLACE_NOTICE: Final = (
 NAMED_PLACE_CARD: Final = (
     "Lugares con nombre del Nomenclátor Geográfico Básico del IGN. Es un topónimo: no prueba "
     "que el punto exista hoy ni que se pueda acceder a él. No modifica la confianza de ningún "
-    "indicio."
+    "tramo por comprobar."
 )
 """Texto aprobado por el fundador, literal (comentario del 2026-12-05 en #619)."""
 
 NAMED_PLACE_TEXT_VALIDATION = TextValidation(
-    validated_by_founder=date(2026, 12, 5),
-    validation_url="https://github.com/murcialito/paso-comun/issues/619#issuecomment-7445101368",
-    text_hash="ce29df05afddf7cc79d54cd8161a41ab9d5a6a00dcbe5cf7370d00c9215feac5",
+    validated_by_founder=date(2026, 12, 30),
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125",
+    text_hash="78c588e76c3d61fac120f0c9f644999f00b626034e6fa9c5b60b98b42ad0408f",
 )
 """Marca del visto bueno del fundador (historia #632): fecha, URL y sha256 del texto canónico
 de `named_place_text_fingerprint`. Cambiar una letra de la ficha exige un visto bueno nuevo."""

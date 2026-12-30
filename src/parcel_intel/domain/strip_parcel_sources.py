@@ -212,14 +212,14 @@ def discrepancy_livestock_piece_ids(discrepancies: Iterable[Discrepancy]) -> tup
 STRIP_PARCELS_TITLE = "Qué fuentes muestran parcelas dentro de la franja"
 CATASTRO_STRIP_PARCEL_TEXT = (
     "Según Catastro, parte de la franja de este tramo cae en parcelas que no "
-    "figuran como camino. Indicio a verificar, no es un dictamen"
+    "figuran como camino. Está por comprobar, no es un dictamen"
 )
 PUBLIC_CATASTRO_CITATION = "Dirección General del Catastro, {fecha}"
 
 STRIP_PARCELS_TEXT_VALIDATION = TextValidation(
-    validated_by_founder=date(2026, 12, 1),
-    validation_url="https://github.com/murcialito/paso-comun/issues/445#issuecomment-7302917477",
-    text_hash="b1ff8855ae38409e6e6b33c9be00d4b5514015472535d62665f145473c1a43ed",
+    validated_by_founder=date(2026, 12, 30),
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125",
+    text_hash="22f169a31d9ea39101b734b045082a195a105cdb54344120d19bbbf407d8e5e0",
 )
 """Marca de aprobación del fundador (comentario de #445)."""
 

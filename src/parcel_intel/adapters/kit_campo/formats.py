@@ -18,7 +18,7 @@ from parcel_intel.domain.kit_campo import (
 GPX_NS = "http://www.topografix.com/GPX/1/1"
 KML_NS = "http://www.opengis.net/kml/2.2"
 CREATOR = "Paso Común"
-KIT_NOTICE = "Indicios y trazados a verificar sobre el terreno; no son un dictamen ni un deslinde."
+KIT_NOTICE = "Tramos y trazados por comprobar sobre el terreno; no son un dictamen ni un deslinde."
 
 
 def kit_title(kit: MunicipalKit) -> str:

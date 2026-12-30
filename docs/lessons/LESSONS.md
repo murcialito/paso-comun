@@ -3378,3 +3378,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: en `vista.js`, `porId` lanza si falta el elemento y los documentos falsos de `visor.test.mjs` no tienen los que se añaden al HTML: un elemento opcional se busca con `documento.getElementById`. Y una petición nueva al principio de `iniciar()` descoloca los tests que retienen las cargas en una cola: pídela después de `iniciarVisor` y sin esperarla.
 - **Aplica a**: `site/vista.js`, `site/controlador.js`, `tests/site/visor.test.mjs`.
+
+## [2026-12-30] Historia #1125 — cambio de vocabulario público
+
+- **Lección**: los textos del dominio viven partidos en literales adyacentes y en `site/datos` (también en los `.procedencia.json`, con `huella`, `url` y `validado_por_fundador` de cada bloque `textos`). Para republicar solo texto sin `data/`: comprobar `dump_compact`/`dump_provenance(json.loads(x)) == x`, sustituir las subcadenas viejas por las nuevas, renovar esos tres campos y comparar recursivamente con `origin/main` que las únicas rutas que cambian son de texto. Buscar las frases vetadas con el texto ya concatenado (AST o los datos), no con `grep` de líneas.
+- **Aplica a**: cualquier cambio de textos públicos ya publicados.

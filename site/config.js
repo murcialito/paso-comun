@@ -51,9 +51,9 @@ export const TRAMOS_TEXTOS_VALIDACION = Object.freeze({
 // 2026-12-16 en #820. Es la misma huella que `INDICIO_INFORMATIVE_TEXT_VALIDATION` de
 // `domain/indicio_informative_texts.py`; un test la recalcula y compara las copias.
 export const INFORMATIVOS_VALIDACION = Object.freeze({
-  fecha: "2026-12-16",
-  comentario: "comentarios de aprobación del fundador en la issue #820",
-  sha256: "e1ff13412f40e2a8cdd15fe8158d891c9048a689913c7fcf46641a0d58f34368",
+  fecha: "2026-12-30",
+  comentario: "issue #1125, aprobación permanente de textos del fundador",
+  sha256: "7393795b53a9e72eea69bb89d837a4b36c7c120a31eadae17feb22510ccbc128",
 });
 
 // Historia #862 (ADR 0157): marca de validación del fundador de `CONFIG.textos.recorrido`
@@ -62,9 +62,9 @@ export const INFORMATIVOS_VALIDACION = Object.freeze({
 // 2026-12-22 (comentario de la PR #898). Cambiar un texto sin renovar la huella hace fallar
 // el test de CA10 de #862.
 export const RECORRIDO_TEXTOS_VALIDACION = Object.freeze({
-  fecha: "2026-12-29",
-  comentario: "encargo del fundador en la historia #1108",
-  sha256: "d504465d644b99508257667195d1cbed7175c91d0e3be037e092f4f4cb218e3f",
+  fecha: "2026-12-30",
+  comentario: "issue #1125, aprobación permanente de textos del fundador",
+  sha256: "5a1294aaca5fc9796d86c8f14809cc6aaadea85b025264da98b4c6d5494516ce",
 });
 // Historia #865 (modo Ruta): textos que NO estaban en la propuesta comentada en la issue (los pide el
 // CA8 o el selector). Con la marca a `null`, app.js no los entrega: sin «N indicios … no se pueden
@@ -108,9 +108,9 @@ export const RUTA_EJES_SECUNDARIOS_VALIDACION = Object.freeze({
 // 2026-12-22 (comentario de la issue #864). Cambiar un texto sin renovar la huella hace fallar el
 // test de CA11 de #864.
 export const HISTORIA_TEXTOS_VALIDACION = Object.freeze({
-  fecha: "2026-12-22",
-  comentario: "comentario del fundador en la issue #864 (issuecomment-7954857958)",
-  sha256: "a3fda631dc69da2644266bfbd347563b3356b9817032650c874e0d6d82726c85",
+  fecha: "2026-12-30",
+  comentario: "issue #1125, aprobación permanente de textos del fundador",
+  sha256: "f6b5a0d7e08c8607208d8f77d4b0014cb1db60033929b3074ab4d4ea66be8607",
 });
 
 // Historia #912: marca de validación del aviso «el vuelo de la cortina no ha cargado»
@@ -377,7 +377,7 @@ export const CONFIG = Object.freeze({
         puente: "Puente",
       }),
       textoFicha:
-        "Lugares con nombre del Nomenclátor Geográfico Básico del IGN. Es un topónimo: no prueba que el punto exista hoy ni que se pueda acceder a él. No modifica la confianza de ningún indicio.",
+        "Lugares con nombre del Nomenclátor Geográfico Básico del IGN. Es un topónimo: no prueba que el punto exista hoy ni que se pueda acceder a él. No modifica la confianza de ningún tramo por comprobar.",
       ocultarSiAusente: true,
       tipo: "punto",
       visibleInicial: false,
@@ -392,9 +392,9 @@ export const CONFIG = Object.freeze({
     // de una vía pecuaria y del camino actual.
     Object.freeze({
       id: "discrepancias",
-      titulo: "Tramos por comprobar (no son un dictamen)",
+      titulo: "Tramos por comprobar",
       nombre: "Tramo por comprobar",
-      kitNombre: "Tramos por comprobar (no son un dictamen)",
+      kitNombre: "Tramos por comprobar",
       fuente: "Paso Común, tramos por comprobar",
       atribucion: "Tramos por comprobar elaborados por Paso Común a partir de las fuentes que cita cada ficha",
       propiedadNombre: null,
@@ -424,7 +424,7 @@ export const CONFIG = Object.freeze({
       id: "discrepancias_informativas",
       titulo: "Trazados informativos (prioridad baja)",
       datosDe: "discrepancias",
-      nota: "Tramos revisados por una persona que difieren del trazado oficial pero no impiden el paso. Son informativos: no son cortes ni indican ninguna irregularidad. Pueden interesar al ayuntamiento para aclarar el trazado.",
+      nota: "Tramos revisados por una persona que difieren del trazado oficial pero no impiden el paso. Son informativos: no indican ninguna irregularidad. Pueden interesar al ayuntamiento para aclarar el trazado.",
       fuente: "Paso Común, tramos por comprobar",
       atribucion: "Tramos por comprobar elaborados por Paso Común a partir de las fuentes que cita cada ficha",
       propiedadNombre: null,
@@ -442,10 +442,10 @@ export const CONFIG = Object.freeze({
     // apagada, como los indicios; su ficha es la de los indicios (misma forma, ADR 0044).
     Object.freeze({
       id: "candidatos",
-      titulo: "Tramos por comprobar revisados a mano (no son un dictamen)",
+      titulo: "Tramos por comprobar revisados por una persona",
       nombre: "Tramo revisado, por comprobar",
-      kitNombre: "Tramos por comprobar revisados a mano (no son un dictamen)",
-      fuente: "Paso Común, tramos revisados a mano, por comprobar",
+      kitNombre: "Tramos por comprobar revisados por una persona",
+      fuente: "Paso Común, tramos por comprobar revisados por una persona",
       atribucion: "Tramos revisados, por comprobar, elaborados por Paso Común a partir de las fuentes que cita cada ficha",
       propiedadNombre: null,
       tipo: "candidato",
@@ -476,11 +476,11 @@ export const CONFIG = Object.freeze({
     // `MONTH_NAMES`; validadas en el ADR 0058). Un test las compara (CA12).
     plantillas: Object.freeze({
       confirma:
-        "Aviso ciudadano ({mes_anyo}): quien lo envía indica que en su visita no se podía pasar por este tramo. Es un indicio más que hay que verificar; no es un dictamen.",
+        "Aviso ciudadano ({mes_anyo}): quien lo envía indica que en su visita no se podía pasar por este tramo. Es una pista más que hay que comprobar; no es un dictamen.",
       desmiente:
-        "Aviso ciudadano ({mes_anyo}): quien lo envía indica que en su visita el camino se podía recorrer por este tramo. El indicio puede no corresponder a un corte; hay que verificarlo.",
+        "Aviso ciudadano ({mes_anyo}): quien lo envía indica que en su visita el camino se podía recorrer por este tramo. El tramo puede estar despejado; hay que comprobarlo.",
       no_concluyente:
-        "Aviso ciudadano ({mes_anyo}): la visita no permitió saber si se puede pasar por este tramo. Hace falta verificarlo sobre el terreno.",
+        "Aviso ciudadano ({mes_anyo}): la visita no permitió saber si se puede pasar por este tramo. Hace falta comprobarlo sobre el terreno.",
     }),
     meses: Object.freeze([
       "enero",
@@ -558,7 +558,7 @@ export const CONFIG = Object.freeze({
       // #541. `{n}` es un número; `borradorResumen` lleva `{municipio}`, `{sentido}`, `{mes}` y
       // `{fecha}` (dd/mm/aaaa). Todos entran en la huella de `AVISOS_TEXTOS_VALIDACION`.
       noDisponibleRed:
-        "Ahora no se puede enviar el aviso: no hay conexión con el servicio que lo recibe. Puede ser un fallo de la red o un corte temporal del servicio. Tu aviso no se ha enviado.",
+        "Ahora no se puede enviar el aviso: no hay conexión con el servicio que lo recibe. Puede ser un fallo de la red o una interrupción temporal del servicio. Tu aviso no se ha enviado.",
       receptorNoAlcanzable:
         "Ahora mismo no hay conexión con el servicio que recibe los avisos. Puedes preparar el aviso y guardarlo en este dispositivo para enviarlo más tarde.",
       guardarOfrecer:
@@ -674,7 +674,7 @@ export const CONFIG = Object.freeze({
       resumen: "Privacidad",
       parrafos: Object.freeze([
         "Para saber si este mapa le sirve a alguien, contamos las visitas con GoatCounter, un servicio de estadísticas de código abierto que guarda los datos en servidores de la Unión Europea (Finlandia y Alemania).",
-        "Se cuentan, solo en totales: las visitas al mapa; qué municipios, indicios, tramos y vías pecuarias se abren; el sitio web desde el que se llega, sin la dirección completa de la página; y el navegador, el sistema, el idioma y el país aproximado.",
+        "Se cuentan, solo en totales: las visitas al mapa; qué municipios, tramos y vías pecuarias se abren; el sitio web desde el que se llega, sin la dirección completa de la página; y el navegador, el sistema, el idioma y el país aproximado.",
         "No usamos cookies ni guardamos nada en tu navegador para contar. GoatCounter no guarda tu dirección IP ni la identificación completa de tu navegador; solo las usa unas horas, sin escribirlas en disco, para no contar dos veces la misma visita.",
         "No se cuenta nada si tu navegador pide no ser rastreado (Global Privacy Control o «Do Not Track»), ni mientras usas el modo recorrer. Tu posición en ese modo nunca sale de tu dispositivo, y los avisos con foto no se cuentan.",
         "Si bloqueas el contador, el mapa funciona igual.",
@@ -823,7 +823,7 @@ export const CONFIG = Object.freeze({
     textos: Object.freeze({
       boton: "Descargar GPX",
       botonVia: "Descargar GPX de la vía entera",
-      aviso: "Indicios y trazados a verificar sobre el terreno; no son un dictamen ni un deslinde.",
+      aviso: "Tramos y trazados por comprobar sobre el terreno; no son un dictamen ni un deslinde.",
       fallo: "No se ha podido generar el GPX de este tramo.",
       falloVia: "No se ha podido generar el GPX de la vía entera.",
       vacio: "Este tramo no tiene líneas que descargar.",
@@ -889,7 +889,7 @@ export const CONFIG = Object.freeze({
       abierto: "Recorrido abierto",
       pausado: "Pausado en {periodo}",
       fin: "Fin del recorrido",
-      cerrado: "Recorrido cerrado",
+      cerrado: "Has salido del recorrido",
       cierre: Object.freeze({ indicio: "Tramo por comprobar", tramo: "Tramo revisado, por comprobar" }),
     }),
     // Historia #864 (modo Historia): literales del comentario del refinador en la issue (#864,
@@ -907,7 +907,7 @@ export const CONFIG = Object.freeze({
       lejos: "Acércate más para ver la cortina.",
       boton: "Ver cómo ha cambiado",
       sinTramo: "Elige un tramo en el mapa para ver cómo ha cambiado.",
-      aviso: "Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas un corte del camino.",
+      aviso: "Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas que no se pueda pasar.",
     }),
     // Historia #865 (modo Ruta): literales del comentario del refinador en la issue (#865),
     // recomendados tal cual; los confirma el fundador al aprobar la PR. `avisoKm` es copia literal
@@ -917,7 +917,7 @@ export const CONFIG = Object.freeze({
       titulo: "Elige una vía pecuaria",
       indicio: "Tramo por comprobar",
       sinIndicio: "Sin marcas automáticas en las fuentes consultadas",
-      revisados: "Los tramos revisados a mano no salen en esta cinta: míralos en el mapa.",
+      revisados: "Los tramos revisados por una persona no salen en esta cinta: míralos en el mapa.",
       apagado: "Para ver los tramos por comprobar de esta vía, enciende «Estado de los caminos».",
       nota: "Esto no dice si se puede o no pasar: señala qué partes conviene comprobar",
       sinEje: "Esta vía no tiene eje calculado: no podemos dibujar su cinta",
@@ -925,7 +925,7 @@ export const CONFIG = Object.freeze({
         "Los km se miden sobre un eje calculado a partir de la vía pecuaria completa de la cartografía de la Comunidad de Madrid (IDEM), desde su extremo oeste. Son orientativos: no son un deslinde ni corresponden a hitos sobre el terreno.",
     }),
     sinIndicios: "sin tramos por comprobar publicados",
-    sinCandidatos: "sin tramos revisados a mano publicados",
+    sinCandidatos: "sin tramos revisados por una persona publicados",
     // Historia #1108: invitación de las fichas; con avisos apagados lleva a `contacto/`.
     invitacion: "¿Has pasado por aquí? Cuéntanos cómo está",
     invitacionRuta: "contacto/",
@@ -939,17 +939,17 @@ export const CONFIG = Object.freeze({
     // visor solo pinta el bloque de un indicio si el fichero trae exactamente este texto. Texto
     // nuevo desde #880 (ADR 0155 §4), aprobado el 2026-12-21 (comentario de #861).
     avisoImagenesLimitadas:
-      "Este indicio no ha sido revisado por una persona. Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas un corte del camino.",
+      "Este tramo no ha sido revisado por una persona. Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas que no se pueda pasar.",
     fichaNoDisponible: "ficha no disponible",
     // Historia #736 (#515 §7, #735): marcas de revisión y de campo de los indicios. `revisado` y
     // `avisoImagenes` los aprobó el fundador el 2026-12-09 (comentario de #735) y son copia literal de
     // `indicio_public_review_texts.py`; `campo` es la plantilla aprobada de `field_check_texts.py`.
     // Historia #871 (ADR 0153): un tramo rechazado ya no se publica; no hay marca «sin confirmar».
     revisionIndicios: Object.freeze({
-      revisado: "Revisado a mano.",
+      revisado: "Revisado por una persona.",
       // `avisoImagenes`: texto nuevo desde #880 (ADR 0155 §4), aprobado el 2026-12-21.
       avisoImagenes:
-        "Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas un corte del camino.",
+        "Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas que no se pueda pasar.",
       campo: Object.freeze({
         plantilla: "Comprobado sobre el terreno, {mes} de {anio}",
         meses: Object.freeze(["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]),
@@ -975,7 +975,7 @@ export const CONFIG = Object.freeze({
     // Copia literal del aviso de #16 (ficha pública; también en cada feature y en el sidecar de
     // `datos/discrepancias/`). Un test lo compara con el fichero publicado.
     avisoIndicio:
-      "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es un indicio automático, con la confianza indicada, que debe contrastarse con la administración competente.",
+      "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es una marca automática, con la confianza indicada, que debe contrastarse con la administración competente.",
     sinTrazados: "sin trazados de esta capa en el municipio",
     errorCapa: "no se pudo cargar",
     // Historia #406: capa global de la que fallan algunos municipios (se muestran los demás).
@@ -1009,7 +1009,7 @@ export const CONFIG = Object.freeze({
     kitTitulo: "Kit de campo",
     kitAvisoTitulo: "Kit de campo de {municipio}.",
     kitAvisoCuerpo:
-      "Descarga los tramos publicados para llevarlos al campo. Lo que recojas se queda en tu dispositivo: este kit no envía nada a ningún sitio. Si haces fotos o notas, no fotografíes ni nombres a nadie, y evita matrículas y rostros: pueden identificar a personas. Los tramos son indicios a verificar, no un dictamen.",
+      "Descarga los tramos publicados para llevarlos al campo. Lo que recojas se queda en tu dispositivo: este kit no envía nada a ningún sitio. Si haces fotos o notas, no fotografíes ni nombres a nadie, y evita matrículas y rostros: pueden identificar a personas. Los tramos están por comprobar: no son un dictamen.",
     kitIncluye: "Incluye",
     kitSinPublicar: "Sin publicar",
     // Rótulos de la ficha.

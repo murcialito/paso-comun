@@ -21,10 +21,10 @@ from typing import Final
 
 from parcel_intel.domain.public_card import TextValidation
 
-REVIEWED_MARK_TEXT: Final = "Revisado a mano."
+REVIEWED_MARK_TEXT: Final = "Revisado por una persona."
 INDICIO_IMAGES_WARNING_REVIEWED: Final = (
-    "Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas un "
-    "corte del camino."
+    "Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas que no "
+    "se pueda pasar."
 )
 _LEGACY_FINGERPRINT_LINES: Final = (
     "SIN_CONFIRMAR|Revisado a mano: sin confirmar.",
@@ -34,9 +34,9 @@ _LEGACY_FINGERPRINT_LINES: Final = (
 se publican, byte a byte como las aprobó el fundador el 2026-12-09. Solo entran en la huella."""
 
 INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION: TextValidation | None = TextValidation(
-    validated_by_founder=date(2026, 12, 21),
-    validation_url="https://github.com/murcialito/paso-comun/issues/861#issuecomment-7915886867",
-    text_hash="327c4da6b2c6e48cd6a26a283e305473c5f0d30e42cb1a06056302033cf297ea",
+    validated_by_founder=date(2026, 12, 30),
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125",
+    text_hash="8dd91fc8f89cfeb71d3e2e03689031e29ca2451394f022c2bfc26984fb392e9d",
 )
 """Marca del visto bueno del fundador: fecha, URL y sha256 de
 `indicio_public_review_text_fingerprint()`. La da él, no un agente."""

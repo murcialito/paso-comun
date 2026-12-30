@@ -35,7 +35,7 @@ from parcel_intel.domain.provenance import Redistribution
 
 COMPARISON_LICENSE = "CC BY 4.0"
 OMISSION_TEXT = "sin cobertura de ese vuelo"
-IMAGE_ALT_TEXT = "Ortofoto de {periodo} con el tramo a verificar marcado"
+IMAGE_ALT_TEXT = "Ortofoto de {periodo} con el tramo por comprobar marcado"
 GAP_TEXT = "De {desde} a {hasta}: {motivo}."
 SERVED_BY_TEXT = (
     "Las imágenes de comparación las sirven el Instituto Geográfico Nacional y la "

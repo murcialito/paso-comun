@@ -94,7 +94,7 @@ STRIP_LAYER_ID = "franjas"
 STRIP_FORMAT = "franjas@1"
 STRIP_METHOD = "publicacion_franja@1"
 STRIP_PUBLIC_ID_SEED = "franja_publica@1"
-STRIP_LAYER_SOURCE = "Paso Común, indicios de franja revisados a mano"
+STRIP_LAYER_SOURCE = "Paso Común, tramos de franja revisados por una persona"
 STRIP_LAYER_LICENSE = "CC BY 4.0"
 
 INTERNAL_SOURCE_WORDS = ("sigpac", "fega", "recinto")

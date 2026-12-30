@@ -40,11 +40,11 @@ CATASTRO_PROVENANCE_PREFIX = "catastro"
 """Las `Provenance.source` de Catastro empiezan así (`catastro_wfs_cp`, ...)."""
 
 # --- Textos validados por el fundador (CA3). ----------------------------------
-CANDIDATE_LAYER_NAME = "Tramos a verificar (no son un dictamen)"
-CANDIDATE_LABEL = "Tramo a verificar: trazado sin equivalente en el camino actual"
+CANDIDATE_LAYER_NAME = "Tramos por comprobar revisados por una persona"
+CANDIDATE_LABEL = "Tramo por comprobar: trazado sin equivalente en el camino actual"
 
 _FIRST_SENTENCE = (
-    "Indicio a verificar: este tramo de {longitud} m figura como {fuente_a}, {anio_a}, "
+    "Por comprobar: este tramo de {longitud} m figura como {fuente_a}, {anio_a}, "
     "y no aparece en el camino actual del IGN."
 )
 _CATASTRO_SENTENCE = (
@@ -65,9 +65,9 @@ CATASTRO_WARNING_ADDENDUM = (
 CATASTRO_PUBLIC_LABEL = "Dirección General del Catastro"
 
 CANDIDATE_VALIDATION = TextValidation(
-    validated_by_founder=date(2026, 11, 27),
-    validation_url="https://github.com/murcialito/paso-comun/issues/103#issuecomment-7214693909",
-    text_hash="ef7bd590524e8bd54912161cccc1bb3a80af445bb635b7f87c0206e4d09f2244",
+    validated_by_founder=date(2026, 12, 30),
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125",
+    text_hash="5949e0eb30a3f3505b13d276159a6c9491cb4abdd2abd062405cad597c3ea4e0",
 )
 
 

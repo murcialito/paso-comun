@@ -97,23 +97,23 @@ class InvalidTransitionError(ValueError):
 PUBLIC_TEMPLATES: Final[dict[NoticeStance, str]] = {
     NoticeStance.CONFIRMA: (
         "Aviso ciudadano ({mes_anyo}): quien lo envía indica que en su visita no se podía "
-        "pasar por este tramo. Es un indicio más que hay que verificar; no es un dictamen."
+        "pasar por este tramo. Es una pista más que hay que comprobar; no es un dictamen."
     ),
     NoticeStance.DESMIENTE: (
         "Aviso ciudadano ({mes_anyo}): quien lo envía indica que en su visita el camino se "
-        "podía recorrer por este tramo. El indicio puede no corresponder a un corte; hay "
-        "que verificarlo."
+        "podía recorrer por este tramo. El tramo puede estar despejado; hay "
+        "que comprobarlo."
     ),
     NoticeStance.NO_CONCLUYENTE: (
         "Aviso ciudadano ({mes_anyo}): la visita no permitió saber si se puede pasar por "
-        "este tramo. Hace falta verificarlo sobre el terreno."
+        "este tramo. Hace falta comprobarlo sobre el terreno."
     ),
 }
 
 NOTICE_TEXT_VALIDATION: Final = TextValidation(
-    validated_by_founder=date(2026, 11, 29),
-    validation_url="https://github.com/murcialito/paso-comun/issues/108#issuecomment-7253263340",
-    text_hash="22fa3f72d47392335d62ab64a7e0791920edbcc470113ebd7c19b0802ca0fcd1",
+    validated_by_founder=date(2026, 12, 30),
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125",
+    text_hash="06b8c3a61a82d94061512a6ced02892d27cad57b5165c8a3bdceddc612c857db",
 )
 
 _FORBIDDEN_IN_TEMPLATES: Final = (*BANNED_WORDS, "denuncia")
