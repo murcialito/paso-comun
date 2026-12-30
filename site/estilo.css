@@ -471,17 +471,6 @@ button.pc-tramos__fila:hover { background: var(--color-surface-2); }
 .pc-porque > :not(summary) + :not(summary) { margin-top: var(--space-3); }
 .pc-zona .pc-tramos { margin: 0 0 var(--space-2); }
 .pc-convergencia__sin { font-size: var(--text-sm); color: var(--color-muted); overflow-wrap: anywhere; }
-/* Móvil: el primer nivel cabe sin desplazar con la ficha ampliada (#1128, CA8). */
-@media (max-width: 899px) {
-  .pc-ficha[data-tipo="indicio"] .pc-ficha__titulo, .pc-ficha[data-tipo="candidato"] .pc-ficha__titulo { font-size: var(--text-base); }
-  .pc-ficha[data-tipo="indicio"] .pc-ficha__cabecera, .pc-ficha[data-tipo="candidato"] .pc-ficha__cabecera { padding-bottom: var(--space-2); }
-  .ficha-indicio > * + * { margin-top: var(--space-2); }
-  .ficha-indicio .pc-tramos__cabecera { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); margin-bottom: 0; font-size: var(--text-sm); }
-  .ficha-indicio .pc-tramos__km { order: 1; flex-basis: 100%; padding: var(--space-1) var(--space-2); font-size: var(--text-xs); line-height: 1.35; }
-  .ficha-indicio .pc-tramos__corto { font-size: var(--text-xs); }
-  .ficha-indicio > .ficha-texto { font-size: var(--text-base); line-height: 1.4; }
-  .pc-ficha__aviso-corto { padding: var(--space-1) var(--space-2); text-align: center; font-size: 0.72rem; }
-}
 .pc-desaparicion > * { margin: 0; }
 .pc-desaparicion > * + * { margin-top: var(--space-2); }
 .pc-desaparicion__extremo > * { margin: 0; }
@@ -1028,6 +1017,15 @@ body[data-recorrido="abierto"] .pc-cortina { display: none; }
   .pc-atrib--plegada { display: none; }
   .leaflet-container .leaflet-right .leaflet-control-attribution { max-width: calc(100vw - 2 * var(--hueco)); margin: 0 var(--hueco) var(--space-2) 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--color-line); box-shadow: var(--shadow-2); }
   .pc-toast { top: calc(var(--barra-bajo, 60px) + 68px); }
+  /* #1128 (CA8): el primer nivel de la ficha cabe sin desplazar con la hoja ampliada. */
+  .pc-ficha[data-tipo="indicio"] .pc-ficha__titulo, .pc-ficha[data-tipo="candidato"] .pc-ficha__titulo { font-size: var(--text-base); }
+  .pc-ficha[data-tipo="indicio"] .pc-ficha__cabecera, .pc-ficha[data-tipo="candidato"] .pc-ficha__cabecera { padding-bottom: var(--space-2); }
+  .ficha-indicio > * + * { margin-top: var(--space-2); }
+  .ficha-indicio .pc-tramos__cabecera { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); margin-bottom: 0; font-size: var(--text-sm); }
+  .ficha-indicio .pc-tramos__km { order: 1; flex-basis: 100%; padding: var(--space-1) var(--space-2); font-size: var(--text-xs); line-height: 1.35; }
+  .ficha-indicio .pc-tramos__corto { font-size: var(--text-xs); }
+  .ficha-indicio > .ficha-texto { font-size: var(--text-base); line-height: 1.4; }
+  .pc-ficha__aviso-corto { padding: var(--space-1) var(--space-2); text-align: center; font-size: 0.72rem; }
 }
 
 /* --- Recorrido por los vuelos (historia #862, ADR 0157) ---------------------------------------
