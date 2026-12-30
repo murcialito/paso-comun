@@ -23,7 +23,7 @@
 //   Mapa.quitarCapa(id)
 //   Mapa.mostrarCapa(id, visible)
 //   Mapa.encuadrar([oeste, sur, este, norte])           // lon/lat EPSG:4326
-//   Mapa.ponerAtribuciones(textos)                      // lista completa, en texto plano
+//   Mapa.ponerAtribuciones(textos, titulares)           // lista completa, en texto plano; titulares (#1126)
 //   Mapa.encuadreActual() -> [oeste, sur, este, norte] | null   // lo que se ve ahora (#407)
 //   Mapa.zoomActual() -> number | null                            // zoom del mapa (#878)
 //   (opción `alTerminarMovimiento()`: se llama al terminar cada movimiento o zoom, #407)
@@ -102,11 +102,14 @@ const DIANA_TOQUE = 16;
 
 // Botón «Fuentes» (#884): pliega y despliega el control de atribución. Los textos de atribución
 // no cambian; solo se muestran tras un toque en pantallas estrechas. Usa `L` aquí (ADR 0037).
+// Historia #1126 (CA9): delante del botón, una línea con los titulares de las capas visibles y del
+// fondo («IGN · Comunidad de Madrid · Paso Común»), que se pone con `textContent`.
 function crearBotonFuentes(L, mapa, atribucion) {
   const Boton = L.Control?.extend?.({
     options: { position: "bottomright" },
     onAdd() {
       const div = L.DomUtil.create("div", "pc-atrib-control");
+      const titulares = L.DomUtil.create("span", "pc-atrib-titulares", div);
       const boton = L.DomUtil.create("button", "pc-atrib-boton", div);
       boton.type = "button";
       boton.setAttribute("aria-expanded", "false");
@@ -118,10 +121,14 @@ function crearBotonFuentes(L, mapa, atribucion) {
       return div;
     },
   });
-  if (!Boton) return { vincular() {} };
+  if (!Boton) return { vincular() {}, ponerTitulares() {} };
   const control = new Boton();
   control.addTo(mapa);
   return {
+    ponerTitulares(lista) {
+      const zona = control.getContainer?.()?.querySelector?.(".pc-atrib-titulares");
+      if (zona) zona.textContent = Array.isArray(lista) ? lista.join(" · ") : "";
+    },
     vincular() {
       const caja = atribucion.getContainer?.();
       const boton = control.getContainer?.()?.querySelector?.("button");
@@ -359,10 +366,11 @@ export function crearMapa(contenedor, opciones) {
 
   // --- atribuciones ---------------------------------------------------------------------
   let atribucionesActuales = [];
-  function ponerAtribuciones(textos) {
+  function ponerAtribuciones(textos, titulares = []) {
     for (const texto of atribucionesActuales) control.removeAttribution(texto);
     atribucionesActuales = textos.map(escaparTexto);
     for (const texto of atribucionesActuales) control.addAttribution(texto);
+    botonFuentes.ponerTitulares(titulares); // #1126: línea compacta en móvil
   }
 
   // --- capas de trazados ----------------------------------------------------------------

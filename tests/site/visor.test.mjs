@@ -26,7 +26,7 @@ const { ampliarBbox, municipiosEnZona, crearControlador, validarIndice, validarI
 const { crearMapa, escaparTexto, ESPERAS_REINTENTO_TESELA } = await importar("mapa.js");
 const estilosMod = await importar("estilos-capas.js");
 const { crearVista } = await importar("vista.js");
-const { leerEnlace, escribirEnlace } = await importar("enlace.js");
+const { leerEnlace, escribirEnlace, normalizarEnlace } = await importar("enlace.js");
 const { fichaIndicio } = controladorMod;
 
 const VIAS = CONFIG.capas.find((c) => c.id === "vias_pecuarias");
@@ -2448,9 +2448,12 @@ test("H185 CA5: en móvil las hojas repiten en su pie las mismas atribuciones qu
   assert.deepEqual(ultima(vista.atribuciones), ultima(mapa.r.atribuciones));
   assert.ok(ultima(vista.atribuciones).includes("IGNBaseOrto CC BY 4.0 scne.es"), "los rótulos sobre la ortofoto");
   const doc = documentoFalso();
-  crearVista(doc, CONFIG.textos).ponerAtribuciones(["A <b>", "B"]);
+  // Historia #1126 (CA9): una línea con los titulares y «Fuentes»; el texto literal, plegado debajo.
+  crearVista(doc, CONFIG.textos).ponerAtribuciones(["A <b>", "B"], ["T1", "T2"]);
   for (const id of ["panel-atribucion", "ficha-atribucion"]) {
-    assert.equal(doc.elementos[id].textContent, "A <b> · B", "texto plano");
+    const [linea, literal] = doc.elementos[id].children;
+    assert.equal(literal.textContent, "A <b> · B", "texto plano");
+    assert.equal(linea.children[0].textContent, "T1 · T2");
   }
 });
 
@@ -4549,10 +4552,11 @@ test("H408 CA1: «Recorrer» llama a watchPosition una vez, muestra la búsqueda
   const doc = documentoRecorrer();
   const vista = crearVista(doc, textosVistaR);
   vista.ponerRecorrer({ activo: true, disponible: true });
-  assert.equal(doc.elementos.recorrer.textContent, "Dejar de recorrer");
+  // Historia #1126: «Seguir mi posición», para no confundirlo con la pestaña Recorre.
+  assert.equal(doc.elementos.recorrer.textContent, "Dejar de seguir");
   assert.equal(doc.elementos.recorrer.getAttribute("aria-pressed"), "true");
   vista.ponerRecorrer({ activo: false, disponible: true });
-  assert.equal(doc.elementos.recorrer.textContent, "Recorrer");
+  assert.equal(doc.elementos.recorrer.textContent, "Seguir mi posición");
 });
 
 test("H408 CA2: a 15 m de una vía, el mensaje nombra la más cercana", () => {
@@ -9799,13 +9803,13 @@ const visiblesDe = (ctl) => Object.fromEntries(CONFIG.capas.map((c) => [c.id, ct
 
 test("unidad: H856 la tabla MODOS es válida y nombra capas, fondos y paletas reales", () => {
   assert.equal(validarModos(MODOS, CONFIG.capas, CONFIG.fondos, PALETAS), true);
-  assert.equal(MODO_POR_DEFECTO, "caminos");
-  // #980: Evidencia (#866) se retiró; Ruta (#865) es la segunda.
-  assert.deepEqual(MODOS.map((m) => m.id), ["caminos", "ruta", "historia"], "solo los modos que existen (decisión del fundador)");
+  assert.equal(MODO_POR_DEFECTO, "conoce");
+  // #1126 (ADR 0181): tres pestañas, Conoce, Recorre y Cuida.
+  assert.deepEqual(MODOS.map((m) => m.id), ["conoce", "recorre", "cuida"], "solo las pestañas que existen (decisión del fundador)");
   assert.equal(validarModos([...MODOS, MODO_PRUEBA], CONFIG.capas, CONFIG.fondos, PALETAS), true);
   const malos = [
     [{ ...MODO_PRUEBA, id: "Prueba" }, /mal formado/],
-    [{ ...MODO_PRUEBA, id: "caminos" }, /repetido/],
+    [{ ...MODO_PRUEBA, id: "conoce" }, /repetido/],
     [{ ...MODO_PRUEBA, capas: ["no_existe"] }, /no existe/],
     [{ ...MODO_PRUEBA, ajustes: [{ id: "x", tipo: "capas", texto: "X", capas: ["candidatos"] }, { id: "fondo", tipo: "fondo" }] }, /no enciende/],
     [{ ...MODO_PRUEBA, fondo: "satelite" }, /fondo/],
@@ -9819,15 +9823,17 @@ test("unidad: H856 la tabla MODOS es válida y nombra capas, fondos y paletas re
 });
 
 test("unidad: H856 modoDe, visiblesDelModo, contarMas, estadoAjustes y leyendaDe", () => {
-  const caminos = MODOS[0];
-  assert.equal(modoDe(MODOS, "nada").id, "caminos");
+  // #1126: la pestaña con los tres ajustes (estado de los caminos, camino actual y fondo) es Cuida.
+  const cuida = MODOS.find((m) => m.id === "cuida");
+  assert.equal(modoDe(MODOS, "nada").id, "conoce");
   assert.equal(modoDe([...MODOS, MODO_PRUEBA], "prueba").id, "prueba");
-  const v = visiblesDelModo(caminos, CONFIG.capas);
-  assert.deepEqual(Object.keys(v).filter((id) => v[id]).sort(), ["camino_actual", "vias_pecuarias"]); // #1108
+  const conoce = visiblesDelModo(MODOS[0], CONFIG.capas);
+  assert.deepEqual(Object.keys(conoce).filter((id) => conoce[id]).sort(), ["camino_actual", "vias_pecuarias"]); // #1108
+  const v = { ...visiblesDelModo(cuida, CONFIG.capas), discrepancias: false };
   const todas = CONFIG.capas.map((c) => c.id);
-  assert.equal(contarMas(caminos, todas), todas.length - 3);
-  assert.equal(contarMas(caminos, todas.filter((id) => !CONTEXTO.includes(id))), 2);
-  const ajustes = estadoAjustes(caminos, { ...v, candidatos: false }, "mapa", CONFIG.fondos, CONFIG.capas);
+  assert.equal(contarMas(cuida, todas), todas.length - 3);
+  assert.equal(contarMas(cuida, todas.filter((id) => !CONTEXTO.includes(id))), 2);
+  const ajustes = estadoAjustes(cuida, { ...v, candidatos: false }, "mapa", CONFIG.fondos, CONFIG.capas);
   assert.deepEqual(ajustes.map((a) => [a.id, a.tipo]), [["indicios", "capas"], ["camino", "capas"], ["fondo", "fondo"]]);
   assert.equal(ajustes[0].activo, false, "apagadas las dos, el control está apagado");
   assert.equal(ajustes[1].activo, true);
@@ -9838,24 +9844,24 @@ test("unidad: H856 modoDe, visiblesDelModo, contarMas, estadoAjustes y leyendaDe
 
 test("H856 CA1: la barra de modos tiene un botón por modo con aria-pressed y el de por defecto pulsado", async () => {
   const { vista } = await conModos();
-  assert.deepEqual(vista.modos, [{ id: "caminos", nombre: "Caminos" }, { id: "ruta", nombre: "Ruta" }, { id: "historia", nombre: "Historia" }]); // #865, #864
-  assert.equal(vista.modoActivo, "caminos");
+  assert.deepEqual(vista.modos, [{ id: "conoce", nombre: "Conoce" }, { id: "recorre", nombre: "Recorre" }, { id: "cuida", nombre: "Cuida" }]); // #1126
+  assert.equal(vista.modoActivo, "conoce");
   // En la vista real: botones nativos con su texto visible como nombre y aria-pressed.
   const doc = documentoFalso();
   doc.elementos.modos = new ElementoFalso("div");
   const v = crearVista(doc, CONFIG.textos);
-  v.ponerModos([{ id: "caminos", nombre: "Caminos" }, { id: "prueba", nombre: "Prueba" }], "caminos");
+  v.ponerModos([{ id: "conoce", nombre: "Conoce" }, { id: "prueba", nombre: "Prueba" }], "conoce");
   const botones = doc.elementos.modos.children;
   assert.deepEqual(botones.map((b) => [b.tagName, b.getAttribute("type"), b.textContent, b.getAttribute("aria-pressed")]), [
-    ["button", "button", "Caminos", "true"],
+    ["button", "button", "Conoce", "true"],
     ["button", "button", "Prueba", "false"],
   ]);
-  v.ponerModos([{ id: "caminos", nombre: "Caminos" }, { id: "prueba", nombre: "Prueba" }], "prueba");
+  v.ponerModos([{ id: "conoce", nombre: "Conoce" }, { id: "prueba", nombre: "Prueba" }], "prueba");
   assert.equal(doc.elementos.modos.children[0], botones[0], "mismo botón: el foco no se pierde");
   assert.deepEqual(botones.map((b) => b.getAttribute("aria-pressed")), ["false", "true"]);
 });
 
-test("H856 CA2: el modo Caminos enciende vías pecuarias, camino actual e indicios y nada más", async () => {
+test("H856 CA2: el modo por defecto (Conoce desde #1126) enciende vías pecuarias y camino actual y nada más", async () => {
   const { ctl, vista, mapa } = await conModos();
   const v = visiblesDe(ctl);
   assert.deepEqual(Object.keys(v).filter((id) => v[id]).sort(), ["camino_actual", "vias_pecuarias"]); // #1108
@@ -9881,8 +9887,10 @@ test("H856 CA3: paleta hilo roto (camino azul, indicios en ámbar con su puntead
   }
   assert.throws(() => estiloTrazado("viasPecuarias", "normal", "claro", false, false, "neon"), /Paleta desconocida/);
   const { ctl, mapa } = await conModos();
-  assert.equal(ctl.estado.fondo, "ortofoto", "en un municipio, Caminos pone la ortofoto (#980, enmienda del ADR 0154 §8)");
-  // #980: Caminos rotula con la confianza (función de las propiedades); sin ella, el nombre de la capa.
+  assert.equal(ctl.estado.fondo, "ortofoto", "en un municipio, Conoce pone la ortofoto (#980, enmienda del ADR 0154 §8)");
+  assert.deepEqual(mapa.r.etiquetas, {}, "#1126: Conoce no rotula tramos");
+  // #980: Cuida (antes Caminos) rotula con la confianza (función de las propiedades); sin ella, el nombre de la capa.
+  ctl.elegirModo("cuida");
   assert.deepEqual(Object.keys(mapa.r.etiquetas).sort(), ["candidatos", "discrepancias"]);
   assert.equal(mapa.r.etiquetas.discrepancias({}), "Tramo por comprobar");
   assert.equal(mapa.r.etiquetas.candidatos({}), "Tramo revisado, por comprobar");
@@ -9890,6 +9898,7 @@ test("H856 CA3: paleta hilo roto (camino azul, indicios en ámbar con su puntead
   const atrib = ultima(mapa.r.atribuciones);
   assert.ok(atrib.includes(CONFIG.fondos.find((f) => f.id === "ortofoto").atribuciones[0]), "#980: la del fondo activo, la ortofoto");
   assert.ok(atrib.includes(VIAS.atribucion));
+  ctl.elegirModo("conoce");
 });
 
 test("H856 CA3: mapa.js repinta con la paleta y rotula los indicios solo desde el zoom mínimo", () => {
@@ -9922,12 +9931,14 @@ const BASE_COLOR_INDICIO = estilosMod.BASE.claro.indicioMedia.color;
 
 test("H856 CA4: fila con Indicios, Camino actual y Fondo; «+N» cuenta las capas sin ajuste", async () => {
   const { ctl, vista } = await conModos();
+  // #1126: Conoce lleva «Camino actual» y el fondo; el estado de los caminos sigue en «+N».
+  assert.deepEqual(vista.ajustes.map((a) => a.texto ?? a.tipo), ["Camino actual", "fondo"]);
+  ctl.elegirModo("cuida");
   assert.deepEqual(vista.ajustes.map((a) => a.texto ?? a.tipo), ["Estado de los caminos", "Camino actual", "fondo"]);
   // En la fixture solo hay vías y camino en el índice: las de contexto no se ofrecen.
   assert.equal(vista.masN, 2);
   assert.equal(vista.masTexto, "+2 capas");
-  assert.equal(vista.ajustes[0].activo, false); // #1108: nace apagado
-  ctl.cambiarAjuste("indicios");
+  assert.equal(vista.ajustes[0].activo, true); // #1126: Cuida enciende el estado de los caminos al entrar
   ctl.cambiarAjuste("indicios");
   assert.equal(ctl.estado.capas.discrepancias.visible, false);
   assert.equal(ctl.estado.capas.candidatos.visible, false);
@@ -9974,11 +9985,11 @@ test("H856 CA6: los cambios se conservan en el mismo modo y se pierden al cambia
   const { ctl, vista } = await conModos({ lista: [...MODOS, MODO_PRUEBA] });
   ctl.cambiarCapa("planeamiento", true);
   ctl.cambiarCapa("camino_actual", false);
-  ctl.elegirModo("caminos");
+  ctl.elegirModo("conoce");
   assert.equal(ctl.estado.capas.planeamiento.visible, true);
   assert.equal(ctl.estado.capas.camino_actual.visible, false);
   ctl.elegirModo("prueba");
-  ctl.elegirModo("caminos");
+  ctl.elegirModo("conoce");
   assert.equal(ctl.estado.capas.planeamiento.visible, false);
   assert.equal(ctl.estado.capas.camino_actual.visible, true);
   assert.equal(vista.marcadas.planeamiento, false);
@@ -9994,7 +10005,7 @@ test("H856 CA7: ninguna capa de contexto pertenece a un modo ni se enciende al e
   const conContexto = { ...MODO_PRUEBA, capas: [...MODO_PRUEBA.capas, "planeamiento"] };
   assert.throws(() => validarModos([...MODOS, conContexto], CONFIG.capas, CONFIG.fondos, PALETAS), /contexto/);
   const { ctl } = await conModos({ lista: [...MODOS, MODO_PRUEBA] });
-  for (const id of ["caminos", "prueba", "caminos"]) {
+  for (const id of ["conoce", "prueba", "cuida", "recorre", "conoce"]) {
     ctl.elegirModo(id);
     for (const c of CONTEXTO) assert.equal(ctl.estado.capas[c].visible, false, `${id}: ${c}`);
   }
@@ -10003,7 +10014,10 @@ test("H856 CA7: ninguna capa de contexto pertenece a un modo ni se enciende al e
 test("H856 CA8: la leyenda lista solo las capas encendidas y cargadas", async () => {
   const { cargar } = cargadorIndicios(coleccion(propsIndicio()));
   const { ctl, vista } = await conModos({ cargarJson: cargar });
-  ctl.cambiarAjuste("indicios"); // #1108: apagado por defecto
+  assert.deepEqual(vista.leyenda.map((e) => e.id), ["camino_actual", "vias_pecuarias"], "#1108: apagado por defecto");
+  ctl.elegirModo("cuida"); // #1126: Cuida lo enciende al entrar
+  ctl.cambiarAjuste("indicios");
+  ctl.cambiarAjuste("indicios");
   assert.deepEqual(vista.leyenda.map((e) => e.id), ["discrepancias", "camino_actual", "vias_pecuarias"]);
   assert.equal(vista.leyenda[0].muestra, "pc-muestra--indicio pc-muestra--media");
   ctl.cambiarCapa("camino_actual", false);
@@ -10024,18 +10038,20 @@ test("H856 CA9: un enlace ?municipio=&tramo= abre la ficha sobre el modo Caminos
   const idsCol = coleccion(propsIndicio());
   idsCol.features[0].id = "0123456789abcdef";
   const { cargar } = cargadorIndicios(idsCol);
+  // #1126: sin modo, el controlador abre la pestaña por defecto (Conoce); `normalizarEnlace` (app.js)
+  // lleva antes los tramos de indicio a Cuida (test H1126 CA7).
   const { ctl, vista, enlaces } = await conModos({ cargarJson: cargar, enlace: { municipio: INDICE.municipios[0].ine, tramo: "0123456789abcdef", modo: null } });
-  assert.equal(ctl.estado.modo, "caminos");
+  assert.equal(ctl.estado.modo, "conoce");
   assert.ok(vista.ficha !== null, "la ficha del tramo está abierta");
   assert.deepEqual(ultima(enlaces), { municipio: INDICE.municipios[0].ine, tramo: "0123456789abcdef", modo: null });
   // Sin modo, el enlace es el de siempre, byte a byte; con modo, va detrás.
   assert.equal(escribirEnlace({ municipio: "28043", tramo: "4bb7d47423d242f7" }), "?municipio=28043&tramo=4bb7d47423d242f7");
   assert.equal(escribirEnlace({ municipio: "28043", tramo: "4bb7d47423d242f7", modo: null }), "?municipio=28043&tramo=4bb7d47423d242f7");
-  assert.equal(escribirEnlace({ municipio: "28043", tramo: null, modo: "historia" }), "?municipio=28043&modo=historia");
-  assert.equal(escribirEnlace({ municipio: null, modo: "historia" }), "?modo=historia");
+  assert.equal(escribirEnlace({ municipio: "28043", tramo: null, modo: "cuida" }), "?municipio=28043&modo=cuida");
+  assert.equal(escribirEnlace({ municipio: null, modo: "cuida" }), "?modo=cuida");
   assert.equal(escribirEnlace({}), "");
   assert.deepEqual(leerEnlace("?municipio=28043&modo=historia"), { municipio: "28043", tramo: null, modo: "historia" });
-  assert.equal(leerEnlace("?modo=Historia").modo, null);
+  assert.equal(leerEnlace("?modo=Cuida").modo, null);
   assert.equal(leerEnlace("?modo=a1").modo, null);
 });
 
@@ -10044,17 +10060,17 @@ test("H856 CA10: el cambio de modo se anuncia en una región aria-live", async (
   assert.deepEqual(vista.anuncios, [], "al arrancar no se anuncia nada");
   ctl.elegirModo("prueba");
   ctl.elegirModo("prueba");
-  assert.deepEqual(vista.anuncios, ["Modo Prueba"]);
+  assert.deepEqual(vista.anuncios, ["Pestaña Prueba"]); // #1126
   const doc = documentoFalso();
   doc.elementos["anuncio-modo"] = new ElementoFalso("p");
-  crearVista(doc, CONFIG.textos).anunciar("Modo Caminos");
-  assert.equal(doc.elementos["anuncio-modo"].textContent, "Modo Caminos");
+  crearVista(doc, CONFIG.textos).anunciar("Pestaña Conoce");
+  assert.equal(doc.elementos["anuncio-modo"].textContent, "Pestaña Conoce");
 });
 
 test("H856 CA13: la tabla manda: un botón por entrada, cada modo sus capas, fondo y paleta; modo= desconocido o por defecto abre el de por defecto sin modo", async () => {
   const lista = [...MODOS, MODO_PRUEBA];
   const { ctl, vista, mapa, enlaces } = await conModos({ lista });
-  assert.deepEqual(vista.modos.map((m) => m.id), ["caminos", "ruta", "historia", "prueba"]); // #865, #864
+  assert.deepEqual(vista.modos.map((m) => m.id), ["conoce", "recorre", "cuida", "prueba"]); // #1126
   ctl.elegirModo("prueba");
   const v = visiblesDe(ctl);
   assert.deepEqual(Object.keys(v).filter((id) => v[id]).sort(), ["discrepancias_informativas", "vias_pecuarias"]);
@@ -10062,18 +10078,18 @@ test("H856 CA13: la tabla manda: un botón por entrada, cada modo sus capas, fon
   assert.equal(ultima(mapa.r.paletas), "base");
   assert.equal(vista.dataPaleta, "base");
   assert.equal(ultima(enlaces).modo, "prueba");
-  ctl.elegirModo("caminos");
+  ctl.elegirModo("conoce");
   assert.equal(ultima(enlaces).modo, null);
-  for (const modo of ["desconocido", null, "caminos"]) {
+  for (const modo of ["desconocido", null, "conoce"]) {
     const r = await conModos({ lista, enlace: { municipio: INDICE.municipios[0].ine, tramo: null, modo } });
-    assert.equal(r.ctl.estado.modo, "caminos", String(modo));
+    assert.equal(r.ctl.estado.modo, "conoce", String(modo));
     assert.equal(ultima(r.enlaces).modo, null, String(modo));
   }
   const r = await conModos({ lista, enlace: { municipio: INDICE.municipios[0].ine, tramo: null, modo: "prueba" } });
   assert.equal(r.ctl.estado.modo, "prueba");
   assert.equal(ultima(r.enlaces).modo, "prueba");
   // `leerEnlace` deja fuera lo mal formado (nunca llega al controlador).
-  assert.equal(leerEnlace("?modo=caminos%3Cx").modo, null);
+  assert.equal(leerEnlace("?modo=conoce%3Cx").modo, null);
 });
 
 // Croma y tono de HSV (0–1 y grados) de un color #rrggbb.
@@ -10102,7 +10118,7 @@ test("H856 CA14: hilo roto sin rojo ni bermellón, ámbar solo en indicios y tra
   const { estilo, CLAVES } = estilosMod;
   const ambarPermitido = new Set(["indicioBaja", "indicioMedia", "indicioAlta", "indicioSinConfirmar", "indicioInformativo", "candidato"]);
   const delModo = new Set();
-  for (const capa of CONFIG.capas.filter((c) => MODOS[0].capas.includes(c.id))) {
+  for (const capa of CONFIG.capas.filter((c) => MODOS.find((m) => m.id === "cuida").capas.includes(c.id))) {
     if (capa.estilo.clave) delModo.add(capa.estilo.clave);
     for (const k of Object.values(capa.estilo.claves ?? {})) delModo.add(k);
     if (capa.estilo.sinConfirmar) delModo.add(capa.estilo.sinConfirmar);
@@ -10129,7 +10145,9 @@ test("H856 CA14: hilo roto sin rojo ni bermellón, ámbar solo en indicios y tra
 
 // --- Historia #980: sin modo Evidencia; su confianza pasa a Caminos y Caminos pone la ortofoto en un municipio ---
 const { rotuloConConfianza } = controladorMod;
-const CAMINOS = MODOS.find((m) => m.id === "caminos");
+// #1126 (ADR 0181): lo que Caminos tenía de #866 y #980 (confianza, ortofoto en el municipio y los tres
+// ajustes) es hoy de Cuida.
+const CAMINOS = MODOS.find((m) => m.id === "cuida");
 const LC = CONFIG.textos.leyendaConfianza;
 const norm866 = (t) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const FRASE_CONFIANZA = "La confianza indica cuánta evidencia hay detrás de cada tramo por comprobar. No es un dictamen.";
@@ -10142,25 +10160,26 @@ const CONV_FUENTES = {
 };
 
 test("H980 CA1: MODOS solo tiene caminos, ruta e historia, en ese orden, y la barra muestra esos tres", async () => {
-  assert.deepEqual(MODOS.map((m) => [m.id, m.nombre]), [["caminos", "Caminos"], ["ruta", "Ruta"], ["historia", "Historia"]]);
-  assert.equal(MODO_POR_DEFECTO, "caminos");
+  // #1126 (ADR 0181): desde entonces, Conoce, Recorre y Cuida.
+  assert.deepEqual(MODOS.map((m) => [m.id, m.nombre]), [["conoce", "Conoce"], ["recorre", "Recorre"], ["cuida", "Cuida"]]);
+  assert.equal(MODO_POR_DEFECTO, "conoce");
   const { vista } = await conModos();
-  assert.deepEqual(vista.modos.map((m) => m.nombre), ["Caminos", "Ruta", "Historia"]);
+  assert.deepEqual(vista.modos.map((m) => m.nombre), ["Conoce", "Recorre", "Cuida"]);
   assert.equal(validarModos(MODOS, CONFIG.capas, CONFIG.fondos, PALETAS), true);
 });
 
 test("H980 CA2: un enlace con modo=evidencia abre Caminos sin error y se reescribe sin modo", async () => {
   assert.equal(leerEnlace("?municipio=28043&modo=evidencia").modo, "evidencia", "el formato sigue siendo válido");
   const r = await conModos({ enlace: { municipio: INDICE.municipios[0].ine, tramo: null, modo: "evidencia" } });
-  assert.equal(r.ctl.estado.modo, "caminos");
-  assert.equal(r.vista.modoActivo, "caminos");
+  assert.equal(r.ctl.estado.modo, "conoce");
+  assert.equal(r.vista.modoActivo, "conoce");
   assert.equal(ultima(r.enlaces).modo, null);
   assert.equal(escribirEnlace({ municipio: "28043", tramo: null, modo: null }), "?municipio=28043");
 });
 
 test("H980 CA3: Caminos rotula con la confianza en palabras y la leyenda lleva su bloque; Ruta e Historia no", async () => {
   assert.equal(CAMINOS.confianza, true);
-  for (const id of ["ruta", "historia"]) assert.notEqual(MODOS.find((m) => m.id === id).confianza, true, id);
+  for (const id of ["conoce", "recorre"]) assert.notEqual(MODOS.find((m) => m.id === id).confianza, true, id);
   const plantilla = CONFIG.textos.rotuloConfianza;
   assert.equal(rotuloConConfianza("Tramo por comprobar", { confianza: "alta" }, plantilla), "Tramo por comprobar · confianza alta");
   assert.equal(rotuloConConfianza("Tramo por comprobar", { confianza: "media" }, plantilla), "Tramo por comprobar · confianza media");
@@ -10168,10 +10187,11 @@ test("H980 CA3: Caminos rotula con la confianza en palabras y la leyenda lleva s
     assert.equal(rotuloConConfianza("Tramo por comprobar", { confianza: raro }, plantilla), "Tramo por comprobar", String(raro));
   }
   const { ctl, mapa } = await conModos();
+  ctl.elegirModo("cuida");
   assert.equal(mapa.r.etiquetas.discrepancias({ confianza: "baja" }), "Tramo por comprobar · confianza baja");
   assert.equal(mapa.r.etiquetas.candidatos({ confianza: "alta" }), "Tramo revisado, por comprobar · confianza alta");
   assert.equal(mapa.r.etiquetas.candidatos({}), "Tramo revisado, por comprobar");
-  ctl.elegirModo("ruta");
+  ctl.elegirModo("recorre");
   assert.deepEqual(mapa.r.etiquetas, { discrepancias: "Tramo por comprobar" });
   // mapa.js: el rótulo de cada rasgo sale de sus propiedades, desde el zoom mínimo y no en atenuados.
   const { reg, mapa: real, m } = mapaReal({ etiquetasZoomMin: 15 });
@@ -10196,9 +10216,8 @@ test("H980 CA3: Caminos rotula con la confianza en palabras y la leyenda lleva s
     llamadas.push([e, c]);
     real2.ponerLeyenda(e, c);
   };
-  ctl2.elegirModo("ruta");
-  ctl2.elegirModo("caminos");
-  ctl2.cambiarAjuste("indicios"); // #1108: apagado por defecto
+  ctl2.elegirModo("recorre");
+  ctl2.elegirModo("cuida"); // #1126: Cuida enciende el estado de los caminos al entrar
   assert.equal(ultima(llamadas)[1], LC);
   const bloque = ultima(doc.elementos.leyenda.children);
   assert.equal(bloque.className, "pc-leyenda__confianza");
@@ -10209,10 +10228,12 @@ test("H980 CA3: Caminos rotula con la confianza en palabras y la leyenda lleva s
   ctl2.cambiarCapa("discrepancias", false);
   assert.equal(ultima(llamadas)[1], null, "sin indicio encendido no hay bloque");
   ctl2.cambiarCapa("discrepancias", true);
-  ctl2.elegirModo("ruta");
-  assert.equal(ultima(llamadas)[1], null, "en Ruta no hay bloque");
-  ctl2.elegirModo("historia");
-  assert.equal(ultima(llamadas)[1], null, "en Historia no hay bloque");
+  ctl2.elegirModo("recorre");
+  ctl2.cambiarAjuste("indicios");
+  assert.equal(ultima(llamadas)[1], null, "en Recorre no hay bloque");
+  ctl2.elegirModo("conoce");
+  ctl2.cambiarCapa("discrepancias", true);
+  assert.equal(ultima(llamadas)[1], null, "en Conoce no hay bloque");
   assert.equal(modosMod.confianzaEnLeyenda(CAMINOS, { discrepancias: { visible: true, cargada: false } }), false, "ni sin cargar");
 });
 
@@ -10237,7 +10258,8 @@ test("H980 CA5: Caminos pone la ortofoto al entrar en un municipio; España sigu
   assert.equal(CAMINOS.fondo, "mapa");
   assert.equal(CAMINOS.fondoMunicipio, "ortofoto");
   assert.equal(CONFIG.fondos.find((f) => f.id === "ortofoto").atribuciones.some((a) => /IGNBaseOrto/.test(a)), true);
-  assert.equal(MODOS.find((m) => m.id === "ruta").fondoMunicipio, undefined);
+  assert.equal(MODOS.find((m) => m.id === "recorre").fondoMunicipio, undefined);
+  assert.equal(MODOS.find((m) => m.id === "conoce").fondoMunicipio, "ortofoto");
   assert.throws(() => validarModos([{ ...CAMINOS, fondoMunicipio: "satelite" }, ...MODOS.slice(1)], CONFIG.capas, CONFIG.fondos, PALETAS), /fondo de municipio/);
   // En un municipio.
   const dentro = await conModos();
@@ -10245,19 +10267,19 @@ test("H980 CA5: Caminos pone la ortofoto al entrar en un municipio; España sigu
   // En la vista de España (sin municipio) el fondo es «Mapa».
   const espana = await conModos({ enlace: { municipio: null, tramo: null, modo: null } });
   assert.equal(espana.ctl.estado.fondo, "mapa");
-  // Ruta mantiene «Mapa» en un municipio; Historia, la ortofoto de siempre.
-  dentro.ctl.elegirModo("ruta");
+  // Recorre mantiene «Mapa» en un municipio; Cuida y Conoce, la ortofoto (#1126).
+  dentro.ctl.elegirModo("recorre");
   assert.equal(dentro.ctl.estado.fondo, "mapa");
-  dentro.ctl.elegirModo("historia");
+  dentro.ctl.elegirModo("cuida");
   assert.equal(dentro.ctl.estado.fondo, "ortofoto");
-  dentro.ctl.elegirModo("caminos");
+  dentro.ctl.elegirModo("conoce");
   assert.equal(dentro.ctl.estado.fondo, "ortofoto");
   // La elección de la persona manda hasta cambiar de modo.
   dentro.ctl.cambiarFondo("mapa");
   assert.equal(dentro.ctl.estado.fondo, "mapa");
   // La opacidad del 72 % es del fondo «Mapa»: no se aplica a la ortofoto.
   const css = readFileSync(join(FIXTURES, "..", "..", "..", "..", "site", "estilo.css"), "utf8");
-  assert.match(css, /body\[data-modo="caminos"\] #mapa \.pc-fondo--mapa \{ opacity: 0\.72; \}/);
+  assert.match(css, /body\[data-modo="cuida"\] #mapa \.pc-fondo--mapa \{ opacity: 0\.72; \}/);
   assert.doesNotMatch(css, /pc-fondo--ortofoto[^{]*\{[^}]*opacity: 0\.72/);
 });
 
@@ -11172,25 +11194,26 @@ test("unidad: H865 posicion, cajaDeTramo con mínimo tocable y marcas de km", ()
 });
 
 test("H865 CA1: la barra lleva Ruta tras Caminos; ?modo=ruta la abre; Caminos sigue por defecto", async () => {
-  assert.deepEqual(MODOS.map((m) => [m.id, m.nombre]), [["caminos", "Caminos"], ["ruta", "Ruta"], ["historia", "Historia"]]); // #864: Historia; #980: sin Evidencia
-  assert.equal(MODO_POR_DEFECTO, "caminos");
+  // #1126 (ADR 0181): Ruta es hoy la pestaña Recorre, tras Conoce; `?modo=ruta` la abre por `normalizarEnlace`.
+  assert.deepEqual(MODOS.map((m) => [m.id, m.nombre]), [["conoce", "Conoce"], ["recorre", "Recorre"], ["cuida", "Cuida"]]);
+  assert.equal(MODO_POR_DEFECTO, "conoce");
   const { vista, ctl } = await conModos({ elegir: false });
-  assert.deepEqual(vista.modos.map((m) => m.nombre), ["Caminos", "Ruta", "Historia"]); // #864, #980
-  assert.equal(ctl.estado.modo, "caminos");
-  assert.equal(leerEnlace("?modo=ruta").modo, "ruta");
-  const { ctl: abierto } = await conModos({ enlace: { modo: "ruta" }, elegir: false });
-  assert.equal(abierto.estado.modo, "ruta");
+  assert.deepEqual(vista.modos.map((m) => m.nombre), ["Conoce", "Recorre", "Cuida"]);
+  assert.equal(ctl.estado.modo, "conoce");
+  assert.equal(normalizarEnlace(leerEnlace("?modo=ruta")).modo, "recorre");
+  const { ctl: abierto } = await conModos({ enlace: { modo: "recorre" }, elegir: false });
+  assert.equal(abierto.estado.modo, "recorre");
   const { ctl: raro } = await conModos({ enlace: { modo: "rutas" }, elegir: false });
-  assert.equal(raro.estado.modo, "caminos");
+  assert.equal(raro.estado.modo, "conoce");
   // Botón de 44 × 44 px con aria-pressed (vista real).
   const doc = documentoFalso();
   doc.elementos.modos = new ElementoFalso("div");
-  crearVista(doc, CONFIG.textos).ponerModos(MODOS.map((m) => ({ id: m.id, nombre: m.nombre })), "ruta");
-  assert.deepEqual(doc.elementos.modos.children.map((b) => [b.textContent, b.getAttribute("aria-pressed")]), [["Caminos", "false"], ["Ruta", "true"], ["Historia", "false"]]); // #864, #980
+  crearVista(doc, CONFIG.textos).ponerModos(MODOS.map((m) => ({ id: m.id, nombre: m.nombre })), "recorre");
+  assert.deepEqual(doc.elementos.modos.children.map((b) => [b.textContent, b.getAttribute("aria-pressed")]), [["Conoce", "false"], ["Recorre", "true"], ["Cuida", "false"]]);
 });
 
 test("H865 CA2: sin vía, la tarjeta ofrece las vías con eje por nombre, con municipio y tipo, y ninguna cinta", async () => {
-  const { ultimo, ctl, mapa } = await conRuta({ enlace: { modo: "ruta" } });
+  const { ultimo, ctl, mapa } = await conRuta({ enlace: { modo: "recorre" } });
   const m = ultimo();
   assert.equal(m.elegida, null);
   assert.deepEqual(m.lista.map((v) => [v.id, v.nombre, v.tipo, v.municipios]), [
@@ -11200,12 +11223,12 @@ test("H865 CA2: sin vía, la tarjeta ofrece las vías con eje por nombre, con mu
   assert.equal(ctl.estado.capas.vias_pecuarias.visible, true);
   assert.ok(mapa.r.anadidas.some((a) => a.id === "vias_pecuarias"), "las vías pecuarias se ven en el mapa");
   // En otro modo no hay tarjeta.
-  ctl.elegirModo("caminos");
+  ctl.elegirModo("conoce");
   assert.equal(ultimo(), null);
 });
 
 test("H865 CA3: elegir una vía carga sus municipios, la resalta, atenúa el resto y escribe ?modo=ruta&via=", async () => {
-  const r = await conRuta({ enlace: { modo: "ruta" } });
+  const r = await conRuta({ enlace: { modo: "recorre" } });
   assert.equal(await r.ctl.elegirVia(VIA_EJE), true);
   await esperar();
   assert.ok(r.pedidas.includes(`discrepancias/${R_A.ine}.geojson`) && r.pedidas.includes(`discrepancias/${R_B.ine}.geojson`), "los dos municipios de la vía");
@@ -11214,8 +11237,8 @@ test("H865 CA3: elegir una vía carga sus municipios, la resalta, atenúa el res
   const atenuarVias = r.mapa.r.reestiladas.filter((x) => x.id === "vias_pecuarias").at(-1).atenuar;
   assert.equal(atenuarVias({ id: `${R_A.ine}:9910102` }), true, "las demás vías, atenuadas");
   assert.equal(atenuarVias({ id: `${R_B.ine}:9910101` }), false);
-  assert.deepEqual(r.enlaces.at(-1), { municipio: null, tramo: null, modo: "ruta", via: VIA_EJE });
-  assert.equal(escribirEnlace(r.enlaces.at(-1)), `?modo=ruta&via=${VIA_EJE}`);
+  assert.deepEqual(r.enlaces.at(-1), { municipio: null, tramo: null, modo: "recorre", via: VIA_EJE });
+  assert.equal(escribirEnlace(r.enlaces.at(-1)), `?modo=recorre&via=${VIA_EJE}`);
   assert.deepEqual(r.vista.anuncios.at(-1), "Vereda sintética del Norte");
   const m = r.ultimo();
   assert.equal(m.elegida.id, VIA_EJE);
@@ -11225,21 +11248,22 @@ test("H865 CA3: elegir una vía carga sus municipios, la resalta, atenúa el res
   assert.equal(atenuarInd({ id: `${R_A.ine}:${ID2}` }), true);
   assert.equal(atenuarInd({ id: `${R_B.ine}:${ID3}` }), false);
   // Abrir el enlace restaura la vía; una desconocida o fuera de Ruta se ignora.
-  const restaurado = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
+  const restaurado = await conRuta({ enlace: leerEnlace(`?modo=recorre&via=${VIA_EJE}`) });
   assert.equal(restaurado.ctl.estado.via, VIA_EJE);
   assert.equal(restaurado.ultimo().elegida.id, VIA_EJE);
-  const desconocida = await conRuta({ enlace: leerEnlace("?modo=ruta&via=vp-9999999") });
+  const desconocida = await conRuta({ enlace: leerEnlace("?modo=recorre&via=vp-9999999") });
   assert.equal(desconocida.ctl.estado.via, null);
   assert.equal(desconocida.ultimo().elegida, null);
-  assert.deepEqual(leerEnlace(`?modo=caminos&via=${VIA_EJE}`), { municipio: null, tramo: null, modo: "caminos" });
+  // #1126: `leerEnlace` lee `via` siempre; `normalizarEnlace` solo la conserva en Recorre.
+  assert.deepEqual(normalizarEnlace(leerEnlace(`?modo=caminos&via=${VIA_EJE}`)), { municipio: null, tramo: null, modo: null });
   // Un `?via=` sin `modo=ruta` se ignora: los enlaces por municipio y trozo de #530 no cambian.
-  assert.deepEqual(leerEnlace(`?via=${VIA_EJE}`), { municipio: null, tramo: null, modo: null });
-  assert.deepEqual(leerEnlace(`?municipio=28013&tramo=2801301&via=${VIA_EJE}`), { municipio: "28013", tramo: "2801301", modo: null });
+  assert.deepEqual(normalizarEnlace(leerEnlace(`?via=${VIA_EJE}`)), { municipio: null, tramo: null, modo: null });
+  assert.deepEqual(normalizarEnlace(leerEnlace(`?municipio=28013&tramo=2801301&via=${VIA_EJE}`)), { municipio: "28013", tramo: "2801301", modo: null });
   assert.deepEqual(leerEnlace("?modo=ruta&via=vp-<x>"), { municipio: null, tramo: null, modo: "ruta" });
   assert.equal(leerEnlace("?modo=ruta&via=vp-2805201-1").via, "vp-2805201-1");
-  assert.equal(escribirEnlace({ modo: "caminos", via: VIA_EJE }), "?modo=caminos", "via solo con Ruta");
+  assert.equal(escribirEnlace({ modo: "cuida", via: VIA_EJE }), "?modo=cuida", "via solo con Recorre");
   // Pulsar en el mapa otra vía la elige; pulsar la elegida abre su ficha.
-  const pulsada = await conRuta({ enlace: { modo: "ruta" } });
+  const pulsada = await conRuta({ enlace: { modo: "recorre" } });
   const capaVias = pulsada.mapa.r.anadidas.filter((a) => a.id === "vias_pecuarias").at(-1);
   capaVias.opciones.alPulsar({}, `${R_A.ine}:9910101`);
   await esperar();
@@ -11249,13 +11273,13 @@ test("H865 CA3: elegir una vía carga sus municipios, la resalta, atenúa el res
   capaVias.opciones.alPulsar({}, `${R_A.ine}:9910101`);
   assert.notEqual(pulsada.vista.ficha, null, "la segunda abre la ficha de siempre");
   // Al cambiar de modo, la vía se suelta y nada queda resaltado.
-  pulsada.ctl.elegirModo("caminos");
+  pulsada.ctl.elegirModo("conoce");
   assert.equal(pulsada.ctl.estado.via, null);
   assert.equal(pulsada.mapa.r.reestiladas.filter((x) => x.id === "vias_pecuarias").at(-1).atenuar, null);
 });
 
 test("H865 CA4: una sola cinta de 0 a la longitud del eje, los indicios en su km y los muy cortos marcados", async () => {
-  const r = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
+  const r = await conRuta({ enlace: leerEnlace(`?modo=recorre&via=${VIA_EJE}`) });
   const e = r.ultimo().elegida;
   assert.equal(e.longitudKm, 5);
   assert.deepEqual(e.tramos.map((t) => [t.tipo, t.kmInicio, t.kmFin, t.muyCorto]), [
@@ -11309,7 +11333,7 @@ function vistaRutaFalsa(textos = TEXTOS_RUTA_865) {
 }
 
 test("H865 CA5: un tramo ámbar abre la ficha de siempre y queda marcado; uno gris no abre nada", async () => {
-  const r = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
+  const r = await conRuta({ enlace: leerEnlace(`?modo=recorre&via=${VIA_EJE}`) });
   const { doc, vr, acciones } = vistaRutaFalsa();
   vr.poner(r.ultimo());
   const pista = buscar(doc.raiz, (n) => n.className === "pc-cinta__pista");
@@ -11324,11 +11348,11 @@ test("H865 CA5: un tramo ámbar abre la ficha de siempre y queda marcado; uno gr
   assert.deepEqual(r.mapa.r.encuadresRasgo.at(-1), ["discrepancias", `${R_A.ine}:${ID1}`]);
   assert.deepEqual(r.mapa.r.selecciones.at(-1), ["discrepancias", `${R_A.ine}:${ID1}`]);
   assert.equal(r.ruta.marcas.at(-1), `${R_A.ine}:${ID1}`);
-  assert.deepEqual(r.enlaces.at(-1), { municipio: R_A.ine, tramo: ID1, modo: "ruta", via: VIA_EJE });
+  assert.deepEqual(r.enlaces.at(-1), { municipio: R_A.ine, tramo: ID1, modo: "recorre", via: VIA_EJE });
   vr.marcar(`${R_A.ine}:${ID1}`);
   assert.equal(boton.getAttribute("aria-pressed"), "true");
   // La ficha es la misma que desde el mapa.
-  const desdeMapa = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
+  const desdeMapa = await conRuta({ enlace: leerEnlace(`?modo=recorre&via=${VIA_EJE}`) });
   const capa = desdeMapa.mapa.r.anadidas.filter((a) => a.id === "discrepancias").at(-1);
   const f = capa.geojson.features.find((x) => x.id === `${R_A.ine}:${ID1}`);
   capa.opciones.alPulsar(f.properties, f.id);
@@ -11338,7 +11362,7 @@ test("H865 CA5: un tramo ámbar abre la ficha de siempre y queda marcado; uno gr
 });
 
 test("H865 CA6: la cinta es una lista con el texto de cada tramo, el aviso de km y la nota fija", async () => {
-  const r = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
+  const r = await conRuta({ enlace: leerEnlace(`?modo=recorre&via=${VIA_EJE}`) });
   const { doc, vr } = vistaRutaFalsa();
   vr.poner(r.ultimo());
   const pista = buscar(doc.raiz, (n) => n.className === "pc-cinta__pista");
@@ -11356,7 +11380,7 @@ test("H865 CA6: la cinta es una lista con el texto de cada tramo, el aviso de km
 });
 
 test("H865 CA7: paleta «hilo roto», ajustes «Indicios a verificar» y Mapa/Ortofoto, y «+N»", async () => {
-  const { ctl, vista, mapa } = await conModos({ enlace: { modo: "ruta" }, elegir: false });
+  const { ctl, vista, mapa } = await conModos({ enlace: { modo: "recorre" }, elegir: false });
   assert.equal(vista.dataPaleta, "hiloRoto");
   assert.equal(mapa.r.paletas.at(-1), "hiloRoto");
   assert.deepEqual(vista.ajustes.map((a) => (a.tipo === "fondo" ? "fondo" : a.texto)), ["Estado de los caminos", "fondo"]);
@@ -11366,7 +11390,7 @@ test("H865 CA7: paleta «hilo roto», ajustes «Indicios a verificar» y Mapa/Or
 });
 
 test("H865 CA8: sin eje, con indicios sin situar o sin indicios", async () => {
-  const sinEje = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_SIN_EJE}`) });
+  const sinEje = await conRuta({ enlace: leerEnlace(`?modo=recorre&via=${VIA_SIN_EJE}`) });
   const e = sinEje.ultimo().elegida;
   assert.deepEqual([e.sinEje, e.tramos], [true, []]);
   const { doc, vr } = vistaRutaFalsa();
@@ -11374,7 +11398,7 @@ test("H865 CA8: sin eje, con indicios sin situar o sin indicios", async () => {
   assert.ok(doc.raiz.textContent.includes("Esta vía no tiene eje calculado: no podemos dibujar su cinta"));
   assert.equal(buscar(doc.raiz, (n) => n.className === "pc-cinta__pista"), null);
   // Sin indicios: toda gris con su texto, y solo la clave gris en la leyenda.
-  const sinInd = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_SIN_INDICIOS}`) });
+  const sinInd = await conRuta({ enlace: leerEnlace(`?modo=recorre&via=${VIA_SIN_INDICIOS}`) });
   const v2 = vistaRutaFalsa();
   v2.vr.poner(sinInd.ultimo());
   const pista = buscar(v2.doc.raiz, (n) => n.className === "pc-cinta__pista");
@@ -11403,10 +11427,10 @@ test("H865 CA8: sin eje, con indicios sin situar o sin indicios", async () => {
 });
 
 test("H865 CA9: los candidatos no entran en la cinta ni los enciende el modo", async () => {
-  const ruta = MODOS.find((m) => m.id === "ruta");
+  const ruta = MODOS.find((m) => m.id === "recorre");
   assert.deepEqual([...ruta.capas], ["vias_pecuarias", "camino_actual", "discrepancias", "candidatos"]); // #1108: apagadas
   assert.deepEqual([...ruta.apagadas], ["discrepancias", "candidatos"]);
-  const r = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
+  const r = await conRuta({ enlace: leerEnlace(`?modo=recorre&via=${VIA_EJE}`) });
   assert.equal(r.ctl.estado.capas.candidatos.visible, false);
   r.ctl.cambiarCapa("candidatos", true);
   await esperar();
@@ -11416,20 +11440,20 @@ test("H865 CA9: los candidatos no entran en la cinta ni los enciende el modo", a
 
 test("H865 CA12: validarModos acepta el modo y exige que «cinta» sea booleano y con sus capas; el cambio se anuncia", async () => {
   assert.equal(validarModos(MODOS, CONFIG.capas, CONFIG.fondos, estilosMod.PALETAS), true);
-  const ruta = MODOS.find((m) => m.id === "ruta");
+  const ruta = MODOS.find((m) => m.id === "recorre");
   assert.equal(ruta.cinta, true);
-  assert.throws(() => validarModos([...MODOS.filter((m) => m.id !== "ruta"), { ...ruta, cinta: "sí" }], CONFIG.capas, CONFIG.fondos, estilosMod.PALETAS), /cinta/);
+  assert.throws(() => validarModos([...MODOS.filter((m) => m.id !== "recorre"), { ...ruta, cinta: "sí" }], CONFIG.capas, CONFIG.fondos, estilosMod.PALETAS), /cinta/);
   assert.throws(
-    () => validarModos([...MODOS.filter((m) => m.id !== "ruta"), { ...ruta, capas: ["camino_actual", "discrepancias", "candidatos"] }], CONFIG.capas, CONFIG.fondos, estilosMod.PALETAS),
+    () => validarModos([...MODOS.filter((m) => m.id !== "recorre"), { ...ruta, capas: ["camino_actual", "discrepancias", "candidatos"] }], CONFIG.capas, CONFIG.fondos, estilosMod.PALETAS),
     /cinta/,
   );
   const r = await conRuta();
-  r.ctl.elegirModo("ruta");
-  assert.deepEqual(r.vista.anuncios, ["Modo Ruta"]);
+  r.ctl.elegirModo("recorre");
+  assert.deepEqual(r.vista.anuncios, ["Pestaña Recorre"]);
   await r.ctl.elegirVia(VIA_EJE);
-  assert.deepEqual(r.vista.anuncios, ["Modo Ruta", "Vereda sintética del Norte"]);
+  assert.deepEqual(r.vista.anuncios, ["Pestaña Recorre", "Vereda sintética del Norte"]);
   // Fuera de Ruta, elegirVia no hace nada.
-  r.ctl.elegirModo("caminos");
+  r.ctl.elegirModo("conoce");
   assert.equal(await r.ctl.elegirVia(VIA_EJE), false);
 });
 
@@ -11594,7 +11618,8 @@ const { crearVistaHistoria } = await importar("vista-cortina.js");
 const SERVIDOR_CORTINA = "https://www.ign.es/wms/pnoa-historico";
 const { capaDePlantilla, atribucionLiteral, vuelosDeCortina, vueloInicial, posicionAClip, modeloCortina, lineaDeCortina, valorDeCortina } = cortinaMod;
 const TEXTOS_864 = Object.freeze({ ...CONFIG.textos.historia, cargando: CONFIG.textos.cargando });
-const HISTORIA_864 = MODOS.find((m) => m.id === "historia");
+// #1126 (ADR 0181): la comparación ya no es un modo; es de la ficha de un tramo con recorrido, en Cuida.
+const CUIDA_864 = MODOS.find((m) => m.id === "cuida");
 const TABLA_864 = COL_862.properties.recorrido; // IGN (1956-1957, 1997-2003, 2009, 2017, 2023) e IDEM (1975, 1991)
 const PLANTILLA_864 = TABLA_864.vuelos[0].plantilla_url;
 const MUNI_864 = INDICE.municipios[0];
@@ -11625,8 +11650,10 @@ async function conHistoria({ enlace = {}, col = COL_862, zoom = 15, conHistoriaI
   };
   const tarjeta = { modelos: [], avisos: [] };
   const historia = conHistoriaInyectada
-    ? { modelo: modeloCortina, zoomMinimo: CONFIG.historia.zoomMinimo, textos: TEXTOS_864, avisoVuelo, vista: { poner: (m) => tarjeta.modelos.push(m), avisarVuelo: (t) => tarjeta.avisos.push(t) } }
+    ? { modelo: modeloCortina, zoomMinimo: CONFIG.historia.zoomMinimo, textos: TEXTOS_864, avisoVuelo, fondo: "ortofoto", paleta: "hiloFino", vista: { poner: (m) => tarjeta.modelos.push(m), avisarVuelo: (t) => tarjeta.avisos.push(t) } }
     : null;
+  vista.comparaciones = [];
+  vista.ponerComparacion = (abierta, paleta) => vista.comparaciones.push([abierta, paleta]);
   const enlaces = [];
   const config = { ...CONFIG, zona: Object.freeze({ ...CONFIG.zona, zoomMinimo: null }) };
   const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config, modos: modosDe(MODOS), recorridos, historia, alCambiarEnlace: (e) => enlaces.push(e) });
@@ -11634,6 +11661,8 @@ async function conHistoria({ enlace = {}, col = COL_862, zoom = 15, conHistoriaI
   await esperar();
   return { ctl, mapa, vista, ctx, tarjeta, enlaces, abiertos, llamadas, ultimo: () => tarjeta.modelos.at(-1) };
 }
+// El enlace de un tramo con su comparación abierta, como lo deja `normalizarEnlace` (#1126).
+const COMPARANDO_864 = (extra = {}) => ({ municipio: MUNI_864.ine, tramo: TRAMO_862.id, modo: "cuida", comparar: true, ...extra });
 
 test("unidad: H864 capaDePlantilla acepta solo la plantilla exacta del sink y una capa del patrón cerrado", () => {
   assert.equal(capaDePlantilla(PLANTILLA_864), "AMS_1956-1957");
@@ -11688,7 +11717,7 @@ test("H864 CA10: vuelosDeCortina saca de la tabla solo los vuelos del IGN y es e
 });
 
 test("H864 CA2: con tabla, la base es la ortofoto, la cortina pone el vuelo más antiguo y la línea dice qué es cada lado", async () => {
-  const h = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" } });
+  const h = await conHistoria({ enlace: COMPARANDO_864() });
   assert.equal(h.mapa.r.fondos.at(-1), "ortofoto");
   const m = h.ultimo();
   assert.equal(m.estado, "lista");
@@ -11698,10 +11727,11 @@ test("H864 CA2: con tabla, la base es la ortofoto, la cortina pone el vuelo más
   assert.equal(typeof alFallar, "function");
   assert.deepEqual(puesta, { servidor: SERVIDOR_CORTINA, capaWms: "AMS_1956-1957", limites: MUNI_864.bbox, zoomMinimo: CONFIG.historia.zoomMinimo });
   assert.equal(h.mapa.r.paletas.at(-1), "hiloFino");
+  assert.deepEqual(h.vista.comparaciones.at(-1), [true, "hiloFino"]);
 });
 
-test("H864 CA4: cambiar el vuelo cambia la capa y la atribución; salir del modo la quita", async () => {
-  const h = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" } });
+test("H864 CA4: cambiar el vuelo cambia la capa y la atribución; cerrar la comparación la quita", async () => {
+  const h = await conHistoria({ enlace: COMPARANDO_864() });
   const ATR_1956 = "Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es";
   const ORTO_ATR = CONFIG.fondos.find((f) => f.id === "ortofoto").atribuciones;
   assert.ok(h.mapa.r.atribuciones.at(-1).includes(ATR_1956));
@@ -11714,26 +11744,29 @@ test("H864 CA4: cambiar el vuelo cambia la capa y la atribución; salir del modo
   assert.ok(!h.mapa.r.atribuciones.at(-1).includes(ATR_1956), "la del vuelo anterior se va");
   h.ctl.elegirVuelo("2009");
   assert.equal(h.mapa.r.cortinas.length, n + 1, "el mismo vuelo no se vuelve a pedir");
-  assert.deepEqual(h.enlaces.at(-1), { municipio: MUNI_864.ine, tramo: null, modo: "historia", vuelo: "2009" });
+  assert.deepEqual(h.enlaces.at(-1), { municipio: MUNI_864.ine, tramo: TRAMO_862.id, modo: "cuida", vuelo: "2009" });
   const quitadas = h.mapa.r.quitadasCortina;
-  h.ctl.elegirModo("caminos");
+  assert.equal(h.ctl.cerrarComparacion(), true);
   assert.equal(h.mapa.r.quitadasCortina, quitadas + 1);
   assert.equal(h.tarjeta.modelos.at(-1), null, "la tarjeta se va");
   assert.ok(!h.mapa.r.atribuciones.at(-1).includes("PNOA 2009 CC-BY 4.0 scne.es"));
-  assert.ok(!("vuelo" in h.enlaces.at(-1)), "vuelo= solo con modo=historia");
+  assert.ok(!("vuelo" in h.enlaces.at(-1)), "vuelo= solo con la comparación abierta");
+  assert.ok(h.vista.ficha !== null, "la ficha sigue abierta");
 });
 
-test("H864 CA5: sin municipio, sin tabla o sin zoom no hay cortina y la tarjeta dice qué falta", async () => {
-  const espana = await conHistoria({ enlace: { modo: "historia" } });
-  assert.equal(espana.ultimo().estado, "sinDatos");
-  assert.equal(espana.ultimo().mensaje, "Acércate a un municipio con datos para comparar vuelos.");
+test("H864 CA5: sin vuelos del IGN, mientras carga o sin zoom no hay cortina y la tarjeta dice qué pasa", async () => {
+  // Sin municipio o sin vuelos del IGN en la tabla: «sinVuelos» (#1126), sin selector ni cortina.
+  assert.equal(modeloCortina({ municipio: false, tabla: TABLA_864, zoom: 15, zoomMinimo: 13, textos: TEXTOS_864 }).estado, "sinVuelos");
+  const soloIdem = { ...TABLA_864, vuelos: TABLA_864.vuelos.filter((v) => !/ign\.es/.test(v.plantilla_url ?? "")) };
+  const sin = modeloCortina({ municipio: true, tabla: soloIdem, zoom: 15, zoomMinimo: 13, textos: TEXTOS_864 });
+  assert.deepEqual([sin.estado, sin.mensaje, sin.vuelos, sin.linea], ["sinVuelos", TEXTOS_864.sinVuelos, [], null]);
+  assert.equal(modeloCortina({ municipio: true, tabla: null, zoom: 15, zoomMinimo: 13, textos: TEXTOS_864 }).estado, "sinVuelos");
+  // Sin la ficha de un tramo con recorrido la comparación no se abre.
+  const espana = await conHistoria({ enlace: { modo: "cuida" } });
+  assert.equal(espana.ctl.abrirComparacion(), false);
   assert.equal(espana.mapa.r.cortinas.length, 0);
-  const sinTabla = copia(COL_862);
-  delete sinTabla.properties.recorrido;
-  const vacio = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" }, col: sinTabla });
-  assert.equal(vacio.ultimo().estado, "sinDatos");
-  assert.equal(vacio.mapa.r.cortinas.length, 0);
-  const lejos = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" }, zoom: CONFIG.historia.zoomMinimo - 1 });
+  // Lejos: acerca el mapa al tramo; si aún queda lejos, «lejos» y ninguna tesela histórica.
+  const lejos = await conHistoria({ enlace: COMPARANDO_864(), zoom: CONFIG.historia.zoomMinimo - 1 });
   assert.equal(lejos.ultimo().estado, "lejos");
   assert.equal(lejos.ultimo().mensaje, "Acércate más para ver la cortina.");
   assert.equal(lejos.ultimo().linea, null, "sin cortina, la línea no diría la verdad");
@@ -11750,34 +11783,40 @@ test("H864 CA5: sin municipio, sin tabla o sin zoom no hay cortina y la tarjeta 
   assert.equal(modeloCortina({ municipio: true, tabla: undefined, zoom: 15, zoomMinimo: 13, textos: TEXTOS_864 }).estado, "cargando");
 });
 
-test("H864 CA6: con un tramo abierto el botón abre el reproductor de #862; sin tramo está desactivado y dice por qué", async () => {
-  const h = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" } });
-  assert.deepEqual(h.ultimo().boton, { activo: false, pista: "Elige un tramo en el mapa para ver cómo ha cambiado." });
-  const t = await conHistoria({ enlace: { municipio: MUNI_864.ine, tramo: TRAMO_862.id, modo: "historia" } });
-  assert.deepEqual(t.ultimo().boton, { activo: true, pista: null });
+test("H864 CA6: la ficha de un tramo con recorrido ofrece la comparación; desde ella se abre el reproductor de #862", async () => {
+  const t = await conHistoria({ enlace: { municipio: MUNI_864.ine, tramo: TRAMO_862.id, modo: "cuida" } });
+  assert.equal(t.vista.ficha.comparar, true, "#1126: el botón de la ficha abre la comparación");
+  assert.equal(t.ultimo(), null, "sin pedirla no hay tarjeta");
+  assert.equal(t.ctl.abrirComparacion(), true);
+  assert.equal(t.ultimo().estado, "lista");
   assert.equal(t.ctl.abrirRecorrido(), true);
   assert.equal(t.abiertos.length, 1, "el mismo reproductor de #862");
   assert.equal(t.abiertos[0].recorrido.tipoCierre, "tramo");
   assert.equal(t.enlaces.at(-1).historia, true);
   t.ctl.cerrarFicha();
-  assert.equal(t.ultimo().boton.activo, false);
+  assert.equal(t.ultimo(), null, "con la ficha se va la comparación");
+  assert.equal(t.mapa.r.cortinas.length, 1);
+  assert.equal(t.mapa.r.quitadasCortina, 1);
+  // Sin la inyección de la comparación, la ficha ofrece el reproductor de siempre.
+  const sin = await conHistoria({ enlace: { municipio: MUNI_864.ine, tramo: TRAMO_862.id, modo: "cuida" }, conHistoriaInyectada: false });
+  assert.equal(sin.vista.ficha.comparar, undefined);
+  assert.equal(sin.ctl.abrirComparacion(), false);
 });
 
-test("H864 CA7: modo Historia con trazo fino, indicios en un ajuste apagado y sin ajuste de fondo", async () => {
-  const h = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" } });
-  const visibles = Object.fromEntries(h.mapa.r.mostradas);
-  assert.equal(h.ctl.estado.capas.discrepancias.visible, false);
-  assert.equal(h.ctl.estado.capas.candidatos.visible, false);
-  assert.equal(h.ctl.estado.capas.vias_pecuarias.visible, true);
-  assert.equal(h.ctl.estado.capas.camino_actual.visible, true);
-  assert.ok(visibles !== null);
-  assert.deepEqual(HISTORIA_864.ajustes.map((a) => [a.id, a.texto]), [["vias", "Vías pecuarias"], ["camino", "Camino actual"], ["indicios", "Estado de los caminos"]]);
-  assert.ok(HISTORIA_864.ajustes.every((a) => a.tipo !== "fondo"));
-  h.ctl.cambiarAjuste("indicios");
-  assert.equal(h.ctl.estado.capas.discrepancias.visible, true);
-  // El fondo no se cambia en este modo.
+test("H864 CA7: la comparación pone el trazo fino y la ortofoto, bloquea el fondo y al cerrar devuelve los de antes", async () => {
+  const h = await conHistoria({ enlace: { municipio: MUNI_864.ine, tramo: TRAMO_862.id, modo: "cuida" } });
+  h.ctl.cambiarFondo("mapa");
+  assert.equal(h.ctl.estado.fondo, "mapa");
+  h.ctl.abrirComparacion();
+  assert.equal(h.ctl.estado.fondo, "ortofoto");
+  assert.equal(h.mapa.r.paletas.at(-1), "hiloFino");
+  // El fondo no se cambia con la comparación abierta.
   h.ctl.cambiarFondo("mapa");
   assert.equal(h.ctl.estado.fondo, "ortofoto");
+  h.ctl.cerrarComparacion();
+  assert.equal(h.ctl.estado.fondo, "mapa", "vuelve el fondo elegido");
+  assert.equal(h.mapa.r.paletas.at(-1), CUIDA_864.paleta, "y la paleta de la pestaña");
+  assert.deepEqual(h.vista.comparaciones.at(-1), [false, CUIDA_864.paleta]);
   // Trazo fino: el mismo patrón y los mismos colores que «hilo roto», más fino y sin rojo.
   const { estilo, estiloTrazado, TRAZO } = estilosMod;
   for (const tema of ["claro", "oscuro"]) {
@@ -11795,24 +11834,23 @@ test("H864 CA7: modo Historia con trazo fino, indicios en un ajuste apagado y si
   assert.deepEqual(estilo("caminoActual", "normal", "claro", false, "hiloRoto"), estilo("caminoActual", "normal", "claro"));
 });
 
-test("H864 CA8: ?modo=historia&vuelo= restaura el vuelo; uno que no está se ignora y el enlace se reescribe sin él", async () => {
-  assert.deepEqual(leerEnlace("?municipio=28043&modo=historia&vuelo=2009"), { municipio: "28043", tramo: null, modo: "historia", vuelo: "2009" });
-  assert.deepEqual(leerEnlace("?municipio=28043&modo=historia&vuelo=1956-1957"), { municipio: "28043", tramo: null, modo: "historia", vuelo: "1956-1957" });
-  assert.deepEqual(leerEnlace("?municipio=28043&modo=ruta&vuelo=2009"), { municipio: "28043", tramo: null, modo: "ruta" }, "solo con modo=historia");
-  assert.deepEqual(leerEnlace("?municipio=28043&modo=historia&vuelo=PNOA2009"), { municipio: "28043", tramo: null, modo: "historia" });
-  assert.deepEqual(leerEnlace("?municipio=28043&vuelo=2009"), { municipio: "28043", tramo: null, modo: null });
-  assert.equal(escribirEnlace({ municipio: "28043", tramo: "0123456789abcdef", modo: "historia", vuelo: "2009", historia: true }), "?municipio=28043&tramo=0123456789abcdef&modo=historia&vuelo=2009&historia=1");
-  assert.equal(escribirEnlace({ municipio: "28043", modo: "caminos", vuelo: "2009" }), "?municipio=28043&modo=caminos");
+test("H864 CA8: ?modo=cuida&tramo=&vuelo= restaura el vuelo; uno que no está se ignora y el enlace se reescribe sin él", async () => {
+  assert.deepEqual(leerEnlace("?municipio=28043&tramo=0123456789abcdef&modo=cuida&vuelo=2009"), { municipio: "28043", tramo: "0123456789abcdef", modo: "cuida", vuelo: "2009" });
+  assert.deepEqual(leerEnlace("?municipio=28043&tramo=0123456789abcdef&modo=historia&vuelo=1956-1957").vuelo, "1956-1957");
+  assert.deepEqual(leerEnlace("?municipio=28043&modo=cuida&vuelo=2009"), { municipio: "28043", tramo: null, modo: "cuida" }, "solo con un tramo");
+  assert.deepEqual(leerEnlace("?municipio=28043&tramo=0123456789abcdef&modo=cuida&vuelo=PNOA2009"), { municipio: "28043", tramo: "0123456789abcdef", modo: "cuida" });
+  assert.equal(escribirEnlace({ municipio: "28043", tramo: "0123456789abcdef", modo: "cuida", vuelo: "2009", historia: true }), "?municipio=28043&tramo=0123456789abcdef&modo=cuida&vuelo=2009&historia=1");
+  assert.equal(escribirEnlace({ municipio: "28043", modo: "cuida", vuelo: "2009" }), "?municipio=28043&modo=cuida", "sin tramo no hay vuelo");
   assert.equal(escribirEnlace({ municipio: "28043" }), "?municipio=28043", "los de antes, igual");
-  const h = await conHistoria({ enlace: leerEnlace(`?municipio=${MUNI_864.ine}&modo=historia&vuelo=2017`) });
+  const h = await conHistoria({ enlace: normalizarEnlace(leerEnlace(`?municipio=${MUNI_864.ine}&tramo=${TRAMO_862.id}&modo=cuida&vuelo=2017`)) });
   assert.equal(h.ultimo().vuelo.periodo, "2017");
   assert.equal(h.mapa.r.cortinas.at(-1).capaWms, "PNOA2017");
   assert.equal(h.enlaces.at(-1).vuelo, "2017");
-  const malo = await conHistoria({ enlace: leerEnlace(`?municipio=${MUNI_864.ine}&modo=historia&vuelo=1975`) });
+  const malo = await conHistoria({ enlace: COMPARANDO_864({ vuelo: "1975" }) });
   assert.equal(malo.ultimo().vuelo.periodo, "1956-1957", "la IDEM no está en la cortina: el más antiguo");
-  assert.ok(!("vuelo" in malo.enlaces.at(-1)), "y el enlace se reescribe sin él");
-  // Sin la inyección (marca de textos a null) el modo no hace nada y no hay cortina.
-  const sin = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" }, conHistoriaInyectada: false });
+  assert.equal(malo.enlaces.at(-1).vuelo, "1956-1957", "y el enlace lleva el que se ve");
+  // Sin la inyección (marca de textos a null) no hay comparación ni cortina.
+  const sin = await conHistoria({ enlace: COMPARANDO_864(), conHistoriaInyectada: false });
   assert.equal(sin.mapa.r.cortinas.length, 0);
 });
 
@@ -11829,7 +11867,7 @@ function vistaHistoriaFalsa() {
     raiz: doc.raiz,
     textos: TEXTOS_864,
     logica: { valorDeCortina },
-    acciones: { alElegirVuelo: (p) => acciones.vuelos.push(p), alMoverCortina: (f) => acciones.fracciones.push(f), alVerRecorrido: () => (acciones.recorridos += 1) },
+    acciones: { alElegirVuelo: (p) => acciones.vuelos.push(p), alMoverCortina: (f) => acciones.fracciones.push(f), alVerRecorrido: () => (acciones.recorridos += 1), alCerrar: () => (acciones.cierres = (acciones.cierres ?? 0) + 1) },
   });
   const todos = () => hijos(doc.raiz);
   const porId = (id) => todos().find((n) => n.getAttribute("id") === id);
@@ -11901,26 +11939,23 @@ test("H864 CA3: mapa.js pone una sola capa WMS del vuelo, recortada hasta la lí
   assert.equal(rotulos.opciones.minZoom, 7, "los rótulos, desde el zoom 7 (400 del IGN a 5–6 en los bordes)");
 });
 
-test("H864 CA9: orden de tabulación selector, cortina, botón; el botón sin tramo sigue enfocable con su pista", () => {
+test("H864 CA9: orden de tabulación selector, cortina, «Ver vuelo a vuelo», «Cerrar la comparación»", () => {
   const { vh, acciones, doc } = vistaHistoriaFalsa();
-  const sinTramo = modeloCortina({ municipio: true, tabla: TABLA_864, zoom: 15, zoomMinimo: 13, textos: TEXTOS_864 });
-  vh.poner(sinTramo);
+  const modelo = modeloCortina({ municipio: true, tabla: TABLA_864, zoom: 15, zoomMinimo: 13, textos: TEXTOS_864 });
+  vh.poner(modelo);
   const enfocables = hijos(doc.raiz).filter((n) => ["select", "input", "button"].includes(n.tagName ?? n.tag));
-  assert.deepEqual(enfocables.map((n) => n.getAttribute("id")), ["historia-vuelo", "historia-cortina", "historia-recorrido"]);
+  assert.deepEqual(enfocables.map((n) => n.getAttribute("id")), ["historia-vuelo", "historia-cortina", "historia-recorrido", "historia-cerrar"]);
   const etiqueta = hijos(doc.raiz).find((n) => (n.tagName ?? n.tag) === "label");
   assert.equal(etiqueta.getAttribute("for"), "historia-vuelo");
   assert.equal(etiqueta.textContent, "Vuelo de la izquierda");
-  const boton = enfocables[2];
-  assert.equal(boton.textContent, "Ver cómo ha cambiado");
-  assert.equal(boton.getAttribute("aria-disabled"), "true");
-  assert.equal(boton.getAttribute("disabled"), null, "no sale del orden de tabulación");
-  assert.equal(boton.getAttribute("aria-describedby"), "historia-pista");
-  boton.disparar("click");
-  assert.equal(acciones.recorridos, 0);
-  vh.poner({ ...sinTramo, boton: { activo: true, pista: null } });
+  const [selector, , boton, cerrar] = enfocables;
+  assert.equal(boton.textContent, "Ver vuelo a vuelo");
+  assert.equal(boton.getAttribute("aria-disabled"), null, "#1126: siempre activo, hay tramo");
   boton.disparar("click");
   assert.equal(acciones.recorridos, 1);
-  const selector = enfocables[0];
+  assert.equal(cerrar.textContent, "Cerrar la comparación");
+  cerrar.disparar("click");
+  assert.equal(acciones.cierres, 1);
   assert.deepEqual(hijos(selector).map((o) => o.textContent), ["1956-1957", "1997-2003", "2009", "2017", "2023"]);
   selector.value = "2017";
   selector.disparar("change");
@@ -11929,25 +11964,25 @@ test("H864 CA9: orden de tabulación selector, cortina, botón; el botón sin tr
   assert.equal(doc.raiz.getAttribute("hidden"), "");
 });
 
-test("H864 CA9: el cambio a Historia se anuncia «Modo Historia»", async () => {
-  const h = await conHistoria({ enlace: { municipio: MUNI_864.ine } });
-  h.ctl.elegirModo("historia");
-  assert.equal(h.vista.anuncios.at(-1), "Modo Historia");
+test("H864 CA9: el cambio de pestaña se anuncia «Pestaña {nombre}» y cierra la comparación", async () => {
+  const h = await conHistoria({ enlace: COMPARANDO_864() });
+  h.ctl.elegirModo("conoce");
+  assert.equal(h.vista.anuncios.at(-1), "Pestaña Conoce");
+  assert.equal(h.ultimo(), null);
+  assert.equal(h.mapa.r.quitadasCortina, 1);
 });
 
-test("H864 CA13: validarModos exige a un modo con cortina capas, el fondo ortofoto y ningún ajuste de fondo", () => {
+test("H864 CA13: validarModos rechaza la cortina como modo y Cuida nace con los tramos encendidos", () => {
   const P = estilosMod.PALETAS;
   assert.equal(validarModos(MODOS, CONFIG.capas, CONFIG.fondos, P), true);
-  assert.equal(MODOS.at(-1).id, "historia", "cuarto, tras los existentes");
-  const otros = MODOS.filter((m) => m.id !== "historia");
-  const con = (cambio) => () => validarModos([...otros, { ...HISTORIA_864, ...cambio }], CONFIG.capas, CONFIG.fondos, P);
-  assert.throws(con({ fondo: "mapa" }), /fondo ortofoto/);
-  assert.throws(con({ ajustes: [...HISTORIA_864.ajustes.slice(0, 2), { id: "fondo", tipo: "fondo" }], apagadas: [] }), /ajuste de fondo/);
-  assert.throws(con({ capas: [], ajustes: HISTORIA_864.ajustes, apagadas: [], etiquetas: [] }), /./);
-  assert.throws(con({ cortina: "sí" }), /booleano/);
+  assert.equal(MODOS.some((m) => "cortina" in m), false, "#1126: ningún modo con cortina");
+  const otros = MODOS.filter((m) => m.id !== "cuida");
+  const con = (cambio) => () => validarModos([...otros, { ...CUIDA_864, ...cambio }], CONFIG.capas, CONFIG.fondos, P);
+  assert.throws(con({ cortina: true }), /ADR 0181/);
+  assert.throws(con({ capas: [], ajustes: CUIDA_864.ajustes, apagadas: [], etiquetas: [] }), /./);
   assert.throws(con({ apagadas: ["montes_utilidad_publica"] }), /apaga/);
   assert.throws(con({ apagadas: "discrepancias" }), /lista/);
-  assert.deepEqual(Object.entries(visiblesDelModo(HISTORIA_864, CONFIG.capas)).filter(([, v]) => v).map(([k]) => k).sort(), ["camino_actual", "vias_pecuarias"]);
+  assert.deepEqual(Object.entries(visiblesDelModo(CUIDA_864, CONFIG.capas)).filter(([, v]) => v).map(([k]) => k).sort(), ["camino_actual", "candidatos", "discrepancias", "vias_pecuarias"]);
 });
 
 
@@ -11956,7 +11991,7 @@ const AVISO_VUELO_912 = CONFIG.textos.vueloNoDisponible;
 const ultimoAviso = (t) => t.avisos.at(-1);
 
 test("H912 CA1: un tileerror de la cortina muestra una vez el aviso (y mapa.js solo avisa si la capa sigue puesta)", async () => {
-  const { mapa, tarjeta, ctl } = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" }, avisoVuelo: AVISO_VUELO_912 });
+  const { mapa, tarjeta, ctl } = await conHistoria({ enlace: COMPARANDO_864(), avisoVuelo: AVISO_VUELO_912 });
   assert.equal(mapa.r.cortinas.length, 1);
   assert.equal(ultimoAviso(tarjeta), null, "al poner la cortina el aviso está oculto");
   const { alFallar } = mapa.r.cortinas[0];
@@ -11987,7 +12022,7 @@ test("H912 CA1: un tileerror de la cortina muestra una vez el aviso (y mapa.js s
 });
 
 test("H912 CA2: el aviso no quita la capa ni cambia el modelo de la cortina", async () => {
-  const { mapa, tarjeta } = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" }, avisoVuelo: AVISO_VUELO_912 });
+  const { mapa, tarjeta } = await conHistoria({ enlace: COMPARANDO_864(), avisoVuelo: AVISO_VUELO_912 });
   const antes = JSON.stringify(tarjeta.modelos.at(-1));
   mapa.r.cortinas[0].alFallar();
   assert.equal(mapa.r.quitadasCortina, 0);
@@ -11996,7 +12031,7 @@ test("H912 CA2: el aviso no quita la capa ni cambia el modelo de la cortina", as
 });
 
 test("H912 CA3: el fallo de la cortina no activa el aviso del mapa base ni al revés", async () => {
-  const { ctl, mapa, vista, tarjeta } = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" }, avisoVuelo: AVISO_VUELO_912 });
+  const { ctl, mapa, vista, tarjeta } = await conHistoria({ enlace: COMPARANDO_864(), avisoVuelo: AVISO_VUELO_912 });
   const base = [];
   vista.mostrarAvisoBase = (t) => base.push(t);
   mapa.r.cortinas[0].alFallar();
@@ -12004,13 +12039,13 @@ test("H912 CA3: el fallo de la cortina no activa el aviso del mapa base ni al re
   ctl.falloTesela();
   assert.equal(base.length, 1, "el fondo sí, aparte");
   assert.equal(tarjeta.avisos.filter((t) => t === AVISO_VUELO_912).length, 1);
-  const otro = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" }, avisoVuelo: AVISO_VUELO_912 });
+  const otro = await conHistoria({ enlace: COMPARANDO_864(), avisoVuelo: AVISO_VUELO_912 });
   otro.ctl.falloTesela();
   assert.equal(otro.tarjeta.avisos.includes(AVISO_VUELO_912), false, "un fallo del fondo no activa el de la cortina");
 });
 
-test("H912 CA4: otro vuelo, salir del modo o cambiar de municipio oculta el aviso y la capa nueva puede volver a avisar", async () => {
-  const { ctl, mapa, tarjeta } = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" }, avisoVuelo: AVISO_VUELO_912 });
+test("H912 CA4: otro vuelo, cerrar la comparación o cambiar de municipio oculta el aviso y la capa nueva puede volver a avisar", async () => {
+  const { ctl, mapa, tarjeta } = await conHistoria({ enlace: COMPARANDO_864(), avisoVuelo: AVISO_VUELO_912 });
   mapa.r.cortinas[0].alFallar();
   assert.equal(ultimoAviso(tarjeta), AVISO_VUELO_912);
   const otro = vuelosDeCortina(TABLA_864).find((v) => v.periodo !== mapa.r.cortinas[0].capaWms.replace("AMS_", "") && v.capa !== mapa.r.cortinas[0].capaWms);
@@ -12021,12 +12056,12 @@ test("H912 CA4: otro vuelo, salir del modo o cambiar de municipio oculta el avis
   assert.equal(ultimoAviso(tarjeta), null, "la capa vieja ya no avisa");
   mapa.r.cortinas[1].alFallar();
   assert.equal(ultimoAviso(tarjeta), AVISO_VUELO_912, "la capa nueva sí");
-  ctl.elegirModo("caminos");
-  assert.equal(ultimoAviso(tarjeta), null, "salir del modo: aviso oculto");
+  ctl.cerrarComparacion();
+  assert.equal(ultimoAviso(tarjeta), null, "cerrar la comparación: aviso oculto");
 });
 
 test("H912 CA5: sin la marca no se muestra ningún texto", async () => {
-  const { mapa, tarjeta } = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" }, avisoVuelo: null });
+  const { mapa, tarjeta } = await conHistoria({ enlace: COMPARANDO_864(), avisoVuelo: null });
   mapa.r.cortinas[0].alFallar();
   assert.equal(tarjeta.avisos.some((t) => typeof t === "string"), false);
 });
@@ -12142,7 +12177,7 @@ test("H974 CA5: el texto del rótulo entra con textContent y un atenuado no tien
 
 // ---------- H973: conservar el indicio al cambiar de modo ----------
 async function conIndicioAbierto(modo) {
-  const r = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
+  const r = await conRuta({ enlace: leerEnlace(`?modo=recorre&via=${VIA_EJE}`) });
   assert.equal(r.ctl.abrirIndicioDeRuta(`${R_A.ine}:${ID1}`), true);
   r.ctl.elegirModo(modo);
   await esperar();
@@ -12151,36 +12186,39 @@ async function conIndicioAbierto(modo) {
 }
 
 test("H973 CA1: de Caminos a Ruta con un indicio abierto, queda la vía del indicio, el indicio y el enlace", async () => {
-  const r = await conIndicioAbierto("caminos");
-  assert.equal(r.enlaces.at(-1).via, undefined, "en Caminos no hay vía");
-  r.ctl.elegirModo("ruta");
+  // #1126: Caminos y Ruta son hoy Cuida y Recorre.
+  const r = await conIndicioAbierto("cuida");
+  assert.equal(r.enlaces.at(-1).via, undefined, "en Cuida no hay vía");
+  r.ctl.elegirModo("recorre");
   for (let i = 0; i < 5; i++) await esperar();
   assert.deepEqual(r.mapa.r.selecciones.at(-1), ["discrepancias", `${R_A.ine}:${ID1}`]);
   assert.notEqual(r.vista.ficha, null);
-  assert.deepEqual(r.enlaces.at(-1), { municipio: R_A.ine, tramo: ID1, modo: "ruta", via: VIA_EJE });
+  assert.deepEqual(r.enlaces.at(-1), { municipio: R_A.ine, tramo: ID1, modo: "recorre", via: VIA_EJE });
 });
 
 test("H973 CA2: un indicio sin vía conocida no rompe el paso a Ruta", async () => {
-  const r = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
+  const r = await conRuta({ enlace: leerEnlace(`?modo=recorre&via=${VIA_EJE}`) });
   const f = r.mapa.r.anadidas.filter((a) => a.id === "discrepancias").at(-1).geojson.features.find((x) => x.id === `${R_A.ine}:${ID1}`);
   delete f.properties.tramo.via;
   r.ctl.abrirIndicioDeRuta(`${R_A.ine}:${ID1}`);
-  r.ctl.elegirModo("caminos");
-  r.ctl.elegirModo("ruta");
+  r.ctl.elegirModo("cuida");
+  r.ctl.elegirModo("recorre");
   for (let i = 0; i < 5; i++) await esperar();
   assert.equal(r.enlaces.at(-1).via, undefined);
 });
 
 test("H973 CA3: al pasar a Historia con un indicio abierto, su capa se enciende y sigue seleccionado", async () => {
-  const r = await conIndicioAbierto("historia");
+  // #1126: Historia ya no es una pestaña; vale para Cuida, donde la capa se enciende igual.
+  const r = await conIndicioAbierto("cuida");
   assert.equal(r.vista.marcadas.discrepancias, true);
   assert.notEqual(r.vista.ficha, null);
-  assert.deepEqual(r.enlaces.at(-1), { municipio: R_A.ine, tramo: ID1, modo: "historia" });
+  assert.deepEqual(r.enlaces.at(-1), { municipio: R_A.ine, tramo: ID1, modo: "cuida" });
 });
 
 test("H973 CA4: sin indicio seleccionado, Historia mantiene los indicios apagados", async () => {
-  const r = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
-  r.ctl.elegirModo("historia");
+  // #1126: lo mismo en Conoce, la pestaña sin el estado de los caminos.
+  const r = await conRuta({ enlace: leerEnlace(`?modo=recorre&via=${VIA_EJE}`) });
+  r.ctl.elegirModo("conoce");
   assert.notEqual(r.vista.marcadas.discrepancias, true);
 });
 
@@ -12259,23 +12297,30 @@ const indiciosCon1108 = () => {
 };
 
 test("H1108 CA1: sin estado en el enlace, vías y camino encendidos y el estado de los caminos apagado en todo modo", async () => {
+  // #1126 (ADR 0181): salvo en Cuida, la pestaña de los tramos por comprobar, que los enciende al entrar
+  // (con su aviso al lado); al cargar el visor (Conoce) siguen apagados.
   for (const modo of MODOS) {
     for (const enlace of [{ modo: modo.id }, { modo: modo.id, municipio: INDICE.municipios[0].ine }]) {
       const { ctl } = await conModos({ enlace, elegir: false });
       const v = visiblesDe(ctl);
       for (const id of ["vias_pecuarias", "camino_actual"]) assert.equal(v[id], true, `${modo.id} ${id}`);
-      for (const id of ESTADO_1108) assert.equal(v[id], false, `${modo.id} ${id}`);
+      const cuida = modo.id === "cuida";
+      for (const id of ESTADO_1108) assert.equal(v[id], cuida && id !== "discrepancias_informativas", `${modo.id} ${id}`);
     }
   }
 });
 
 test("H1108 CA2: un único control «Estado de los caminos» enciende y apaga las dos capas en cada modo", async () => {
-  const objetos = new Set(MODOS.map((m) => m.ajustes.find((a) => a.texto === "Estado de los caminos")));
+  // #1126: el control está en Recorre y en Cuida; Conoce no lo lleva (sus capas no incluyen los tramos).
+  const conControl = MODOS.filter((m) => m.ajustes.some((a) => a.texto === "Estado de los caminos"));
+  assert.deepEqual(conControl.map((m) => m.id), ["recorre", "cuida"]);
+  const objetos = new Set(conControl.map((m) => m.ajustes.find((a) => a.texto === "Estado de los caminos")));
   assert.equal(objetos.size, 1, "el mismo control en todos los modos");
-  for (const modo of MODOS) {
+  for (const modo of conControl) {
     const { ctl, vista } = await conModos({ enlace: { modo: modo.id }, elegir: false });
     const activo = () => vista.ajustes.find((a) => a.texto === "Estado de los caminos").activo;
-    assert.equal(activo(), false);
+    assert.equal(activo(), modo.id === "cuida");
+    if (activo()) ctl.cambiarAjuste("indicios");
     ctl.cambiarAjuste("indicios");
     assert.deepEqual(["discrepancias", "candidatos"].map((id) => ctl.estado.capas[id].visible), [true, true], modo.id);
     assert.equal(activo(), true);
@@ -12300,7 +12345,7 @@ test("H1108 CA2: un enlace a un tramo pide y enciende su capa, aunque las capas 
 });
 
 test("H1108 CA2: en Ruta, apagado el control, la cinta no marca tramos ni dice que no los haya", async () => {
-  const r = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`), encendido: false });
+  const r = await conRuta({ enlace: leerEnlace(`?modo=recorre&via=${VIA_EJE}`), encendido: false });
   assert.equal(r.ultimo().apagado, true);
   r.ctl.cambiarAjuste("indicios");
   await esperar();
@@ -12383,7 +12428,7 @@ test("H1108 CA6: la ficha de una vía también invita, con enlace a contacto", (
 });
 
 test("H1108 CA2: con solo los revisados encendidos la cinta no pide encender el control, y avisa de que no los pinta", async () => {
-  const r = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`), encendido: false });
+  const r = await conRuta({ enlace: leerEnlace(`?modo=recorre&via=${VIA_EJE}`), encendido: false });
   assert.equal(r.ultimo().apagado, true);
   r.ctl.cambiarCapa("candidatos", true);
   await esperar();
@@ -12533,11 +12578,11 @@ test("H1108 ZOOM: mapa.js repinta al cambiar el zoom y la zona de toque no adelg
 
   // Desde #1122 el fichero se pide al arrancar (el botón de la cabecera depende de él), una sola vez.
   test("H1112 CA1: relatos.json se pide una sola vez, al arrancar, también en Historia y Ruta", async () => {
-    for (const modo of [null, "historia", "ruta"]) {
+    for (const modo of [null, "cuida", "recorre"]) {
       const d = await conRelatos(JSON1112(), { enlace: { municipio: A.ine, ...(modo ? { modo } : {}) }, modos: modo ? modosDe() : null });
       assert.equal(d.pedidas(), 1);
       pulsar(d.mapa, "vias_pecuarias", 0);
-      if (modo === "ruta") pulsar(d.mapa, "vias_pecuarias", 0); // el primer toque elige la vía
+      if (modo === "recorre") pulsar(d.mapa, "vias_pecuarias", 0); // el primer toque elige la vía
       await d.espera();
       assert.equal(d.vista.ficha.tipo, "via", String(modo));
       assert.equal(d.pedidas(), 1);
@@ -12549,7 +12594,7 @@ test("H1108 ZOOM: mapa.js repinta al cambiar el zoom y la zona de toque no adelg
     for (const otro of ["?relato=otra", "?relato=", "?relato=RED", "?relato=red2"]) assert.ok(!("relato" in leerEnlace(otro)), otro);
     assert.equal(escribirEnlace({ municipio: "28043", modo: "ruta", relato: "red" }), "?municipio=28043&modo=ruta&relato=red");
     assert.equal(escribirEnlace({ relato: "x" }), "");
-    for (const enlace of ["", "?municipio=28043", "?municipio=28043&tramo=2801301&historia=1", "?modo=historia&vuelo=2009"]) {
+    for (const enlace of ["", "?municipio=28043", "?municipio=28043&tramo=2801301&historia=1", "?municipio=28043&tramo=0123456789abcdef&modo=cuida&vuelo=2009"]) {
       assert.equal(escribirEnlace(leerEnlace(enlace)), enlace);
     }
     const d = await conRelatos(JSON1112(), { enlace: leerEnlace("?relato=red") });
@@ -12576,7 +12621,8 @@ test("H1108 ZOOM: mapa.js repinta al cambiar el zoom y la zona de toque no adelg
 
   test("H1122 CA1: la cabecera lleva el enlace a `?relato=red` con el rótulo de la configuración", () => {
     const html = readFileSync(join(FIXTURES, "..", "..", "..", "..", "site", "index.html"), "utf8");
-    const nav = html.match(/<nav class="pc-invitacion"[\s\S]*?<\/nav>/)[0];
+    // #1126: la invitación de la cabecera pasa a la tarjeta de Conoce, en el dock.
+    const nav = html.match(/<section class="pc-conoce"[\s\S]*?<\/section>/)[0];
     assert.ok(nav.includes(`id="historia-red" href="?relato=red">${CONFIG.relatos.textos.panel}</a>`));
   });
 
@@ -12628,7 +12674,7 @@ test("H1108 ZOOM: mapa.js repinta al cambiar el zoom y la zona de toque no adelg
     vista.ponerRelatoRed("La historia de la red");
     assert.ok(!("hidden" in enlace.atributos));
     const css = readFileSync(join(FIXTURES, "..", "..", "..", "..", "site", "estilo.css"), "utf8");
-    assert.ok(css.includes(".pc-invitacion__enlace[hidden] { display: none; }"));
+    assert.ok(css.includes(".pc-conoce__enlace[hidden] { display: none; }"));
   });
 
   test("H1122 CA4: el foco va al panel al abrirse desde el botón y vuelve a él al cerrar", () => {
@@ -12746,3 +12792,288 @@ test("H1108 ZOOM: mapa.js repinta al cambiar el zoom y la zona de toque no adelg
     }
   });
 }
+
+// --- Historia #1126 (ADR 0181): pestañas Conoce, Recorre y Cuida; la comparación, en la ficha -------
+const { titularesVisibles } = controladorMod;
+
+test("H1126 CA1: la barra tiene exactamente Conoce, Recorre y Cuida, con Conoce activa", async () => {
+  assert.deepEqual(MODOS.map((m) => m.nombre), ["Conoce", "Recorre", "Cuida"]);
+  const { vista, ctl } = await conModos({ enlace: {}, elegir: false });
+  assert.deepEqual(vista.modos.map((m) => m.nombre), ["Conoce", "Recorre", "Cuida"]);
+  assert.equal(vista.modoActivo, "conoce");
+  assert.equal(ctl.estado.modo, "conoce");
+  for (const viejo of ["Caminos", "Ruta", "Historia", "Recorrer"]) {
+    assert.ok(!MODOS.some((m) => m.nombre === viejo), viejo);
+    assert.notEqual(CONFIG.recorrer.textos.boton, viejo);
+  }
+});
+
+test("H1126 CA2: Conoce enciende vías y camino, apaga el estado de los caminos y enseña su tarjeta de enlaces", async () => {
+  const conoce = MODOS.find((m) => m.id === "conoce");
+  assert.equal(conoce.enlaces, true);
+  assert.ok(MODOS.filter((m) => m.id !== "conoce").every((m) => m.enlaces !== true));
+  const llamadas = [];
+  const { ctl } = await conModos();
+  const v = visiblesDe(ctl);
+  assert.deepEqual(Object.keys(v).filter((id) => v[id]).sort(), ["camino_actual", "vias_pecuarias"]);
+  // El controlador dice a la vista cuándo se ve la tarjeta.
+  const r = await conModos();
+  r.vista.ponerConoce = (visible) => llamadas.push(visible);
+  r.ctl.elegirModo("recorre");
+  r.ctl.elegirModo("cuida");
+  r.ctl.elegirModo("conoce");
+  assert.deepEqual(llamadas, [false, false, true]);
+  // Vista real: `#conoce` con y sin `hidden`.
+  const doc = documentoFalso();
+  doc.elementos.conoce = new ElementoFalso("section");
+  const vista = crearVista(doc, CONFIG.textos);
+  vista.ponerConoce(false);
+  assert.equal(doc.elementos.conoce.getAttribute("hidden"), "");
+  vista.ponerConoce(true);
+  assert.equal(doc.elementos.conoce.getAttribute("hidden"), null);
+});
+
+test("H1126 CA3: Recorre lleva la cinta y el seguimiento; el estado de los caminos sigue apagado al entrar", async () => {
+  const recorre = MODOS.find((m) => m.id === "recorre");
+  assert.equal(recorre.cinta, true);
+  assert.equal(recorre.seguimiento, true);
+  assert.ok(MODOS.filter((m) => m.id !== "recorre").every((m) => m.cinta !== true && m.seguimiento !== true));
+  assert.equal(CONFIG.recorrer.textos.boton, "Seguir mi posición");
+  assert.equal(CONFIG.recorrer.textos.botonActivo, "Dejar de seguir");
+  const { ctl } = await conModos();
+  ctl.elegirModo("recorre");
+  assert.deepEqual([ctl.estado.capas.discrepancias.visible, ctl.estado.capas.candidatos.visible], [false, false]);
+  assert.throws(() => validarModos([...MODOS.filter((m) => m.id !== "recorre"), { ...recorre, seguimiento: "sí" }], CONFIG.capas, CONFIG.fondos, PALETAS), /seguimiento/);
+});
+
+test("H1126 CA4: Cuida enciende las dos capas de tramos con la confianza; al volver se apagan salvo la ficha abierta", async () => {
+  const cuida = MODOS.find((m) => m.id === "cuida");
+  assert.equal(cuida.confianza, true);
+  assert.deepEqual([...cuida.etiquetas].sort(), ["candidatos", "discrepancias"]);
+  const { ctl, mapa } = await conModos();
+  ctl.elegirModo("cuida");
+  assert.deepEqual([ctl.estado.capas.discrepancias.visible, ctl.estado.capas.candidatos.visible], [true, true]);
+  assert.equal(mapa.r.etiquetas.discrepancias({ confianza: "alta" }), "Tramo por comprobar · confianza alta");
+  for (const otra of ["conoce", "recorre"]) {
+    ctl.elegirModo(otra);
+    assert.deepEqual([ctl.estado.capas.discrepancias.visible, ctl.estado.capas.candidatos.visible], [false, false], otra);
+    ctl.elegirModo("cuida");
+  }
+  // Con la ficha de un tramo abierta, su capa se conserva al salir de Cuida (#973).
+  const h = await conHistoria({ enlace: { municipio: MUNI_864.ine, tramo: TRAMO_862.id, modo: "cuida" } });
+  h.ctl.elegirModo("conoce");
+  assert.equal(h.ctl.estado.capas.candidatos.visible, true);
+  assert.notEqual(h.vista.ficha, null);
+});
+
+test("H1126 CA5: la ficha de un tramo con vuelos abre la comparación; cerrarla o cerrar la ficha devuelve fondo y paleta", async () => {
+  // El botón de la ficha abre la comparación si existe; si no, el reproductor de siempre.
+  const doc = documentoFalso();
+  const vista = crearVista(doc, CONFIG.textos);
+  const pulsados = [];
+  vista.conectar?.({ alComparar: () => pulsados.push("comparar"), alVerRecorrido: () => pulsados.push("recorrido") });
+  const base = { tipo: "candidato", capaId: "candidatos", id: TRAMO_862.id, nombreCapa: "Tramo revisado", ficha: fichaIndicio(TRAMO_862.properties, CONFIG), comparacion: null, recorrido: true };
+  for (const [modelo, esperado] of [[{ ...base, comparar: true }, "comparar"], [base, "recorrido"]]) {
+    vista.abrirFicha(modelo);
+    const [boton] = porClase862(doc.elementos["ficha-cuerpo"], "pc-ficha__recorrido");
+    assert.equal(boton.textContent, CONFIG.textos.recorrido.boton);
+    boton.disparar("click");
+    assert.equal(pulsados.at(-1), esperado);
+  }
+  // Sin dos controles con el mismo nombre: el de la ficha y el de la tarjeta se llaman distinto.
+  assert.notEqual(CONFIG.textos.historia.boton, CONFIG.textos.recorrido.boton);
+  assert.ok(!Object.values(CONFIG.textos.historia).some((t) => /Elige un tramo/.test(t)));
+  // Cerrar la ficha cierra la comparación y devuelve el fondo y la paleta de antes.
+  const h = await conHistoria({ enlace: { municipio: MUNI_864.ine, tramo: TRAMO_862.id, modo: "cuida" } });
+  h.ctl.cambiarFondo("mapa");
+  h.ctl.abrirComparacion();
+  assert.equal(h.ctl.estado.fondo, "ortofoto");
+  h.ctl.cerrarFicha();
+  assert.equal(h.ctl.estado.fondo, "mapa");
+  assert.equal(h.mapa.r.paletas.at(-1), MODOS.find((m) => m.id === "cuida").paleta);
+  assert.equal(h.ultimo(), null);
+});
+
+test("H1126 CA7: normalizarEnlace traduce cada enlace antiguo a la forma nueva", () => {
+  const T = "0123456789abcdef";
+  const casos = [
+    ["", { municipio: null, tramo: null, modo: null }],
+    ["?municipio=28043&modo=caminos", { municipio: "28043", tramo: null, modo: null }],
+    ["?municipio=28043&modo=evidencia", { municipio: "28043", tramo: null, modo: null }],
+    ["?modo=raro", { municipio: null, tramo: null, modo: null }],
+    ["?modo=ruta", { municipio: null, tramo: null, modo: "recorre" }],
+    ["?modo=ruta&via=vp-2805201", { municipio: null, tramo: null, modo: "recorre", via: "vp-2805201" }],
+    ["?modo=recorre&via=vp-2805201", { municipio: null, tramo: null, modo: "recorre", via: "vp-2805201" }],
+    [`?municipio=28043&tramo=${T}&modo=historia`, { municipio: "28043", tramo: T, modo: "cuida", comparar: true }],
+    [`?municipio=28043&tramo=${T}&modo=historia&vuelo=2009`, { municipio: "28043", tramo: T, modo: "cuida", vuelo: "2009", comparar: true }],
+    ["?municipio=28043&modo=historia&vuelo=2009", { municipio: "28043", tramo: null, modo: null }],
+    [`?municipio=28043&tramo=${T}`, { municipio: "28043", tramo: T, modo: "cuida" }],
+    [`?municipio=28043&tramo=${T}-2`, { municipio: "28043", tramo: `${T}-2`, modo: "cuida" }],
+    ["?municipio=28043&tramo=2804301", { municipio: "28043", tramo: "2804301", modo: null }],
+    [`?municipio=28043&tramo=${T}&modo=cuida&vuelo=2017`, { municipio: "28043", tramo: T, modo: "cuida", vuelo: "2017", comparar: true }],
+    [`?municipio=28043&tramo=${T}&historia=1`, { municipio: "28043", tramo: T, modo: "cuida", historia: true }],
+    ["?relato=red", { municipio: null, tramo: null, modo: null, relato: "red" }],
+    ["?modo=cuida&via=vp-2805201", { municipio: null, tramo: null, modo: "cuida" }],
+  ];
+  for (const [url, esperado] of casos) assert.deepEqual(normalizarEnlace(leerEnlace(url)), esperado, url);
+  // Y se reescriben en la forma nueva (sin `comparar`, que no va al enlace).
+  const sinComparar = ({ comparar, ...resto }) => resto;
+  assert.equal(escribirEnlace(sinComparar(normalizarEnlace(leerEnlace("?municipio=28043&modo=caminos")))), "?municipio=28043");
+  assert.equal(escribirEnlace(sinComparar(normalizarEnlace(leerEnlace(`?municipio=28043&tramo=${T}&modo=historia&vuelo=2009`)))), `?municipio=28043&tramo=${T}&modo=cuida&vuelo=2009`);
+  assert.equal(escribirEnlace(sinComparar(normalizarEnlace(leerEnlace("?modo=ruta&via=vp-2805201")))), "?modo=recorre&via=vp-2805201");
+});
+
+test("H1126 CA7: un enlace antiguo de Historia con tramo abre Cuida con la ficha y la comparación", async () => {
+  const h = await conHistoria({ enlace: normalizarEnlace(leerEnlace(`?municipio=${MUNI_864.ine}&tramo=${TRAMO_862.id}&modo=historia&vuelo=2009`)) });
+  assert.equal(h.ctl.estado.modo, "cuida");
+  assert.notEqual(h.vista.ficha, null);
+  assert.equal(h.ultimo().vuelo.periodo, "2009");
+  assert.deepEqual(h.enlaces.at(-1), { municipio: MUNI_864.ine, tramo: TRAMO_862.id, modo: "cuida", vuelo: "2009" });
+});
+
+test("H1126 CA9: cada atribución visible tiene su titular en la línea compacta, sin repetir", () => {
+  const ign = /ign\.es|scne\.es|Instituto Geográfico Nacional|IGN/;
+  const ata = (titular, atribucion) => (titular === "IGN" ? ign.test(atribucion) : atribucion.includes(titular));
+  for (const fondo of CONFIG.fondos) {
+    assert.equal(typeof fondo.titular, "string", fondo.id);
+    for (const a of fondo.atribuciones) assert.ok(ata(fondo.titular, a), `${fondo.id}: ${a}`);
+  }
+  assert.ok(ata(CONFIG.cobertura.titular, CONFIG.cobertura.atribucion));
+  for (const capa of CONFIG.capas.filter((c) => typeof c.atribucion === "string")) {
+    assert.equal(typeof capa.titular, "string", capa.id);
+    assert.ok(ata(capa.titular, capa.atribucion), `${capa.id}: ${capa.atribucion}`);
+  }
+  assert.equal(CONFIG.historia.titular, "IGN");
+  // Todas las combinaciones de capas visibles y fondo (y con o sin cortina y cobertura).
+  const ids = CONFIG.capas.map((c) => c.id);
+  for (let mascara = 0; mascara < 2 ** ids.length; mascara += 7) {
+    for (const fondo of CONFIG.fondos) {
+      for (const extra of [{}, { cobertura: true, cortina: { atribucion: "PNOA 2009 CC-BY 4.0 scne.es" } }]) {
+        const capas = Object.fromEntries(ids.map((id, i) => [id, { cargada: true, visible: Boolean(mascara & (1 << i)) }]));
+        const estado = { fondo: fondo.id, capas, ...extra };
+        const titulares = titularesVisibles(CONFIG, estado);
+        assert.equal(new Set(titulares).size, titulares.length, "sin repetir");
+        for (const a of atribucionesVisibles(CONFIG, estado)) {
+          assert.ok(titulares.some((t) => ata(t, a)), `«${a}» sin titular (${titulares.join(", ")})`);
+        }
+      }
+    }
+  }
+});
+
+test("H1126 CA9: el control «Fuentes» de los pies despliega con aria-expanded y Escape lo pliega", () => {
+  const doc = documentoFalso();
+  const vista = crearVista(doc, CONFIG.textos);
+  vista.ponerAtribuciones(["Literal A", "Literal B"], ["IGN", "Paso Común"]);
+  for (const id of ["panel-atribucion", "ficha-atribucion"]) {
+    const [linea, literal] = doc.elementos[id].children;
+    const [titulares, boton] = linea.children;
+    assert.equal(titulares.textContent, "IGN · Paso Común");
+    assert.equal(boton.tagName, "button");
+    assert.equal(boton.textContent, "Fuentes");
+    assert.equal(boton.getAttribute("aria-controls"), `${id}-texto`);
+    assert.equal(literal.getAttribute("id"), `${id}-texto`);
+    assert.equal(literal.textContent, "Literal A · Literal B", "el texto íntegro y literal");
+    assert.equal(boton.getAttribute("aria-expanded"), "false");
+    assert.equal(literal.getAttribute("hidden"), "");
+    boton.disparar("click");
+    assert.equal(boton.getAttribute("aria-expanded"), "true");
+    assert.equal(literal.getAttribute("hidden"), null);
+    let enfocado = false;
+    boton.focus = () => (enfocado = true);
+    literal.oyentes.keydown({ key: "Escape", stopPropagation() {} });
+    assert.equal(boton.getAttribute("aria-expanded"), "false");
+    assert.equal(enfocado, true, "el foco vuelve al botón");
+  }
+});
+
+test("H1126 CA11: las pestañas se recorren con flechas, Inicio y Fin (tabindex itinerante) y anuncian «Pestaña {nombre}»", async () => {
+  const doc = documentoFalso();
+  doc.elementos.modos = new ElementoFalso("div");
+  const vista = crearVista(doc, CONFIG.textos);
+  vista.ponerModos(MODOS.map((m) => ({ id: m.id, nombre: m.nombre })), "conoce");
+  const botones = doc.elementos.modos.children;
+  const enfocados = [];
+  for (const b of botones) b.focus = () => enfocados.push(b.getAttribute("data-modo"));
+  assert.deepEqual(botones.map((b) => b.getAttribute("tabindex")), ["0", "-1", "-1"]);
+  const tecla = (i, key) => botones[i].oyentes.keydown({ key, currentTarget: botones[i], preventDefault() {} });
+  tecla(0, "ArrowRight");
+  assert.deepEqual(botones.map((b) => b.getAttribute("tabindex")), ["-1", "0", "-1"]);
+  tecla(1, "End");
+  tecla(2, "ArrowRight");
+  tecla(0, "ArrowLeft");
+  tecla(2, "Home");
+  tecla(0, "a");
+  assert.deepEqual(enfocados, ["recorre", "cuida", "conoce", "cuida", "conoce"]);
+  assert.equal(CONFIG.textos.modos, "Pestañas del mapa");
+  const { ctl, vista: v } = await conModos();
+  ctl.elegirModo("cuida");
+  assert.deepEqual(v.anuncios, ["Pestaña Cuida"]);
+  // Literales nuevos o cambiados: sin palabras vetadas ni el vocabulario retirado en #1125.
+  const vetadas = JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]");
+  const retirado = /indicio|\ba verificar|candidato|\bcortes?\b|cortad[oa]s?|cerrad[oa]s?|denuncia|sospecha/i;
+  const literales = [
+    ...MODOS.map((m) => m.nombre), CONFIG.textos.modos, CONFIG.textos.modoActivo, CONFIG.textos.ajustes,
+    CONFIG.recorrer.textos.boton, CONFIG.recorrer.textos.botonActivo, ...Object.values(CONFIG.textos.historia),
+  ];
+  for (const t of literales) {
+    for (const w of vetadas) assert.ok(!norm866(t).includes(norm866(w)), `${w} en «${t}»`);
+    assert.doesNotMatch(t, retirado, t);
+  }
+});
+
+test("H1126 CA12: cambiar de pestaña cierra la comparación y aplica fondo y paleta de la nueva; la ficha sigue", async () => {
+  const h = await conHistoria({ enlace: COMPARANDO_864({ vuelo: "2009" }) });
+  assert.equal(h.ultimo().vuelo.periodo, "2009");
+  h.ctl.cambiarFondo("mapa");
+  assert.equal(h.ctl.estado.fondo, "ortofoto", "con la comparación abierta el fondo no cambia");
+  h.ctl.elegirModo("recorre");
+  const recorre = MODOS.find((m) => m.id === "recorre");
+  assert.equal(h.ultimo(), null, "sin tarjeta");
+  assert.equal(h.mapa.r.quitadasCortina, 1, "sin cortina");
+  assert.ok(!("vuelo" in h.enlaces.at(-1)), "sin vuelo=");
+  assert.equal(h.ctl.estado.fondo, recorre.fondo);
+  assert.equal(h.mapa.r.paletas.at(-1), recorre.paleta);
+  assert.notEqual(h.vista.ficha, null, "la ficha del tramo sigue abierta");
+  assert.equal(h.enlaces.at(-1).tramo, TRAMO_862.id);
+  h.ctl.cambiarFondo("ortofoto");
+  assert.equal(h.ctl.estado.fondo, "ortofoto", "fuera de la comparación, el fondo vuelve a ser de la persona");
+});
+
+test("H1126 CA13: el vuelo del enlace sobrevive a la carga; uno que no está se ignora y sin tramo no cuenta", async () => {
+  // Cargador con la colección del municipio retenida hasta que el test la suelta.
+  const { cargar } = cargadorCandidatos(copia(COL_862));
+  let soltar;
+  const retenida = new Promise((r) => (soltar = r));
+  const lento = async (ruta) => {
+    if (ruta.endsWith(RUTA_CAND)) await retenida;
+    return cargar(ruta);
+  };
+  const mapa = crearMapaDoble();
+  Object.assign(mapa, { ponerPaleta() {}, ponerEtiquetas() {}, encuadreActual: () => null, zoomActual: () => 15, ponerCortina: (o) => (mapa.r.cortinas = [...(mapa.r.cortinas ?? []), o]), quitarCortina() {} });
+  const vista = crearVistaDoble();
+  const tarjeta = [];
+  const historia = { modelo: modeloCortina, zoomMinimo: 13, textos: TEXTOS_864, fondo: "ortofoto", paleta: "hiloFino", vista: { poner: (m) => tarjeta.push(m), avisarVuelo() {} } };
+  const recorridos = { ficha: fichaRecorrido, abrir: () => ({ cerrar() {} }) };
+  const enlaces = [];
+  const config = { ...CONFIG, zona: Object.freeze({ ...CONFIG.zona, zoomMinimo: null }) };
+  const ctl = crearControlador({ mapa, cargarJson: lento, vista, config, modos: modosDe(MODOS), recorridos, historia, alCambiarEnlace: (e) => enlaces.push(e) });
+  const arranque = ctl.iniciar(normalizarEnlace(leerEnlace(`?municipio=${MUNI_864.ine}&tramo=${TRAMO_862.id}&modo=cuida&vuelo=2017`)));
+  await esperar();
+  assert.ok(!enlaces.some((e) => e.vuelo !== undefined && e.vuelo !== "2017"), "mientras carga, el vuelo pedido no se pisa");
+  soltar();
+  await arranque;
+  await esperar();
+  assert.equal(tarjeta.at(-1).vuelo.periodo, "2017", "no el más antiguo");
+  assert.equal(mapa.r.cortinas.at(-1).capaWms, "PNOA2017");
+  assert.equal(enlaces.at(-1).vuelo, "2017");
+  // Un periodo que no está en la tabla se ignora (se ve el más antiguo y el enlace lo dice).
+  const malo = await conHistoria({ enlace: normalizarEnlace(leerEnlace(`?municipio=${MUNI_864.ine}&tramo=${TRAMO_862.id}&modo=cuida&vuelo=1800`)) });
+  assert.equal(malo.ultimo().vuelo.periodo, "1956-1957");
+  assert.notEqual(malo.enlaces.at(-1).vuelo, "1800");
+  // Un `vuelo=` sin tramo no abre nada.
+  assert.ok(!("vuelo" in leerEnlace(`?municipio=${MUNI_864.ine}&modo=cuida&vuelo=2017`)));
+  const sinTramo = await conHistoria({ enlace: normalizarEnlace(leerEnlace(`?municipio=${MUNI_864.ine}&modo=cuida&vuelo=2017`)) });
+  assert.ok(!sinTramo.ultimo(), "sin tarjeta");
+  assert.equal(sinTramo.mapa.r.cortinas.length, 0);
+});

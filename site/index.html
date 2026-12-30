@@ -105,11 +105,6 @@
         <img class="logo" src="img/logo/paso-comun-horizontal.svg" alt="Paso Común">
       </picture></h1>
       <p class="pc-lema"><strong>Conoce, recorre y cuida</strong> las vías y los caminos.</p>
-      <nav class="pc-invitacion" aria-label="Para empezar">
-        <a class="pc-boton pc-invitacion__enlace pc-invitacion__enlace--principal" id="recorrer-una-via" href="?modo=ruta">Recorre una vía</a>
-        <a class="pc-boton pc-invitacion__enlace" href="divulgacion/vias-de-la-comarca.html">Las vías, una a una</a>
-        <a class="pc-boton pc-invitacion__enlace" id="historia-red" href="?relato=red">La historia de la red</a>
-      </nav>
       <form class="pc-buscador" role="search" autocomplete="off">
         <label for="buscar" class="pc-oculto">Buscar municipio</label>
         <svg class="pc-buscador__icono" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg>
@@ -133,15 +128,18 @@
     </header>
 
     <div class="pc-dock" id="dock">
-      <div class="pc-modos" role="toolbar" aria-label="Modos del mapa" id="modos"></div>
-      <div class="pc-ajustes" id="ajustes" role="group" aria-label="Ajustes del modo">
+      <div class="pc-modos" role="toolbar" aria-label="Pestañas del mapa" id="modos"></div>
+      <div class="pc-ajustes" id="ajustes" role="group" aria-label="Ajustes de la pestaña">
         <button type="button" class="pc-mas" id="mas-capas" aria-expanded="false" aria-controls="panel-contenido">Más capas</button>
       </div>
       <ul class="pc-leyenda" id="leyenda" aria-label="Leyenda" hidden></ul>
-      <!-- Historia #865: tarjeta del modo Ruta (selector de vía y cinta; vista-cinta.js la llena). -->
+      <!-- Historia #1126: tarjeta de Conoce (antes, la invitación de la cabecera). -->
+      <section class="pc-conoce" id="conoce" aria-label="Para saber más" hidden>
+        <a class="pc-conoce__enlace" href="divulgacion/vias-de-la-comarca.html">Las vías, una a una</a>
+        <a class="pc-conoce__enlace" id="historia-red" href="?relato=red">La historia de la red</a>
+      </section>
+      <!-- Historia #865: tarjeta de Recorre (selector de vía y cinta; vista-cinta.js la llena). -->
       <section class="pc-ruta" id="ruta" aria-labelledby="ruta-titulo" hidden></section>
-      <!-- Historia #864: tarjeta del modo Historia (vuelo, cortina y reproductor; vista-cortina.js la llena). -->
-      <section class="pc-historia" id="historia" aria-labelledby="historia-titulo" hidden></section>
     </div>
     <p id="anuncio-modo" class="pc-oculto" role="status" aria-live="polite"></p>
 
@@ -274,15 +272,13 @@
 
         <p class="pc-leyenda-cobertura"><span class="pc-leyenda-cobertura__con" aria-hidden="true"></span> Con datos <span class="pc-leyenda-cobertura__sin" aria-hidden="true"></span> Aún sin cobertura</p>
 
-        <p class="pc-aviso"><strong>Aviso:</strong> la capa de vías pecuarias es cartografía de carácter informativo, no un deslinde. Ningún trazado de este mapa prueba por sí solo que un camino sea público ni que no se pueda pasar.</p>
-
         <footer class="pie">
           <p>Mapa abierto y sin ánimo de lucro de los trazados que deberían ser públicos. No muestra datos de propietarios.</p>
           <p>Datos publicados con licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>; la atribución de cada capa se muestra junto al mapa. Código con licencia Apache 2.0. <a href="https://github.com/murcialito/paso-comun">Código, fuentes y avance del proyecto</a>.</p>
           <details id="privacidad" class="pie-privacidad" hidden><summary>Privacidad</summary><div id="privacidad-texto"></div></details>
         </footer>
       </div>
-      <p class="pc-hoja__atribucion" id="panel-atribucion"></p>
+      <div class="pc-hoja__atribucion" id="panel-atribucion"></div>
     </section>
   </div>
 
@@ -293,8 +289,10 @@
       <h2 class="pc-ficha__titulo" id="ficha-titulo"></h2>
       <button type="button" class="pc-boton pc-boton--icono pc-ficha__cerrar" id="ficha-cerrar" aria-label="Cerrar la ficha"><svg aria-hidden="true" viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
     </div>
+    <!-- Historia #1126 (ADR 0181): comparación de vuelos del tramo (vuelo, cortina, reproductor y cierre; vista-cortina.js la llena). -->
+    <section class="pc-historia" id="historia" aria-labelledby="historia-titulo" hidden></section>
     <div class="pc-ficha__cuerpo" id="ficha-cuerpo"></div>
-    <p class="pc-hoja__atribucion" id="ficha-atribucion"></p>
+    <div class="pc-hoja__atribucion" id="ficha-atribucion"></div>
   </aside>
 
   <!-- Historia #862: reproductor del recorrido por los vuelos (vista-reproductor.js lo llena). -->
@@ -304,7 +302,7 @@
   <div class="pc-recorrer">
     <div class="pc-recorrer__botones">
       <button type="button" class="pc-boton pc-boton--texto pc-recorrer__aviso-control" id="recorrer-aviso-control" aria-haspopup="dialog" aria-controls="recorrer-aviso">Aviso de respeto</button>
-      <button type="button" class="pc-boton pc-recorrer__boton" id="recorrer" aria-pressed="false">Recorrer</button>
+      <button type="button" class="pc-boton pc-recorrer__boton" id="recorrer" aria-pressed="false">Seguir mi posición</button>
     </div>
     <div class="pc-recorrer__tarjeta">
       <p class="pc-recorrer__mensaje" id="recorrer-mensaje" role="status" aria-live="polite"></p>

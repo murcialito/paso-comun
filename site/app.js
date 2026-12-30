@@ -47,7 +47,7 @@ import {
 import * as cinta from "./cinta.js";
 import { modeloCortina, posicionAClip, valorDeCortina } from "./cortina.js";
 import { crearControlador } from "./controlador.js";
-import { escribirEnlace, leerEnlace } from "./enlace.js";
+import { escribirEnlace, leerEnlace, normalizarEnlace } from "./enlace.js";
 import { PALETAS, temaDe } from "./estilos-capas.js";
 import { crearMapa } from "./mapa.js";
 import { crearMedidor } from "./medicion.js";
@@ -160,10 +160,9 @@ consulta?.addEventListener?.("change", () => mapa.ponerTema(temaActual()));
 let modosValidos = null;
 try {
   modos.validarModos(modos.MODOS, CONFIG.capas, CONFIG.fondos, PALETAS);
-  // Historia #864: el modo con cortina (Historia) solo entra con la marca de sus textos; sin ella,
-  // la tabla es la de antes y la barra no cambia.
-  const lista = HISTORIA_TEXTOS_VALIDACION === null ? modos.MODOS.filter((m) => m.cortina !== true) : modos.MODOS;
-  modosValidos = { ...modos, lista, porDefecto: modos.MODO_POR_DEFECTO };
+  // Historia #1126 (ADR 0181): tres pestañas siempre; la comparación de vuelos ya no es una pestaña
+  // (sin la marca de sus textos simplemente no hay comparación y la ficha abre el reproductor).
+  modosValidos = { ...modos, lista: modos.MODOS, porDefecto: modos.MODO_POR_DEFECTO };
 } catch (error) {
   console.error("Modos del visor no válidos:", error?.message ?? error);
 }
@@ -198,7 +197,9 @@ const recorridos =
             ],
             alCerrar: () => {
               alCerrar();
-              vista.enfocarTrasRecorrido(desdeEnlace);
+              // #1126: abierto desde la comparación, el foco vuelve a «Ver vuelo a vuelo».
+              if (document.body.dataset.comparacion === "abierta" && vistaHistoria !== null) vistaHistoria.enfocar("reproductor");
+              else vista.enfocarTrasRecorrido(desdeEnlace);
             },
           }),
       };
@@ -231,9 +232,9 @@ const vistaRuta = raizRuta
     })
   : null;
 
-// --- modo Historia (historia #864, ADR 0161) -------------------------------------------------
-// Tarjeta con el selector de vuelo, la cortina y el botón del reproductor. Solo con la marca de sus
-// textos (sin ella el modo ni está en la barra). La posición de la cortina no pasa por el
+// --- comparación de vuelos (historia #864, ADR 0161; en la ficha desde #1126, ADR 0181) --------
+// Tarjeta con el selector de vuelo, la cortina, el botón del reproductor y el cierre. Solo con la
+// marca de sus textos (sin ella no hay comparación). La posición de la cortina no pasa por el
 // controlador: va de la vista al mapa.
 const raizHistoria = document.getElementById("historia");
 const vistaHistoria =
@@ -248,6 +249,9 @@ const vistaHistoria =
           alElegirVuelo: (periodo) => controlador?.elegirVuelo(periodo),
           alMoverCortina: (fraccion) => mapa.moverCortina(fraccion),
           alVerRecorrido: () => controlador?.abrirRecorrido(),
+          alCerrar: () => {
+            if (controlador?.cerrarComparacion()) vista.enfocarTrasRecorrido(false);
+          },
         },
       });
 
@@ -260,6 +264,8 @@ controlador = crearControlador({
       : {
           modelo: modeloCortina,
           zoomMinimo: CONFIG.historia.zoomMinimo,
+          fondo: modos.FONDO_CORTINA,
+          paleta: "hiloFino",
           textos: { ...CONFIG.textos.historia, cargando: CONFIG.textos.cargando },
           vista: vistaHistoria,
           // #912: sin la marca del aviso no se lee el texto.
@@ -313,6 +319,10 @@ vista.conectar({
   },
   alElegirTramo: (id) => controlador.elegirTramo(id),
   alVerRecorrido: () => controlador.abrirRecorrido(), // #862
+  // #1126: el botón de la ficha abre la comparación; el foco pasa a su tarjeta.
+  alComparar: () => {
+    if (controlador.abrirComparacion()) vistaHistoria?.enfocar();
+  },
   // Historia #856: barra de modos y fila de ajustes.
   alElegirModo: (id) => controlador.elegirModo(id),
   alCambiarAjuste: (id) => controlador.cambiarAjuste(id),
@@ -331,15 +341,6 @@ entrada.addEventListener("focus", sugerir);
 entrada.addEventListener("keydown", (evento) => vista.teclaBuscador(evento));
 entrada.addEventListener("blur", () => setTimeout(() => vista.cerrarSugerencias(), 120));
 entrada.form.addEventListener("submit", (evento) => evento.preventDefault());
-
-// Historia #1108: la invitación de portada pasa al modo Ruta sin recargar (el `href` sirve sin
-// JavaScript); el foco va al selector de vía.
-document.getElementById("recorrer-una-via")?.addEventListener("click", (evento) => {
-  if (evento.defaultPrevented || evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.button > 0) return;
-  evento.preventDefault();
-  controlador.elegirModo("ruta");
-  document.querySelector("#ruta input")?.focus?.({ preventScroll: true });
-});
 
 // --- panel, capas y fondo -----------------------------------------------------------------
 document.getElementById("ver-espana").addEventListener("click", () => controlador.verEspana());
@@ -381,8 +382,8 @@ new MutationObserver(() => {
 }).observe(document.body, { attributes: true, attributeFilter: ["data-ficha"] });
 // La atribución de Leaflet sube por encima de la barra de modos y su fila (`--modos-alto`).
 const dock = document.getElementById("dock");
-// Historia #1108: en móvil la barra de arriba tiene dos filas (buscador e invitación) o una; el
-// aviso permanente y «Recorrer» se colocan debajo de ella (`--barra-bajo`).
+// Historia #1108: en móvil la barra de arriba tiene una o dos filas (buscador y lema); el aviso
+// permanente y «Seguir mi posición» se colocan debajo de ella (`--barra-bajo`).
 const barra = document.querySelector(".pc-barra");
 const medirBarra = () => {
   if (barra === null) return;
@@ -406,7 +407,10 @@ function medirCortina() {
   mapa.moverCortina();
 }
 if (vistaHistoria !== null) {
-  new MutationObserver(medirCortina).observe(document.body, { attributes: true, attributeFilter: ["data-ficha", "data-panel", "data-cortina"] });
+  new MutationObserver(medirCortina).observe(document.body, {
+    attributes: true,
+    attributeFilter: ["data-ficha", "data-panel", "data-cortina", "data-comparacion"],
+  });
 }
 globalThis.ResizeObserver ? new ResizeObserver(medirDock).observe(dock) : medirDock();
 globalThis.addEventListener?.("resize", medirDock);
@@ -455,6 +459,11 @@ document.addEventListener("keydown", (evento) => {
   }
   if (avisos?.cancelarPunto()) return; // Escape primero cancela el modo punto
   if (cerrarHojaCapas()) return; // y pliega la hoja de capas antes que la ficha (#856)
+  // #1126: la comparación se cierra antes que la ficha; el foco vuelve a «Ver cómo ha cambiado».
+  if (controlador.cerrarComparacion()) {
+    vista.enfocarTrasRecorrido(false);
+    return;
+  }
   if (document.body.dataset.ficha === "abierta") controlador.cerrarFicha({ devolverFoco: true });
 });
 
@@ -1410,5 +1419,7 @@ function montarMedicion() {
 
 if (MEDICION_ACTIVA) medicion = montarMedicion();
 
-controlador.iniciar(leerEnlace(location.search));
+// Historia #1126 (ADR 0181): los enlaces de antes (Caminos, Ruta, Historia) se traducen a la forma
+// nueva; el controlador reescribe el enlace al aplicarlos.
+controlador.iniciar(normalizarEnlace(leerEnlace(location.search)));
 medicion?.visita(); // no espera a la carga de los datos

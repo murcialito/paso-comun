@@ -103,14 +103,14 @@ export const RUTA_EJES_SECUNDARIOS_VALIDACION = Object.freeze({
 
 // Historia #864 (ADR 0161): marca de validación del fundador de `CONFIG.textos.historia` (fecha,
 // comentario y sha256 del JSON con claves ordenadas, sin espacios y sin escapar lo no ASCII, como
-// `RECORRIDO_TEXTOS_VALIDACION`). Mientras sea `null`, app.js no pone el modo Historia en la barra
-// (la tabla que recibe el controlador es la de antes). Aprobados tal cual por el fundador el
+// `RECORRIDO_TEXTOS_VALIDACION`). Mientras sea `null`, no hay comparación de vuelos en la ficha
+// (desde #1126 su botón abre directamente el reproductor). Aprobados tal cual por el fundador el
 // 2026-12-22 (comentario de la issue #864). Cambiar un texto sin renovar la huella hace fallar el
 // test de CA11 de #864.
 export const HISTORIA_TEXTOS_VALIDACION = Object.freeze({
   fecha: "2026-12-30",
-  comentario: "textos renovados en la historia #1125 (aprobación permanente); origen: issues #820, #862 y #864",
-  sha256: "f6b5a0d7e08c8607208d8f77d4b0014cb1db60033929b3074ab4d4ea66be8607",
+  comentario: "textos renovados en la historia #1126 (aprobación permanente; antes #1125); origen: issues #820, #862 y #864",
+  sha256: "114aaf1ef5003173666a2b1763d3b9878e5cd76976e0359d13b299dd559f51cd",
 });
 
 // Historia #912: marca de validación del aviso «el vuelo de la cortina no ha cargado»
@@ -137,6 +137,8 @@ export const CONFIG = Object.freeze({
     Object.freeze({
       id: "mapa",
       titulo: "Mapa",
+      // Historia #1126: titular que nombran sus atribuciones, para la línea compacta en móvil.
+      titular: "IGN",
       // Verificado 2026-11-27, REGISTRY.md «WMTS IGN-Base gris».
       url: "https://www.ign.es/wmts/ign-base?service=WMTS&request=GetTile&version=1.0.0&layer=IGNBase-gris&style=default&tilematrixset=GoogleMapsCompatible&format=image/jpeg&tilematrix={z}&tilerow={y}&tilecol={x}",
       minZoom: 5,
@@ -146,6 +148,7 @@ export const CONFIG = Object.freeze({
     Object.freeze({
       id: "ortofoto",
       titulo: "Ortofoto",
+      titular: "IGN",
       // Verificado 2026-11-26, REGISTRY.md «PNOA», WMTS visor #85.
       url: "https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&format=image/jpeg&tilematrix={z}&tilerow={y}&tilecol={x}",
       minZoom: 5,
@@ -181,6 +184,7 @@ export const CONFIG = Object.freeze({
   cobertura: Object.freeze({
     ruta: "datos/cobertura.geojson",
     atribucion: "CC BY 4.0 ign.es",
+    titular: "IGN",
     // Por debajo de este zoom se ve la etiqueta del primer hito en lugar de los contornos.
     zoomEtiqueta: 9,
   }),
@@ -258,6 +262,7 @@ export const CONFIG = Object.freeze({
       // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
       grupo: "oficiales",
       muestra: "pc-muestra--vias",
+      titular: "Comunidad de Madrid", // #1126: línea compacta de la atribución en móvil
       orden: 10,
       // Historia #406: se carga una vez para todo el ámbito (sin corte en las lindes).
       ambito: "global",
@@ -280,6 +285,7 @@ export const CONFIG = Object.freeze({
       // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
       grupo: "actuales",
       muestra: "pc-muestra--camino",
+      titular: "IGN", // #1126: línea compacta de la atribución en móvil
       orden: 30,
       // Historia #407: se carga por zona (el municipio elegido y los que entran en pantalla).
       ambito: "zona",
@@ -305,6 +311,7 @@ export const CONFIG = Object.freeze({
       // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
       grupo: "contexto",
       muestra: "pc-muestra--monte",
+      titular: "Comunidad de Madrid", // #1126: línea compacta de la atribución en móvil
       orden: 20,
     }),
     // Historia #355: zona de servidumbre aproximada de los cauces (#354, ADR 0068). Capa de contexto,
@@ -328,6 +335,7 @@ export const CONFIG = Object.freeze({
       // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
       grupo: "contexto",
       muestra: "pc-muestra--servidumbre",
+      titular: "IGN", // #1126: línea compacta de la atribución en móvil
       orden: 5,
     }),
     // Historia #402: planeamiento (#401, ADR 0119). Capa de contexto, apagada y debajo de los trazados.
@@ -356,6 +364,7 @@ export const CONFIG = Object.freeze({
       // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
       grupo: "contexto",
       muestra: "pc-muestra--planeamiento",
+      titular: "Comunidad de Madrid", // #1126: línea compacta de la atribución en móvil
       orden: 6,
     }),
     // Historia #633: puntos del NGBE (#632). Capa de contexto, apagada y de puntos. `textoFicha` y la
@@ -385,6 +394,7 @@ export const CONFIG = Object.freeze({
       // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
       grupo: "contexto",
       muestra: "pc-muestra--ngbe",
+      titular: "IGN", // #1126: línea compacta de la atribución en móvil
       orden: 35,
     }),
     // Historia #95: indicios de discrepancia publicados por #94 (ADR 0044). Nace apagada: un
@@ -413,6 +423,7 @@ export const CONFIG = Object.freeze({
       // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
       grupo: "indicios",
       muestra: "pc-muestra--indicio pc-muestra--media",
+      titular: "Paso Común", // #1126: línea compacta de la atribución en móvil
       orden: 40,
       ambito: "zona",
     }),
@@ -435,6 +446,7 @@ export const CONFIG = Object.freeze({
       // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
       grupo: "indicios",
       muestra: "pc-muestra--informativo",
+      titular: "Paso Común", // #1126: línea compacta de la atribución en móvil
       orden: 38,
       ambito: "zona",
     }),
@@ -454,6 +466,7 @@ export const CONFIG = Object.freeze({
       // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
       grupo: "indicios",
       muestra: "pc-muestra--candidato",
+      titular: "Paso Común", // #1126: línea compacta de la atribución en móvil
       orden: 50,
     }),
   ]),
@@ -711,8 +724,9 @@ export const CONFIG = Object.freeze({
       validacion: Object.freeze({ fecha: "2026-12-12", comentario: "comentario del fundador en la issue #411" }),
     }),
     textos: Object.freeze({
-      boton: "Recorrer",
-      botonActivo: "Dejar de recorrer",
+      // Historia #1126: «Seguir mi posición» para que no se confunda con la pestaña Recorre.
+      boton: "Seguir mi posición",
+      botonActivo: "Dejar de seguir",
       buscando: "Buscando tu posición…",
       cerca: "Estás a {n} m de la {nombre}.",
       dentro: "Estás dentro de la franja de la {nombre}.",
@@ -847,13 +861,15 @@ export const CONFIG = Object.freeze({
   // Historia #864 (ADR 0161): cortina del modo Historia. Por debajo de este zoom no se dibuja ni se
   // pide ninguna tesela del vuelo (a menos zoom un vuelo antiguo no deja leer los caminos y cada
   // pantalla serían decenas de `GetMap`). Valor inicial del diseñador, a revisar con el uso.
-  historia: Object.freeze({ zoomMinimo: 13 }),
+  // Historia #1126: `titular` del vuelo en la línea compacta de la atribución en móvil (CA9).
+  historia: Object.freeze({ zoomMinimo: 13, titular: "IGN" }),
 
   textos: Object.freeze({
-    // Historia #856 (ADR 0154): barra de modos, fila de ajustes y hoja «+N».
-    modos: "Modos del mapa",
-    modoActivo: "Modo {nombre}",
-    ajustes: "Ajustes del modo",
+    // Historia #856 (ADR 0154): barra de modos, fila de ajustes y hoja «+N». Desde #1126 (ADR 0181),
+    // pestañas.
+    modos: "Pestañas del mapa",
+    modoActivo: "Pestaña {nombre}",
+    ajustes: "Ajustes de la pestaña",
     fondo: "Fondo",
     leyenda: "Leyenda",
     masCapas: "+{n} capas",
@@ -892,21 +908,23 @@ export const CONFIG = Object.freeze({
       cerrado: "Has salido del recorrido",
       cierre: Object.freeze({ indicio: "Tramo por comprobar", tramo: "Tramo revisado, por comprobar" }),
     }),
-    // Historia #864 (modo Historia): literales del comentario del refinador en la issue (#864,
+    // Historia #864 (comparación de vuelos): literales del comentario del refinador en la issue (#864,
     // issuecomment-7954284055), aprobados tal cual por el fundador el 2026-12-22 (marca
-    // `HISTORIA_TEXTOS_VALIDACION`). `boton` es copia de `recorrido.boton` (aprobado en #862) y
-    // `aviso`, de `revisionIndicios.avisoImagenes` (aprobado el 2026-12-21, ADR 0155 §4): un test
-    // compara las copias.
+    // `HISTORIA_TEXTOS_VALIDACION`). `aviso` es copia de `revisionIndicios.avisoImagenes` (aprobado el
+    // 2026-12-21, ADR 0155 §4): un test compara las copias. Desde #1126, `boton` es distinto de
+    // `recorrido.boton` (el de la ficha abre la comparación; este, el reproductor).
     historia: Object.freeze({
       titulo: "¿Cómo era antes?",
       linea: "Izquierda: {periodo}. Derecha: ortofoto actual.",
       selector: "Vuelo de la izquierda",
       cortina: "Posición de la cortina",
       valor: "{p} % con {periodo}",
-      sinDatos: "Acércate a un municipio con datos para comparar vuelos.",
       lejos: "Acércate más para ver la cortina.",
-      boton: "Ver cómo ha cambiado",
-      sinTramo: "Elige un tramo en el mapa para ver cómo ha cambiado.",
+      // Historia #1126 (ADR 0181): el botón del reproductor dentro de la comparación, distinto del de
+      // la ficha que la abre; el cierre y la frase sin vuelos del IGN para la cortina.
+      boton: "Ver vuelo a vuelo",
+      cerrar: "Cerrar la comparación",
+      sinVuelos: "No hay vuelos antiguos del IGN para comparar aquí. Puedes verlos vuelo a vuelo.",
       aviso: "Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas que no se pueda pasar.",
     }),
     // Historia #865 (modo Ruta): literales del comentario del refinador en la issue (#865),

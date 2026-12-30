@@ -249,8 +249,25 @@ export function crearVista(documento, textos) {
     return svg;
   }
 
-  // Barra de modos: un botón por entrada de la tabla, en su orden, con `aria-pressed`. Si ya están
-  // los mismos botones solo cambia cuál está pulsado (el foco no se pierde).
+  // Barra de pestañas: un botón por entrada de la tabla, en su orden, con `aria-pressed` (cambian el
+  // estado del mapa, no muestran un panel: ADR 0154 §9). Si ya están los mismos botones solo cambia
+  // cuál está pulsado (el foco no se pierde). Historia #1126 (CA11): tabulación itinerante (solo la
+  // activa está en el orden de tabulación) y flechas izquierda/derecha, Inicio y Fin entre ellas.
+  function teclaModos(evento, barra) {
+    const botones = conAtributo(barra, "data-modo");
+    const i = botones.indexOf(evento.currentTarget ?? evento.target);
+    if (i < 0) return;
+    const destino =
+      evento.key === "ArrowRight" ? (i + 1) % botones.length
+        : evento.key === "ArrowLeft" ? (i - 1 + botones.length) % botones.length
+          : evento.key === "Home" ? 0
+            : evento.key === "End" ? botones.length - 1
+              : -1;
+    if (destino < 0) return;
+    evento.preventDefault?.();
+    for (const b of botones) b.setAttribute("tabindex", b === botones[destino] ? "0" : "-1");
+    botones[destino].focus?.();
+  }
   function ponerModos(lista, activo) {
     const barra = documento.getElementById("modos");
     if (!barra) return;
@@ -263,19 +280,38 @@ export function crearVista(documento, textos) {
           boton.setAttribute("data-modo", m.id);
           boton.appendChild(crear("span", "pc-modos__texto", m.nombre));
           boton.addEventListener?.("click", () => acciones.alElegirModo?.(m.id));
+          boton.addEventListener?.("keydown", (evento) => teclaModos(evento, barra));
           return boton;
         }),
       );
       barra.setAttribute("data-modos", ids);
     }
     for (const boton of conAtributo(barra, "data-modo")) {
-      boton.setAttribute("aria-pressed", String(boton.getAttribute("data-modo") === activo));
+      const pulsado = boton.getAttribute("data-modo") === activo;
+      boton.setAttribute("aria-pressed", String(pulsado));
+      boton.setAttribute("tabindex", pulsado ? "0" : "-1");
     }
   }
 
   function ponerModoActivo(id, paleta) {
     documento.body?.setAttribute?.("data-modo", id);
     documento.body?.setAttribute?.("data-paleta", paleta);
+  }
+
+  // Historia #1126: la tarjeta de Conoce («Las vías, una a una» y «La historia de la red»).
+  function ponerConoce(visible) {
+    const tarjeta = documento.getElementById("conoce");
+    if (!tarjeta) return;
+    if (visible === true) tarjeta.removeAttribute("hidden");
+    else tarjeta.setAttribute("hidden", "");
+  }
+
+  // Historia #1126 (ADR 0181): comparación de vuelos abierta en la ficha. La paleta del trazo fino
+  // mientras está abierta; al cerrarla, la que había.
+  function ponerComparacion(abierta, paleta = null) {
+    if (abierta === true) documento.body?.setAttribute?.("data-comparacion", "abierta");
+    else documento.body?.removeAttribute?.("data-comparacion");
+    if (typeof paleta === "string") documento.body?.setAttribute?.("data-paleta", paleta);
   }
 
   // Fila de ajustes del modo: `role="switch"` por ajuste de capas y un segmento Mapa/Ortofoto
@@ -456,12 +492,51 @@ export function crearVista(documento, textos) {
   }
 
   // Móvil: las hojas tapan el pie del mapa, así que repiten en su pie fijo las atribuciones
-  // visibles (revisión de #185). Texto plano, la misma lista que el control del mapa.
-  function ponerAtribuciones(lista) {
+  // visibles (revisión de #185). Historia #1126 (CA9): una línea con los titulares y el botón
+  // «Fuentes» (`aria-expanded`), que despliega el texto íntegro y literal (`textContent`) de cada
+  // atribución; Escape lo pliega y devuelve el foco al botón. Sin titulares, el texto a la vista.
+  const pies = new Map();
+  function pieAtribucion(elemento, id) {
+    if (pies.has(id)) return pies.get(id);
+    const titulares = crear("span", "pc-fuentes__titulares");
+    const boton = crear("button", "pc-fuentes__boton", textos.fuentes ?? "Fuentes");
+    boton.setAttribute("type", "button");
+    boton.setAttribute("aria-expanded", "false");
+    boton.setAttribute("aria-controls", `${id}-texto`);
+    const literal = crear("p", "pc-fuentes__texto");
+    literal.setAttribute("id", `${id}-texto`);
+    literal.setAttribute("hidden", "");
+    const plegar = (abierto) => {
+      boton.setAttribute("aria-expanded", String(abierto));
+      if (abierto) literal.removeAttribute("hidden");
+      else literal.setAttribute("hidden", "");
+    };
+    boton.addEventListener?.("click", () => plegar(boton.getAttribute("aria-expanded") !== "true"));
+    const escape = (evento) => {
+      if (evento.key !== "Escape" || boton.getAttribute("aria-expanded") !== "true") return;
+      evento.stopPropagation?.();
+      plegar(false);
+      boton.focus?.();
+    };
+    boton.addEventListener?.("keydown", escape);
+    literal.addEventListener?.("keydown", escape);
+    const linea = crear("span", "pc-fuentes__linea");
+    linea.appendChild(titulares);
+    linea.appendChild(boton);
+    elemento.replaceChildren(linea, literal);
+    const pie = { titulares, boton, literal, plegar };
+    pies.set(id, pie);
+    return pie;
+  }
+  function ponerAtribuciones(lista, titulares = []) {
     const texto = lista.join(" · ");
     for (const id of ["panel-atribucion", "ficha-atribucion"]) {
       const elemento = documento.getElementById(id);
-      if (elemento) elemento.textContent = texto;
+      if (!elemento) continue;
+      const pie = pieAtribucion(elemento, id);
+      pie.titulares.textContent = titulares.join(" · ");
+      pie.literal.textContent = texto;
+      if (titulares.length === 0) pie.plegar(true);
     }
   }
 
@@ -954,6 +1029,7 @@ export function crearVista(documento, textos) {
     tramo = null,
     marcas = null,
     recorrido = false,
+    comparar = false,
   ) {
     const nodo = crear("div", "ficha ficha-indicio");
     if (tramo !== null) nodo.appendChild(nodoTramoCabecera(tramo));
@@ -995,7 +1071,7 @@ export function crearVista(documento, textos) {
     if (invitacion !== null) nodo.appendChild(invitacion);
     if (convergencia !== null) nodo.appendChild(nodoConvergencia(convergencia));
     // Historia #862: botón del recorrido, arriba de las imágenes, solo con un recorrido válido.
-    if (recorrido === true && typeof textos.recorrido?.boton === "string") nodo.appendChild(nodoBotonRecorrido());
+    if (recorrido === true && typeof textos.recorrido?.boton === "string") nodo.appendChild(nodoBotonRecorrido(comparar));
     if (comparacion !== null) {
       // Indicios (#457): el aviso va fuera del desplegable, siempre visible junto a las imágenes.
       if (typeof comparacion.aviso === "string" && comparacion.aviso !== "") {
@@ -1017,11 +1093,13 @@ export function crearVista(documento, textos) {
   }
 
   // Historia #862: «Ver cómo ha cambiado» abre el reproductor; el foco vuelve aquí al cerrarlo.
+  // Historia #1126 (ADR 0181): con la comparación disponible (`comparar`), abre la comparación de
+  // vuelos sobre el mapa; dentro está «Ver vuelo a vuelo», que abre el reproductor.
   let botonRecorrido = null;
-  function nodoBotonRecorrido() {
+  function nodoBotonRecorrido(comparar = false) {
     const b = crear("button", "pc-boton pc-ficha__recorrido", textos.recorrido.boton);
     b.setAttribute("type", "button");
-    b.addEventListener("click", () => acciones.alVerRecorrido?.());
+    b.addEventListener("click", () => (comparar === true ? acciones.alComparar?.() : acciones.alVerRecorrido?.()));
     botonRecorrido = b;
     return b;
   }
@@ -1173,6 +1251,7 @@ export function crearVista(documento, textos) {
           informativo: modelo.informativo ?? null,
         },
         modelo.recorrido === true,
+        modelo.comparar === true,
       );
     }
     porId("ficha-titulo").textContent = titulo;
@@ -1380,6 +1459,8 @@ export function crearVista(documento, textos) {
     ponerFondo,
     ponerModos,
     ponerModoActivo,
+    ponerConoce,
+    ponerComparacion,
     ponerAjustes,
     ponerMas,
     ponerLeyenda,

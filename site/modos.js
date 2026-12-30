@@ -1,16 +1,18 @@
-// Modos del visor (historia #856, ADR 0154). Módulo puro: sin DOM, sin imports y sin globales.
-// Lo importa solo app.js, que lo inyecta en el controlador (el controlador no importa nada).
+// Pestañas del visor (historia #856, ADR 0154; Conoce, Recorre y Cuida desde #1126, ADR 0181).
+// Módulo puro: sin DOM, sin imports y sin globales. Lo importa solo app.js, que lo inyecta en el
+// controlador (el controlador no importa nada).
 //
-// Un modo es una entrada de `MODOS`; la barra de modos se construye solo con lo que hay aquí
-// (decisión del fundador, 21-12-2026: sin botones «próximamente»). Un modo nuevo (Historia, Ruta)
-// añade su entrada y, si hace falta, su paleta en `PALETAS` de estilos-capas.js. Un campo opcional
-// (`confianza` de #866 y #980, `fondoMunicipio` de #980, `cinta` de #865, `cortina` y `apagadas` de #864) lo valida `validarModos` y lo lee la vista o el controlador.
+// Una pestaña es una entrada de `MODOS`; la barra se construye solo con lo que hay aquí (decisión del
+// fundador, 21-12-2026: sin botones «próximamente»). Un campo opcional (`confianza` de #866 y #980,
+// `fondoMunicipio` de #980, `cinta` de #865, `apagadas` de #864, `enlaces` y `seguimiento` de #1126)
+// lo valida `validarModos` y lo lee la vista o el controlador. Desde #1126 la cortina no es una
+// pestaña: es la comparación de la ficha de un tramo (ADR 0181).
 
-export const MODO_POR_DEFECTO = "caminos";
+export const MODO_POR_DEFECTO = "conoce";
 
-// Historia #1108: el único control de los tramos por comprobar, el mismo en todos los modos.
-// `cualquiera`: se muestra encendido si alguna de sus capas lo está (un enlace enciende solo una) y
-// pulsarlo entonces apaga todas.
+// Historia #1108: el único control de los tramos por comprobar, el mismo en todas las pestañas que lo
+// ofrecen. `cualquiera`: se muestra encendido si alguna de sus capas lo está (un enlace enciende solo
+// una) y pulsarlo entonces apaga todas.
 const ESTADO_CAMINOS = Object.freeze({
   id: "indicios",
   tipo: "capas",
@@ -18,68 +20,61 @@ const ESTADO_CAMINOS = Object.freeze({
   capas: Object.freeze(["discrepancias", "candidatos"]),
   cualquiera: true,
 });
+const CAMINO = Object.freeze({ id: "camino", tipo: "capas", texto: "Camino actual", capas: Object.freeze(["camino_actual"]) });
+const FONDO = Object.freeze({ id: "fondo", tipo: "fondo" }); // Mapa / Ortofoto, rótulos de CONFIG.fondos
 
 export const MODOS = Object.freeze([
+  // «¿Qué caminos hay?»: vías pecuarias y camino actual. Los tramos por comprobar no son de esta
+  // pestaña (nacen apagados y no tienen ajuste en la fila; siguen en la hoja «+N»).
   Object.freeze({
-    id: "caminos", // [a-z]{1,20}; es el valor de `modo=` en el enlace
-    nombre: "Caminos",
-    // Decisión del fundador (21-12-2026): vías pecuarias, camino actual e indicios.
-    capas: Object.freeze(["vias_pecuarias", "camino_actual", "discrepancias", "candidatos"]),
-    ajustes: Object.freeze([
-      ESTADO_CAMINOS,
-      Object.freeze({ id: "camino", tipo: "capas", texto: "Camino actual", capas: Object.freeze(["camino_actual"]) }),
-      Object.freeze({ id: "fondo", tipo: "fondo" }), // Mapa / Ortofoto, rótulos de CONFIG.fondos
-    ]),
-    // Historia #1108: el estado de los caminos nace apagado; lo enciende la persona o un enlace.
-    apagadas: Object.freeze(["discrepancias", "candidatos"]),
+    id: "conoce", // [a-z]{1,20}; es el valor de `modo=` en el enlace
+    nombre: "Conoce",
+    capas: Object.freeze(["vias_pecuarias", "camino_actual"]),
+    ajustes: Object.freeze([CAMINO, FONDO]),
     fondo: "mapa", // en España (enmienda del ADR 0051 §3)
     // Historia #980: al entrar en un municipio, la ortofoto con rótulos (ADR 0051 §10); opcional.
     fondoMunicipio: "ortofoto",
     paleta: "hiloRoto",
-    etiquetas: Object.freeze(["discrepancias", "candidatos"]), // rótulo en el mapa = capa.nombre
-    // Campo de #866, pasado a Caminos por #980: el rótulo lleva «· confianza alta|media|baja» y la
-    // leyenda, su bloque de confianza.
-    confianza: true,
+    etiquetas: Object.freeze([]),
+    // Campo de #1126: la vista muestra la tarjeta #conoce («Las vías, una a una» y «La historia de la red»).
+    enlaces: true,
   }),
   // Historia #865: «¿qué partes de este camino conviene comprobar?». El camino con nombre es la vía
-  // pecuaria oficial; la cinta (cinta.js) la pinta de 0 a la longitud de su eje con los indicios en
-  // su km. Sin candidatos (no tienen vía ni km): se pueden encender desde «+N».
+  // pecuaria oficial; la cinta (cinta.js) la pinta de 0 a la longitud de su eje con los tramos en su
+  // km. Sin revisados a mano (no tienen vía ni km): se pueden encender desde «+N».
   Object.freeze({
-    id: "ruta",
-    nombre: "Ruta",
+    id: "recorre",
+    nombre: "Recorre",
     capas: Object.freeze(["vias_pecuarias", "camino_actual", "discrepancias", "candidatos"]),
-    ajustes: Object.freeze([ESTADO_CAMINOS, Object.freeze({ id: "fondo", tipo: "fondo" })]),
+    ajustes: Object.freeze([ESTADO_CAMINOS, FONDO]),
+    // Historia #1108: el estado de los caminos nace apagado; lo enciende la persona o un enlace.
     apagadas: Object.freeze(["discrepancias", "candidatos"]),
     fondo: "mapa",
     paleta: "hiloRoto",
-    etiquetas: Object.freeze(["discrepancias"]),
-    // Campo de #865: la vista muestra la tarjeta del modo con el selector de vía y la cinta.
+    etiquetas: Object.freeze(["discrepancias"]), // rótulo en el mapa = capa.nombre
+    // Campo de #865: la vista muestra la tarjeta de la pestaña con el selector de vía y la cinta.
     cinta: true,
+    // Campo de #1126: se ofrecen «Seguir mi posición» y «Aviso de respeto».
+    seguimiento: true,
   }),
-  // Historia #864 (ADR 0161): «¿cómo era antes?». La base es la ortofoto actual y la cortina deja ver
-  // a su izquierda un vuelo antiguo del IGN. Los trazados van en trazo fino (paleta `hiloFino`) para
-  // que se lea la imagen; los indicios se ofrecen en un ajuste, apagado al entrar. Sin ajuste de
-  // fondo: la base la fija el modo. Solo entra en la barra con sus textos validados (app.js).
+  // Historia #1126: «¿qué hay que comprobar?». Al entrar se encienden los tramos por comprobar (la
+  // automática y la revisada a mano): es la acción de la persona que pide el CA4.
   Object.freeze({
-    id: "historia",
-    nombre: "Historia",
+    id: "cuida",
+    nombre: "Cuida",
     capas: Object.freeze(["vias_pecuarias", "camino_actual", "discrepancias", "candidatos"]),
-    ajustes: Object.freeze([
-      Object.freeze({ id: "vias", tipo: "capas", texto: "Vías pecuarias", capas: Object.freeze(["vias_pecuarias"]) }),
-      Object.freeze({ id: "camino", tipo: "capas", texto: "Camino actual", capas: Object.freeze(["camino_actual"]) }),
-      ESTADO_CAMINOS,
-    ]),
-    // Campo de #864: capas del modo que nacen apagadas (se encienden con su ajuste).
-    apagadas: Object.freeze(["discrepancias", "candidatos"]),
-    fondo: "ortofoto",
-    paleta: "hiloFino",
+    ajustes: Object.freeze([ESTADO_CAMINOS, CAMINO, FONDO]),
+    fondo: "mapa",
+    fondoMunicipio: "ortofoto",
+    paleta: "hiloRoto",
     etiquetas: Object.freeze(["discrepancias", "candidatos"]),
-    // Campo de #864: la vista muestra la tarjeta con el selector de vuelo y la cortina.
-    cortina: true,
+    // Campo de #866: el rótulo lleva «· confianza alta|media|baja» y la leyenda, su bloque de confianza.
+    confianza: true,
   }),
 ]);
 
-// Historia #864: fondo que exige un modo con cortina (la derecha de la cortina es la ortofoto actual).
+// Historia #864: fondo de la comparación de vuelos (la derecha de la cortina es la ortofoto actual).
+// Desde #1126 lo pone la comparación de la ficha, no una pestaña.
 export const FONDO_CORTINA = "ortofoto";
 
 const ID = /^[a-z]{1,20}$/;
@@ -160,16 +155,11 @@ export function validarModos(modos, capas, fondos, paletas, porDefecto = MODO_PO
         if (!enAjustes.has(id)) throw new Error(`El modo ${modo.id} apaga una capa sin ajuste: ${id}`);
       }
     }
-    if (modo.cortina !== undefined && typeof modo.cortina !== "boolean") {
-      throw new Error(`El modo ${modo.id} declara «cortina» sin ser booleano`);
-    }
-    // #864: la cortina compara un vuelo con la ortofoto actual: el modo fija ese fondo, no deja
-    // cambiarlo desde la fila y dibuja algo encima.
-    if (modo.cortina === true) {
-      if (modo.capas.length === 0) throw new Error(`El modo ${modo.id} tiene cortina sin capas`);
-      if (modo.fondo !== FONDO_CORTINA) throw new Error(`El modo ${modo.id} tiene cortina sin el fondo ${FONDO_CORTINA}`);
-      if (modo.ajustes.some((a) => a.tipo === "fondo")) {
-        throw new Error(`El modo ${modo.id} tiene cortina y un ajuste de fondo`);
+    // #1126 (ADR 0181): la cortina ya no es una pestaña, es la comparación de la ficha de un tramo.
+    if (modo.cortina !== undefined) throw new Error(`El modo ${modo.id} declara «cortina»: la cortina ya no es un modo, ADR 0181`);
+    for (const campo of ["enlaces", "seguimiento"]) {
+      if (modo[campo] !== undefined && typeof modo[campo] !== "boolean") {
+        throw new Error(`El modo ${modo.id} declara «${campo}» sin ser booleano`);
       }
     }
     if (modo.fondoMunicipio !== undefined && !idsFondo.has(modo.fondoMunicipio)) {

@@ -1,0 +1,31 @@
+# ADR 0181 — Pestañas Conoce, Recorre y Cuida, y comparación de vuelos desde la ficha del tramo
+
+- Estado: aceptado al fusionar la PR de #1126 (implementado en la historia #1126)
+- Fecha: 2026-12-30
+- Historia: #1126 (épica #1136). Enmienda los ADR 0154 (tabla `MODOS`), 0159 (modo Ruta) y 0161 (modo Historia); amplía el 0051 §8 (estado en el enlace). Diseño: [`docs/diseno/pestanas-visor.md`](../diseno/pestanas-visor.md).
+
+## Contexto
+El visor tenía tres modos (Caminos, Ruta, Historia), tres botones de invitación en la cabecera, un botón de GPS llamado «Recorrer», dos avisos a la vez y, en móvil, una atribución de siete líneas. Los nombres se parecían y no decían qué se podía hacer. El fundador aprobó el 2026-12-30 organizar el mapa en tres pestañas: Conoce, Recorre y Cuida.
+
+## Decisión
+1. **Tres entradas en `MODOS`**: `conoce` (por defecto: vías pecuarias y camino actual; ajustes «Camino actual» y fondo; campo nuevo `enlaces`), `recorre` (la de Ruta con su cinta; campo nuevo `seguimiento`) y `cuida` (tramos por comprobar encendidos al entrar, con confianza en rótulos y leyenda). El id es el valor de `modo=`. `validarModos` rechaza el campo `cortina`.
+2. **La cortina deja de ser un modo**: es la comparación de la ficha de un tramo con tabla `recorrido`. Al abrirla se guardan el fondo y la paleta, se pone la ortofoto y `hiloFino` y se bloquea el ajuste de fondo; al cerrarla o cerrar la ficha se restauran; al cambiar de pestaña se cierra y manda la pestaña. La tarjeta vive en la ficha. Lo demás de ADR 0161 (lista blanca del WMS, recorte, control, atribución, zoom mínimo) no cambia.
+3. **Una sola puerta a los vuelos**: la ficha ofrece «Ver cómo ha cambiado», que abre la comparación; dentro, «Ver vuelo a vuelo» abre el reproductor de ADR 0157. `historia=1` lo abre directamente.
+4. **Sin memoria por pestaña**: cambiar de pestaña aplica sus valores, salvo la capa de la ficha abierta, el seguimiento GPS activo y la ficha misma.
+5. **Enlace**: `normalizarEnlace` (pura, `enlace.js`) traduce `caminos`, `evidencia`, `ruta` e `historia` y los `tramo=` de indicio sin modo a la forma nueva. `vuelo=` va con `tramo=` y la comparación abierta, no con un modo. `via=` solo con `modo=recorre`.
+6. **Cabecera sin invitaciones**: «Las vías, una a una» y «La historia de la red» pasan a una tarjeta de Conoce. El GPS se llama «Seguir mi posición» y solo se ofrece en Recorre o mientras está activo.
+7. **Un solo aviso global**, el flotante (`.pc-avisos`), siempre visible, también sobre la ficha y el reproductor. Los avisos de la evidencia (ficha, imágenes, comparación, reproductor) se quedan.
+8. **Atribución compacta en móvil**: una línea con los titulares (campo `titular` de fondos, capas y cobertura) y un botón «Fuentes» con `aria-expanded` que despliega el texto literal. En escritorio, íntegra.
+
+## Consecuencias
+- Solo `site/`: sin datos, red, dependencias ni coste nuevos.
+- Ya no se puede comparar un municipio entero sin elegir un tramo.
+- Los enlaces antiguos siguen funcionando y se reescriben en la forma nueva. Los ids `caminos`, `ruta` e `historia` ya no están en `MODOS`.
+- `HISTORIA_TEXTOS_VALIDACION` se renueva (botón del reproductor y textos nuevos de la comparación). `RECORRIDO_TEXTOS_VALIDACION` no cambia.
+- Los tests de marcado de #85, #530, #856, #864, #865, #973, #980, #1108, #1109 y #1122 se reescriben sobre la estructura nueva sin relajarlos.
+- #1127 (lista de Cuida) y #1128 (ficha en tres niveles) parten de esta tabla y de la comparación en la ficha.
+
+## Notas de la implementación (#1126)
+- El seguimiento GPS activo se marca con el `body[data-recorrer="activo"]` que ya ponía `vista.ponerRecorrer` (#408), no con un atributo nuevo `data-seguimiento`: es el mismo estado y no hacía falta otro nombre. `.pc-recorrer` se ve con `body[data-modo="recorre"]` o con ese atributo.
+- Con la tabla de vuelos ya cargada, el enlace lleva el vuelo que se ve (el más antiguo por defecto), no solo el elegido: así el enlace copiado abre la misma comparación.
+- Abrir otra ficha, volver a España o cambiar de municipio también cierra la comparación (sin restaurar, porque manda lo que viene).
