@@ -35,7 +35,7 @@ export const MEDICION_TEXTOS_VALIDACION = null;
 export const RELATOS_TEXTOS_VALIDACION = Object.freeze({
   fecha: "2026-12-30",
   comentario: "comentario de la sesión en la PR #1119",
-  sha256: "524ffac67ea6899d351c3b66c9add9b31cb966a26bdcd7520f70a06c768a958f",
+  sha256: "147c19aa0cc35578c0ecfcf19a20f73efe6b50820a88874ae45389fe3c184535",
 });
 
 // Historia #460: marca de validación del fundador de `CONFIG.tramos.textos` (aprobados el 2026-12-02
@@ -754,7 +754,7 @@ export const CONFIG = Object.freeze({
       aviso: "Relato redactado por Paso Común a partir de las fuentes citadas; cartografía informativa, no deslinde",
       licencias: Object.freeze({
         idem: "CC BY 4.0, Comunidad de Madrid",
-        boe: "Fuente de los datos: Agencia Estatal Boletín Oficial del Estado",
+        boe: "Basado en datos de la Agencia Estatal Boletín Oficial del Estado",
         bocm: "El BOCM no publica condiciones de reutilización: aquí solo se cita",
         biblioteca_digital_madrid: "Obra de dominio público, Biblioteca Digital de Madrid",
         inventario_cm: "Reutilizable citando fuente y fecha, sin alterar su sentido (Comunidad de Madrid)",
