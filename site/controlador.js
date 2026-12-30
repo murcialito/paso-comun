@@ -364,11 +364,76 @@ function estadoDivulgado(valor, textos) {
   return estados.length > 0 ? estados : [{ texto: textos.estadoSinDatos, actos: [] }];
 }
 
+// Relatos (historia #1112, `relatos@1`, ADR 0180). Se descarta, sin romper, lo que no tiene la forma
+// esperada: un relato sin título o sin fragmentos útiles, un fragmento de otro tipo, sin texto o sin
+// ninguna fuente con nombre. Las URL se filtran al pintar (`relatoModelo`), no aquí.
+const TIPOS_FRAGMENTO = ["documentado", "tradicion"];
+const textoLleno = (v) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
+const fuentesRelato = (lista) =>
+  (Array.isArray(lista) ? lista : []).filter((f) => esObjeto(f) && textoLleno(f.nombre) !== null);
+
+function relatoValido(relato) {
+  if (!esObjeto(relato)) return null;
+  const titulo = textoLleno(relato.titulo);
+  const fragmentos = (Array.isArray(relato.fragmentos) ? relato.fragmentos : []).flatMap((f) => {
+    if (!esObjeto(f) || !TIPOS_FRAGMENTO.includes(f.tipo)) return [];
+    const texto = textoLleno(f.texto);
+    const fuentes = fuentesRelato(f.fuentes);
+    return texto === null || fuentes.length === 0 ? [] : [{ tipo: f.tipo, texto, fuentes }];
+  });
+  if (titulo === null || fragmentos.length === 0) return null;
+  const noLocalizado = (Array.isArray(relato.no_localizado) ? relato.no_localizado : []).flatMap((n) => {
+    const que = esObjeto(n) ? textoLleno(n.que) : null;
+    return que === null ? [] : [{ que, fuentes: fuentesRelato(n.fuentes) }];
+  });
+  return { titulo, fragmentos, noLocalizado };
+}
+
+export function validarRelatos(json, config) {
+  if (!esObjeto(json) || json.formato !== config.relatos.formato || !esObjeto(json.vias)) return null;
+  const porVia = new Map();
+  for (const [id, relato] of Object.entries(json.vias)) {
+    const valido = relatoValido(relato);
+    if (valido !== null) porVia.set(id, valido);
+  }
+  return { red: relatoValido(json.red), porVia };
+}
+
+// Lo que pinta la vista. Sin marca de validación de los textos fijos no hay modelo.
+export function relatoModelo(relato, config) {
+  if (!config.relatos?.validacion || !esObjeto(relato)) return null;
+  const textos = config.relatos.textos;
+  const fuente = (f) => {
+    const licencia = Object.hasOwn(textos.licencias, f.tipo) ? textos.licencias[f.tipo] : textoLleno(f.licencia);
+    const fecha = /^(\d{4})-(\d{2})-(\d{2})$/.exec(f.consultado ?? "");
+    const consultado = fecha === null ? null : textos.consultado.replace("{fecha}", () => `${fecha[3]}/${fecha[2]}/${fecha[1]}`);
+    return {
+      nombre: f.nombre.trim(),
+      detalle: [licencia, consultado].filter((x) => x).join(" · "),
+      url: urlSegura(f.url),
+    };
+  };
+  const fuentes = (lista) => lista.map(fuente);
+  const delTipo = (tipo) =>
+    relato.fragmentos.filter((f) => f.tipo === tipo).map((f) => ({ texto: f.texto, fuentes: fuentes(f.fuentes) }));
+  return {
+    titulo: relato.titulo,
+    documentado: delTipo("documentado"),
+    tradicion: delTipo("tradicion"),
+    noLocalizado: relato.noLocalizado.map((n) => ({
+      texto: textos.noLocalizado.replace("{que}", () => n.que.replace(/\.+$/, "")),
+      fuentes: fuentes(n.fuentes),
+    })),
+    aviso: textos.aviso,
+    rotulos: textos,
+  };
+}
+
 // Ficha de una vía pecuaria entera (historia #405). Pura: los textos salen de config.js y solo el
 // aviso sale del dato. Los municipios salen de `via.municipios` (sin astillas), en el orden del
 // índice. Sin municipios (solo astillas) o sin forma esperada: `null` y se cae a la ficha del trazado.
 // Historia #524: tipo, anchura legal y estado jurídico salen YA redactados del dato; aquí solo se copian.
-export function fichaVia(via, municipios, aviso, config, contextoRetirado = null) {
+export function fichaVia(via, municipios, aviso, config, contextoRetirado = null, relato = null) {
   if (via === null || typeof via !== "object" || !Array.isArray(via.municipios)) return null;
   const textos = config.fichaVia.textos;
   const nombres = municipios.filter((m) => via.municipios.includes(m.ine)).map((m) => m.nombre);
@@ -397,7 +462,8 @@ export function fichaVia(via, municipios, aviso, config, contextoRetirado = null
       ordenes: textos.tituloOrdenes,
       fuente: textos.fuenteTipo,
     },
-    historia: rutaPropiaValida(config.paginaHistoria)
+    historia: relatoModelo(relato, config),
+    paginaHistoria: rutaPropiaValida(config.paginaHistoria)
       ? { href: config.paginaHistoria, texto: textos.historia }
       : null,
     competencia: textos.competencia,
@@ -1024,6 +1090,8 @@ export function crearControlador({
     reproductor: null,
     // Historia #865: vía elegida en el modo Ruta (id `vp-…`) o null.
     via: null,
+    relatos: null, // #1112: null sin pedir, false no disponible
+    relatoRed: false, // #1112: el panel de la red está abierto
     rutaIds: new Set(), // ids del mapa de los indicios de la vía elegida (atenuado del resto)
     // Historia #864: periodo del vuelo de la izquierda elegido (o del enlace) y vuelo de la cortina
     // dibujada (`{ periodo, capa, atribucion, ine }`) o null.
@@ -1255,8 +1323,57 @@ export function crearControlador({
     refrescarRuta(); // #865: el selector de la tarjeta del modo Ruta sale de aquí
   }
 
+  // --- relatos (historia #1112) ------------------------------------------------------------
+  // Se piden la primera vez que hacen falta; si fallan, no se reintenta en la sesión.
+  let relatosPendiente = null;
+  function cargarRelatos() {
+    if (!config.relatos?.validacion) return Promise.resolve();
+    relatosPendiente ??= (async () => {
+      try {
+        estado.relatos = validarRelatos(await cargarJson(config.datos + config.relatos.ruta), config) ?? false;
+      } catch {
+        estado.relatos = false;
+      }
+    })();
+    return relatosPendiente;
+  }
+
+  const relatoDe = (viaId) => (estado.relatos ? (estado.relatos.porVia.get(viaId) ?? null) : null);
+
+  // Ficha de vía abierta antes de tener el fichero: la sección se añade al llegar, sin repintar.
+  async function completarHistoria(viaId) {
+    const seleccion = estado.seleccion;
+    await cargarRelatos();
+    if (estado.seleccion !== seleccion) return;
+    const modelo = relatoModelo(relatoDe(viaId), config);
+    if (modelo !== null) vista.ponerHistoriaVia?.(modelo);
+  }
+
+  function pintarFicha(modelo) {
+    estado.relatoRed = false;
+    vista.abrirFicha(modelo);
+    if (modelo.tipo === "via" && estado.relatos === null) completarHistoria(modelo.via.id);
+  }
+
+  // `?relato=red`: el panel «La historia de la red», en el contenedor de la ficha. Sin relato o sin
+  // fichero no se abre nada.
+  async function abrirRelatoRed() {
+    await cargarRelatos();
+    const modelo = estado.relatos ? relatoModelo(estado.relatos.red, config) : null;
+    if (modelo === null) {
+      avisarEnlace();
+      return false;
+    }
+    cerrarFicha();
+    estado.relatoRed = true;
+    vista.abrirFicha({ tipo: "relato", nombreCapa: config.relatos.textos.panel, historia: modelo });
+    avisarEnlace();
+    return true;
+  }
+
   function avisarEnlace() {
     if (typeof alCambiarEnlace !== "function") return;
+    const relato = estado.relatoRed ? { relato: "red" } : {};
     // El enlace señala un único municipio: el del tramo seleccionado, sea el elegido o un vecino
     // (#972; antes un tramo ajeno se descartaba, #407 CA6), y si no hay tramo, el elegido.
     let tramo = null;
@@ -1271,18 +1388,18 @@ export function crearControlador({
     // #862: `historia` solo con el reproductor abierto (y un tramo); si no, la clave ni aparece.
     const historia = estado.reproductor !== null && tramo !== null ? { historia: true } : {};
     if (modos === null) {
-      alCambiarEnlace({ municipio, tramo, ...historia });
+      alCambiarEnlace({ municipio, tramo, ...historia, ...relato });
       return;
     }
     const modo = estado.modo !== null && estado.modo !== modos.porDefecto ? estado.modo : null;
     // #865: en Ruta con una vía, `via=`; el municipio sale de la vía, así que solo va con un tramo.
     if (rutaConVia()) {
-      alCambiarEnlace({ municipio: tramo === null ? null : municipio, tramo, modo, ...historia, via: estado.via });
+      alCambiarEnlace({ municipio: tramo === null ? null : municipio, tramo, modo, ...historia, via: estado.via, ...relato });
       return;
     }
     // #864: en Historia, `vuelo=` con el periodo elegido (validado contra la tabla al cargarla).
     const vuelo = enHistoria() && estado.vuelo !== null ? { vuelo: estado.vuelo } : {};
-    alCambiarEnlace({ municipio, tramo, modo, ...historia, ...vuelo });
+    alCambiarEnlace({ municipio, tramo, modo, ...historia, ...vuelo, ...relato });
   }
 
   function ponerFondo(id, porPersona = false) {
@@ -1458,7 +1575,7 @@ export function crearControlador({
     if (estado.vias === null) return modelo;
     const via = estado.vias.porTrozo.get(`${origen.ine}|${origen.id}`);
     const ficha = via
-      ? fichaVia(via, estado.municipios, estado.vias.aviso, config, contextoRetiradoDe(via.id))
+      ? fichaVia(via, estado.municipios, estado.vias.aviso, config, contextoRetiradoDe(via.id), relatoDe(via.id))
       : null;
     return ficha === null ? modelo : { ...modelo, tipo: "via", via: ficha };
   }
@@ -1720,7 +1837,7 @@ export function crearControlador({
     avisos.alCambiarFicha?.();
     quitarResaltadoVia();
     estado.seleccion = { capaId: capa.id, id };
-    vista.abrirFicha(modeloFicha(capa, estado.datos[capa.id], propiedades, id));
+    pintarFicha(modeloFicha(capa, estado.datos[capa.id], propiedades, id));
     ruta?.vista.marcar?.(capa.id === CAPA_INDICIOS_RUTA ? String(id) : null);
     refrescarHistoria(); // #864: el botón del reproductor de la tarjeta
     avisarEnlace();
@@ -1850,7 +1967,13 @@ export function crearControlador({
   }
 
   function cerrarFicha() {
-    if (estado.seleccion === null) return;
+    if (estado.seleccion === null) {
+      if (!estado.relatoRed) return;
+      estado.relatoRed = false;
+      vista.cerrarFicha();
+      avisarEnlace();
+      return;
+    }
     cerrarRecorrido();
     avisos.alCambiarFicha?.();
     quitarResaltadoVia();
@@ -2408,7 +2531,7 @@ export function crearControlador({
       return;
     }
     const { capa, feature } = elegida;
-    vista.abrirFicha(modeloFicha(capa, estado.datos[capa.id], feature.properties ?? {}, estado.seleccion.id));
+    pintarFicha(modeloFicha(capa, estado.datos[capa.id], feature.properties ?? {}, estado.seleccion.id));
     prepararGpx(capa, estado.seleccion.id);
   }
 
@@ -2424,7 +2547,12 @@ export function crearControlador({
   // se abre como siempre y la vía se resalta sin volver a encuadrar.
   // `vuelo` (#864): periodo del vuelo de la izquierda del enlace; solo en un modo con cortina. Si no
   // está en la tabla del municipio, se ignora al cargarla y el enlace se reescribe sin él.
-  async function iniciar({ municipio = null, tramo = null, modo = null, historia = false, via = null, vuelo = null } = {}) {
+  async function iniciar(enlace = {}) {
+    await iniciarVisor(enlace);
+    if (enlace.relato === "red") await abrirRelatoRed();
+  }
+
+  async function iniciarVisor({ municipio = null, tramo = null, modo = null, historia = false, via = null, vuelo = null } = {}) {
     if (modos !== null) elegirModo(modo ?? modos.porDefecto, { forzar: true });
     if (vuelo !== null && enHistoria()) estado.vuelo = vuelo;
     actualizarAtribuciones();

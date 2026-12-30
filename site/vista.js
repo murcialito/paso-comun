@@ -525,6 +525,11 @@ export function crearVista(documento, textos) {
     if (via.tipo !== null) nodo.appendChild(parrafo("ficha-capa", via.tipo));
     nodo.appendChild(parrafo("ficha-texto ficha-via__recorre", via.recorre));
     if (via.longitud !== null) nodo.appendChild(parrafo("ficha-texto ficha-via__longitud", via.longitud));
+    // Historia #1112: atajo a «Su historia», que va al final; oculto hasta que haya relato.
+    atajoHistoria = crear("button", "pc-boton pc-ficha__historia");
+    atajoHistoria.setAttribute("type", "button");
+    atajoHistoria.setAttribute("hidden", "");
+    nodo.appendChild(atajoHistoria);
     // Historia #524: tipo de vía con su fuente, anchura legal con las órdenes citadas y estado
     // jurídico con sus actos. Todo texto sale ya redactado del modelo; aquí solo se pinta.
     const titulos = via.titulos ?? {};
@@ -592,10 +597,10 @@ export function crearVista(documento, textos) {
       nodo.appendChild(parrafo("ficha-aviso ficha-via__continuacion", via.continuacion));
     }
     nodo.appendChild(parrafo("ficha-texto ficha-via__competencia", via.competencia));
-    if (via.historia && rutaInterna(via.historia.href)) {
+    if (via.paginaHistoria && rutaInterna(via.paginaHistoria.href)) {
       const linea = parrafo("ficha-texto ficha-via__historia", "");
-      const enlace = crear("a", "ficha-enlace-interno", via.historia.texto);
-      enlace.setAttribute("href", via.historia.href);
+      const enlace = crear("a", "ficha-enlace-interno", via.paginaHistoria.texto);
+      enlace.setAttribute("href", via.paginaHistoria.href);
       linea.appendChild(enlace);
       nodo.appendChild(linea);
     }
@@ -1029,13 +1034,84 @@ export function crearVista(documento, textos) {
   }
 
   // Abre el panel (escritorio) u hoja inferior (móvil) con la ficha del modelo del controlador.
+  // --- relatos (historia #1112) -------------------------------------------------------------
+  // Todo con textContent; solo se enlaza la URL que el controlador dio por segura.
+  function nodoFuentesRelato(rotulo, fuentes) {
+    const bloque = crear("details", "pc-relato__fuentes");
+    bloque.appendChild(crear("summary", "", conN(rotulo, fuentes.length)));
+    const lista = crear("ul", "pc-relato__lista");
+    for (const f of fuentes) {
+      const item = crear("li", "");
+      if (enlaceSeguro(f.url)) item.appendChild(enlaceExterno(f.nombre, f.url));
+      else item.appendChild(crear("span", "", f.nombre));
+      if (f.detalle !== "") item.appendChild(crear("span", "pc-relato__detalle", f.detalle));
+      lista.appendChild(item);
+    }
+    bloque.appendChild(lista);
+    return bloque;
+  }
+
+  // Secciones de un relato: documentado, tradición aparte y rotulada, y lo no localizado. `nivel`
+  // es el de los rótulos de grupo (h4 bajo el h3 de «Su historia»; h3 en el panel de la red).
+  function nodoRelato(relato, nivel) {
+    const textos = relato.rotulos;
+    const nodo = crear("div", "pc-relato");
+    for (const [clave, fragmentos] of [["documentado", relato.documentado], ["tradicion", relato.tradicion]]) {
+      if (fragmentos.length === 0) continue;
+      const grupo = crear("div", `pc-relato__grupo pc-relato__grupo--${clave}`);
+      grupo.appendChild(crear(nivel, "pc-relato__rotulo", textos[clave]));
+      for (const f of fragmentos) {
+        grupo.appendChild(parrafo("pc-relato__texto", f.texto));
+        grupo.appendChild(nodoFuentesRelato(textos.fuentes, f.fuentes));
+      }
+      nodo.appendChild(grupo);
+    }
+    for (const n of relato.noLocalizado) {
+      const bloque = crear("div", "pc-relato__no-localizado");
+      bloque.appendChild(parrafo("pc-relato__texto", n.texto));
+      if (n.fuentes.length > 0) bloque.appendChild(nodoFuentesRelato(textos.buscado, n.fuentes));
+      nodo.appendChild(bloque);
+    }
+    nodo.appendChild(parrafo("ficha-aviso pc-relato__aviso", relato.aviso));
+    return nodo;
+  }
+
+  // Hueco de «Su historia» al final de la ficha de la vía y su atajo arriba; los dos ocultos hasta
+  // que haya relato.
+  let huecoHistoria = null;
+  let atajoHistoria = null;
+  function ponerHistoriaVia(relato) {
+    if (huecoHistoria === null || relato === null || relato === undefined) return;
+    const textos = relato.rotulos;
+    const id = "ficha-via-historia";
+    const titulo = crear("h3", "pc-relato__seccion", textos.seccion);
+    titulo.setAttribute("id", id);
+    titulo.setAttribute("tabindex", "-1");
+    huecoHistoria.setAttribute("aria-labelledby", id);
+    huecoHistoria.replaceChildren(titulo, parrafo("pc-relato__titulo", relato.titulo), nodoRelato(relato, "h4"));
+    huecoHistoria.removeAttribute("hidden");
+    atajoHistoria.textContent = textos.seccion;
+    atajoHistoria.removeAttribute("hidden");
+    atajoHistoria.onclick = () => {
+      ampliarFicha(true);
+      titulo.scrollIntoView?.({ block: "start" });
+      titulo.focus?.({ preventScroll: true });
+    };
+  }
+
   function abrirFicha(modelo) {
     botonRecorrido = null;
+    huecoHistoria = null;
+    atajoHistoria = null;
     const panel = porId("ficha");
     porId("ficha-tipo").textContent = modelo.nombreCapa;
     let titulo;
     let cuerpo;
-    if (modelo.tipo === "via") {
+    if (modelo.tipo === "relato") {
+      titulo = modelo.historia.titulo;
+      cuerpo = crear("div", "ficha ficha-relato");
+      cuerpo.appendChild(nodoRelato(modelo.historia, "h3"));
+    } else if (modelo.tipo === "via") {
       titulo = modelo.via.nombre ?? modelo.ficha.nombre ?? modelo.ficha.titulo;
       cuerpo = nodoFichaVia(modelo.via, modelo.ficha, modelo.atribucion);
     } else if (modelo.tipo === "trazado") {
@@ -1064,11 +1140,20 @@ export function crearVista(documento, textos) {
       );
     }
     porId("ficha-titulo").textContent = titulo;
-    cuerpo.appendChild(nodoGpx(modelo.tipo === "via"));
+    if (modelo.tipo === "relato") bloqueGpx = botonGpxVia = null;
+    else cuerpo.appendChild(nodoGpx(modelo.tipo === "via"));
+    if (modelo.tipo === "via") {
+      huecoHistoria = crear("div", "pc-relato-seccion");
+      huecoHistoria.setAttribute("role", "region");
+      huecoHistoria.setAttribute("hidden", "");
+      cuerpo.appendChild(huecoHistoria);
+      ponerHistoriaVia(modelo.via.historia);
+    }
     porId("ficha-cuerpo").replaceChildren(cuerpo);
+    porId("ficha-cuerpo").scrollTop = 0;
     panel.dataset.tipo = modelo.tipo;
     panel.removeAttribute("hidden");
-    ampliarFicha(false);
+    ampliarFicha(modelo.tipo === "relato"); // el relato es lectura: en móvil se abre alto
     documento.body?.setAttribute?.("data-ficha", "abierta");
     // El foco pasa al panel si estaba en la página (clic en el mapa, teclado); al abrir desde
     // un enlace no se mueve, para no pintar el anillo sin que nadie haya interactuado.
@@ -1266,6 +1351,7 @@ export function crearVista(documento, textos) {
     nodoFicha,
     nodoFichaIndicio,
     abrirFicha,
+    ponerHistoriaVia,
     ponerGpx,
     ponerGpxVia,
     cerrarFicha,

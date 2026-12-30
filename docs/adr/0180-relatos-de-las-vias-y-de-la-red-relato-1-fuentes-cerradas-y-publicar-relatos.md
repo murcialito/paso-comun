@@ -53,3 +53,16 @@ y cómo llega al visor, sin LLM y sin backend.
 - Cada cambio de texto caduca su marca, y el relato desaparece del sitio hasta renovarla.
 - `site/datos/relatos.json` no entra en `indice.json` ni en la pasada de publicación. Lo regenera la PR de
   contenido, y un test de invariante comprueba que coincide con `curated/relatos/`.
+
+## Visor (historia #1112, enmienda de 2026-12-29)
+
+- `relatos.json` se pide la primera vez que se abre una ficha de vía o el panel de la red, no en la
+  primera pantalla. Si falla, no se reintenta en la sesión y no se muestra ningún mensaje.
+- En la ficha, «Su historia» va al final, tras el estado jurídico y las acciones, con un atajo arriba.
+  Las fuentes de cada fragmento van plegadas («Fuentes (n)»).
+- `?relato=red` abre «La historia de la red» en el contenedor de la ficha; es independiente del
+  municipio, va el último en el enlace y se quita al cerrar.
+- La licencia de cada fuente se dice en llano por su tipo (`CONFIG.relatos.textos.licencias`); la
+  literal se conserva en el dato y en su procedencia. Así, «uso interno» del BOCM, que es una nota del
+  proyecto, no se lee como una condición para quien visita.
+- Los textos fijos llevan marca por huella (`RELATOS_TEXTOS_VALIDACION`); sin marca no se pinta nada.
