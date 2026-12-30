@@ -203,7 +203,7 @@ def test_ca5_procedencia_en_rights_y_sin_servidor(entrada: Path, tmp_path: Path)
     rights = root.findtext("projectMetadata/rights") or ""
     assert "CC BY 4.0 Comunidad de Madrid" in rights
     assert "Instituto Geográfico Nacional" in rights
-    for layer_id, source in (("vias_pecuarias", "idem"), ("discrepancias", "Parcel Intel")):
+    for layer_id, source in (("vias_pecuarias", "idem"), ("discrepancias", "Paso Común")):
         abstract = layer_element(root, layer_id).findtext("abstract") or ""
         assert f"Fuente {source}" in abstract[:60] or source in abstract
         assert "licencia" in abstract and "atribución" in abstract
