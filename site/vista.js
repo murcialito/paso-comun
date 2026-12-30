@@ -1131,7 +1131,7 @@ export function crearVista(documento, textos) {
     return true;
   }
 
-  // Elemento que abrió la ficha; al cerrarla se le devuelve el foco (#1122).
+  // Elemento que abrió la ficha; se le devuelve el foco al cerrarla a propósito (#1122).
   let origenFicha = null;
 
   function abrirFicha(modelo) {
@@ -1245,14 +1245,15 @@ export function crearVista(documento, textos) {
     else botonGpxVia.setAttribute("hidden", "");
   }
 
-  function cerrarFicha() {
+  // `devolverFoco`: con el botón de cerrar o Escape. Al tocar el mapa (o al cerrarla el visor) no.
+  function cerrarFicha({ devolverFoco = false } = {}) {
     bloqueGpx = null;
     botonGpxVia = null;
     const panel = porId("ficha");
     panel.setAttribute("hidden", "");
     porId("ficha-cuerpo").replaceChildren();
     documento.body?.removeAttribute?.("data-ficha");
-    origenFicha?.focus?.({ preventScroll: true });
+    if (devolverFoco) origenFicha?.focus?.({ preventScroll: true });
     origenFicha = null;
   }
 

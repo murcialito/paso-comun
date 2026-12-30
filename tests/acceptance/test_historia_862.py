@@ -236,7 +236,7 @@ def test_ca10_teclado_lector_de_pantalla_y_contraste(tmp_path: Path) -> None:
     assert 'id="anuncio-recorrido" class="pc-oculto" role="status" aria-live="polite"' in html
     app = (SITE / "app.js").read_text(encoding="utf-8")
     escape = app[app.index('if (evento.key !== "Escape") return;') :]
-    assert escape.index("controlador.cerrarRecorrido()") < escape.index("controlador.cerrarFicha()")
+    assert escape.index("controlador.cerrarRecorrido()") < escape.index("controlador.cerrarFicha(")
     for tema in ("claro", "oscuro"):
         t = _tokens(tema)
         for texto, fondo in (

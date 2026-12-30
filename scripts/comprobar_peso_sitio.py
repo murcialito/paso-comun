@@ -7,6 +7,7 @@ Mide dos pesos: el de red (bytes gzip nivel 6, lo que baja el navegador) y el de
 tamaño y el umbral superado si:
 - algún GeoJSON de ``datos/<capa>/<ine>.geojson`` supera 1 MB gzip o 3 MB en disco;
 - lo que carga una pantalla (todas las capas de un municipio) supera 3 MB gzip u 8 MB en disco;
+- ``datos/relatos.json`` supera 30 kB gzip (lo descarga toda visita, #1122);
 - la suma de todo el sitio supera 15 MB gzip o 40 MB en disco;
 - vista amplia: la suma de ``camino_actual`` y ``discrepancias`` de los N municipios más
   pesados supera 3 MB gzip o 10 MB en disco. N es el ``maxMunicipios`` de ``site/config.js``
@@ -33,6 +34,8 @@ MAX_GEOJSON_GZIP = 1_000_000
 MAX_SITE_GZIP = 15_000_000
 MAX_SCREEN_GZIP = 3_000_000
 MAX_WIDE_GZIP = 3_000_000
+# `relatos.json` lo pide toda visita al arrancar (#1122); unos 5 kB en 2026-12.
+MAX_RELATOS_GZIP = 30_000
 
 WIDE_LAYERS = ("camino_actual", "discrepancias")
 DEFAULT_MAX_MUNICIPIOS = 7
@@ -75,6 +78,11 @@ def comprobar(sitio: Path, max_municipios: int | None = None) -> list[str]:
     for rel, (disk, comp) in pesos(sitio).items():
         total_disk += disk
         total_gzip += comp
+        if rel.as_posix() == "datos/relatos.json" and comp > MAX_RELATOS_GZIP:
+            errors.append(
+                f"{rel}: {comp} bytes gzip, supera el umbral de "
+                f"{MAX_RELATOS_GZIP} bytes de los relatos (red)"
+            )
         if rel.suffix.lower() != ".geojson":
             continue
         if disk > MAX_GEOJSON_BYTES:
