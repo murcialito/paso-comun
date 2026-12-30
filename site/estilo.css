@@ -66,6 +66,25 @@ a { color: var(--color-accent); }
 .pc-conoce__enlace::after { content: "→"; margin-left: var(--space-1); text-decoration: none; }
 .pc-conoce__enlace:hover { color: var(--color-accent-hover); }
 .pc-conoce__enlace[hidden] { display: none; }
+/* Historia #1129: resumen del municipio en Conoce (encima de los enlaces de lectura) y línea de
+   tramos en la ficha de vía. */
+.pc-resumen { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; }
+.pc-resumen[hidden] { display: none; }
+.pc-resumen__titulo { flex: 1 0 100%; margin: 0; font-size: var(--text-base); line-height: var(--leading-tight); }
+.pc-resumen__nota { flex: 1 0 100%; margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+.pc-resumen__cifras { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 0 var(--space-2); list-style: none; margin: 0; padding: 0; font-size: var(--text-sm); }
+.pc-resumen__cifra + .pc-resumen__cifra::before { content: "·"; margin-right: var(--space-2); color: var(--color-muted); }
+.pc-resumen__tramos { min-height: var(--tap); margin-top: var(--space-1); border-color: var(--color-accent); color: var(--color-accent); }
+.pc-resumen__tramos::after { content: "→"; }
+.pc-via-tramos { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; padding: var(--space-2) 0; border-block: 1px solid var(--color-line); }
+.pc-via-tramos__cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); }
+.pc-via-tramos__texto { flex: 1 1 12rem; margin: 0; font-weight: var(--weight-bold); line-height: var(--leading-tight); }
+.pc-via-tramos__boton { min-height: var(--tap); min-width: var(--tap); justify-content: center; }
+.pc-via-tramos__panel { display: flex; flex-direction: column; gap: var(--space-2); }
+.pc-via-tramos__panel[hidden] { display: none; }
+.pc-via-tramos__panel .pc-cuida__lista { max-height: 16rem; }
+.pc-via-tramos__revisados { margin: 0; }
+.pc-via-tramos__cuida { align-self: flex-start; min-height: var(--tap); }
 .pc-ficha__invitacion { margin: var(--space-3) 0 0; }
 .pc-ficha__invitacion .pc-boton { min-height: var(--tap); display: inline-flex; align-items: center; text-align: left; }
 /* Menú del sitio (historia #602, ADR 0108): sustituye al enlace «Divulgación» de #525. Es un
@@ -1184,9 +1203,8 @@ body[data-ficha="abierta"] .pc-recorrer { right: calc(var(--ficha-ancho) + 3 * v
 
 
 /* Historia #1112: «Su historia» en la ficha de la vía y panel «La historia de la red». */
-.pc-ficha__historia { align-self: flex-start; min-height: var(--tap); }
-.pc-ficha__historia[hidden], .pc-relato-seccion[hidden] { display: none; }
-.pc-relato-seccion { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 2px solid var(--color-line); overflow-wrap: anywhere; }
+.pc-relato-seccion[hidden] { display: none; }
+.pc-relato-seccion { margin-bottom: var(--space-2); padding-bottom: var(--space-3); border-bottom: 2px solid var(--color-line); overflow-wrap: anywhere; }
 .pc-relato__seccion { margin: 0; font-size: var(--text-xs); font-weight: var(--weight-bold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-muted); scroll-margin-top: var(--space-4); }
 .pc-relato__titulo { margin: var(--space-1) 0 var(--space-3); font-size: var(--text-lg); font-weight: var(--weight-bold); line-height: var(--leading-tight); }
 .pc-relato { display: flex; flex-direction: column; gap: var(--space-4); overflow-wrap: anywhere; }

@@ -38,6 +38,7 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
   entrada.setAttribute("aria-controls", "ruta-opciones");
   entrada.setAttribute("autocomplete", "off");
   entrada.setAttribute("spellcheck", "false");
+  if (typeof textos.ejemplo === "string") entrada.setAttribute("placeholder", textos.ejemplo); // #1129
   const lista = crear("ul", "pc-ruta__opciones");
   lista.setAttribute("id", "ruta-opciones");
   lista.setAttribute("role", "listbox");

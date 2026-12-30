@@ -217,6 +217,7 @@ const textosRuta = Object.freeze({
   // #906: rótulos de las cintas de los ejes secundarios, solo con su marca.
   ramal: RUTA_EJES_SECUNDARIOS_VALIDACION === null ? null : RUTA_EJES_SECUNDARIOS.ramal,
   parte: RUTA_EJES_SECUNDARIOS_VALIDACION === null ? null : RUTA_EJES_SECUNDARIOS.parte,
+  ejemplo: CONFIG.textos.municipio.ejemploVia, // #1129
 });
 const raizRuta = document.getElementById("ruta");
 const vistaRuta = raizRuta
@@ -321,6 +322,9 @@ vista.conectar({
   // Historia #1127: tarjeta de Cuida.
   alAbrirTramoCuida: (capaId, id, origen) => controlador.abrirTramoDeCapa(capaId, id, origen),
   alInvertirOrden: () => controlador.invertirOrdenCuida(),
+  // Historia #1129: resumen de Conoce y lista de tramos de la ficha de vía.
+  alVerCuida: () => controlador.verCuida(),
+  alAbrirTramoVia: (ine, id) => controlador.abrirTramoDeVia(ine, id),
   alBuscarMunicipio: () => document.getElementById("buscar").focus(),
   alVerKit: () => verKit(),
   alVerRecorrido: () => controlador.abrirRecorrido(), // #862

@@ -61,14 +61,25 @@ def buscar_chrome() -> str | None:
 
 
 class _Servidor(SimpleHTTPRequestHandler):
+    def __init__(self, *args: object, sustituir: dict[str, Path], **kwargs: object) -> None:
+        self.sustituir = sustituir
+        super().__init__(*args, **kwargs)  # type: ignore[arg-type]
+
     def do_GET(self) -> None:
+        sustituto = self.sustituir.get(self.path.partition("?")[0])
+        if sustituto is not None:
+            self._responder(sustituto.read_bytes(), "application/geo+json")
+            return
         if not self.path.startswith("/__arnes__"):
             super().do_GET()
             return
         consulta = self.path.partition("?")[2]
         cuerpo = _ARNES.replace("__consulta__", consulta).encode()
+        self._responder(cuerpo, "text/html; charset=utf-8")
+
+    def _responder(self, cuerpo: bytes, tipo: str) -> None:
         self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(len(cuerpo)))
         self.end_headers()
         self.wfile.write(cuerpo)
@@ -77,9 +88,14 @@ class _Servidor(SimpleHTTPRequestHandler):
         pass
 
 
-def medir_ficha(chrome: str, ine: str, tramo: str, perfil: Path) -> dict[str, float]:
-    """`sobra` son los píxeles entre «Acercar»/«Copiar enlace» y el fin de la zona visible."""
-    manejador = functools.partial(_Servidor, directory=str(SITE))
+def medir_ficha(
+    chrome: str, ine: str, tramo: str, perfil: Path, sustituir: dict[str, Path] | None = None
+) -> dict[str, float]:
+    """`sobra` son los píxeles entre «Acercar»/«Copiar enlace» y el fin de la zona visible.
+
+    `sustituir`: ruta del sitio -> fichero que se sirve en su lugar (datos de prueba fijos).
+    """
+    manejador = functools.partial(_Servidor, directory=str(SITE), sustituir=sustituir or {})
     with ThreadingHTTPServer(("127.0.0.1", 0), manejador) as servidor:
         threading.Thread(target=servidor.serve_forever, daemon=True).start()
         url = (
