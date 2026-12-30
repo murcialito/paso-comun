@@ -318,6 +318,11 @@ vista.conectar({
     }
   },
   alElegirTramo: (id) => controlador.elegirTramo(id),
+  // Historia #1127: tarjeta de Cuida.
+  alAbrirTramoCuida: (capaId, id, origen) => controlador.abrirTramoDeCapa(capaId, id, origen),
+  alInvertirOrden: () => controlador.invertirOrdenCuida(),
+  alBuscarMunicipio: () => document.getElementById("buscar").focus(),
+  alVerKit: () => verKit(),
   alVerRecorrido: () => controlador.abrirRecorrido(), // #862
   // #1126: el botón de la ficha abre la comparación; el foco pasa a su tarjeta.
   alComparar: () => {
@@ -369,11 +374,19 @@ masCapas.addEventListener("click", () => {
   else abrirHojaCapas();
 });
 vista.plegarPanel(false);
+// Historia #1127: «Kit de campo» de la tarjeta de Cuida despliega la hoja y lleva el foco a la sección.
+function verKit() {
+  abrirHojaCapas();
+  const titulo = document.getElementById("kit-titulo");
+  titulo?.setAttribute("tabindex", "-1");
+  titulo?.focus({ preventScroll: true });
+  titulo?.scrollIntoView({ block: "start" });
+}
 // En móvil, tocar fuera de la hoja (en el mapa o en la barra) la cierra; el «+N» ya la alterna.
 document.addEventListener("pointerdown", (evento) => {
   if (!esMovil() || !panelAbierto()) return;
   const destino = evento.target;
-  if (destino?.closest?.(".pc-cuerpo") || destino?.closest?.("#mas-capas")) return;
+  if (destino?.closest?.(".pc-cuerpo") || destino?.closest?.("#mas-capas") || destino?.closest?.(".pc-cuida__kit")) return;
   cerrarHojaCapas({ devolverFoco: false });
 });
 // Una hoja a la vez en móvil: abrir una ficha pliega la de capas.

@@ -1045,6 +1045,82 @@ export function marcaRevision(propiedades, config) {
 
 // `avisos` (historia #369): `{abiertos, avisable(capaId, id, municipio), alCambiarFicha()}`. Lo
 // inyecta app.js desde config.js y avisos.js; por defecto está cerrado y ninguna ficha es avisable.
+// --- modo Cuida (historia #1127) ------------------------------------------------------------
+const RADIO_TIERRA_M = 6371008.8;
+const lineasDe = (g) => (g?.type === "LineString" ? [g.coordinates] : g?.type === "MultiLineString" ? g.coordinates : []);
+const tramoMetros = ([x1, y1], [x2, y2]) => {
+  const rad = Math.PI / 180;
+  return Math.hypot((x2 - x1) * rad * Math.cos(((y1 + y2) / 2) * rad), (y2 - y1) * rad) * RADIO_TIERRA_M;
+};
+
+// Longitud en metros y punto medio `[lon, lat]` (a la mitad del recorrido) de una línea o
+// multilínea en EPSG:4326. Sin geometría de línea, `{ metros: 0, medio: null }`.
+export function medidaDeTramo(geometria) {
+  const segmentos = [];
+  let total = 0;
+  for (const linea of lineasDe(geometria)) {
+    for (let i = 1; i < linea.length; i += 1) {
+      const largo = tramoMetros(linea[i - 1], linea[i]);
+      segmentos.push([linea[i - 1], linea[i], largo]);
+      total += largo;
+    }
+  }
+  if (segmentos.length === 0) return { metros: 0, medio: null };
+  let resto = total / 2;
+  for (const [a, b, largo] of segmentos) {
+    if (resto <= largo) {
+      const t = largo === 0 ? 0 : resto / largo;
+      return { metros: total, medio: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] };
+    }
+    resto -= largo;
+  }
+  return { metros: total, medio: segmentos.at(-1)[1] };
+}
+
+const ORDEN_CONFIANZA = Object.freeze({ alta: 3, media: 2, baja: 1 });
+
+// Filas y recuento de la tarjeta de Cuida (puro). `candidatos` y `discrepancias`: listas de
+// `{ idMapa, feature }` del municipio elegido. Los informativos válidos no entran (ADR 0145). N son
+// las filas; M, las de `candidatos` más las de `discrepancias` marcadas como revisadas. El orden es
+// por confianza (`invertido`: de menos a más), sin dato siempre al final y, a igualdad, el más largo.
+export function modeloCuida({ candidatos = [], discrepancias = [], nombreVia = () => null, invertido = false, config }) {
+  const textos = config.textos.cuida;
+  const filas = [];
+  for (const [capaId, lista] of [["candidatos", candidatos], ["discrepancias", discrepancias]]) {
+    for (const { idMapa, feature } of lista) {
+      const p = feature?.properties ?? {};
+      if (informativoIndicio(p, config) !== null) continue;
+      const confianza = Object.hasOwn(ORDEN_CONFIANZA, p.confianza) ? p.confianza : null;
+      const { metros, medio } = medidaDeTramo(feature.geometry);
+      const tramo = fichaTramo(p);
+      const via = tramo?.estado === "con_eje" ? nombreVia(tramo.via) : null;
+      const etiqueta = typeof p.etiqueta === "string" && p.etiqueta.trim() !== "" ? p.etiqueta : textos.titulo;
+      filas.push({
+        clave: `${capaId}|${idMapa}`,
+        capaId,
+        idMapa: String(idMapa),
+        confianza,
+        confianzaTexto: textos.confianza[confianza ?? "sin"],
+        metros,
+        longitud: metros > 0 ? longitudLegible(metros) : null,
+        medio,
+        nombre: via ? `${via} · ${rotuloCorto(tramo)}` : etiqueta,
+        revisado: capaId === "candidatos" || revisionIndicio(p, config) !== null,
+      });
+    }
+  }
+  const signo = invertido ? -1 : 1;
+  filas.sort((a, b) => {
+    if ((a.confianza === null) !== (b.confianza === null)) return a.confianza === null ? 1 : -1;
+    const dif = (ORDEN_CONFIANZA[b.confianza] ?? 0) - (ORDEN_CONFIANZA[a.confianza] ?? 0);
+    return signo * dif || b.metros - a.metros || (a.clave < b.clave ? -1 : a.clave > b.clave ? 1 : 0);
+  });
+  const n = filas.length;
+  const m = filas.filter((f) => f.revisado).length;
+  const revisados = m === 1 ? textos.revisadoUno : textos.revisados.replaceAll("{m}", String(m));
+  return { n, m, recuento: `${textos.porComprobar.replaceAll("{n}", String(n))} · ${revisados}`, filas };
+}
+
 export function crearControlador({
   mapa,
   cargarJson,
@@ -1104,6 +1180,8 @@ export function crearControlador({
     zonaLejos: false, // aviso de zoom bajo mostrado (#878)
     zonaOmitidos: new Set(), // ine en pantalla sin pedir por el zoom o el tope (#878)
     tramoPendiente: false, // #1108: se está abriendo el tramo de un enlace
+    ordenInvertido: false, // #1127: orden de la lista de Cuida
+    fallidasMunicipio: new Set(), // #1127: capas por municipio que no cargaron
     procedencias: new Map(), // `capa|ine` -> `.procedencia.json` válida o null (#412)
     erroresMunicipio: [], // fallos de las capas por municipio elegido (montes, cauces, tramos)
     temporizador: null,
@@ -1154,7 +1232,9 @@ export function crearControlador({
   const quiereCapaZona = (capa) =>
     !soloEncendidas || estado.capas[capa.id].visible || derivadasDe(capa).some((d) => estado.capas[d.id].visible) ||
     // #864: su tabla `recorrido`. #1108: y para abrir el tramo de un enlace, aunque nazcan apagados.
-    (capa.id === CAPA_INDICIOS_RUTA && (rutaConVia() || enComparacion() || estado.tramoPendiente));
+    (capa.id === CAPA_INDICIOS_RUTA && (rutaConVia() || enComparacion() || estado.tramoPendiente || enCuida()));
+  // #1127: la lista de Cuida no depende de los interruptores, así que sus indicios se piden siempre.
+  const enCuida = () => modoActual()?.tramos === true;
   const claveZona = (capaId, ine) => `${capaId}|${ine}`;
   // Historia #825: una capa derivada (`datosDe`) no tiene fichero propio; se alimenta del de su
   // fuente. `ficheroDe` es la capa cuyo fichero se pide; `derivadasDe`, las que reparten el suyo.
@@ -1256,7 +1336,7 @@ export function crearControlador({
     vista.ponerConoce?.(modo.enlaces === true); // #1126: «Las vías, una a una» y «La historia de la red»
     ponerMas();
     refrescarModo();
-    refrescarRuta(); // #865: tarjeta de Recorre (o nada en las demás)
+    refrescarRuta(); // #865: tarjeta de Recorre (o nada en las demás); #1127: y la de Cuida
     refrescarHistoria(); // #864: sin comparación abierta, la tarjeta y la cortina se ocultan
     if (cambia) vista.anunciar?.(config.textos.modoActivo.replaceAll("{nombre}", modo.nombre));
     if (!forzar) avisarEnlace();
@@ -1691,7 +1771,60 @@ export function crearControlador({
     }
     return [...porOrigen.values()].map((x) => x.f);
   }
+  // Historia #1127: tarjeta de Cuida y puntos de sus tramos en el mapa. Fuera de Cuida no hay nada.
+  function modeloDeCuida() {
+    const textos = config.textos.cuida;
+    const municipio = estado.municipios.find((m) => m.ine === estado.actual);
+    if (!municipio) return { estado: "sin_municipio", filas: [] };
+    const base = { municipio: municipio.nombre, ine: municipio.ine, filas: [] };
+    const listas = estado.capasMunicipioListas === municipio.ine;
+    const indicios = capaPorId(CAPA_INDICIOS_RUTA);
+    const clave = claveZona(CAPA_INDICIOS_RUTA, municipio.ine);
+    const conIndicios = indicios !== undefined && CAPA_INDICIOS_RUTA in municipio.capas;
+    const conCandidatos = "candidatos" in municipio.capas;
+    // Un fichero caído: se dice y no se muestra un recuento parcial.
+    if ((conIndicios && estado.zonaFallida.has(clave)) || estado.fallidasMunicipio.has("candidatos")) {
+      return { ...base, estado: "error", mensaje: textos.error.replaceAll("{municipio}", municipio.nombre) };
+    }
+    if ((conIndicios && !estado.zonaCargada.has(clave)) || (conCandidatos && !listas)) return { ...base, estado: "cargando" };
+    const modelo = modeloCuida({
+      candidatos: (estado.datos.candidatos?.features ?? []).map((f) => ({ idMapa: f.id, feature: f })),
+      discrepancias: conIndicios
+        ? featuresDeZona(indicios, municipio.ine).map((f) => ({ idMapa: `${municipio.ine}:${f.id}`, feature: f }))
+        : [],
+      nombreVia: (id) => (estado.vias && estado.vias.nombrePorId?.get(id)) || null,
+      invertido: estado.ordenInvertido,
+      config,
+    });
+    if (modelo.n === 0) return { ...base, estado: "vacio", mensaje: textos.vacio.replaceAll("{municipio}", municipio.nombre) };
+    return { ...base, ...modelo, estado: "ok" };
+  }
+
+  function refrescarCuida() {
+    if (!config.textos.cuida) return;
+    if (!enCuida()) {
+      vista.ponerCuida?.(null);
+      mapa.ponerPuntosTramos?.([]);
+      return;
+    }
+    const modelo = modeloDeCuida();
+    vista.ponerCuida?.({ ...modelo, invertido: estado.ordenInvertido, conKit: estado.kit.has(estado.actual) });
+    mapa.ponerPuntosTramos?.(
+      modelo.filas
+        .filter((f) => f.medio !== null && estado.capas[f.capaId]?.visible === true)
+        .map((f) => ({ clave: f.clave, capaId: f.capaId, idMapa: f.idMapa, lonlat: f.medio })),
+      (punto) => abrirTramoDeCapa(punto.capaId, punto.idMapa, vista.origenCuida?.(punto.clave)),
+    );
+  }
+
+  function invertirOrdenCuida() {
+    estado.ordenInvertido = !estado.ordenInvertido;
+    refrescarCuida();
+    vista.anunciar?.(estado.ordenInvertido ? config.textos.cuida.ordenMenos : config.textos.cuida.ordenMas);
+  }
+
   function refrescarRuta() {
+    refrescarCuida();
     if (ruta === null) return;
     if (!enRuta() || !estado.vias) {
       ruta.vista.poner(enRuta() ? { lista: [], elegida: null, seleccion: null } : null);
@@ -1913,28 +2046,32 @@ export function crearControlador({
     return true;
   }
   // Un tramo de la cinta: centra el indicio y abre su ficha de siempre (enciende la capa si hace falta).
-  function abrirIndicioDeRuta(idMapa) {
-    const capa = capaPorId(CAPA_INDICIOS_RUTA);
-    const feature = estado.datos[CAPA_INDICIOS_RUTA]?.features.find((f) => String(f.id) === String(idMapa));
+  const abrirIndicioDeRuta = (idMapa) => abrirTramoDeCapa(CAPA_INDICIOS_RUTA, idMapa);
+  // #865, #1127: lo mismo para un tramo de la lista de Cuida (de cualquiera de sus dos capas).
+  // `origen`: a quién devolver el foco al cerrar la ficha.
+  function abrirTramoDeCapa(capaId, idMapa, origen = null) {
+    const capa = capaPorId(capaId);
+    const feature = estado.datos[capaId]?.features.find((f) => String(f.id) === String(idMapa));
     if (!capa || !feature) return false;
     if (!estado.capas[capa.id].visible) {
       cambiarCapa(capa.id, true);
       vista.marcarCapa?.(capa.id, true);
     }
     mapa.seleccionar(capa.id, String(idMapa));
-    abrirFicha(capa, feature.properties ?? {}, String(idMapa));
+    abrirFicha(capa, feature.properties ?? {}, String(idMapa), origen);
     mapa.encuadrarRasgo?.(capa.id, String(idMapa));
     return true;
   }
 
-  function abrirFicha(capa, propiedades, id) {
+  function abrirFicha(capa, propiedades, id, origen = null) {
     if (viaPulsadaEnRuta(capa, id)) return;
     cerrarRecorrido();
     cerrarComparacion({ avisar: false }); // #1126: la comparación es del tramo de la ficha
     avisos.alCambiarFicha?.();
     quitarResaltadoVia();
     estado.seleccion = { capaId: capa.id, id };
-    pintarFicha(modeloFicha(capa, estado.datos[capa.id], propiedades, id));
+    const modelo = modeloFicha(capa, estado.datos[capa.id], propiedades, id);
+    pintarFicha(origen === null ? modelo : { ...modelo, origen });
     ruta?.vista.marcar?.(capa.id === CAPA_INDICIOS_RUTA ? String(id) : null);
     avisarEnlace();
     prepararGpx(capa, id);
@@ -2171,6 +2308,7 @@ export function crearControlador({
 
   // Estado de la capa en el panel, a partir de lo cargado, lo que carga y lo que falla.
   function actualizarVistaZona(capa) {
+    if (capa.id === CAPA_INDICIOS_RUTA) refrescarCuida(); // #1127
     const total = estado.datos[capa.id]?.features.length ?? 0;
     // Una capa derivada (#825) carga y falla con su fuente.
     const delElegido = claveZona(ficheroDe(capa), estado.actual);
@@ -2432,6 +2570,7 @@ export function crearControlador({
     mapa.encuadrar(config.espana);
     refrescarHistoria(); // #864: sin municipio no hay cortina
     avisarEnlace();
+    refrescarCuida(); // #1127: sin municipio, sin cifras
   }
 
   // Encuadra los municipios cubiertos sin abrir ninguno (etiqueta del primer hito).
@@ -2464,6 +2603,8 @@ export function crearControlador({
     }
     estado.actual = municipio.ine;
     estado.erroresMunicipio = [];
+    estado.fallidasMunicipio.clear();
+    estado.capasMunicipioListas = null;
     // Elegir un municipio vuelve a pedir lo que falló: es una petición explícita de la persona.
     estado.zonaFallida.clear();
     estado.zonaVista = new Set();
@@ -2472,6 +2613,7 @@ export function crearControlador({
     mostrarErroresGlobales();
     vista.seleccionarMunicipio(municipio.ine, municipio.nombre);
     mostrarKit();
+    refrescarCuida(); // #1127: «Cargando…» desde el primer momento
     // Sin bloquear la elección: la guarda de `mostrarInventario` descarta respuestas tardías (#238).
     mostrarInventario(municipio.ine).catch((error) => {
       console.warn("Inventario de caminos no disponible:", error?.message ?? error);
@@ -2504,6 +2646,7 @@ export function crearControlador({
     resultados.forEach((resultado, i) => {
       const capa = pendientes[i];
       if (resultado.status === "rejected") {
+        estado.fallidasMunicipio.add(capa.id);
         vista.ponerEstadoCapa(capa.id, "error");
         errores.push(mensajeErrorCapa(capa, municipio));
         return;
@@ -2534,6 +2677,7 @@ export function crearControlador({
     }
     actualizarAtribuciones();
     estado.capasMunicipioListas = municipio.ine;
+    refrescarCuida();
     refrescarHistoria(); // #864: la tabla de los tramos a verificar, si la de indicios aún no está
     if (tramo !== null) {
       // Un enlace a un trozo de vía abre su ficha de vía: espera a `vias.json` (#405, CA6).
@@ -2781,6 +2925,8 @@ export function crearControlador({
     elegirVia: (id) => elegirVia(id), // #865
     elegirVuelo, // #864
     abrirIndicioDeRuta, // #865
+    abrirTramoDeCapa, // #1127
+    invertirOrdenCuida,
     elegirTramo,
     acercarSeleccion,
     buscar,

@@ -4,7 +4,7 @@
 //
 // Una pestaña es una entrada de `MODOS`; la barra se construye solo con lo que hay aquí (decisión del
 // fundador, 21-12-2026: sin botones «próximamente»). Un campo opcional (`confianza` de #866 y #980,
-// `fondoMunicipio` de #980, `cinta` de #865, `apagadas` de #864, `enlaces` y `seguimiento` de #1126)
+// `fondoMunicipio` de #980, `cinta` de #865, `apagadas` de #864, `enlaces` y `seguimiento` de #1126, `tramos` de #1127)
 // lo valida `validarModos` y lo lee la vista o el controlador. Desde #1126 la cortina no es una
 // pestaña: es la comparación de la ficha de un tramo (ADR 0181).
 
@@ -70,6 +70,8 @@ export const MODOS = Object.freeze([
     etiquetas: Object.freeze(["discrepancias", "candidatos"]),
     // Campo de #866: el rótulo lleva «· confianza alta|media|baja» y la leyenda, su bloque de confianza.
     confianza: true,
+    // Campo de #1127: la vista muestra la tarjeta de los tramos (recuento y lista) y sus puntos en el mapa.
+    tramos: true,
   }),
 ]);
 
@@ -157,7 +159,7 @@ export function validarModos(modos, capas, fondos, paletas, porDefecto = MODO_PO
     }
     // #1126 (ADR 0181): la cortina ya no es una pestaña, es la comparación de la ficha de un tramo.
     if (modo.cortina !== undefined) throw new Error(`El modo ${modo.id} declara «cortina»: la cortina ya no es un modo, ADR 0181`);
-    for (const campo of ["enlaces", "seguimiento"]) {
+    for (const campo of ["enlaces", "seguimiento", "tramos"]) {
       if (modo[campo] !== undefined && typeof modo[campo] !== "boolean") {
         throw new Error(`El modo ${modo.id} declara «${campo}» sin ser booleano`);
       }

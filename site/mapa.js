@@ -45,6 +45,9 @@ import { CLAVES, COBERTURA, RADIO_PUNTO, estiloFranjaRecorrer, estiloTrazado, fa
 // reintentos es su longitud.
 export const ESPERAS_REINTENTO_TESELA = [600, 1800];
 const ROTULOS_ZOOM_MINIMO = 7;
+// Historia #1127: desde este zoom los tramos se ven solos y sus puntos se quitan.
+export const ZOOM_SIN_PUNTOS = 14;
+const ESTILO_PUNTO = Object.freeze({ radius: 6, color: "#24272a", weight: 3, opacity: 1, fillColor: "#f5f5f5", fillOpacity: 1 });
 // Marca del punto de un aviso: el estilo del tramo seleccionado, en círculo (historia #369).
 const CLAVE_MARCA_PUNTO = "candidato";
 
@@ -681,6 +684,41 @@ export function crearMapa(contenedor, opciones) {
     marcaPunto.addTo(mapa);
   }
 
+  // --- puntos de los tramos (historia #1127) --------------------------------------------
+  // Con el mapa lejos, un tramo de pocos píxeles no se ve: en su punto medio va un punto claro con
+  // contorno grafito, de tamaño fijo y sin color de alerta. Desaparece al acercar.
+  let puntosTramos = null; // grupo dibujado
+  let datosPuntos = { lista: [], alPulsar: null, firma: "" };
+  function dibujarPuntos() {
+    if (puntosTramos !== null && mapa.hasLayer(puntosTramos)) mapa.removeLayer(puntosTramos);
+    puntosTramos = null;
+    const zoom = zoomDeMapa();
+    if (datosPuntos.lista.length === 0 || (zoom !== null && zoom >= ZOOM_SIN_PUNTOS)) return;
+    if (typeof L.circleMarker !== "function") return;
+    const pane = "pc-puntos";
+    const elemento = mapa.getPane(pane) ?? mapa.createPane(pane);
+    elemento.style.zIndex = "640";
+    const marcas = [];
+    for (const punto of datosPuntos.lista) {
+      const latlng = [punto.lonlat[1], punto.lonlat[0]];
+      const marca = L.circleMarker(latlng, { ...ESTILO_PUNTO, pane, interactive: false });
+      const diana = L.circleMarker(latlng, { pane, radius: 14, stroke: false, fillOpacity: 0, className: "pc-punto-tramo" });
+      diana.on("click", (evento) => {
+        if (evento && L.DomEvent?.stopPropagation) L.DomEvent.stopPropagation(evento);
+        datosPuntos.alPulsar?.(punto);
+      });
+      marcas.push(marca, diana);
+    }
+    puntosTramos = L.layerGroup(marcas);
+    puntosTramos.addTo(mapa);
+  }
+  function ponerPuntosTramos(lista, alPulsar = null) {
+    const firma = lista.map((p) => p.clave).join("|");
+    datosPuntos = { lista, alPulsar, firma: datosPuntos.firma };
+    if (firma === datosPuntos.firma) return;
+    datosPuntos.firma = firma;
+    dibujarPuntos();
+  }
   // --- posición de la persona (historia #408) -------------------------------------------
   // Capa propia: un punto y el círculo de la precisión declarada. No toca las demás capas.
   let posicion = null; // { punto, circulo }
@@ -848,6 +886,7 @@ export function crearMapa(contenedor, opciones) {
   mapa.on?.("zoomend", () => {
     repintarPorZoom();
     actualizarEtiquetas();
+    dibujarPuntos(); // #1127
   });
 
   // #1108: repinta los trazados (y la vía resaltada) cuando el zoom cambia su grosor.
@@ -1001,6 +1040,7 @@ export function crearMapa(contenedor, opciones) {
     cancelarPunto: salirDelModoPunto,
     ponerMarcaPunto,
     ponerPosicion,
+    ponerPuntosTramos,
     quitarPosicion,
     ponerEstiloRecorrer,
     ponerZonasRecorrer,
