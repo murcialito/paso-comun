@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
+import os
 import subprocess
 from pathlib import Path
 
@@ -12,6 +12,7 @@ import pytest
 
 from parcel_intel.domain.public_card import BANNED_WORDS
 from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE
+from tests.site.encaje import buscar_chrome, medir_ficha
 from tests.site.nodo import SITE, copiar_visor, run_node_tests
 
 pytestmark = pytest.mark.acceptance
@@ -94,18 +95,27 @@ def test_ca7_comparacion_en_la_ficha(tmp_path: Path) -> None:
     assert 'body[data-comparacion="abierta"] .pc-ficha__cuerpo' in css
 
 
-def test_ca8_movil_y_teclado(tmp_path: Path) -> None:
+# Tramos publicados sin textos informativos con todo lo que más ocupa en el primer nivel: texto
+# largo, aviso de km, «Revisado por una persona» y «Ver cómo ha cambiado» (revisión de #1140).
+CASOS_CA8 = [("28091", "eaa4d27ca2e15fcf"), ("28013", "314aa78115b4370e")]
+
+
+@pytest.mark.parametrize(("ine", "tramo"), CASOS_CA8)
+def test_ca8_movil_y_teclado(tmp_path: Path, ine: str, tramo: str) -> None:
     """CA8. Dado un móvil de 375 px, entonces con la ficha ampliada el nivel 1 cabe sin desplazar
     en un tramo sin textos informativos, y los desplegables se manejan con teclado y lector de
     pantalla (`details`/`summary`)."""
-    # El «cabe sin desplazar» se comprueba en el navegador (capturas y medida de la PR); aquí, que
-    # los desplegables son nativos y que el primer nivel tiene sus reglas de móvil.
-    _node(tmp_path, 1)
+    chrome = buscar_chrome()
+    if chrome is None:
+        assert not os.environ.get("CI"), "en CI hace falta Chrome para medir el encaje"
+        pytest.skip("sin Chrome: define CHROME para medir el encaje")
+    medida = medir_ficha(chrome, ine, tramo, tmp_path / "perfil")
+    assert medida["ancho"] == 375 and medida["informativos"] == 0 and medida["scroll"] == 0
+    assert medida["alto"] >= 44, "«Acercar» y «Copiar enlace» se ven"
+    assert medida["sobra"] >= 0, f"los botones quedan cortados: {medida}"
     vista = _texto("vista.js")
     assert 'crear("details", `pc-detalle' in vista
     assert 'crear("summary", "pc-detalle__titulo"' in vista
-    regla = r"\.ficha-indicio > \.ficha-texto \{ font-size: var\(--text-base\)"
-    assert re.search(regla, _texto("estilo.css"))
 
 
 def test_ca9_textos_y_otras_fichas(tmp_path: Path) -> None:
