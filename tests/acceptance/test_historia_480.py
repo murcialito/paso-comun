@@ -235,7 +235,7 @@ def test_ca3_nota_de_privacidad_en_el_pie(tmp_path: Path) -> None:
     junto = " ".join(parrafos)
     for idea in (
         "visitas",
-        "municipios, indicios, tramos y vías pecuarias",
+        "municipios, tramos y vías pecuarias",
         "solo en totales",
         "GoatCounter",
         "Unión Europea",

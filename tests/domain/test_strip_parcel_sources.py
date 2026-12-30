@@ -203,7 +203,7 @@ def test_ca1_seccion_con_indicio() -> None:
         "valor": "indicio",
         "texto": (
             "Según Catastro, parte de la franja de este tramo cae en parcelas que no "
-            "figuran como camino. Indicio a verificar, no es un dictamen"
+            "figuran como camino. Está por comprobar, no es un dictamen"
         ),
         "cita": "Dirección General del Catastro, 04/03/2026",
         "atribucion": CATASTRO_ATTRIBUTION,

@@ -40,7 +40,7 @@ def test_ca1_como_leer_el_mapa_describe_el_visor() -> None:
     config = (SITE / "config.js").read_text(encoding="utf-8")
     modos = (SITE / "modos.js").read_text(encoding="utf-8")
     for nombre in (
-        "Tramos por comprobar revisados a mano",
+        "Tramos por comprobar revisados por una persona",
         "Tramos por comprobar",
         "Recorre una vía",
         "Las vías, una a una",

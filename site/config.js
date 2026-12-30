@@ -52,7 +52,7 @@ export const TRAMOS_TEXTOS_VALIDACION = Object.freeze({
 // `domain/indicio_informative_texts.py`; un test la recalcula y compara las copias.
 export const INFORMATIVOS_VALIDACION = Object.freeze({
   fecha: "2026-12-30",
-  comentario: "issue #1125, aprobación permanente de textos del fundador",
+  comentario: "textos renovados en la historia #1125 (aprobación permanente); origen: issues #820, #862 y #864",
   sha256: "7393795b53a9e72eea69bb89d837a4b36c7c120a31eadae17feb22510ccbc128",
 });
 
@@ -63,7 +63,7 @@ export const INFORMATIVOS_VALIDACION = Object.freeze({
 // el test de CA10 de #862.
 export const RECORRIDO_TEXTOS_VALIDACION = Object.freeze({
   fecha: "2026-12-30",
-  comentario: "issue #1125, aprobación permanente de textos del fundador",
+  comentario: "textos renovados en la historia #1125 (aprobación permanente); origen: issues #820, #862 y #864",
   sha256: "5a1294aaca5fc9796d86c8f14809cc6aaadea85b025264da98b4c6d5494516ce",
 });
 // Historia #865 (modo Ruta): textos que NO estaban en la propuesta comentada en la issue (los pide el
@@ -109,7 +109,7 @@ export const RUTA_EJES_SECUNDARIOS_VALIDACION = Object.freeze({
 // test de CA11 de #864.
 export const HISTORIA_TEXTOS_VALIDACION = Object.freeze({
   fecha: "2026-12-30",
-  comentario: "issue #1125, aprobación permanente de textos del fundador",
+  comentario: "textos renovados en la historia #1125 (aprobación permanente); origen: issues #820, #862 y #864",
   sha256: "f6b5a0d7e08c8607208d8f77d4b0014cb1db60033929b3074ab4d4ea66be8607",
 });
 

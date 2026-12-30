@@ -23,5 +23,5 @@ def test_formulario_con_las_listas_aprobadas() -> None:
 
 def test_advertencia_aprobada_literal() -> None:
     assert QFIELD_WARNING.startswith("Anota solo lo que ves del camino")
-    assert QFIELD_WARNING.endswith("no denuncia a nadie.")
+    assert QFIELD_WARNING.endswith("no acusa a nadie.")
     assert "este proyecto no envía nada" in QFIELD_WARNING

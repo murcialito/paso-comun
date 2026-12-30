@@ -233,7 +233,7 @@ def test_ca3_como_funciona() -> None:
     ):
         assert tipo in texto, tipo
     assert "ninguna inteligencia artificial" in texto
-    assert "Una persona revisa cada tramo revisado a mano antes de publicarlo." in texto
+    assert "Una persona mira cada tramo antes de publicarlo como revisado." in texto
 
     casos = json.loads(CASOS.read_text(encoding="utf-8"))["casos"]
     en_zona = sum(1 for c in casos if c["ambito"] == "hito")

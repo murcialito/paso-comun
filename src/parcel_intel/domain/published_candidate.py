@@ -92,8 +92,7 @@ MEASUREMENT_SCOPE = "Solo {casos} casos en el ámbito, no es una estadística."
 MEASUREMENT_DATE = "Medición del {fecha} con el conjunto {conjunto} y el método {metodo}."
 NOT_COMPUTABLE = "no calculable"
 REVIEWED_BY_HAND = (
-    "Revisado por una persona: cada tramo publicado lo ha aprobado al menos una persona tras "
-    "mirarlo; "
+    "Revisado por personas: cada tramo publicado lo han aprobado una o dos personas tras mirarlo; "
     "la marca de cada tramo dice cuántas."
 )
 

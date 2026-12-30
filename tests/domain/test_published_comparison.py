@@ -122,7 +122,7 @@ def test_publica_imagenes_en_orden_cronologico_con_textos() -> None:
     assert window.stretch_px == (((120.0, 320.0), (520.0, 320.0)),)
     assert [i.slot for i in window.images] == ["1997-2003", "2006-2011", "2014-2020", "reciente"]
     recent = window.images[-1]
-    assert recent.alt_text == "Ortofoto de 2023 con el tramo a verificar marcado"
+    assert recent.alt_text == "Ortofoto de 2023 con el tramo por comprobar marcado"
     assert recent.attribution == "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
     assert recent.url == comparison.windows[0].images[-1].provenance.url
     assert recent.retrieved_at == date(2026, 11, 27)

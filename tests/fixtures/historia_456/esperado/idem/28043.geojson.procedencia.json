@@ -9,7 +9,7 @@
   "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es",
   "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
  ],
- "aviso": "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es un indicio automático, con la confianza indicada, que debe contrastarse con la administración competente.",
+ "aviso": "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es una marca automática, con la confianza indicada, que debe contrastarse con la administración competente.",
  "capa": "candidatos",
  "convergencia": {
   "criterio": "discrepancia_trazados v5",
@@ -117,7 +117,7 @@
   "umbral_aparece": 0.5
  },
  "fecha_descarga": "2026-11-27",
- "fuente": "Paso Común, tramos a verificar revisados a mano",
+ "fuente": "Paso Común, tramos por comprobar revisados por una persona",
  "fuentes": [
   {
    "atribucion": "Elaboración propia a partir de datos de la Dirección General del Catastro (licencia INSPIRE v1.0), consultados en la fecha indicada. No es un producto oficial del Catastro ni reproduce su dato original, carece de fehaciencia y puede haber cambiado desde la consulta.",
@@ -292,7 +292,7 @@
   ]
  },
  "redistribucion": "publicable",
- "revisado_a_mano": "Revisado a mano: cada tramo publicado lo han aprobado una o dos personas tras mirarlo; la marca de cada tramo dice cuántas.",
+ "revisado_a_mano": "Revisado por personas: cada tramo publicado lo han aprobado una o dos personas tras mirarlo; la marca de cada tramo dice cuántas.",
  "revision": {
   "doble_revision": 0,
   "revision_desempate": 0,

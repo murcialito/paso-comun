@@ -351,7 +351,7 @@
   ]
  },
  "redistribucion": "publicable",
- "revisado_a_mano": "Revisado por una persona: cada tramo publicado lo ha aprobado al menos una persona tras mirarlo; la marca de cada tramo dice cuántas.",
+ "revisado_a_mano": "Revisado por personas: cada tramo publicado lo han aprobado una o dos personas tras mirarlo; la marca de cada tramo dice cuántas.",
  "revision": {
   "doble_revision": 0,
   "revision_desempate": 0,

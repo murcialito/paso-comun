@@ -152,7 +152,7 @@ def width_text(
             "metodo": method,
             "procedencia_vias": [PROVENANCE],
             "procedencia_catastro": [PROVENANCE],
-            "aviso": "Indicio a verificar; fichero interno.",
+            "aviso": "Tramo por comprobar; fichero interno.",
         },
         "features": features,
     }
@@ -183,7 +183,7 @@ def occupation_text(
                     "fraccion_sin_clasificar": 0.0,
                     "fraccion_sin_recinto": round(1 - fraction, 3),
                     "confianza": band,
-                    "texto": "Indicio a verificar.",
+                    "texto": "Tramo por comprobar.",
                 },
             }
         )
@@ -212,7 +212,7 @@ def occupation_text(
                 "histograma": [0] * 10,
             },
             "redistribucion": "solo_uso_interno",
-            "aviso": "Indicio a verificar; fichero interno.",
+            "aviso": "Tramo por comprobar; fichero interno.",
         },
         "features": features,
     }

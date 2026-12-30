@@ -39,7 +39,7 @@ UNION_TEXTS: Final[Mapping[str, str]] = MappingProxyType(
 
 UNION_TEXT_VALIDATION: TextValidation | None = TextValidation(
     validated_by_founder=date(2026, 12, 30),
-    validation_url="https://github.com/murcialito/paso-comun/issues/1125",
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
     text_hash="c9e2d9860beacefbf1cdbb12642058ba775c81782e7e2c44e25ec083f08a00aa",
 )
 """Marca de aprobación del fundador de `UNION_TEXTS` (fecha, URL de su comentario y huella de

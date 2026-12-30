@@ -42,8 +42,8 @@ LITERALES = (
     "Acércate más para ver la cortina.",
     "Ver cómo ha cambiado",
     "Elige un tramo en el mapa para ver cómo ha cambiado.",
-    "Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas un corte "
-    "del camino.",
+    "Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas que "
+    "no se pueda pasar.",
 )
 SIN_ACUSACION = ("ilegal", "usurpación", "usurpado", "invasión", "cortado", "cortada", "culpa")
 

@@ -50,11 +50,11 @@ pytestmark = pytest.mark.acceptance
 ROOT = Path(__file__).resolve().parents[2]
 ETIQUETA = "Cobertura parcial entre fuentes"
 FICHA = (
-    "Indicio a verificar: {fuente_b} muestra el trazado de {fuente_a} en otra parte de la vía, "
+    "Por comprobar: {fuente_b} muestra el trazado de {fuente_a} en otra parte de la vía, "
     "pero no en el tramo marcado; conviene comprobarlo sobre el terreno."
 )
 UNION = (
-    "Indicio a verificar: {fuentes_b} muestran el trazado de {fuente_a} en otra parte de la vía, "
+    "Por comprobar: {fuentes_b} muestran el trazado de {fuente_a} en otra parte de la vía, "
     "pero ninguna lo muestra en el tramo marcado; conviene comprobarlo sobre el terreno."
 )
 
@@ -98,7 +98,7 @@ def test_ca3_solape_unido_con_varias_contrapartes(monkeypatch: pytest.MonkeyPatc
     `AUSENTE_EN_FUENTE` unidos siguen con su texto actual."""
     (solape,) = _united("SOLAPE", monkeypatch)
     policy = public_card.SOURCE_POLICY
-    assert solape.startswith("Indicio a verificar: ")
+    assert solape.startswith("Por comprobar: ")
     assert " muestran el trazado de " in solape
     assert solape.endswith(
         "en otra parte de la vía, pero ninguna lo muestra en el tramo marcado; conviene "
@@ -113,7 +113,7 @@ def test_ca3_solape_unido_con_varias_contrapartes(monkeypatch: pytest.MonkeyPatc
     (ausente,) = _united("AUSENTE_EN_FUENTE", monkeypatch)
     assert "no aparece ni en" in ausente
     assert union_texts.UNION_CARD_TEMPLATE == (
-        "Indicio a verificar: según {fuente_a} ({anio_a}), existe un trazado en este "
+        "Por comprobar: según {fuente_a} ({anio_a}), existe un trazado en este "
         "tramo que no aparece ni en {fuentes_b}."
     )
 
@@ -145,16 +145,16 @@ def test_ca5_el_resto_de_textos_no_cambia() -> None:
     assert KIND_LABEL["AUSENTE_EN_FUENTE"] == "Trazado en una fuente y no en otra"
     assert KIND_LABEL["DESPLAZAMIENTO"] == "Desplazamiento entre fuentes"
     assert TEMPLATES["AUSENTE_EN_FUENTE"] == (
-        "Indicio a verificar: según {fuente_a}, {anio_a} existe un trazado en este "
+        "Por comprobar: según {fuente_a}, {anio_a} existe un trazado en este "
         "tramo que no aparece en {fuente_b}, {anio_b}."
     )
     assert TEMPLATES["DESPLAZAMIENTO"] == (
-        "Indicio a verificar: el trazado de {fuente_a} y el de {fuente_b} difieren "
+        "Por comprobar: el trazado de {fuente_a} y el de {fuente_b} difieren "
         "unos {n} m en este tramo."
     )
     assert WARNING == (
-        "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es un indicio "
-        "automático, con la confianza indicada, que debe contrastarse con la administración "
+        "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es una marca "
+        "automática, con la confianza indicada, que debe contrastarse con la administración "
         "competente."
     )
     assert TEMPLATES["SOLAPE"] == FICHA
@@ -201,7 +201,7 @@ def test_ca7_regeneracion_conserva_ids_huellas_y_geometria() -> None:
             if props["tipo"] == "SOLAPE":
                 assert props["etiqueta"] == ETIQUETA
                 assert "coincide en parte" not in props["texto"]
-                assert props["texto"].startswith("Indicio a verificar: ")
+                assert props["texto"].startswith("Por comprobar: ")
                 assert "en otra parte de la vía" in props["texto"]
                 assert ETIQUETA in props["tramo"].get("rotulo", ETIQUETA)
 

@@ -181,7 +181,7 @@ def test_ca4_sin_propietarios_ni_acusaciones_y_con_no_localizado() -> None:
         "ocupa",
     ):
         assert vetada not in minusculas, vetada
-    assert "señala indicios a verificar, nunca dictámenes" in minusculas
+    assert "señala pistas por comprobar, nunca dictámenes" in minusculas
     assert "no localizado" in minusculas
     assert "no afirma pérdidas ni responsabilidades" in minusculas
     assert "no se afirma que existiera o no existiera" in minusculas

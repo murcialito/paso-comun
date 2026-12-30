@@ -69,7 +69,7 @@ INDICIO_IMAGES_TEXTS: Final[Mapping[str, str]] = MappingProxyType(
 
 INDICIO_IMAGES_TEXT_VALIDATION: Final = TextValidation(
     validated_by_founder=date(2026, 12, 30),
-    validation_url="https://github.com/murcialito/paso-comun/issues/1125",
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
     text_hash="1da79e37ed92cdb0a2c4701b4ad1810affc88499d7abbb287472835e55620dc6",
 )
 """Marca de aprobación del fundador de `INDICIO_IMAGES_TEXTS` (fecha, URL de su comentario y

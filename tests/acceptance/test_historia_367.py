@@ -45,16 +45,16 @@ def test_ca2_plantillas_exactas_con_hash_y_sin_palabras_vetadas() -> None:
     `public_card.BANNED_WORDS` ni «denuncia»."""
     assert n.public_text("confirma", "2026-03") == (
         "Aviso ciudadano (marzo de 2026): quien lo envía indica que en su visita no se podía "
-        "pasar por este tramo. Es un indicio más que hay que verificar; no es un dictamen."
+        "pasar por este tramo. Es una pista más que hay que comprobar; no es un dictamen."
     )
     assert n.public_text("desmiente", "2026-03") == (
         "Aviso ciudadano (marzo de 2026): quien lo envía indica que en su visita el camino se "
-        "podía recorrer por este tramo. El indicio puede no corresponder a un corte; hay "
-        "que verificarlo."
+        "podía recorrer por este tramo. El tramo puede estar despejado; hay "
+        "que comprobarlo."
     )
     assert n.public_text("no_concluyente", "2026-03") == (
         "Aviso ciudadano (marzo de 2026): la visita no permitió saber si se puede pasar por "
-        "este tramo. Hace falta verificarlo sobre el terreno."
+        "este tramo. Hace falta comprobarlo sobre el terreno."
     )
     assert n.compute_notice_text_hash() == n.NOTICE_TEXT_VALIDATION.text_hash
     assert all(n.forbidden_words_in(t) == () for t in n.PUBLIC_TEMPLATES.values())

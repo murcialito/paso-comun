@@ -120,7 +120,7 @@ COLLECTION_KEYS = {
     "recorrido",  # #879, ADR 0155
 }
 APROBADO_TEXT = (
-    "Indicio a verificar: este tramo de 200 m figura como vías pecuarias (IDEM), año no "
+    "Por comprobar: este tramo de 200 m figura como vías pecuarias (IDEM), año no "
     "declarado, y no aparece en el camino actual del IGN. Al cruzarlo con datos de la "
     "Dirección General del Catastro (consultados el 26/11/2026), el 80 % del tramo cae "
     "dentro de parcelas que no figuran como vía de comunicación. Conviene comprobarlo "
@@ -432,7 +432,7 @@ def test_ca7_geometria_del_tramo_ficha_y_lista_blanca_cerrada(published: dict[st
         "coordinates": to_lonlat(found["aprobado"].stretch.lines[0]),
     }
     props = aprobado["properties"]
-    assert props["etiqueta"] == "Tramo a verificar: trazado sin equivalente en el camino actual"
+    assert props["etiqueta"] == "Tramo por comprobar: trazado sin equivalente en el camino actual"
     assert props["texto"] == APROBADO_TEXT
     assert props["aviso"].startswith(WARNING)
     assert props["confianza"] == "alta"

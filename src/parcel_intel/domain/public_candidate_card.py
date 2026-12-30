@@ -66,7 +66,7 @@ CATASTRO_PUBLIC_LABEL = "Dirección General del Catastro"
 
 CANDIDATE_VALIDATION = TextValidation(
     validated_by_founder=date(2026, 12, 30),
-    validation_url="https://github.com/murcialito/paso-comun/issues/1125",
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
     text_hash="5949e0eb30a3f3505b13d276159a6c9491cb4abdd2abd062405cad597c3ea4e0",
 )
 

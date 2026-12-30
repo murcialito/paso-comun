@@ -41,7 +41,7 @@ def test_tabla_de_vuelos_en_el_orden_de_la_serie() -> None:
     for flight in notes.flights:
         info = FLIGHTS[flight.vintage]
         assert flight.attribution == attribution_for(flight.vintage)
-        assert flight.alt_text == f"Ortofoto de {info.period} con el tramo a verificar marcado"
+        assert flight.alt_text == f"Ortofoto de {info.period} con el tramo por comprobar marcado"
         assert flight.notice == info.notice and flight.source == info.source
     assert [e.reason for e in notes.excluded] == [e.reason for e in SERIES.series.excluded]
 

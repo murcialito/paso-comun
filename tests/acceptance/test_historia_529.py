@@ -26,9 +26,9 @@ CONFIG = SITE / "config.js"
 
 # Frases aprobadas del visor que la página cita tal cual (CA3).
 LITERALES = (
-    "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es un indicio automático, "
+    "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es una marca automática, "
     "con la confianza indicada, que debe contrastarse con la administración competente.",
-    "Indicios y trazados a verificar sobre el terreno; no son un dictamen ni un deslinde.",
+    "Tramos y trazados por comprobar sobre el terreno; no son un dictamen ni un deslinde.",
     "Doble revisión: aprobado por dos personas de forma independiente.",
     "Revisión con desempate: dos revisoras discreparon y una tercera decidió.",
 )
@@ -49,7 +49,7 @@ def test_ca1_contenido_de_la_pagina() -> None:
     texto = _texto()
     for esperado in (
         "Un tramo por comprobar no es una acusación",
-        "Qué es un tramo revisado a mano",
+        "Qué es un tramo revisado por una persona",
         "La confianza",
         "La convergencia de fuentes",
         "La revisión humana",

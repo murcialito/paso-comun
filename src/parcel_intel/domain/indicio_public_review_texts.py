@@ -35,7 +35,7 @@ se publican, byte a byte como las aprobó el fundador el 2026-12-09. Solo entran
 
 INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION: TextValidation | None = TextValidation(
     validated_by_founder=date(2026, 12, 30),
-    validation_url="https://github.com/murcialito/paso-comun/issues/1125",
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
     text_hash="8dd91fc8f89cfeb71d3e2e03689031e29ca2451394f022c2bfc26984fb392e9d",
 )
 """Marca del visto bueno del fundador: fecha, URL y sha256 de

@@ -256,7 +256,7 @@
   },
   "textos": {
    "huella": "d5dc6aad6f15c0e7ace618867b9f409b5a94209a5b8c680bd2ee85b2a724180b",
-   "url": "https://github.com/murcialito/paso-comun/issues/1125",
+   "url": "https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
    "validado_por_fundador": "2026-12-30"
   },
   "umbral_m": 10.0,
@@ -492,7 +492,7 @@
   "regla": "Se unen en una feature los tramos AUSENTE_EN_FUENTE o SOLAPE del mismo criterio, geometría, tramo, trazado A y procedencia que solo difieren en la fuente de contraste (catastro_vt, ign_red_transporte), si coinciden el estado jurídico, la cita del callejero, el planeamiento, los textos fijos de la ficha y las filas de capa de la convergencia. Conserva el id del origen cuya contraparte va primero en ese orden; los demás pasan a ids_anteriores. Confianza: la mayor de los orígenes. Imágenes y filas de ortofoto: las del primer origen con ventana. DESPLAZAMIENTO no se une (ADR 0133). Casi igualdad (ADR 0140): dos tramos AUSENTE_EN_FUENTE o SOLAPE de línea con la misma vía conocida, criterio, trazado A y procedencia y distinta fuente de contraste se comparan si su solape mutuo con 10 m de tolerancia es >= 0,8 (EPSG:25830, muestreo a 1 m); se unen si además su distancia de Hausdorff es <= 100 m y coinciden los mismos campos. Un grupo de tramos comparados solo se une si todos sus pares cumplen y no repiten fuente; si no, ninguno se une y se cuenta. La feature unida conserva la geometría, el tramo y el id del origen cuya contraparte va primero. Resto (ADR 0163): en una unión casi igual de tramos sobre el eje, el trozo de km de un origen absorbido que sobresale de la feature unida es un resto; si algún punto suyo queda a más de 10 m de lo publicado y mide 50 m o más, se publica como tramo propio con la ficha de su origen y un id tramo_resto@1; si mide menos, se cuenta. Un grupo casi igual sin eje no se une si un origen absorbido deja 50 m o más a más de 10 m de la feature unida.",
   "textos": {
    "huella": "c9e2d9860beacefbf1cdbb12642058ba775c81782e7e2c44e25ec083f08a00aa",
-   "url": "https://github.com/murcialito/paso-comun/issues/1125",
+   "url": "https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
    "validado_por_fundador": "2026-12-30"
   }
  },

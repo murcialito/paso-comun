@@ -88,7 +88,7 @@ _TEXT_BY_MOTIVE: Final[dict[WithdrawnContextMotive, str]] = {
 
 WITHDRAWN_CONTEXT_TEXT_VALIDATION: TextValidation | None = TextValidation(
     validated_by_founder=date(2026, 12, 30),
-    validation_url="https://github.com/murcialito/paso-comun/issues/1125",
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
     text_hash="80cca10bfa63e732ca9ac95d87edded7b496d3798a10051dfb64f2cce513bf31",
 )
 """Marca del visto bueno del fundador: fecha, URL y sha256 de

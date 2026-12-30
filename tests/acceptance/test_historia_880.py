@@ -104,12 +104,12 @@ OLD_TEXTS = (
     "solo se muestran dos épocas",
 )
 APPROVED_UNREVIEWED = (
-    "Este indicio no ha sido revisado por una persona. Las imágenes muestran el terreno en "
-    "cada vuelo disponible; no prueban por sí solas un corte del camino."
+    "Este tramo no ha sido revisado por una persona. Las imágenes muestran el terreno en "
+    "cada vuelo disponible; no prueban por sí solas que no se pueda pasar."
 )
 APPROVED_REVIEWED = (
-    "Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas un "
-    "corte del camino."
+    "Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas que no "
+    "se pueda pasar."
 )
 
 
@@ -205,7 +205,8 @@ def test_ca1_la_coleccion_y_cada_feature_llevan_su_recorrido(published: dict[str
     ]
     for flight in table["vuelos"]:
         assert (
-            flight["texto_alternativo"] == f"Ortofoto de {flight['periodo']} con el indicio marcado"
+            flight["texto_alternativo"]
+            == f"Ortofoto de {flight['periodo']} con el tramo por comprobar marcado"
         )
     for feature in published["document"]["features"]:
         windows = feature["properties"]["imagenes_comparacion"]["ventanas"]

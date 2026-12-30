@@ -77,7 +77,7 @@ NAMED_PLACE_CARD: Final = (
 
 NAMED_PLACE_TEXT_VALIDATION = TextValidation(
     validated_by_founder=date(2026, 12, 30),
-    validation_url="https://github.com/murcialito/paso-comun/issues/1125",
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
     text_hash="78c588e76c3d61fac120f0c9f644999f00b626034e6fa9c5b60b98b42ad0408f",
 )
 """Marca del visto bueno del fundador (historia #632): fecha, URL y sha256 del texto canónico

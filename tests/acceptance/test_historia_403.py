@@ -84,7 +84,7 @@ X0, Y0 = 465000.0, 4440000.0
 HINT = "regenera la capa con planeamiento-municipios --sin-red"
 INSTRUMENT = "NORMAS SUBSIDIARIAS SINTÉTICAS"
 APPROVED = (
-    "Contexto a verificar: unos {metros} m de este tramo cruzan una zona que el planeamiento "
+    "Contexto por comprobar: unos {metros} m de este tramo cruzan una zona que el planeamiento "
     "municipal ({instrumento}, {año}) clasifica como parcelación catalogada; se ve en la capa "
     "«Planeamiento». La comprobación es consultar a la Comunidad de Madrid si la vía pecuaria "
     "está deslindada o si se modificó su trazado."

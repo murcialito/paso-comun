@@ -54,7 +54,7 @@ PLANNING_CONTEXT_TEXTS: Final[dict[str, str]] = {
 
 PLANNING_CONTEXT_TEXT_VALIDATION: TextValidation | None = TextValidation(
     validated_by_founder=date(2026, 12, 30),
-    validation_url="https://github.com/murcialito/paso-comun/issues/1125",
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
     text_hash="d5dc6aad6f15c0e7ace618867b9f409b5a94209a5b8c680bd2ee85b2a724180b",
 )
 """Marca del visto bueno del fundador: fecha, URL y sha256 de

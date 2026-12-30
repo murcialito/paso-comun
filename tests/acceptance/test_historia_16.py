@@ -101,7 +101,7 @@ def test_ca1_cada_tipo_tiene_plantilla_aprobada() -> None:
     for kind in kinds:
         card = build_card(_discrepancy(kind))
         assert card.label == KIND_LABEL[kind]
-        assert card.text.startswith("Indicio a verificar:")
+        assert card.text.startswith("Por comprobar:")
 
 
 def test_ca2_ficha_con_confianza_en_palabras_fuentes_y_criterio() -> None:
@@ -128,8 +128,8 @@ def test_ca3_toda_ficha_lleva_el_aviso_fijo() -> None:
     """CA3. Dada cualquier ficha generada, cuando se inspecciona el texto, entonces incluye
     el aviso fijo aprobado de que es un indicio a verificar y no un dictamen."""
     assert WARNING == (
-        "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es un indicio "
-        "automático, con la confianza indicada, que debe contrastarse con la administración "
+        "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es una marca "
+        "automática, con la confianza indicada, que debe contrastarse con la administración "
         "competente."
     )
     for kind in get_args(DiscrepancyKind):

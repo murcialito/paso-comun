@@ -198,7 +198,7 @@ def test_ca1_la_coleccion_lleva_la_tabla_y_cada_tramo_sus_ventanas(
         assert flight["atribucion"] == attribution_for(vintage)
         assert flight["atribucion"].startswith("Obra derivada de ")
         assert flight["texto_alternativo"] == (
-            f"Ortofoto de {info.period} con el tramo a verificar marcado"
+            f"Ortofoto de {info.period} con el tramo por comprobar marcado"
         )
         assert flight["plantilla_url"] == comparison_url_template(vintage)
         assert ("aviso_fuente" in flight) == (info.notice is not None)

@@ -49,7 +49,7 @@ PERCENT_TEMPLATE = "{n} %"
 
 STRIP_INDICIO_TEXT_VALIDATION = TextValidation(
     validated_by_founder=date(2026, 12, 30),
-    validation_url="https://github.com/murcialito/paso-comun/issues/1125",
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
     text_hash="fa1d6fb85bd82529d1f81b25d58c130b41ea6558ee077c9904bfa1ea71ab7ae7",
 )
 """Marca del visto bueno del fundador (comentario de #538): fecha, URL y sha256 del texto

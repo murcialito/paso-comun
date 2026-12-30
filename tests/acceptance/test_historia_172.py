@@ -317,7 +317,7 @@ def test_ca1_feature_con_imagenes_en_orden_y_lista_blanca(published: dict[str, A
         assert set(image) == IMAGE_KEYS
         assert image["atribucion"].startswith("Obra derivada de ")
         assert image["texto_alternativo"] == (
-            f"Ortofoto de {image['periodo']} con el tramo a verificar marcado"
+            f"Ortofoto de {image['periodo']} con el tramo por comprobar marcado"
         )
     recent = window["imagenes"][-1]
     assert recent == {
@@ -326,7 +326,7 @@ def test_ca1_feature_con_imagenes_en_orden_y_lista_blanca(published: dict[str, A
         "periodo": "2023",
         "resolucion_m": 0.25,
         "atribucion": "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es",
-        "texto_alternativo": "Ortofoto de 2023 con el tramo a verificar marcado",
+        "texto_alternativo": "Ortofoto de 2023 con el tramo por comprobar marcado",
     }
     assert recent["url"] == window_url(APROBADO_WINDOW, 2023)
     olistat = window["imagenes"][0]

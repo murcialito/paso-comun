@@ -242,7 +242,7 @@ def test_ca6_las_marcas_tienen_la_huella_nueva_y_referencia_a_1125() -> None:
         assert mark is not None
         assert mark.text_hash == compute()
         assert mark.validated_by_founder == date(2026, 12, 30)
-        assert mark.validation_url.endswith("/issues/1125")
+        assert "/issues/1125#issuecomment-" in mark.validation_url
     config = (SITE / "config.js").read_text(encoding="utf-8")
     for name in ("INFORMATIVOS_", "RECORRIDO_TEXTOS_", "HISTORIA_TEXTOS_"):
         block = config[config.index(f"export const {name}VALIDACION") :][:300]

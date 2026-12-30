@@ -112,8 +112,8 @@ def test_longitud_recortada_a_la_ventana(stretch: MultiLineGeometry, expected: f
 
 def test_el_aviso_es_el_aprobado_y_su_huella_coincide() -> None:
     assert INDICIO_IMAGES_WARNING == (
-        "Este indicio no ha sido revisado por una persona. Las imágenes muestran el terreno en "
-        "cada vuelo disponible; no prueban por sí solas un corte del camino."
+        "Este tramo no ha sido revisado por una persona. Las imágenes muestran el terreno en "
+        "cada vuelo disponible; no prueban por sí solas que no se pueda pasar."
     )
     assert indicio_images_text_fingerprint() == f"INDICIO_IMAGES_WARNING|{INDICIO_IMAGES_WARNING}"
     assert (

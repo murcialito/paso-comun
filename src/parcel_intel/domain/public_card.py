@@ -89,7 +89,7 @@ class TextValidation:
 
 VALIDATION = TextValidation(
     validated_by_founder=date(2026, 12, 30),
-    validation_url="https://github.com/murcialito/paso-comun/issues/1125",
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
     text_hash="a559bcbb099300a253ee818a3153e34de58ebc75a08c4a7bafdc55a420691fbd",
 )
 

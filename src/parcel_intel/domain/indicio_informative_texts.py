@@ -49,7 +49,7 @@ INFORMATIVE_CARD_TEXTS: Final[Mapping[IndicioQualifier, str]] = MappingProxyType
 
 INDICIO_INFORMATIVE_TEXT_VALIDATION: TextValidation | None = TextValidation(
     validated_by_founder=date(2026, 12, 30),
-    validation_url="https://github.com/murcialito/paso-comun/issues/1125",
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
     text_hash="7393795b53a9e72eea69bb89d837a4b36c7c120a31eadae17feb22510ccbc128",
 )
 """Marca del visto bueno del fundador: fecha, URL de la aprobación y sha256 de

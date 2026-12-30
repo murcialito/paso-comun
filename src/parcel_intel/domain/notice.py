@@ -112,7 +112,7 @@ PUBLIC_TEMPLATES: Final[dict[NoticeStance, str]] = {
 
 NOTICE_TEXT_VALIDATION: Final = TextValidation(
     validated_by_founder=date(2026, 12, 30),
-    validation_url="https://github.com/murcialito/paso-comun/issues/1125",
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
     text_hash="06b8c3a61a82d94061512a6ced02892d27cad57b5165c8a3bdceddc612c857db",
 )
 

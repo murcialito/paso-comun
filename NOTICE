@@ -244,7 +244,7 @@ Solo trazados derivados, cuando haya una unidad aceptada; las imágenes de los p
   `Tramos por comprobar elaborados por Paso Común a partir de las fuentes que cita cada ficha`.
   La ficha de cada indicio muestra además la atribución literal de cada una de sus fuentes.
 - Aviso que acompaña a cada indicio (ficha de #16):
-  `Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es un indicio automático, con la confianza indicada, que debe contrastarse con la administración competente.`
+  `Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es una marca automática, con la confianza indicada, que debe contrastarse con la administración competente.`
 
 ### Paso Común — tramos a verificar (ADR 0048, historia #170)
 
@@ -254,7 +254,7 @@ Solo trazados derivados, cuando haya una unidad aceptada; las imágenes de los p
   `Tramos revisados, por comprobar, elaborados por Paso Común a partir de las fuentes que cita cada ficha`.
   La ficha de cada tramo muestra además la atribución literal de cada una de sus fuentes.
 - Aviso que acompaña a cada tramo (ficha de #16 y #169):
-  `Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es un indicio automático, con la confianza indicada, que debe contrastarse con la administración competente.`
+  `Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es una marca automática, con la confianza indicada, que debe contrastarse con la administración competente.`
 - Cada tramo con la señal de Catastro cita en su ficha a la Dirección General del Catastro
   con la fecha de consulta y la atribución de la sección anterior.
 
@@ -265,7 +265,7 @@ Solo trazados derivados, cuando haya una unidad aceptada; las imágenes de los p
 - Geometría: la pieza de la vía pecuaria de la IDEM, la misma de la capa de vías pecuarias
   (sección «Comunidad de Madrid — Vías pecuarias (IDEM)»).
 - Aviso que acompaña a cada pieza (ficha de #16):
-  `Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es un indicio automático, con la confianza indicada, que debe contrastarse con la administración competente.`
+  `Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es una marca automática, con la confianza indicada, que debe contrastarse con la administración competente.`
 - La señal de Catastro sale como porcentaje de la franja cubierto por parcelas de camino, con
   la cita «Dirección General del Catastro, dd/mm/aaaa» y la atribución de «Dirección General
   del Catastro — indicios derivados»; nunca la geometría, los atributos ni las referencias de

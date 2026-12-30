@@ -38,7 +38,8 @@ ADR_DIR = ROOT / "docs" / "adr"
 TEXTOS_ADR_0109 = {
     "noDisponibleRed": (
         "Ahora no se puede enviar el aviso: no hay conexión con el servicio que lo recibe. Puede "
-        "ser un fallo de la red o un corte temporal del servicio. Tu aviso no se ha enviado."
+        "ser un fallo de la red o una interrupción temporal del servicio. Tu aviso no se ha "
+        "enviado."
     ),
     "receptorNoAlcanzable": (
         "Ahora mismo no hay conexión con el servicio que recibe los avisos. Puedes preparar el "

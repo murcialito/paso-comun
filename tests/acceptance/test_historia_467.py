@@ -89,7 +89,7 @@ def test_ca1_seccion_publica_con_indicio() -> None:
     assert properties["titulo"] == "Qué fuentes muestran parcelas dentro de la franja"
     assert properties["texto"] == (
         "Según Catastro, parte de la franja de este tramo cae en parcelas que no figuran "
-        "como camino. Indicio a verificar, no es un dictamen"
+        "como camino. Está por comprobar, no es un dictamen"
     )
     assert properties["cita"] == "Dirección General del Catastro, 04/03/2026"
     assert properties["aviso"] == CONVERGENCE_WARNING

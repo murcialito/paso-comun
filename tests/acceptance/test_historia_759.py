@@ -201,7 +201,7 @@ def test_ca3_la_ficha_dice_en_que_fuentes_no_aparece(tmp_path: Path, marked: Any
     (feature,) = document["features"]
     props = feature["properties"]
     assert props["texto"] == (
-        "Indicio a verificar: según vías pecuarias (IDEM) (2014), existe un trazado en este tramo "
+        "Por comprobar: según vías pecuarias (IDEM) (2014), existe un trazado en este tramo "
         f"que no aparece ni en {CATASTRO} (2025) ni en {IGN} (2026)."
     )
     assert [(e["papel"], e["fuente"]) for e in props["evidencia"]] == [
@@ -766,7 +766,7 @@ def test_ca16_solape_sin_eje_y_desplazamiento(tmp_path: Path, marked: Any) -> No
     props = feature["properties"]
     assert props["union"]["fuentes"] == [CATASTRO, IGN]
     assert [e["fuente"] for e in props["evidencia"][1:]] == [CATASTRO, IGN]
-    assert props["texto"].startswith("Indicio a verificar: ")
+    assert props["texto"].startswith("Por comprobar: ")
     assert "muestran el trazado de vías pecuarias (IDEM) en otra parte de la vía" in props["texto"]
     assert "coincide en parte" not in props["texto"]
     # Sin eje (AUSENTE_EN_FUENTE): id del indicio del Catastro; el del IGN, en ids_anteriores.

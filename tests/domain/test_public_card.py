@@ -46,7 +46,7 @@ def _discrepancy(kind: str, evidence: tuple[Measurement, ...], year: date | None
 def test_texto_ausente_cita_fuentes_y_anios() -> None:
     card = build_card(_discrepancy("AUSENTE_EN_FUENTE", (), date(2014, 1, 1)))
     assert card.text == (
-        "Indicio a verificar: según vías pecuarias (IDEM), 2014 existe un trazado en este "
+        "Por comprobar: según vías pecuarias (IDEM), 2014 existe un trazado en este "
         "tramo que no aparece en MTN50 histórico del IGN, 1881."
     )
 
@@ -72,7 +72,7 @@ def test_confianza_fuera_de_rango_falla() -> None:
 
 def test_banned_words_ignora_tildes_y_mayusculas() -> None:
     assert banned_words_in("USURPACION y titularidad") == ("usurpación", "titular")
-    assert banned_words_in("Indicio a verificar") == ()
+    assert banned_words_in("Tramo por comprobar") == ()
 
 
 def test_la_red_del_ign_esta_verificada_con_la_atribucion_de_su_capa() -> None:

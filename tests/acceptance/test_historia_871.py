@@ -261,7 +261,7 @@ def test_ca4_aprobado_conserva_marca_aviso_e_informativo(
     reviews = IndicioReviewSet((qualified, _reject(b, indicio_fingerprint(b))))
     out = _publish(tmp_path, reviews=_Reviews(reviews))
     properties = out.by_id()[a.tramo_id]["properties"]
-    assert properties["revision"] == {"estado": "revisado", "texto": "Revisado a mano."}
+    assert properties["revision"] == {"estado": "revisado", "texto": "Revisado por una persona."}
     assert (
         properties["imagenes_comparacion"]["aviso"] == review_texts.INDICIO_IMAGES_WARNING_REVIEWED
     )
@@ -320,9 +320,9 @@ def test_ca6_huella_de_los_textos_intacta_y_sin_constantes_de_sin_confirmar() ->
     # la marca del conjunto es la de esa fecha. Los textos de la marca de revisión no cambian.
     assert mark is not None
     assert_referencia_aprobacion(mark.validation_url)
-    assert review_texts.REVIEWED_MARK_TEXT == "Revisado a mano."
+    assert review_texts.REVIEWED_MARK_TEXT == "Revisado por una persona."
     assert review_texts.indicio_public_review_text_fingerprint().splitlines()[0] == (
-        "REVISADO|Revisado a mano."
+        "REVISADO|Revisado por una persona."
     )
     assert review_texts.compute_indicio_public_review_text_hash() == mark.text_hash
     assert review_texts.indicio_public_review_texts_approved()
@@ -349,7 +349,7 @@ def _collection(ids: list[str], *, reviewed: tuple[str, ...] = ()) -> dict[str, 
     features = [copy.deepcopy(by_id[i]) for i in ids]
     for feature in features:
         if feature["id"] in reviewed:
-            feature["properties"]["revision"] = {"estado": "revisado", "texto": "Revisado a mano."}
+            feature["properties"]["revision"] = {"estado": "revisado", "texto": "Revisado por una persona."}
     document["features"] = features
     return document
 

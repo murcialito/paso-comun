@@ -218,7 +218,7 @@ PUBLIC_CATASTRO_CITATION = "Dirección General del Catastro, {fecha}"
 
 STRIP_PARCELS_TEXT_VALIDATION = TextValidation(
     validated_by_founder=date(2026, 12, 30),
-    validation_url="https://github.com/murcialito/paso-comun/issues/1125",
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
     text_hash="22f169a31d9ea39101b734b045082a195a105cdb54344120d19bbbf407d8e5e0",
 )
 """Marca de aprobación del fundador (comentario de #445)."""

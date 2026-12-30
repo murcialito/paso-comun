@@ -171,8 +171,8 @@ def _check_window_like_candidates(
         assert image["periodo"] == source["periodo"]
         assert image["atribucion"] == source["atribucion"] == attribution_for(source["vuelo"])
         assert image["texto_alternativo"] == INDICIO_IMAGE_ALT_TEXT.format(periodo=image["periodo"])
-        assert "indicio" in image["texto_alternativo"]
-        assert "tramo a verificar" not in image["texto_alternativo"]
+        assert "por comprobar" in image["texto_alternativo"]
+        assert "indicio" not in image["texto_alternativo"]
     for omitted in published["omitidas"]:
         assert set(omitted) == set(OMISSION_KEYS)
         assert omitted["texto"] == OMISSION_TEXT == "sin cobertura de ese vuelo"
@@ -388,7 +388,7 @@ def test_ca5_aviso_aprobado_literal_con_validacion_y_huella(published: dict[str,
     (constante con su validación y huella; cambiarlo exige visto bueno nuevo). Desde #880 el
     texto vigente es el aprobado el 2026-12-21 (lección de #515: el test lee la constante)."""
     literal = INDICIO_IMAGES_WARNING
-    assert literal.startswith("Este indicio no ha sido revisado por una persona.")
+    assert literal.startswith("Este tramo no ha sido revisado por una persona.")
     assert compute_indicio_images_text_hash() == INDICIO_IMAGES_TEXT_VALIDATION.text_hash
     assert_referencia_aprobacion(INDICIO_IMAGES_TEXT_VALIDATION.validation_url)
     for feature in published["document"]["features"]:

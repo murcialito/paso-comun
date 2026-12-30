@@ -159,7 +159,7 @@ def test_ca1_feature_por_pieza_con_ficha_y_senal(
     assert properties["etiqueta"] == STRIP_LABEL
     assert properties["texto"] == STRIP_TEXT
     assert "Posible ocupación parcial de la franja" in properties["texto"]
-    assert "a verificar" in properties["texto"]
+    assert "por comprobar" in properties["texto"]
     assert properties["aviso"] == WARNING
     assert properties["aviso_medida"] == STRIP_MEASURE_WARNING
     [signal] = properties["senales"]
