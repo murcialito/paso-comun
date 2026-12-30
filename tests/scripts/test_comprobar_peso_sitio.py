@@ -61,6 +61,21 @@ def test_pantalla_sobre_umbral_nombra_municipio(tmp_path: Path) -> None:
     assert "municipio 28013" in errors[0] and "8700000" in errors[0]
 
 
+def test_relatos_sobre_su_umbral(tmp_path: Path) -> None:
+    path = tmp_path / "datos" / "relatos.json"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(os.urandom(31_000))  # no comprime
+
+    errors = peso.comprobar(tmp_path)
+
+    assert len(errors) == 1
+    assert "datos/relatos.json" in errors[0] and "30000" in errors[0]
+
+
+def test_relatos_publicados_bajo_su_umbral() -> None:
+    assert peso._gzip_size(ROOT / "site" / "datos" / "relatos.json") <= peso.MAX_RELATOS_GZIP
+
+
 def test_suma_del_sitio_sobre_umbral(tmp_path: Path) -> None:
     for i in range(5):
         _write(tmp_path, f"vendor/f{i}.bin", 8_500_000)

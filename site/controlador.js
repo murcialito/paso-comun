@@ -1987,11 +1987,12 @@ export function crearControlador({
     }
   }
 
-  function cerrarFicha() {
+  // `opciones.devolverFoco`: solo cuando la persona cierra con el botón de cerrar o con Escape.
+  function cerrarFicha(opciones) {
     if (estado.seleccion === null) {
       if (!estado.relatoRed) return;
       estado.relatoRed = false;
-      vista.cerrarFicha();
+      vista.cerrarFicha(opciones);
       avisarEnlace();
       return;
     }
@@ -2000,7 +2001,7 @@ export function crearControlador({
     quitarResaltadoVia();
     estado.seleccion = null;
     mapa.deseleccionar();
-    vista.cerrarFicha();
+    vista.cerrarFicha(opciones);
     ruta?.vista.marcar?.(null);
     refrescarHistoria(); // #864
     avisarEnlace();

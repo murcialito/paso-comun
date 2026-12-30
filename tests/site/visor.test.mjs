@@ -12465,12 +12465,13 @@ test("H1108 ZOOM: mapa.js repinta al cambiar el zoom y la zona de toque no adelg
   const modelo1112 = (r = relato1112()) => relatoModelo(validarRelatos({ formato: "relatos@1", vias: {}, red: r }, CONFIG).red, CONFIG);
 
   let mapaPendiente = null;
-  const conRelatos = async (relatos = JSON1112(), { enlace = {}, config = CONFIG_HEREDADA, modos = null } = {}) => {
+  const conRelatos = async (relatos = JSON1112(), { enlace = {}, config = CONFIG_HEREDADA, modos = null, alPedir = null } = {}) => {
     const peticiones = [];
     const base = cargadorVias405(VIAS405, peticiones);
     const cargarJson = async (ruta) => {
       if (!ruta.endsWith("relatos.json")) return base(ruta);
       peticiones.push(ruta);
+      alPedir?.(mapaPendiente);
       if (relatos === "404") throw new Error("HTTP 404");
       return relatos;
     };
@@ -12639,8 +12640,42 @@ test("H1108 ZOOM: mapa.js repinta al cambiar el zoom y la zona de toque no adelg
     const vista = crearVista(doc, { ...CONFIG.textos });
     // Safari no enfoca el enlace pulsado: el elemento activo sigue siendo la página.
     vista.abrirFicha({ tipo: "relato", nombreCapa: "La historia de la red", historia: modelo1112(), origen: { focus: () => focos.push("boton") } });
-    vista.cerrarFicha();
+    vista.cerrarFicha({ devolverFoco: true });
     assert.deepEqual(focos, ["panel", "boton"]);
+  });
+
+  test("H1122 CA4: al cerrar tocando el mapa el foco no vuelve al botón; sí con cerrar y Escape", async () => {
+    const doc = documentoFalso();
+    const focos = [];
+    const vista = crearVista(doc, { ...CONFIG.textos });
+    vista.abrirFicha({ tipo: "relato", nombreCapa: "La historia de la red", historia: modelo1112(), origen: { focus: () => focos.push("boton") } });
+    vista.cerrarFicha();
+    vista.cerrarFicha({ devolverFoco: true }); // y el origen se olvida: no vuelve más tarde
+    assert.deepEqual(focos, []);
+    const d = await conRelatos();
+    const opciones = [];
+    d.vista.cerrarFicha = (o) => opciones.push(o);
+    await d.ctl.verRelatoRed();
+    d.ctl.cerrarFicha({ devolverFoco: true });
+    await d.ctl.verRelatoRed();
+    d.ctl.cerrarFicha();
+    assert.deepEqual(opciones.slice(-2), [{ devolverFoco: true }, undefined]);
+    const app = readFileSync(join(FIXTURES, "..", "..", "..", "..", "site", "app.js"), "utf8");
+    assert.ok(app.includes("alPulsarFondo: () => controlador?.cerrarFicha(),"));
+    assert.equal(app.split("controlador.cerrarFicha({ devolverFoco: true })").length - 1, 2, "botón y Escape");
+  });
+
+  test("H1122 apunte: relatos.json se pide con la primera pantalla ya pintada y nada lo espera", async () => {
+    const pintadas = [];
+    const nunca = new Promise(() => {});
+    const carga = conRelatos(nunca, { enlace: { municipio: A.ine }, alPedir: (mapa) => pintadas.push(mapa.r.anadidas.length) });
+    let reloj;
+    const plazo = new Promise((ok) => (reloj = setTimeout(() => ok(null), 1000)));
+    const d = await Promise.race([carga, plazo]);
+    clearTimeout(reloj);
+    assert.ok(d !== null, "iniciar no espera a relatos.json");
+    assert.ok(d.mapa.r.anadidas.length > 0);
+    assert.deepEqual(pintadas, [d.mapa.r.anadidas.length]);
   });
 
   test("H1112 CA2: `?relato=red` no sustituye una ficha abierta mientras cargaba", async () => {

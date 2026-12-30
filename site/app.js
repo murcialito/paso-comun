@@ -436,7 +436,7 @@ document.getElementById("historia-red").addEventListener("click", (evento) => {
 });
 
 // --- ficha ------------------------------------------------------------------------------
-document.getElementById("ficha-cerrar").addEventListener("click", () => controlador.cerrarFicha());
+document.getElementById("ficha-cerrar").addEventListener("click", () => controlador.cerrarFicha({ devolverFoco: true }));
 const ampliar = document.getElementById("ficha-ampliar");
 ampliar.addEventListener("click", () => {
   vista.ampliarFicha(ampliar.getAttribute("aria-expanded") !== "true");
@@ -455,7 +455,7 @@ document.addEventListener("keydown", (evento) => {
   }
   if (avisos?.cancelarPunto()) return; // Escape primero cancela el modo punto
   if (cerrarHojaCapas()) return; // y pliega la hoja de capas antes que la ficha (#856)
-  if (document.body.dataset.ficha === "abierta") controlador.cerrarFicha();
+  if (document.body.dataset.ficha === "abierta") controlador.cerrarFicha({ devolverFoco: true });
 });
 
 // --- modo recorrer (historia #408) --------------------------------------------------------
