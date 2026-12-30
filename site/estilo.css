@@ -634,20 +634,22 @@ body[data-modo="cuida"] #mapa .pc-fondo--mapa { opacity: 0.72; }
 .pc-cuida__revisado { font-size: var(--text-xs); line-height: 1.4; padding: 0 var(--space-2); border: 1px solid var(--color-muted); border-radius: var(--radius-pill); }
 /* En Cuida cada fila ya dice su confianza: la frase de la leyenda no se repite. */
 body[data-modo="cuida"] .pc-leyenda__confianza-frase { display: none; }
-/* Escritorio: la tarjeta ocupa el alto que queda del panel y la lista se desplaza dentro. */
+/* Escritorio: el dock es el que se desplaza, con las pestañas fijas arriba. La lista no tiene caja
+   propia ni alto mínimo: con poco alto de ventana ninguna fila queda fuera del panel. */
 @media (min-width: 900px) {
   .pc-cuida__desplegar { display: none; }
-  body[data-modo="cuida"]:not([data-panel="abierto"]) .pc-dock { flex: 1 1 auto; min-height: 0; }
-  body[data-modo="cuida"]:not([data-panel="abierto"]) .pc-dock > * { flex: none; }
-  body[data-modo="cuida"]:not([data-panel="abierto"]) .pc-dock > .pc-cuida { flex: 1 1 auto; min-height: 0; }
-  body[data-modo="cuida"]:not([data-panel="abierto"]) .pc-cuida[data-estado="ok"] .pc-cuida__panel { flex: 1 1 auto; }
-  body[data-modo="cuida"]:not([data-panel="abierto"]) .pc-cuida__lista { flex: 1 1 auto; min-height: 8rem; }
+  body[data-modo="cuida"] .pc-dock { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding-top: calc(var(--tap) + var(--space-2)); }
+  body[data-modo="cuida"] .pc-dock > * { flex: none; }
+  body[data-modo="cuida"] .pc-modos { position: sticky; top: 0; z-index: 1; background: var(--color-surface); }
+  body[data-modo="cuida"] .pc-cuida__lista { overflow: visible; }
   /* En Cuida el panel es para la lista: de la hoja quedan los mensajes; el resto, en «+N» y en Conoce. */
   body[data-modo="cuida"]:not([data-panel="abierto"]) .pc-cuerpo { flex: 0 0 auto; }
   body[data-modo="cuida"]:not([data-panel="abierto"]) .pc-cuerpo__contenido { padding-block: 0; }
   body[data-modo="cuida"]:not([data-panel="abierto"]) .pc-cuerpo__contenido > :not(.mensaje):not(.aviso-base) { display: none; }
   body[data-modo="cuida"] .pc-dock { gap: var(--space-2); }
+  /* Con la hoja de capas abierta, la lista se oculta y la hoja se queda con su parte. */
   body[data-panel="abierto"] .pc-cuida__panel { display: none; }
+  body[data-modo="cuida"][data-panel="abierto"] .pc-dock { flex: none; max-height: 40vh; }
 }
 
 /* --- Modo Ruta (historia #865): selector de vía y cinta de tramos ---------------------------

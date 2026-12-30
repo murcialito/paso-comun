@@ -74,6 +74,19 @@ def test_ca3_filas(tmp_path: Path) -> None:
     assert_node_tests_pass("^H1127 CA3:", tmp_path)
 
 
+def test_ca3_en_escritorio_todas_las_filas_caben_en_el_panel() -> None:
+    """CA3 y CA5 (revisión de #1139): en escritorio se desplaza el dock, sin caja propia ni alto
+    mínimo en la lista que la saque del panel en ventanas bajas."""
+    css = _texto("estilo.css")
+    escritorio = css[css.index("/* Escritorio: el dock es el que se desplaza") :]
+    escritorio = escritorio[: escritorio.index("/* --- Modo Ruta")]
+    assert re.search(
+        r'data-modo="cuida"\] \.pc-dock \{[^}]*min-height: 0; overflow-y: auto', escritorio
+    )
+    assert re.search(r"\.pc-cuida__lista \{ overflow: visible; \}", escritorio)
+    assert not re.search(r"\.pc-cuida__lista \{[^}]*min-height", css)
+
+
 def test_ca4_orden(tmp_path: Path) -> None:
     """CA4. Dada la lista, entonces nace ordenada de más a menos confianza (sin dato, al final; a
     igualdad, el más largo primero) y un control permite invertir el orden y anuncia el vigente."""
