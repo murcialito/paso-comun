@@ -151,7 +151,7 @@ def _synthetic_collection(properties: dict[str, Any] | None = None) -> dict[str,
     props: dict[str, Any] = {
         "tipo": "SOLAPE",
         "etiqueta": "x",
-        "texto": "Indicio a verificar: algo.",
+        "texto": "Por comprobar: algo.",
         "aviso": WARNING,
         "confianza": "baja",
         "evidencia": [],
@@ -410,7 +410,7 @@ def test_ca7_procedencia_y_formato_de_cada_fichero_real() -> None:
         for feature in document["features"]:
             assert feature["properties"]["aviso"] == WARNING
             assert "no es un dictamen" in feature["properties"]["aviso"]
-            assert feature["properties"]["texto"].startswith("Indicio a verificar:")
+            assert feature["properties"]["texto"].startswith("Por comprobar:")
             positions = re.findall(
                 r"\[(-?\d+\.\d+),(-?\d+\.\d+)\]",
                 json.dumps(feature["geometry"], separators=(",", ":")),

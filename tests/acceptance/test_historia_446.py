@@ -38,7 +38,7 @@ pytestmark = pytest.mark.acceptance
 
 A = "revisora-a"
 SENTINEL = "valor-secreto-rechazado"
-EVIDENCE = "Según Catastro, parte de la franja de esta vía en el municipio cae en parcelas que no figuran como camino. Indicio a verificar, no es un dictamen."
+EVIDENCE = "Según Catastro, parte de la franja de esta vía en el municipio cae en parcelas que no figuran como camino. Está por comprobar, no es un dictamen."
 
 
 def _world(tmp_path: Path, fractions: dict[str, float] | None = None) -> World:
@@ -241,7 +241,7 @@ def test_ca7_sin_palabras_vetadas(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert not banned_words_in(PARCEL_STRIP_EVIDENCE_TEMPLATE)
     for word in ("invasión", "ocupación ilegal", "usurpación"):
         assert word not in PARCEL_STRIP_EVIDENCE_TEMPLATE.lower()
-    assert "Indicio a verificar" in PARCEL_STRIP_EVIDENCE_TEMPLATE
+    assert "Está por comprobar" in PARCEL_STRIP_EVIDENCE_TEMPLATE
     world = _world(tmp_path)
     world.write_reviews(A, [approve(world, A, PARCEL, "2804301")])
     assert run(world, capsys)[0] == 0

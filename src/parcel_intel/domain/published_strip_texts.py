@@ -17,10 +17,10 @@ from parcel_intel.domain.public_card import CATASTRO_ATTRIBUTION, WARNING, TextV
 from parcel_intel.domain.published_candidate import REVIEW_MODE_TEXTS
 from parcel_intel.domain.strip_parcel_sources import PUBLIC_CATASTRO_CITATION
 
-STRIP_LABEL = "Tramo a verificar de la franja"
+STRIP_LABEL = "Tramo por comprobar de la franja"
 STRIP_TEXT = (
-    "Posible ocupación parcial de la franja de la vía pecuaria, a verificar sobre el terreno. "
-    "Es un indicio, no un dictamen."
+    "Posible ocupación parcial de la franja de la vía pecuaria, por comprobar sobre el terreno. "
+    "Es una pista, no un dictamen."
 )
 STRIP_MEASURE_WARNING = (
     "La medida es una media de toda la pieza de la vía en este municipio: no dice en qué "
@@ -36,7 +36,7 @@ SIGPAC_EVIDENCE_TEMPLATE = (
 )
 PARCEL_STRIP_EVIDENCE_TEMPLATE = (
     "Según Catastro, parte de la franja de esta vía en el municipio cae en parcelas que no "
-    "figuran como camino. Indicio a verificar, no es un dictamen."
+    "figuran como camino. Está por comprobar, no es un dictamen."
 )
 """Evidencia de `parcela_en_franja` (#446): sin porcentaje ni marcador; decisión del fundador
 del 2026-12-05 (comentario de #446)."""
@@ -48,9 +48,9 @@ BELOW_ONE_PERCENT = "menos del 1 %"
 PERCENT_TEMPLATE = "{n} %"
 
 STRIP_INDICIO_TEXT_VALIDATION = TextValidation(
-    validated_by_founder=date(2026, 12, 5),
-    validation_url="https://github.com/murcialito/paso-comun/issues/446#issuecomment-7437093780",
-    text_hash="1433987d93cd106a1d6a6d6cbd56c9cca55181e37861327146b91f46d7be64b4",
+    validated_by_founder=date(2026, 12, 30),
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
+    text_hash="fa1d6fb85bd82529d1f81b25d58c130b41ea6558ee077c9904bfa1ea71ab7ae7",
 )
 """Marca del visto bueno del fundador (comentario de #538): fecha, URL y sha256 del texto
 canónico de `strip_indicio_text_fingerprint`."""

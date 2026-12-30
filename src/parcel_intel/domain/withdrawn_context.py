@@ -42,7 +42,7 @@ WITHDRAWN_CONTEXT_MOTIVES: Final[tuple[WithdrawnContextMotive, ...]] = (
 # --- Textos y marca ------------------------------------------------------------------------
 
 WITHDRAWN_CONTEXT_HEADER: Final = (
-    "Partes de esta vía que no se señalan como indicio: en este municipio, algunos trozos "
+    "Partes de esta vía que no se señalan por comprobar: en este municipio, algunos trozos "
     "no se dibujan porque cruzan suelo urbano, urbanizable, edificado o reservado a "
     "infraestructuras. Qué comprobar en ellos:"
 )
@@ -87,9 +87,9 @@ _TEXT_BY_MOTIVE: Final[dict[WithdrawnContextMotive, str]] = {
 }
 
 WITHDRAWN_CONTEXT_TEXT_VALIDATION: TextValidation | None = TextValidation(
-    validated_by_founder=date(2026, 12, 10),
-    validation_url="https://github.com/murcialito/paso-comun/issues/751#issuecomment-7590609084",
-    text_hash="dfb2d93963526e322de2b418fefc9b95dfc9f6d43c28cfc288259dddae1b6327",
+    validated_by_founder=date(2026, 12, 30),
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
+    text_hash="80cca10bfa63e732ca9ac95d87edded7b496d3798a10051dfb64f2cce513bf31",
 )
 """Marca del visto bueno del fundador: fecha, URL y sha256 de
 `withdrawn_context_text_fingerprint()`. La de #730 caducó con #751 (encabezado y quinto texto

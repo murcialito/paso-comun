@@ -121,7 +121,7 @@ from parcel_intel.domain.withdrawn_context import (
 )
 
 DISCREPANCY_LAYER_ID: Final = "discrepancias"
-DISCREPANCY_LAYER_SOURCE = "Parcel Intel, indicios de discrepancia entre trazados"
+DISCREPANCY_LAYER_SOURCE = "Paso Común, tramos por comprobar entre trazados"
 DISCREPANCY_LAYER_LICENSE = "CC BY 4.0"  # ADR 0035 §2: datos derivados publicados
 
 # Motivos fijos de #316 (ADR 0057): ninguno lleva un `record_id`.

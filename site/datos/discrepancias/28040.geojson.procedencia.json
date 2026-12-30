@@ -21,7 +21,7 @@
   "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es",
   "Obra derivada de PNOA 2024 CC-BY 4.0 scne.es"
  ],
- "aviso": "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es un indicio automático, con la confianza indicada, que debe contrastarse con la administración competente.",
+ "aviso": "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es una marca automática, con la confianza indicada, que debe contrastarse con la administración competente.",
  "callejero": {
   "aviso": "Los datos geográficos y servicios de información geográfica que se facilitan tienen carácter meramente orientativo y en ningún caso podrán ser vinculantes para la resolución de los procedimientos administrativos en los que pudieran ser utilizados.",
   "fuente": {
@@ -54,9 +54,9 @@
  "contexto_retirado": {
   "formato": "contexto_retirado@2",
   "textos": {
-   "huella": "dfb2d93963526e322de2b418fefc9b95dfc9f6d43c28cfc288259dddae1b6327",
-   "url": "https://github.com/murcialito/paso-comun/issues/751#issuecomment-7590609084",
-   "validado_por_fundador": "2026-12-10"
+   "huella": "80cca10bfa63e732ca9ac95d87edded7b496d3798a10051dfb64f2cce513bf31",
+   "url": "https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
+   "validado_por_fundador": "2026-12-30"
   },
   "vias": 5
  },
@@ -176,7 +176,7 @@
   "uso": "Solo datos de cita de cada disposición (tipo de acto, fecha, identificador y URL); no se reproduce su texto. «No localizado» describe lo buscado en las fuentes consultadas, no afirma una ausencia."
  },
  "fecha_descarga": "2026-12-26",
- "fuente": "Parcel Intel, indicios de discrepancia entre trazados",
+ "fuente": "Paso Común, tramos por comprobar entre trazados",
  "fuentes": [
   {
    "atribucion": "Elaboración propia a partir de datos de la Dirección General del Catastro (licencia INSPIRE v1.0), consultados en la fecha indicada. No es un producto oficial del Catastro ni reproduce su dato original, carece de fehaciencia y puede haber cambiado desde la consulta.",
@@ -342,7 +342,7 @@
    "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
    "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
   ],
-  "aviso": "Este indicio no ha sido revisado por una persona. Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas un corte del camino.",
+  "aviso": "Este tramo no ha sido revisado por una persona. Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas que no se pueda pasar.",
   "criterio": "Una ventana por tramo: la de mayor longitud del tramo dentro de ella entre las que lo contienen y tienen las dos épocas; si ninguna las tiene, la de mayor longitud con las que haya. En empate, la primera del manifiesto. Un tramo que no cae en ninguna ventana sale sin imagen.",
   "franjas": [
    "1956-1957",
@@ -362,9 +362,9 @@
   "metodo": "capa_informativa_indicio@1",
   "recuento": 33,
   "textos": {
-   "huella": "e1ff13412f40e2a8cdd15fe8158d891c9048a689913c7fcf46641a0d58f34368",
-   "url": "https://github.com/murcialito/paso-comun/issues/820#issuecomment-7784295098",
-   "validado_por_fundador": "2026-12-16"
+   "huella": "7393795b53a9e72eea69bb89d837a4b36c7c120a31eadae17feb22510ccbc128",
+   "url": "https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
+   "validado_por_fundador": "2026-12-30"
   }
  },
  "licencia": "CC BY 4.0",
@@ -386,9 +386,9 @@
    "tramos_con_linea": 0
   },
   "textos": {
-   "huella": "a7bd0425d9c8d0723bdb3cd20e8aa07706038a966812bf62b2f2b9dac86f8166",
-   "url": "https://github.com/murcialito/paso-comun/issues/403#issuecomment-7514073010",
-   "validado_por_fundador": "2026-12-08"
+   "huella": "d5dc6aad6f15c0e7ace618867b9f409b5a94209a5b8c680bd2ee85b2a724180b",
+   "url": "https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
+   "validado_por_fundador": "2026-12-30"
   },
   "umbral_m": 10.0,
   "umbral_validado": false
@@ -481,7 +481,7 @@
    "tramos": "tramos_indicio@4",
    "zona_edificada": "zona_edificada@2"
   },
-  "politica": "Un trozo de indicio no se publica si está en zona edificada (construcciones a menos de la distancia indicada a lo largo de la longitud mínima indicada) o si la categoría de planeamiento que ocupa la mayor parte de su longitud es parcelación catalogada, suelo urbano o suelo urbanizable sectorizado o sin precisar. Si a un trozo le falta una de las dos señales, esa señal no lo retira. El indicio completo se conserva para la revisión interna. Tampoco se publica la parte de un trozo que cruza 25 m o más seguidos de suelo clasificado por el planeamiento como suelo no urbanizable protegido de infraestructuras; esa parte se conserva para la revisión interna.",
+  "politica": "Un trozo de tramo por comprobar no se publica si está en zona edificada (construcciones a menos de la distancia indicada a lo largo de la longitud mínima indicada) o si la categoría de planeamiento que ocupa la mayor parte de su longitud es parcelación catalogada, suelo urbano o suelo urbanizable sectorizado o sin precisar. Si a un trozo le falta una de las dos señales, esa señal no lo retira. El trazado completo se conserva para la revisión interna. Tampoco se publica la parte de un trozo que cruza 25 m o más seguidos de suelo clasificado por el planeamiento como suelo no urbanizable protegido de infraestructuras; esa parte se conserva para la revisión interna.",
   "recuento": {
    "cruces_infraestructura": 0,
    "cruces_infraestructura_sin_proyeccion": 0,
@@ -556,9 +556,9 @@
    "sin_marca": 16
   },
   "textos": {
-   "huella": "327c4da6b2c6e48cd6a26a283e305473c5f0d30e42cb1a06056302033cf297ea",
-   "url": "https://github.com/murcialito/paso-comun/issues/861#issuecomment-7915886867",
-   "validado_por_fundador": "2026-12-21"
+   "huella": "8dd91fc8f89cfeb71d3e2e03689031e29ca2451394f022c2bfc26984fb392e9d",
+   "url": "https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
+   "validado_por_fundador": "2026-12-30"
   }
  },
  "tramos": {
@@ -574,7 +574,7 @@
   "metodo": "tramos_indicio@4",
   "metodo_eje": "eje_franja_voronoi@2",
   "muy_cortos": 29,
-  "regla_ids_anteriores": "ids públicos del indicio con ADR 0044 §3 y, si los hay, los del mismo indicio (misma fuente A, trazado A y fuente B) con los criterios anteriores (ADR 0102, ADR 0126); los trozos nunca tuvieron id público",
+  "regla_ids_anteriores": "ids públicos del tramo por comprobar con ADR 0044 §3 y, si los hay, los del mismo (misma fuente A, trazado A y fuente B) con los criterios anteriores (ADR 0102, ADR 0126); los trozos nunca tuvieron id público",
   "sin_tramos_significativos": 0,
   "tramos": 95,
   "tramos_ejes_secundarios": 4,
@@ -611,11 +611,11 @@
    "tramos_unidos": 5,
    "tramos_unidos_casi_iguales": 3
   },
-  "regla": "Se unen en una feature los tramos AUSENTE_EN_FUENTE o SOLAPE del mismo criterio, geometría, tramo, trazado A y procedencia que solo difieren en la fuente de contraste (catastro_vt, ign_red_transporte), si coinciden el estado jurídico, la cita del callejero, el planeamiento, los textos fijos de la ficha y las filas de capa de la convergencia. Conserva el id del origen cuya contraparte va primero en ese orden; los demás pasan a ids_anteriores. Confianza: la mayor de los orígenes. Imágenes y filas de ortofoto: las del primer origen con ventana. DESPLAZAMIENTO no se une (ADR 0133). Casi igualdad (ADR 0140): dos tramos AUSENTE_EN_FUENTE o SOLAPE de línea con la misma vía conocida, criterio, trazado A y procedencia y distinta fuente de contraste son candidatos si su solape mutuo con 10 m de tolerancia es >= 0,8 (EPSG:25830, muestreo a 1 m); se unen si además su distancia de Hausdorff es <= 100 m y coinciden los mismos campos. Un grupo de candidatos solo se une si todos sus pares cumplen y no repiten fuente; si no, ninguno se une y se cuenta. La feature unida conserva la geometría, el tramo y el id del origen cuya contraparte va primero. Resto (ADR 0163): en una unión casi igual de tramos sobre el eje, el trozo de km de un origen absorbido que sobresale de la feature unida es un resto; si algún punto suyo queda a más de 10 m de lo publicado y mide 50 m o más, se publica como tramo propio con la ficha de su origen y un id tramo_resto@1; si mide menos, se cuenta. Un grupo casi igual sin eje no se une si un origen absorbido deja 50 m o más a más de 10 m de la feature unida.",
+  "regla": "Se unen en una feature los tramos AUSENTE_EN_FUENTE o SOLAPE del mismo criterio, geometría, tramo, trazado A y procedencia que solo difieren en la fuente de contraste (catastro_vt, ign_red_transporte), si coinciden el estado jurídico, la cita del callejero, el planeamiento, los textos fijos de la ficha y las filas de capa de la convergencia. Conserva el id del origen cuya contraparte va primero en ese orden; los demás pasan a ids_anteriores. Confianza: la mayor de los orígenes. Imágenes y filas de ortofoto: las del primer origen con ventana. DESPLAZAMIENTO no se une (ADR 0133). Casi igualdad (ADR 0140): dos tramos AUSENTE_EN_FUENTE o SOLAPE de línea con la misma vía conocida, criterio, trazado A y procedencia y distinta fuente de contraste se comparan si su solape mutuo con 10 m de tolerancia es >= 0,8 (EPSG:25830, muestreo a 1 m); se unen si además su distancia de Hausdorff es <= 100 m y coinciden los mismos campos. Un grupo de tramos comparados solo se une si todos sus pares cumplen y no repiten fuente; si no, ninguno se une y se cuenta. La feature unida conserva la geometría, el tramo y el id del origen cuya contraparte va primero. Resto (ADR 0163): en una unión casi igual de tramos sobre el eje, el trozo de km de un origen absorbido que sobresale de la feature unida es un resto; si algún punto suyo queda a más de 10 m de lo publicado y mide 50 m o más, se publica como tramo propio con la ficha de su origen y un id tramo_resto@1; si mide menos, se cuenta. Un grupo casi igual sin eje no se une si un origen absorbido deja 50 m o más a más de 10 m de la feature unida.",
   "textos": {
-   "huella": "b6cac93b7d2ac1914b883b2075ed54e00d3cf909fb565588e2aac9b017f7047d",
-   "url": "https://github.com/murcialito/paso-comun/issues/819#issuecomment-7783163821",
-   "validado_por_fundador": "2026-12-16"
+   "huella": "c9e2d9860beacefbf1cdbb12642058ba775c81782e7e2c44e25ec083f08a00aa",
+   "url": "https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
+   "validado_por_fundador": "2026-12-30"
   }
  },
  "url": "https://github.com/murcialito/paso-comun"

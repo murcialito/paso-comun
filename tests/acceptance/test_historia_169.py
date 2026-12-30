@@ -48,7 +48,7 @@ def test_ca1_ficha_con_la_senal_de_catastro() -> None:
     más el añadido de Catastro con la misma fecha."""
     card = build_candidate_card(_con_catastro())
     assert card.text == (
-        "Indicio a verificar: este tramo de 120 m figura como "
+        "Por comprobar: este tramo de 120 m figura como "
         f"{SOURCE_POLICY['via_pecuaria_oficial'].public_label}, 2019, y no aparece en el "
         "camino actual del IGN. Al cruzarlo con datos de la Dirección General del Catastro "
         "(consultados el 26/11/2026), el 50 % del tramo cae dentro de parcelas que no "
@@ -64,7 +64,7 @@ def test_ca2_ficha_sin_la_senal_de_catastro() -> None:
     entonces el texto es la plantilla corta (primera y última frase) y el aviso es solo
     `WARNING`, sin el añadido de Catastro ni mención a Catastro en ningún texto."""
     card = build_candidate_card(candidate(with_signal=False))
-    assert card.text.startswith("Indicio a verificar: este tramo de 120 m figura como")
+    assert card.text.startswith("Por comprobar: este tramo de 120 m figura como")
     assert card.text.endswith(
         "no aparece en el camino actual del IGN. Conviene comprobarlo sobre el terreno."
     )

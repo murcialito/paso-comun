@@ -59,8 +59,8 @@ INDICIO_IMAGE_SLOTS: Final[tuple[str, str]] = ("1956-1957", "reciente")
 """Nombres de franjas de `COMPARISON_SLOTS`, en su orden (un test lo comprueba)."""
 
 INDICIO_IMAGES_WARNING: Final = (
-    "Este indicio no ha sido revisado por una persona. Las imágenes muestran el terreno en "
-    "cada vuelo disponible; no prueban por sí solas un corte del camino."
+    "Este tramo no ha sido revisado por una persona. Las imágenes muestran el terreno en "
+    "cada vuelo disponible; no prueban por sí solas que no se pueda pasar."
 )
 INDICIO_IMAGES_TEXTS: Final[Mapping[str, str]] = MappingProxyType(
     {"INDICIO_IMAGES_WARNING": INDICIO_IMAGES_WARNING}
@@ -68,15 +68,15 @@ INDICIO_IMAGES_TEXTS: Final[Mapping[str, str]] = MappingProxyType(
 """Textos aprobados por el fundador, por nombre de constante. Huella propia."""
 
 INDICIO_IMAGES_TEXT_VALIDATION: Final = TextValidation(
-    validated_by_founder=date(2026, 12, 21),
-    validation_url="https://github.com/murcialito/paso-comun/issues/861#issuecomment-7912241745",
-    text_hash="e115c0eff0244e1aa806101d9ecd0d2b77a34d5854bd46e0ec18258ac7623385",
+    validated_by_founder=date(2026, 12, 30),
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
+    text_hash="1da79e37ed92cdb0a2c4701b4ad1810affc88499d7abbb287472835e55620dc6",
 )
 """Marca de aprobación del fundador de `INDICIO_IMAGES_TEXTS` (fecha, URL de su comentario y
 huella de `compute_indicio_images_text_hash()`). Si no coincide, no se publica nada (CA10)."""
 
-INDICIO_IMAGE_ALT_TEXT: Final = "Ortofoto de {periodo} con el indicio marcado"
-"""Texto alternativo de cada imagen (en los tramos a verificar dice «tramo a verificar»). No
+INDICIO_IMAGE_ALT_TEXT: Final = "Ortofoto de {periodo} con el tramo por comprobar marcado"
+"""Texto alternativo de cada imagen (el mismo que en los tramos revisados). No
 entra en la huella del aviso; a revisar con el fundador (ADR 0092)."""
 
 SELECTION_TEXT: Final = (

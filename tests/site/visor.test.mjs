@@ -979,7 +979,7 @@ const AVISO = CONFIG.textos.avisoIndicio;
 const propsIndicio = (extra = {}) => ({
   tipo: "AUSENTE_EN_FUENTE",
   etiqueta: "Trazado en una fuente y no en otra",
-  texto: "Indicio a verificar: texto sintético.",
+  texto: "Por comprobar: texto sintético.",
   aviso: AVISO,
   confianza: "media",
   evidencia: [
@@ -1063,7 +1063,7 @@ function nodoDe(propiedades, comparacion = null, revision = null) {
     tipo: "indicio",
     capaId: "discrepancias",
     id: null,
-    nombreCapa: "Indicio a verificar",
+    nombreCapa: "Tramo por comprobar",
     ficha: fichaIndicio(propiedades, CONFIG),
     comparacion,
     revision,
@@ -1077,7 +1077,7 @@ test("H95 CA1: la capa de indicios se carga del índice y se dibuja con estilo d
   assert.ok(llamadas.includes(CONFIG.datos + RUTA_IND));
   const dibujada = mapa.r.anadidas.find((a) => a.id === "discrepancias");
   assert.ok(dibujada, "se dibuja");
-  assert.equal(INDICIOS.titulo, "Tramos por comprobar (no son un dictamen)"); // #1108
+  assert.equal(INDICIOS.titulo, "Tramos por comprobar"); // #1108
   // Historia #165: el estilo ya no es un objeto plano sino una clave del sistema de diseño.
   // Los indicios usan claves `indicio*`, distintas de las de las otras dos capas, y punteadas.
   const clavesIndicio = Object.values(INDICIOS.estilo.claves);
@@ -1145,7 +1145,7 @@ test("H95 CA5: la ficha va en orden: etiqueta, texto, confianza, aviso y fuentes
   const t = nodoDe(propsIndicio()).textContent;
   const orden = [
     "Trazado en una fuente y no en otra",
-    "Indicio a verificar: texto sintético.",
+    "Por comprobar: texto sintético.",
     "confianza media",
     AVISO,
     "fuente sintética A",
@@ -1292,7 +1292,7 @@ test("H95 CA13: cada atribución del sidecar publicado sale en alguna ficha o en
   const fichaReal = (p) => {
     const doc = documentoFalso();
     crearVista(doc, CONFIG.textos).abrirFicha({
-      tipo: "indicio", capaId: "discrepancias", id: null, nombreCapa: "Indicio a verificar",
+      tipo: "indicio", capaId: "discrepancias", id: null, nombreCapa: "Tramo por comprobar",
       ficha: fichaIndicio(p, CONFIG),
       comparacion: controladorMod.fichaImagenesIndicio(p, notas, CONFIG),
       convergencia: controladorMod.fichaConvergencia(p),
@@ -1730,7 +1730,7 @@ function cargadorCandidatos(respuesta, { enIndice = true } = {}) {
 const nodoCand = (propiedades) => nodoDe(propiedades);
 
 test("H171 CA1: la capa está en el panel con su título, apagada, y su atribución solo si activa y cargada", async () => {
-  assert.equal(CANDIDATOS.titulo, "Tramos por comprobar revisados a mano (no son un dictamen)");
+  assert.equal(CANDIDATOS.titulo, "Tramos por comprobar revisados por una persona");
   assert.equal(CANDIDATOS.visibleInicial, false);
   const { cargar, llamadas } = cargadorCandidatos(copia(PUBLICADO));
   const { mapa, ctl } = await iniciado(cargar);
@@ -1861,8 +1861,8 @@ test("H171 CA5: un municipio sin la capa en el índice dice «sin tramos a verif
   assert.deepEqual(mapa.r.anadidas.map((a) => a.id).sort(), TODAS);
   const doc = documentoFalso();
   crearVista(doc, CONFIG.textos).ponerEstadoCapa("candidatos", "sin_candidatos");
-  assert.equal(doc.elementos["estado-candidatos"].textContent, "sin tramos revisados a mano publicados");
-  assert.equal(CONFIG.textos.sinCandidatos, "sin tramos revisados a mano publicados");
+  assert.equal(doc.elementos["estado-candidatos"].textContent, "sin tramos revisados por una persona publicados");
+  assert.equal(CONFIG.textos.sinCandidatos, "sin tramos revisados por una persona publicados");
 });
 
 test("H171 CA6: un fichero con cero tramos muestra el mismo estado vacío y no muestra el resumen", async () => {
@@ -1971,7 +1971,7 @@ test("H178 CA1: imágenes en orden cronológico con periodo, atribución, lazy y
     assert.ok(i.atribucion.startsWith("Obra derivada de "));
   }
   assert.ok(texto.indexOf("1997-1999") < texto.indexOf("2023"));
-  assert.equal(imgs[0].atributos.alt, "Ortofoto de 1997-1999 con el tramo a verificar marcado");
+  assert.equal(imgs[0].atributos.alt, "Ortofoto de 1997-1999 con el tramo por comprobar marcado");
 });
 
 test("H178 CA2: el trazo es un svg con viewBox y una polyline por parte, con createElementNS; se oculta con un control", async () => {
@@ -2291,7 +2291,7 @@ test("H185 CA3: pulsar un indicio abre su ficha en el panel; cerrarla suelta la 
 test("H185 CA3: la ficha pone primero el resumen y el aviso sin plegar; fuentes, imágenes y criterio se pliegan", () => {
   const panel = nodoDe(propsIndicio());
   const [tipo, titulo, cuerpo] = panel.children;
-  assert.equal(tipo.textContent, "Indicio a verificar");
+  assert.equal(tipo.textContent, "Tramo por comprobar");
   assert.equal(titulo.textContent, "Trazado en una fuente y no en otra");
   const ficha = cuerpo.children[0];
   const etiquetas = ficha.children.map((n) => n.tagName);
@@ -2317,7 +2317,7 @@ test("H185 CA3: los botones de la ficha acercan y copian el enlace; ampliar camb
   const vista = crearVista(doc, CONFIG.textos);
   const llamadas = [];
   vista.conectar({ alAcercar: () => llamadas.push("acercar"), alCopiarEnlace: () => llamadas.push("copiar") });
-  vista.abrirFicha({ tipo: "indicio", capaId: "discrepancias", id: ID_A, nombreCapa: "Indicio a verificar", ficha: fichaIndicio(propsIndicio(), CONFIG), comparacion: null });
+  vista.abrirFicha({ tipo: "indicio", capaId: "discrepancias", id: ID_A, nombreCapa: "Tramo por comprobar", ficha: fichaIndicio(propsIndicio(), CONFIG), comparacion: null });
   const botones = hijos(doc.elementos["ficha-cuerpo"]).filter((h) => h.tagName === "button");
   assert.deepEqual(botones.map((b) => b.textContent), [CONFIG.textos.acercar, CONFIG.textos.copiarEnlace]);
   for (const b of botones) b.disparar("click");
@@ -2581,7 +2581,7 @@ test("H223 CA5: la clave qfield da un tercer enlace; sin ella no aparece", async
 
 test("H223 CA6: el aviso de uso aprobado, el de indicio, las capas incluidas y las «sin publicar»", async () => {
   const aprobado =
-    "**Kit de campo de {municipio}.** Descarga los tramos publicados para llevarlos al campo. Lo que recojas se queda en tu dispositivo: este kit no envía nada a ningún sitio. Si haces fotos o notas, no fotografíes ni nombres a nadie, y evita matrículas y rostros: pueden identificar a personas. Los tramos son indicios a verificar, no un dictamen.";
+    "**Kit de campo de {municipio}.** Descarga los tramos publicados para llevarlos al campo. Lo que recojas se queda en tu dispositivo: este kit no envía nada a ningún sitio. Si haces fotos o notas, no fotografíes ni nombres a nadie, y evita matrículas y rostros: pueden identificar a personas. Los tramos están por comprobar: no son un dictamen.";
   assert.equal(`**${CONFIG.textos.kitAvisoTitulo}** ${CONFIG.textos.kitAvisoCuerpo}`, aprobado);
   const { vista } = await iniciadoKit(conKit(kitIndice([kitEntrada(KIT_A)])));
   const doc = documentoFalso();
@@ -2589,7 +2589,7 @@ test("H223 CA6: el aviso de uso aprobado, el de indicio, las capas incluidas y l
   const t = texto223(doc.elementos["kit-cuerpo"]);
   assert.ok(t.includes(aprobado.replace("**Kit de campo de {municipio}.**", `Kit de campo de ${A.nombre}.`)));
   assert.ok(t.includes(CONFIG.textos.avisoIndicio));
-  assert.ok(t.includes("Incluye: Vías pecuarias, Tramos por comprobar (no son un dictamen)."));
+  assert.ok(t.includes("Incluye: Vías pecuarias, Tramos por comprobar."));
   assert.ok(t.includes("Sin publicar: Camino actual."));
   assert.ok(!/falta|error|no se pudo|todavía/i.test(t.replace(aprobado.replace("**Kit de campo de {municipio}.**", `Kit de campo de ${A.nombre}.`), "")));
 });
@@ -2678,7 +2678,7 @@ function fichaConConv(convergencia, extra = {}) {
   const doc = documentoFalso();
   const vista = crearVista(doc, CONFIG.textos);
   vista.abrirFicha({
-    tipo: "indicio", capaId: "discrepancias", id: null, nombreCapa: "Indicio a verificar",
+    tipo: "indicio", capaId: "discrepancias", id: null, nombreCapa: "Tramo por comprobar",
     ficha: fichaIndicio(props, CONFIG), comparacion: null,
     convergencia: controladorMod.fichaConvergencia(props),
   });
@@ -3252,7 +3252,7 @@ test("H244 CA9: el visor muestra la frase de colección tal cual, sin «una pers
   const { vista } = await iniciado(cargar);
   assert.equal(
     vista.resumenes.candidatos.revisadoAMano,
-    "Revisado a mano: cada tramo publicado lo han aprobado una o dos personas tras mirarlo; la marca de cada tramo dice cuántas.",
+    "Revisado por personas: cada tramo publicado lo han aprobado una o dos personas tras mirarlo; la marca de cada tramo dice cuántas.",
   );
 });
 
@@ -5057,13 +5057,13 @@ test("H456 CA8: el GPX de un indicio admite imagenes_comparacion y estado_juridi
     geometry: LINEA_412,
   };
   const bloque = {
-    aviso: "Este indicio no ha sido revisado por una persona. Las imágenes MARCA456AVISO.",
+    aviso: "Este tramo no ha sido revisado por una persona. Las imágenes MARCA456AVISO.",
     ventanas: [
       {
         ancho_px: 448,
         alto_px: 448,
         trazo_px: [[[10.5, 20.5], [30.5, 40.5]]],
-        imagenes: [{ url: "https://www.ign.es/wms/pnoa-historico?LAYERS=AMS_1956-1957", franja: "1956-1957", periodo: "1956-1957", resolucion_m: 0.5, atribucion: "Obra derivada de Orto-AMS MARCA456", texto_alternativo: "Ortofoto de 1956-1957 con el indicio marcado" }],
+        imagenes: [{ url: "https://www.ign.es/wms/pnoa-historico?LAYERS=AMS_1956-1957", franja: "1956-1957", periodo: "1956-1957", resolucion_m: 0.5, atribucion: "Obra derivada de Orto-AMS MARCA456", texto_alternativo: "Ortofoto de 1956-1957 con el tramo por comprobar marcado" }],
         omitidas: [{ franja: "reciente", texto: "sin cobertura de ese vuelo" }],
       },
     ],
@@ -5208,11 +5208,11 @@ test("H410 CA2: el control «Aviso de respeto» está siempre visible, con etiqu
 test("H410 CA3: el texto es el aprobado y no contiene palabras vetadas ni «denuncia»", () => {
   assert.equal(AVISO_RECORRER_TEXTOS.titulo, "Antes de salir");
   assert.deepEqual([...AVISO_RECORRER_TEXTOS.parrafos], [
-    "Que un trazado figure en el mapa no da permiso para entrar en una finca cerrada. Si hay una puerta cerrada, una valla o un cercado, no pases ni los saltes.",
-    "Si el paso parece cortado, anota dónde y cuándo y haz una foto desde donde puedas estar. No discutas con nadie.",
+    "Que un trazado figure en el mapa no da permiso para entrar en una finca. Si hay una puerta, una valla o un cercado, no los abras ni los saltes.",
+    "Si parece que no se puede pasar, anota dónde y cuándo y haz una foto desde donde puedas estar. No discutas con nadie.",
     "El mapa es orientativo: lo que ves está por comprobar, y tu posición puede fallar varios metros.",
   ]);
-  assert.equal(AVISO_RECORRER_TEXTOS.enlaceAviso, "¿Has encontrado el paso cortado? Envía un aviso");
+  assert.equal(AVISO_RECORRER_TEXTOS.enlaceAviso, "¿No has podido pasar? Envía un aviso");
   assert.match(avisoMod.AVISO_RECORRER_VALIDACION.fecha, /^\d{4}-\d{2}-\d{2}$/);
   const vetadas = JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]");
   assert.ok(vetadas.length > 0);
@@ -5941,14 +5941,14 @@ test("H413 CA7: el rótulo sale de config.js y el tramo y la vía comparten vali
 // --- Historia #457: «antes y ahora» en la ficha del indicio (nombres «H457 CA<n>:») ----------
 
 const AVISO_457 =
-  "Este indicio no ha sido revisado por una persona. Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas un corte del camino.";
+  "Este tramo no ha sido revisado por una persona. Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas que no se pueda pasar.";
 const IMG_457 = (franja, periodo) => ({
   url: `https://www.ign.es/wms/pnoa-historico?layers=${franja}&request=GetMap`,
   franja,
   periodo,
   resolucion_m: 1.0,
   atribucion: `Obra derivada de Vuelo ${periodo} CC-BY 4.0 scne.es`,
-  texto_alternativo: `Ortofoto de ${periodo} con el indicio marcado`,
+  texto_alternativo: `Ortofoto de ${periodo} con el tramo por comprobar marcado`,
 });
 const BLOQUE_457 = () => ({
   aviso: AVISO_457,
@@ -6851,7 +6851,7 @@ test("H460 CA6: un indicio sin eje conserva la ficha de hoy, con el texto aproba
   assert.equal(botonesTramo(d).length, 0);
   const t = d.ficha.textContent;
   for (const bruto of ["sin_eje_sin_geometria", "ramificado", "undefined", "km "]) assert.ok(!t.includes(bruto), bruto);
-  assert.ok(t.includes("Indicio a verificar: texto sintético."));
+  assert.ok(t.includes("Por comprobar: texto sintético."));
 });
 
 test("H460 CA7: formato anterior o tramo malformado: la ficha de siempre, sin undefined y sin estropear a los demás", async () => {
@@ -8565,12 +8565,12 @@ async function registrando(fn) {
   }
 }
 
-test("H736 CA1: un tramo revisado muestra «Revisado a mano.» junto a la confianza y conserva su estilo", async () => {
+test("H736 CA1: un tramo revisado muestra «Revisado por una persona.» junto a la confianza y conserva su estilo", async () => {
   const d = await abrir736();
   const ms = marcas736(d.ficha);
   assert.equal(ms.filter((m) => String(m.className).includes("pc-marca--revisado")).length, 1);
   assert.equal(textoMarca(ms[0]), T.revisado);
-  assert.equal(T.revisado, "Revisado a mano.");
+  assert.equal(T.revisado, "Revisado por una persona.");
   const texto = d.ficha.textContent;
   assert.ok(texto.includes("confianza alta"), "la confianza publicada no cambia");
   assert.ok(texto.indexOf("confianza alta") < texto.indexOf(T.revisado) && texto.indexOf(T.revisado) < texto.indexOf(CONFIG.textos.avisoIndicio));
@@ -8697,8 +8697,8 @@ test("H736 CA6: un tramo revisado pinta su bloque de imágenes con el aviso de r
 
 test("H736 CA7: las copias de config.js son las aprobadas", async () => {
   // Enmendado por #871 (ADR 0153): `REVISION_INDICIOS_VALIDACION` desaparece con lo que marcaba.
-  assert.equal(T.revisado, "Revisado a mano.");
-  assert.equal(T.avisoImagenes, "Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas un corte del camino.");
+  assert.equal(T.revisado, "Revisado por una persona.");
+  assert.equal(T.avisoImagenes, "Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas que no se pueda pasar.");
   assert.equal((await importar("config.js")).REVISION_INDICIOS_VALIDACION, undefined);
 });
 
@@ -8908,7 +8908,7 @@ function ficheroUnido() {
     indicio: ID_A,
     ids_anteriores: [ID_A, ABSORBIDO, INDICIO_ABSORBIDO],
     tramo: tramoCon("vp-2804303", 0.004, 3.378),
-    texto: "Indicio a verificar: no aparece en la fuente B ni en la fuente C.",
+    texto: "Por comprobar: no aparece en la fuente B ni en la fuente C.",
     union: {
       metodo: "union_contraste@1",
       fuentes: ["fuente sintética B", "fuente sintética C"],
@@ -8940,7 +8940,7 @@ test("H759 CA4: un enlace antiguo al tramo absorbido abre la feature unida y ree
 test("H759 CA3: la ficha de la feature unida lleva la evidencia de las dos fuentes", async () => {
   const { vista } = await abrirEnlace(ficheroUnido(), UNIDO);
   const ficha = vista.ficha.ficha;
-  assert.equal(ficha.texto, "Indicio a verificar: no aparece en la fuente B ni en la fuente C.");
+  assert.equal(ficha.texto, "Por comprobar: no aparece en la fuente B ni en la fuente C.");
   const texto = JSON.stringify(ficha);
   for (const fuente of ["fuente sintética A", "fuente sintética B", "fuente sintética C"]) {
     assert.ok(texto.includes(fuente), fuente);
@@ -9599,7 +9599,7 @@ test("H825 CA3: la capa informativa existe con su nota, desmarcada, por zona y a
   assert.equal(INF.titulo, "Trazados informativos (prioridad baja)");
   assert.equal(
     INF.nota,
-    "Tramos revisados por una persona que difieren del trazado oficial pero no impiden el paso. Son informativos: no son cortes ni indican ninguna irregularidad. Pueden interesar al ayuntamiento para aclarar el trazado.",
+    "Tramos revisados por una persona que difieren del trazado oficial pero no impiden el paso. Son informativos: no indican ninguna irregularidad. Pueden interesar al ayuntamiento para aclarar el trazado.",
   );
   assert.equal(INF.visibleInicial, false);
   assert.equal(INF.datosDe, "discrepancias");
@@ -9653,7 +9653,7 @@ test("H825 CA3: sin tramos informativos la capa queda vacía y la de indicios co
   assert.equal(d.doc.elementos["estado-discrepancias_informativas"].textContent, CONFIG.textos.sinIndicios);
 });
 
-test("H825 CA4: la ficha de un tramo informativo muestra el título de la capa, sus textos, «Revisado a mano.» y el aviso", async () => {
+test("H825 CA4: la ficha de un tramo informativo muestra el título de la capa, sus textos, «Revisado por una persona.» y el aviso", async () => {
   const d = await abrir825(fichero825(), V4);
   assert.equal(d.doc.elementos["ficha-tipo"].textContent, INF.titulo);
   assert.deepEqual(parrafosInformativos(d.ficha), [TI.acceso_dificil_sin_ocupacion, TI.desdibujado_sin_ocupacion]);
@@ -9737,10 +9737,8 @@ test("H825 CA6: las copias de config.js llevan la huella de INFORMATIVOS_VALIDAC
 
 test("H825 CA7: los textos de la capa no llevan palabras vetadas, «corte», «desuso», «ilegal» ni referencias catastrales", () => {
   const vetadas = [...JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]"), "corte", "desuso", "ilegal"];
-  // La nota aprobada (#820) solo dice «corte» para negarlo: «no son cortes». Fuera de esa negación,
-  // ningún texto lo lleva (ADR 0145).
-  assert.equal(INF.nota.split("no son cortes").length, 2);
-  for (const t of [INF.titulo, INF.nota.replace("no son cortes", ""), ...Object.values(TI)]) {
+  // Desde #1125 la nota ya no dice «corte»: ningún texto lo lleva.
+  for (const t of [INF.titulo, INF.nota, ...Object.values(TI)]) {
     for (const v of vetadas) assert.ok(!normalizar(t).includes(normalizar(v)), `${v} en «${t}»`);
     assert.doesNotMatch(t, new RegExp(process.env.VISOR_REFCAT_RE));
   }
@@ -9904,12 +9902,12 @@ test("H856 CA3: mapa.js repinta con la paleta y rotula los indicios solo desde e
   sub.unbindTooltip = () => sub.tooltips.pop();
   mapa.ponerPaleta("hiloRoto");
   assert.equal(sub.ultimoEstilo.color, "#666c72");
-  mapa.ponerEtiquetas({ discrepancias: "Indicio a verificar" });
+  mapa.ponerEtiquetas({ discrepancias: "Tramo por comprobar" });
   assert.equal(sub.tooltips.length, 0, "a zoom 6 no hay rótulos");
   m.zoom = 15;
   m.eventos.zoomend();
   assert.equal(sub.tooltips.length, 1);
-  assert.equal(sub.tooltips[0].contenido, "Indicio a verificar");
+  assert.equal(sub.tooltips[0].contenido, "Tramo por comprobar");
   assert.deepEqual(sub.tooltips[0].opciones, { permanent: true, interactive: true, direction: "top", className: "pc-etiqueta-indicio" });
   mapa.mostrarCapa("discrepancias", false);
   assert.equal(sub.tooltips.length, 0, "con la capa apagada no hay rótulo");
@@ -10164,10 +10162,10 @@ test("H980 CA3: Caminos rotula con la confianza en palabras y la leyenda lleva s
   assert.equal(CAMINOS.confianza, true);
   for (const id of ["ruta", "historia"]) assert.notEqual(MODOS.find((m) => m.id === id).confianza, true, id);
   const plantilla = CONFIG.textos.rotuloConfianza;
-  assert.equal(rotuloConConfianza("Indicio a verificar", { confianza: "alta" }, plantilla), "Indicio a verificar · confianza alta");
-  assert.equal(rotuloConConfianza("Tramo a verificar", { confianza: "media" }, plantilla), "Tramo a verificar · confianza media");
+  assert.equal(rotuloConConfianza("Tramo por comprobar", { confianza: "alta" }, plantilla), "Tramo por comprobar · confianza alta");
+  assert.equal(rotuloConConfianza("Tramo por comprobar", { confianza: "media" }, plantilla), "Tramo por comprobar · confianza media");
   for (const raro of [undefined, null, "", "0.8", 0.8, "muy alta", "Alta"]) {
-    assert.equal(rotuloConConfianza("Indicio a verificar", { confianza: raro }, plantilla), "Indicio a verificar", String(raro));
+    assert.equal(rotuloConConfianza("Tramo por comprobar", { confianza: raro }, plantilla), "Tramo por comprobar", String(raro));
   }
   const { ctl, mapa } = await conModos();
   assert.equal(mapa.r.etiquetas.discrepancias({ confianza: "baja" }), "Tramo por comprobar · confianza baja");
@@ -10182,10 +10180,10 @@ test("H980 CA3: Caminos rotula con la confianza en palabras y la leyenda lleva s
   sub.tooltips = [];
   sub.bindTooltip = (contenido) => sub.tooltips.push(contenido);
   sub.unbindTooltip = () => sub.tooltips.pop();
-  real.ponerEtiquetas({ discrepancias: (p) => rotuloConConfianza("Indicio a verificar", p, plantilla) });
+  real.ponerEtiquetas({ discrepancias: (p) => rotuloConConfianza("Tramo por comprobar", p, plantilla) });
   m.zoom = 15;
   m.eventos.zoomend();
-  assert.deepEqual(sub.tooltips, ["Indicio a verificar · confianza alta"]);
+  assert.deepEqual(sub.tooltips, ["Tramo por comprobar · confianza alta"]);
   // Leyenda.
   assert.deepEqual({ ...LC, niveles: [...LC.niveles] }, { titulo: "Confianza de cada tramo", frase: FRASE_CONFIANZA, niveles: ["alta", "media", "baja"] });
   const { cargar } = cargadorIndicios(coleccion(propsIndicio()));
@@ -10227,7 +10225,7 @@ test("H980 CA4: la tabla de fuentes de la ficha dice qué fuentes apoyan el indi
   ]);
   const doc = documentoFalso();
   crearVista(doc, CONFIG.textos).abrirFicha({
-    tipo: "indicio", capaId: "discrepancias", id: null, nombreCapa: "Indicio a verificar",
+    tipo: "indicio", capaId: "discrepancias", id: null, nombreCapa: "Tramo por comprobar",
     ficha: fichaIndicio(props, CONFIG), comparacion: null, convergencia: modelo,
   });
   const ths = porTag(doc.elementos["ficha-cuerpo"], "th");
@@ -10279,10 +10277,10 @@ test("H980 CA6/CA9: los literales del modo no llevan números, palabras vetadas 
   const vetadas = [...JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]"), "ilegal", "usurpación", "invasión"];
   const literales = [CAMINOS.nombre, ...CAMINOS.ajustes.map((a) => a.texto ?? ""), CONFIG.textos.rotuloConfianza, LC.titulo, LC.frase, ...LC.niveles];
   const rotulos = [];
-  for (const nombre of ["Indicio a verificar", "Tramo a verificar"]) {
+  for (const nombre of ["Tramo por comprobar", "Tramo por comprobar"]) {
     for (const nivel of ["alta", "media", "baja", undefined]) rotulos.push(rotuloConConfianza(nombre, { confianza: nivel }, CONFIG.textos.rotuloConfianza));
   }
-  for (const f of PUBLICADO_CONV.features) rotulos.push(rotuloConConfianza("Tramo a verificar", f.properties, CONFIG.textos.rotuloConfianza));
+  for (const f of PUBLICADO_CONV.features) rotulos.push(rotuloConConfianza("Tramo por comprobar", f.properties, CONFIG.textos.rotuloConfianza));
   for (const t of [...literales, ...rotulos]) {
     assert.doesNotMatch(t, /\d|%/, t);
     for (const v of vetadas) assert.ok(!norm866(t).includes(norm866(v)), `${v} en «${t}»`);
@@ -10764,7 +10762,7 @@ test("H862 CA4: ritmo calculado con los años, espera a la imagen, cierre fijo y
   boton.disparar("click");
   assert.equal(t.r.estado().i, 0);
   assert.equal(t.r.estado().reproduciendo, true);
-  // Un indicio cierra con «Indicio a verificar».
+  // Un indicio cierra con «Tramo por comprobar».
   const { col, f } = indicio862();
   const rec = fichaRecorrido(f.properties, col.properties, CONFIG);
   assert.equal(rec.tipoCierre, "indicio");
@@ -10943,7 +10941,7 @@ test("H862 CA10: controles nativos con nombre, teclado, foco, anuncios y Escape 
   assert.deepEqual(t.anuncios, ["Recorrido abierto", "Pausado en 1956-1957"], "los pasos no se anuncian");
   assert.equal(t.inerte.getAttribute("inert"), "", "lo demás queda inerte (el dock)");
   t.r.cerrar();
-  assert.equal(t.anuncios.at(-1), "Recorrido cerrado");
+  assert.equal(t.anuncios.at(-1), "Has salido del recorrido");
   assert.equal(t.inerte.getAttribute("inert"), null);
   assert.equal(t.raiz.getAttribute("hidden"), "");
   assert.equal(t.cerrados(), 1);
@@ -10956,7 +10954,7 @@ test("H862 CA10: controles nativos con nombre, teclado, foco, anuncios y Escape 
   const vista = crearVista(doc, CONFIG.textos);
   let enfocado = null;
   doc.elementos.ficha.focus = () => (enfocado = "ficha");
-  vista.abrirFicha({ tipo: "candidato", capaId: "candidatos", id: TRAMO_862.id, nombreCapa: "Tramo a verificar", ficha: fichaIndicio(TRAMO_862.properties, CONFIG), comparacion: null, recorrido: true });
+  vista.abrirFicha({ tipo: "candidato", capaId: "candidatos", id: TRAMO_862.id, nombreCapa: "Tramo por comprobar", ficha: fichaIndicio(TRAMO_862.properties, CONFIG), comparacion: null, recorrido: true });
   const b = porClase862(doc.elementos["ficha-cuerpo"], "pc-ficha__recorrido")[0];
   b.focus = () => (enfocado = "boton");
   vista.enfocarTrasRecorrido(false);
@@ -12075,7 +12073,7 @@ function mapaConRotulos(props = propsIndicio()) {
   sub.getTooltip = () => ({ getElement: () => nodo });
   sub.bindTooltip = () => {};
   sub.unbindTooltip = () => {};
-  mapa.ponerEtiquetas({ discrepancias: "Indicio a verificar" });
+  mapa.ponerEtiquetas({ discrepancias: "Tramo por comprobar" });
   m.zoom = 15;
   m.eventos.zoomend();
   return { mapa, m, sub, nodo, pulsados };
@@ -12093,9 +12091,9 @@ test("H974 CA2: el rótulo es un botón con nombre, tabindex 0 y su nombre de tr
   const { nodo } = mapaConRotulos();
   assert.equal(nodo.attrs.role, "button");
   assert.equal(nodo.attrs.tabindex, "0");
-  assert.equal(nodo.attrs["aria-label"], "Indicio a verificar");
+  assert.equal(nodo.attrs["aria-label"], "Tramo por comprobar");
   const con = mapaConRotulos(propsIndicio({ tramo: { rotulo: "km 0,0–0,8 · Cobertura parcial entre fuentes" } }));
-  assert.equal(con.nodo.attrs["aria-label"], "Indicio a verificar: km 0,0–0,8 · Cobertura parcial entre fuentes");
+  assert.equal(con.nodo.attrs["aria-label"], "Tramo por comprobar: km 0,0–0,8 · Cobertura parcial entre fuentes");
   const css = readFileSync(new URL("../../site/estilo.css", import.meta.url), "utf8");
   const regla = css.split("\n").find((l) => l.startsWith(".leaflet-tooltip.pc-etiqueta-indicio {"));
   assert.match(regla, /pointer-events: auto/);
@@ -12136,7 +12134,7 @@ test("H974 CA5: el texto del rótulo entra con textContent y un atenuado no tien
   sub.tooltips = [];
   sub.bindTooltip = (c) => sub.tooltips.push(c);
   sub.unbindTooltip = () => {};
-  mapa.ponerEtiquetas({ discrepancias: "Indicio a verificar" });
+  mapa.ponerEtiquetas({ discrepancias: "Tramo por comprobar" });
   m.zoom = 15;
   m.eventos.zoomend();
   assert.equal(sub.tooltips.length, 0);

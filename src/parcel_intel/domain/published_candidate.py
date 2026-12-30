@@ -66,7 +66,7 @@ from parcel_intel.domain.published_series import (
 )
 
 CANDIDATE_LAYER_ID: Final = "candidatos"
-CANDIDATE_LAYER_SOURCE = "Paso Común, tramos a verificar revisados a mano"
+CANDIDATE_LAYER_SOURCE = "Paso Común, tramos por comprobar revisados por una persona"
 CANDIDATE_LAYER_LICENSE = "CC BY 4.0"  # ADR 0035 §2: datos derivados publicados
 PUBLIC_ID_DECIMALS = 1  # decímetro
 
@@ -92,7 +92,7 @@ MEASUREMENT_SCOPE = "Solo {casos} casos en el ámbito, no es una estadística."
 MEASUREMENT_DATE = "Medición del {fecha} con el conjunto {conjunto} y el método {metodo}."
 NOT_COMPUTABLE = "no calculable"
 REVIEWED_BY_HAND = (
-    "Revisado a mano: cada tramo publicado lo han aprobado una o dos personas tras mirarlo; "
+    "Revisado por personas: cada tramo publicado lo han aprobado una o dos personas tras mirarlo; "
     "la marca de cada tramo dice cuántas."
 )
 

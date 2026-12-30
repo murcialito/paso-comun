@@ -56,7 +56,7 @@ HINT: Final = "regenera la capa con nomenclator-ngbe-municipios --sin-red"
 APPROVED_CARD: Final = (
     "Lugares con nombre del Nomenclátor Geográfico Básico del IGN. Es un topónimo: no prueba "
     "que el punto exista hoy ni que se pueda acceder a él. No modifica la confianza de ningún "
-    "indicio."
+    "tramo por comprobar."
 )
 ATTRIBUTION: Final = "Obra derivada de NGBE Continua CC-BY 4.0 ign.es"
 FEATURE_PROPERTIES: Final = {"subtipo", "fecha_dato", "ficha"}

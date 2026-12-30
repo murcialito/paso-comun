@@ -59,23 +59,23 @@ KIND_LABEL: Mapping[DiscrepancyKind, str] = MappingProxyType(
 TEMPLATES: Mapping[DiscrepancyKind, str] = MappingProxyType(
     {
         "AUSENTE_EN_FUENTE": (
-            "Indicio a verificar: según {fuente_a}, {anio_a} existe un trazado en este "
+            "Por comprobar: según {fuente_a}, {anio_a} existe un trazado en este "
             "tramo que no aparece en {fuente_b}, {anio_b}."
         ),
         "DESPLAZAMIENTO": (
-            "Indicio a verificar: el trazado de {fuente_a} y el de {fuente_b} difieren "
+            "Por comprobar: el trazado de {fuente_a} y el de {fuente_b} difieren "
             "unos {n} m en este tramo."
         ),
         "SOLAPE": (
-            "Indicio a verificar: {fuente_b} muestra el trazado de {fuente_a} en otra parte "
+            "Por comprobar: {fuente_b} muestra el trazado de {fuente_a} en otra parte "
             "de la vía, pero no en el tramo marcado; conviene comprobarlo sobre el terreno."
         ),
     }
 )
 
 WARNING = (
-    "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es un indicio "
-    "automático, con la confianza indicada, que debe contrastarse con la administración "
+    "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es una marca "
+    "automática, con la confianza indicada, que debe contrastarse con la administración "
     "competente."
 )
 
@@ -88,9 +88,9 @@ class TextValidation:
 
 
 VALIDATION = TextValidation(
-    validated_by_founder=date(2026, 12, 16),
-    validation_url="https://github.com/murcialito/paso-comun/issues/819#issuecomment-7783163821",
-    text_hash="1755daedc5df9b04f3c05a112575ee084add60bc5541c3f104c2fd12454af70c",
+    validated_by_founder=date(2026, 12, 30),
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
+    text_hash="a559bcbb099300a253ee818a3153e34de58ebc75a08c4a7bafdc55a420691fbd",
 )
 
 

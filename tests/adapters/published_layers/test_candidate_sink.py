@@ -141,7 +141,7 @@ def test_escribe_capa_procedencia_e_indice(tmp_path: Path) -> None:
     assert not published.over_threshold
     document = json.loads((tmp_path / published.path).read_text(encoding="utf-8"))
     assert document["properties"]["procedencia"]["fuente"] == (
-        "Paso Común, tramos a verificar revisados a mano"
+        "Paso Común, tramos por comprobar revisados por una persona"
     )
     assert document["properties"]["procedencia"]["licencia"] == "CC BY 4.0"
     sidecar = json.loads(

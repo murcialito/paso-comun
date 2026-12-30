@@ -97,7 +97,7 @@ SECONDARY_TEXTS_NOT_APPROVED: Final = (
 )
 
 ID_RULE_TEXT: Final = (
-    "ids públicos del indicio con ADR 0044 §3 y, si los hay, los del mismo indicio (misma "
+    "ids públicos del tramo por comprobar con ADR 0044 §3 y, si los hay, los del mismo (misma "
     "fuente A, trazado A y fuente B) con los criterios anteriores (ADR 0102, ADR 0126); los "
     "trozos nunca tuvieron id público"
 )

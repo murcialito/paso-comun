@@ -638,7 +638,7 @@ def test_ca6_textos_iguales_y_catastro_sin_citar_no_se_publica(
     )
     assert CANDIDATE_VALIDATION.text_hash == compute_candidate_text_hash()
     assert CANDIDATE_VALIDATION.text_hash == (
-        "ef7bd590524e8bd54912161cccc1bb3a80af445bb635b7f87c0206e4d09f2244"
+        "5949e0eb30a3f3505b13d276159a6c9491cb4abdd2abd062405cad597c3ea4e0"
     )
     for visible in (describe_candidate(with_c), card_with.as_text()):
         lowered = visible.lower()

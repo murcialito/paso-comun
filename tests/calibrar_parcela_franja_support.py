@@ -128,7 +128,7 @@ def escribir_senal(
                 "histograma_no_camino": [0] * 10,
             },
             "redistribucion": "solo_uso_interno",
-            "aviso": "Indicio a verificar",
+            "aviso": "Tramo por comprobar",
         },
         "features": features,
     }

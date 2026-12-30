@@ -115,11 +115,11 @@ EVIDENCE_KEYS = {
     "atribucion",
 }
 CA11_TEXT = (
-    "Indicio a verificar: según vías pecuarias (IDEM), 2014 existe un trazado en este tramo "
+    "Por comprobar: según vías pecuarias (IDEM), 2014 existe un trazado en este tramo "
     "que no aparece en red de transporte del IGN, 2025."
 )
 DESPLAZAMIENTO_TEXT = (
-    "Indicio a verificar: el trazado de red de transporte del IGN y el de vías pecuarias "
+    "Por comprobar: el trazado de red de transporte del IGN y el de vías pecuarias "
     "(IDEM) difieren unos 12 m en este tramo."
 )
 
@@ -282,7 +282,7 @@ def test_ca2_zona_del_tramo_y_propiedades_de_la_ficha(pipeline: dict[str, Any]) 
         assert set(props) == FEATURE_KEYS - sin
         assert props["tipo"] == card.kind
         assert props["etiqueta"] == card.label
-        assert props["texto"] == card.text and props["texto"].startswith("Indicio a verificar:")
+        assert props["texto"] == card.text and props["texto"].startswith("Por comprobar:")
         assert props["aviso"] == card.warning == WARNING
         assert props["confianza"] == card.confidence_level in {"baja", "media", "alta"}
         assert props["criterio"] == card.criterion == criterion_label().replace("@", " v")
@@ -755,7 +755,7 @@ def test_ca15_datos_reales_de_colmenar_en_el_repo() -> None:
             "recorrido",  # #880: hasta la regeneración local con el lote real
         }
         assert FEATURE_KEYS - optional <= set(feature["properties"]) <= FEATURE_KEYS
-        assert feature["properties"]["texto"].startswith("Indicio a verificar:")
+        assert feature["properties"]["texto"].startswith("Por comprobar:")
         # Única excepción: el literal exacto de la cita del callejero aprobada por el
         # fundador (#625, ADR 0117 §6), solo con su marca vigente; como el sink y H96.
         serialized = json.dumps(feature, ensure_ascii=False)

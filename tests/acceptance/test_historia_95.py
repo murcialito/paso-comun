@@ -35,7 +35,7 @@ def test_ca1_capa_dibujada_con_estilo_distinto_y_casilla_rotulada(tmp_path: Path
     assert 'id="capa-discrepancias"' in html
     assert re.search(
         r'<label for="capa-discrepancias"[^>]*>.*?'
-        r"Tramos por comprobar \(no son un dictamen\)</span>",
+        r"Tramos por comprobar</span>",
         html,
         # #166: la etiqueta ocupa varias líneas y el rótulo es el nombre de la fila.
         re.DOTALL,

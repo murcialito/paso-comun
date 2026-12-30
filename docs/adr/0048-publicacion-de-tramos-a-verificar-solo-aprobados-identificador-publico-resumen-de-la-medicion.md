@@ -89,3 +89,7 @@ revisión de la PR del fundador. Ampliar a municipios fuera del ámbito sigue ex
 - Si la Dirección General del Catastro discrepa, se retira la capa volviendo a publicar sin ella o borrando `site/datos/candidatos/` (ADR 0041, riesgo).
 - `NOTICE` gana la sección de la capa y extiende la de Catastro a los tramos a verificar.
 - Sin coste recurrente.
+
+## Enmienda 2026-12-30 (historia #1125, vocabulario único)
+
+La frase de colección es «Revisado por personas: cada tramo publicado lo han aprobado una o dos personas tras mirarlo; la marca de cada tramo dice cuántas.»

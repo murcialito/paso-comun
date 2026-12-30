@@ -303,7 +303,7 @@ def test_ca7_textos_sin_nombres_ids_referencias_ni_veredictos(tmp_path: Path) ->
             assert word.lower() not in checked, (word, text)
         assert CADASTRAL_REFERENCE_RE.search(text) is None
         assert re.search(r"\b[0-9a-f]{16}\b", text) is None, "id de tramo"
-    assert INFORMATIVE_LAYER_NOTE.count("no son cortes") == 1
+    assert INFORMATIVE_LAYER_NOTE.count("no impiden el paso") == 1
     # `informativo` solo admite la lista aprobada: barrera del sink y del visor.
     assert_node_tests_pass(r"^H825 CA(3|7):", tmp_path, minimum=5)
 

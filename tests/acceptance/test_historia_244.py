@@ -276,7 +276,7 @@ def test_ca9_la_frase_de_coleccion_ya_no_dice_una_persona(tmp_path: Path) -> Non
     """CA9. La frase `revisado_a_mano` de colección es la aprobada arriba, y deja de afirmar
     «una persona» para todos los tramos."""
     assert REVIEWED_BY_HAND == (
-        "Revisado a mano: cada tramo publicado lo han aprobado una o dos personas tras "
+        "Revisado por personas: cada tramo publicado lo han aprobado una o dos personas tras "
         "mirarlo; la marca de cada tramo dice cuántas."
     )
     assert_node_tests_pass("^H244 CA9:", tmp_path)

@@ -122,7 +122,7 @@ def test_publica_la_lista_blanca_con_anillos_cerrados_y_procedencia(tmp_path: Pa
     props = document["properties"]
     assert isinstance(props, dict)
     assert props["procedencia"] == {
-        "fuente": "Parcel Intel, indicios de discrepancia entre trazados",
+        "fuente": "Paso Común, tramos por comprobar entre trazados",
         "url": REPO,
         # La más reciente entre la evidencia (2026-11-22) y las imágenes publicadas (#456).
         "fecha_descarga": "2026-11-27",
@@ -584,7 +584,10 @@ def test_735_feature_con_revision_y_campo_y_bloque_del_sidecar(
     sink = GeoJsonPublishedDiscrepancySink(tmp_path, REPO)
     rendered = sink.render(publication)
     (feature,) = rendered.features
-    assert feature.properties["revision"] == {"estado": "revisado", "texto": "Revisado a mano."}
+    assert feature.properties["revision"] == {
+        "estado": "revisado",
+        "texto": "Revisado por una persona.",
+    }
     assert feature.properties["campo"] == {
         "valor": "comprobado_en_campo",
         "mes": "2026-12",
@@ -660,7 +663,7 @@ def test_871_estado_sin_confirmar_ya_no_se_publica(
     old = dataclasses.replace(
         item.review_mark,
         estado="sin_confirmar",  # type: ignore[arg-type]
-        texto="Revisado a mano: sin confirmar.",
+        texto="Revisado por una persona: sin confirmar.",
     )
     content = dataclasses.replace(
         publication.content, items=(dataclasses.replace(item, review_mark=old),)
@@ -817,7 +820,7 @@ def test_825_sin_la_marca_de_los_textos_o_sin_revisado_no_escribe_nada(
                 review_mark=dataclasses.replace(
                     item.review_mark,  # type: ignore[type-var]
                     estado="sin_confirmar",
-                    texto="Revisado a mano: sin confirmar.",
+                    texto="Revisado por una persona: sin confirmar.",
                 ),
             ),
         ),

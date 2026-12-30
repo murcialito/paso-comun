@@ -35,7 +35,7 @@ PLANNING_CONTEXT_MIN_M_VALIDATED: Final = False
 # --- Textos y marca ------------------------------------------------------------------------
 
 PLANNING_CONTEXT_TEMPLATE: Final = (
-    "Contexto a verificar: unos {metros} m de este tramo cruzan una zona que el planeamiento "
+    "Contexto por comprobar: unos {metros} m de este tramo cruzan una zona que el planeamiento "
     "municipal ({instrumentos}) clasifica como parcelación catalogada; se ve en la capa "
     "«Planeamiento». La comprobación es consultar a la Comunidad de Madrid si la vía pecuaria "
     "está deslindada o si se modificó su trazado."
@@ -53,9 +53,9 @@ PLANNING_CONTEXT_TEXTS: Final[dict[str, str]] = {
 }
 
 PLANNING_CONTEXT_TEXT_VALIDATION: TextValidation | None = TextValidation(
-    validated_by_founder=date(2026, 12, 8),
-    validation_url="https://github.com/murcialito/paso-comun/issues/403#issuecomment-7514073010",
-    text_hash="a7bd0425d9c8d0723bdb3cd20e8aa07706038a966812bf62b2f2b9dac86f8166",
+    validated_by_founder=date(2026, 12, 30),
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
+    text_hash="d5dc6aad6f15c0e7ace618867b9f409b5a94209a5b8c680bd2ee85b2a724180b",
 )
 """Marca del visto bueno del fundador: fecha, URL y sha256 de
 `planning_context_text_fingerprint`. Si cambia un texto, la huella deja de casar y la línea

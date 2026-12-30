@@ -52,7 +52,7 @@ def test_formato_del_mes() -> None:
 def test_textos_exactos() -> None:
     assert n.public_text("no_concluyente", "2026-03") == (
         "Aviso ciudadano (marzo de 2026): la visita no permitió saber si se puede pasar por "
-        "este tramo. Hace falta verificarlo sobre el terreno."
+        "este tramo. Hace falta comprobarlo sobre el terreno."
     )
 
 

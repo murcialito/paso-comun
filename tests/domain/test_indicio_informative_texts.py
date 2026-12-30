@@ -17,7 +17,7 @@ APROBADOS = {
     "titulo": "Trazados informativos (prioridad baja)",
     "nota": (
         "Tramos revisados por una persona que difieren del trazado oficial pero no impiden el "
-        "paso. Son informativos: no son cortes ni indican ninguna irregularidad. Pueden "
+        "paso. Son informativos: no indican ninguna irregularidad. Pueden "
         "interesar al ayuntamiento para aclarar el trazado."
     ),
     "desplazado_transitable": ("Informativo: trazado desplazado respecto al oficial, transitable."),

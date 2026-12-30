@@ -29,7 +29,7 @@ from parcel_intel.domain.public_card import TextValidation
 INFORMATIVE_LAYER_TITLE: Final = "Trazados informativos (prioridad baja)"
 INFORMATIVE_LAYER_NOTE: Final = (
     "Tramos revisados por una persona que difieren del trazado oficial pero no impiden el "
-    "paso. Son informativos: no son cortes ni indican ninguna irregularidad. Pueden interesar "
+    "paso. Son informativos: no indican ninguna irregularidad. Pueden interesar "
     "al ayuntamiento para aclarar el trazado."
 )
 INFORMATIVE_CARD_TEXTS: Final[Mapping[IndicioQualifier, str]] = MappingProxyType(
@@ -48,9 +48,9 @@ INFORMATIVE_CARD_TEXTS: Final[Mapping[IndicioQualifier, str]] = MappingProxyType
 """Un texto por calificativo informativo; claves == `INFORMATIVE_QUALIFIERS`."""
 
 INDICIO_INFORMATIVE_TEXT_VALIDATION: TextValidation | None = TextValidation(
-    validated_by_founder=date(2026, 12, 16),
-    validation_url="https://github.com/murcialito/paso-comun/issues/820#issuecomment-7784295098",
-    text_hash="e1ff13412f40e2a8cdd15fe8158d891c9048a689913c7fcf46641a0d58f34368",
+    validated_by_founder=date(2026, 12, 30),
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
+    text_hash="7393795b53a9e72eea69bb89d837a4b36c7c120a31eadae17feb22510ccbc128",
 )
 """Marca del visto bueno del fundador: fecha, URL de la aprobación y sha256 de
 `indicio_informative_text_fingerprint()` con los literales aprobados tal cual."""

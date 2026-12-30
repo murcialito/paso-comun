@@ -9,7 +9,7 @@
 // Literales aprobados en #213 (`KIT_NOTICE`, `CREATOR`); un test los compara con el adapter de Python.
 export const GPX_CREADOR = "Paso Común";
 export const GPX_AVISO =
-  "Indicios y trazados a verificar sobre el terreno; no son un dictamen ni un deslinde.";
+  "Tramos y trazados por comprobar sobre el terreno; no son un dictamen ni un deslinde.";
 
 // Propiedades admitidas por capa (espejo de `ALLOWED_PROPERTIES` en `domain/kit_campo.py`). Solo
 // las de `PROPIEDADES_EN_GPX` llegan al fichero; el resto se admite y se descarta.
@@ -51,14 +51,14 @@ export const PROPIEDADES_PERMITIDAS = Object.freeze({
 const TITULO_CAPA = Object.freeze({
   vias_pecuarias: "Vías pecuarias",
   camino_actual: "Camino actual",
-  discrepancias: "Indicios de discrepancia",
-  candidatos: "Tramos a verificar",
+  discrepancias: "Tramos por comprobar",
+  candidatos: "Tramos por comprobar revisados por una persona",
 });
 const NOMBRE_DEFECTO = Object.freeze({
   vias_pecuarias: "Vía pecuaria (sin nombre)",
   camino_actual: "Camino actual (sin nombre)",
-  discrepancias: "Indicio a verificar",
-  candidatos: "Tramo a verificar",
+  discrepancias: "Tramo por comprobar",
+  candidatos: "Tramo por comprobar",
 });
 const CONFIANZAS = new Set(["baja", "media", "alta"]);
 

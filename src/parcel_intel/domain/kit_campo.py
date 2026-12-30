@@ -72,16 +72,16 @@ DEFAULT_NAME: Mapping[KitLayerId, str] = MappingProxyType(
     {
         "vias_pecuarias": "Vía pecuaria (sin nombre)",
         "camino_actual": "Camino actual (sin nombre)",
-        "discrepancias": "Indicio a verificar",
-        "candidatos": "Tramo a verificar",
+        "discrepancias": "Tramo por comprobar",
+        "candidatos": "Tramo por comprobar",
     }
 )
 LAYER_TITLE: Mapping[KitLayerId, str] = MappingProxyType(
     {
         "vias_pecuarias": "Vías pecuarias",
         "camino_actual": "Camino actual",
-        "discrepancias": "Indicios de discrepancia",
-        "candidatos": "Tramos a verificar",
+        "discrepancias": "Tramos por comprobar",
+        "candidatos": "Tramos por comprobar revisados por una persona",
     }
 )
 
@@ -280,8 +280,8 @@ QFIELD_WARNING = (
     "Anota solo lo que ves del camino: qué obstáculo hay y en qué estado está. No fotografíes "
     "a personas ni vehículos con matrícula visible, y no escribas nombres de personas, de "
     "propietarios ni de empresas. Fotos y notas pueden identificar a alguien, y lo que recojas "
-    "se queda en tu dispositivo: este proyecto no envía nada. Los tramos son indicios a "
-    "verificar, no un dictamen; tu anotación confirma o desmiente lo que ves, no denuncia a "
+    "se queda en tu dispositivo: este proyecto no envía nada. Los tramos están por "
+    "comprobar: no son un dictamen; tu anotación confirma o desmiente lo que ves, no acusa a "
     "nadie."
 )
 NOTE_FIELD_LABEL = "Nota corta (sin nombres de personas)"

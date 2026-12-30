@@ -17,11 +17,11 @@ from typing import Final
 from parcel_intel.domain.public_card import TextValidation
 
 UNION_CARD_TEMPLATE: Final = (
-    "Indicio a verificar: según {fuente_a} ({anio_a}), existe un trazado en este "
+    "Por comprobar: según {fuente_a} ({anio_a}), existe un trazado en este "
     "tramo que no aparece ni en {fuentes_b}."
 )
 UNION_SOLAPE_CARD_TEMPLATE: Final = (
-    "Indicio a verificar: {fuentes_b} muestran el trazado de {fuente_a} en otra parte de la "
+    "Por comprobar: {fuentes_b} muestran el trazado de {fuente_a} en otra parte de la "
     "vía, pero ninguna lo muestra en el tramo marcado; conviene comprobarlo sobre el terreno."
 )
 UNION_SOURCE_ITEM: Final = "{fuente} ({anio})"
@@ -38,9 +38,9 @@ UNION_TEXTS: Final[Mapping[str, str]] = MappingProxyType(
 """Textos públicos nuevos de la ficha, por nombre de constante. Huella propia."""
 
 UNION_TEXT_VALIDATION: TextValidation | None = TextValidation(
-    validated_by_founder=date(2026, 12, 16),
-    validation_url="https://github.com/murcialito/paso-comun/issues/819#issuecomment-7783163821",
-    text_hash="b6cac93b7d2ac1914b883b2075ed54e00d3cf909fb565588e2aac9b017f7047d",
+    validated_by_founder=date(2026, 12, 30),
+    validation_url="https://github.com/murcialito/paso-comun/issues/1125#issuecomment-8224352598",
+    text_hash="c9e2d9860beacefbf1cdbb12642058ba775c81782e7e2c44e25ec083f08a00aa",
 )
 """Marca de aprobación del fundador de `UNION_TEXTS` (fecha, URL de su comentario y huella de
 `compute_union_text_hash()`). None hasta que la dé: sin ella no se publican tramos unidos de tipo
@@ -67,10 +67,11 @@ ficha y no lleva marca)."""
 UNION_RULE_TEXT_V2: Final = (
     UNION_RULE_TEXT
     + " Casi igualdad (ADR 0140): dos tramos AUSENTE_EN_FUENTE o SOLAPE de línea con la misma "
-    "vía conocida, criterio, trazado A y procedencia y distinta fuente de contraste son "
-    "candidatos si su solape mutuo con 10 m de tolerancia es >= 0,8 (EPSG:25830, muestreo a "
+    "vía conocida, criterio, trazado A y procedencia y distinta fuente de contraste se comparan "
+    "si su solape mutuo con 10 m de tolerancia es >= 0,8 (EPSG:25830, muestreo a "
     "1 m); se unen si además su distancia de Hausdorff es <= 100 m y coinciden los mismos "
-    "campos. Un grupo de candidatos solo se une si todos sus pares cumplen y no repiten fuente; "
+    "campos. Un grupo de tramos comparados solo se une si todos sus pares cumplen y no repiten "
+    "fuente; "
     "si no, ninguno se une y se cuenta. La feature unida conserva la geometría, el tramo y el id "
     "del origen cuya contraparte va primero."
 )

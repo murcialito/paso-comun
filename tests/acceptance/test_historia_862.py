@@ -51,7 +51,7 @@ PROPUESTOS = (
     "Recorrido abierto",
     "Pausado en {periodo}",
     "Fin del recorrido",
-    "Recorrido cerrado",
+    "Has salido del recorrido",
 )
 
 

@@ -46,3 +46,7 @@ No bloquean; cambiarlos solo toca este ADR, el dominio y sus tests.
 - Sin dependencias nuevas, sin proveedor nuevo, sin coste recurrente y sin LLM.
 - Riesgo residual: dos lectores del mismo formato (#168 y este). El test de ida y vuelta con `manifest_text` (`tests/adapters/comparison_files/test_manifest_reader.py`) vigila el de esta historia.
 - Riesgo residual del ADR 0042 §5 (b): el IGN cambia la capa o deja de responder. CA11 de #172 lo vigila en `red-externa` sin bloquear; el visor (#178) dice «Imagen no disponible».
+
+## Enmienda 2026-12-30 (historia #1125, vocabulario único)
+
+El texto alternativo es «Ortofoto de <periodo> con el tramo por comprobar marcado».
