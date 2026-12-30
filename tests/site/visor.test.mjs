@@ -2173,7 +2173,7 @@ test("H185 CA1: al arrancar sin enlace se ve España con el fondo gris, la cober
   // Historia #406: solo la capa global de vías pecuarias, sin municipio elegido.
   assert.deepEqual(mapa.r.anadidas.map((a) => a.id), ["vias_pecuarias"]);
   assert.equal(mapa.r.cobertura.geojson.features.length, INDICE.municipios.length);
-  assert.deepEqual(mapa.r.cobertura.opciones.etiqueta, { etiqueta: `Primer hito · ${INDICE.municipios.length} municipios` });
+  assert.deepEqual(mapa.r.cobertura.opciones.etiqueta, { etiqueta: `Hoy hay datos de ${INDICE.municipios.length} municipios` });
   assert.equal(vista.resumenCobertura, CONFIG.textos.resumenCobertura.replace("{n}", String(INDICE.municipios.length)));
   for (const capa of CONFIG.capas) {
     assert.equal(vista.estados[capa.id], capa.ambito === "global" ? "ok" : "sin_municipio");
@@ -2377,7 +2377,7 @@ test("H185: mapa.js dibuja el velo con un hueco por municipio, sus bordes y la e
   const { mapa, reg, m } = mapaReal();
   const cobertura = await leer("cobertura.geojson");
   const pulsados = [];
-  mapa.ponerCobertura(cobertura, { etiqueta: { textContent: "Primer hito" }, zoomEtiqueta: 9, alPulsarMunicipio: (ine) => pulsados.push(ine), alPulsarEtiqueta: () => pulsados.push("hito") });
+  mapa.ponerCobertura(cobertura, { etiqueta: { textContent: "Hoy hay datos" }, zoomEtiqueta: 9, alPulsarMunicipio: (ine) => pulsados.push(ine), alPulsarEtiqueta: () => pulsados.push("hito") });
   const [velo, halo, bordes] = reg.geojsons;
   assert.equal(velo.opciones.pane, "pc-cobertura-velo");
   assert.equal(velo.opciones.interactive, false);
@@ -2399,10 +2399,10 @@ test("H185: mapa.js dibuja el velo con un hueco por municipio, sus bordes y la e
 test("H185: ponerCobertura dos veces no duplica el velo, los bordes ni la etiqueta", async () => {
   const { mapa, reg, m } = mapaReal();
   const cobertura = await leer("cobertura.geojson");
-  mapa.ponerCobertura(cobertura, { etiqueta: { textContent: "Primer hito" } });
+  mapa.ponerCobertura(cobertura, { etiqueta: { textContent: "Hoy hay datos" } });
   const [geojsons, marcadores] = [reg.geojsons.length, reg.marcadores.length];
   const primeras = [...reg.geojsons, ...reg.marcadores];
-  mapa.ponerCobertura(cobertura, { etiqueta: { textContent: "Primer hito" } });
+  mapa.ponerCobertura(cobertura, { etiqueta: { textContent: "Hoy hay datos" } });
   for (const capa of primeras) assert.ok(!m.hasLayer(capa), "las capas anteriores se quitan");
   const nuevas = [...reg.geojsons.slice(geojsons), ...reg.marcadores.slice(marcadores)];
   assert.equal(nuevas.filter((capa) => m.hasLayer(capa)).length, 4, "velo, halo, bordes y etiqueta, una vez");
@@ -2457,9 +2457,9 @@ test("H185 CA5: en móvil las hojas repiten en su pie las mismas atribuciones qu
 test("H185: ponerCobertura es idempotente: llamarla dos veces no duplica el velo ni la etiqueta", async () => {
   const { mapa, reg, m } = mapaReal();
   const cobertura = await leer("cobertura.geojson");
-  mapa.ponerCobertura(cobertura, { etiqueta: { textContent: "Primer hito" } });
+  mapa.ponerCobertura(cobertura, { etiqueta: { textContent: "Hoy hay datos" } });
   m.off = () => m;
-  mapa.ponerCobertura(cobertura, { etiqueta: { textContent: "Primer hito" } });
+  mapa.ponerCobertura(cobertura, { etiqueta: { textContent: "Hoy hay datos" } });
   const velos = reg.geojsons.filter((g) => g.opciones.pane === "pc-cobertura-velo");
   assert.equal(velos.length, 2);
   assert.ok(!m.hasLayer(velos[0]) && m.hasLayer(velos[1]));
@@ -5391,7 +5391,7 @@ test("H405 CA4: anchura «sin dato», competencia y aviso siempre; ningún texto
     pulsar(d.mapa, "vias_pecuarias", i);
     const via = d.vista.ficha.via;
     assert.equal(via.anchura, "Anchura legal: sin dato.");
-    assert.equal(via.competencia, "Las vías pecuarias son bienes de dominio público de la Comunidad de Madrid. Los caminos municipales dependen del ayuntamiento.");
+    assert.equal(via.competencia, "Las vías pecuarias son bienes de dominio público de las comunidades autónomas; en Madrid, de la Comunidad de Madrid. Los caminos municipales dependen del ayuntamiento.");
     assert.equal(via.aviso, "cartografía informativa, no deslinde");
     assert.equal(via.boton, "Ver entera");
   }

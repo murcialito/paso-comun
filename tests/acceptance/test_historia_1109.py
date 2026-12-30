@@ -20,7 +20,7 @@ pytestmark = pytest.mark.acceptance
 RAIZ = Path(__file__).resolve().parents[2]
 SITE = RAIZ / "site"
 CURATED = RAIZ / "curated"
-# «Las vías de la comarca» queda fuera: la edita #1112.
+# «Las vías, una a una» queda fuera: la edita #1112.
 TODAS = [p for p in pg.paginas_de_texto(SITE) if p.name != "vias-de-la-comarca.html"]
 
 
@@ -43,7 +43,7 @@ def test_ca1_como_leer_el_mapa_describe_el_visor() -> None:
         "Tramos por comprobar revisados a mano",
         "Tramos por comprobar",
         "Recorre una vía",
-        "Las vías de la comarca",
+        "Las vías, una a una",
     ):
         assert nombre in texto, nombre
     for nombre in ("Vías pecuarias", "Camino actual", "Estado de los caminos"):

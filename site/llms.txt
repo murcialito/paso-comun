@@ -1,8 +1,8 @@
 # Paso Común
 
-> Para conocer, recorrer y cuidar las vías pecuarias y los caminos. Mapa abierto y sin ánimo de lucro del piloto de la Comunidad de Madrid: reconstruye qué trazados deberían ser públicos a partir de fuentes oficiales y marca los tramos por comprobar, donde hoy parecen desaparecer o quedar dentro de una finca cerrada. Lo que marca está por comprobar, nunca ilegalidades ni dictámenes, y no nombra a personas ni sociedades.
+> Para conocer, recorrer y cuidar las vías pecuarias y los caminos. Mapa abierto y sin ánimo de lucro: reconstruye qué trazados deberían ser públicos a partir de fuentes oficiales y marca los tramos por comprobar, donde hoy parecen desaparecer o quedar dentro de una finca cerrada. Lo que marca está por comprobar, nunca ilegalidades ni dictámenes, y no nombra a personas ni sociedades.
 
-Ámbito actual: diez municipios de la Comunidad de Madrid (Colmenar de Oreja, Aranjuez, Chinchón, Belmonte de Tajo, Villaconejos, Villarejo de Salvanés, Valdelaguna, Ciempozuelos, Titulcia y Morata de Tajuña). Ninguna otra zona está cubierta todavía.
+Cobertura: hoy hay datos de diez municipios (Aranjuez, Belmonte de Tajo, Chinchón, Ciempozuelos, Colmenar de Oreja, Morata de Tajuña, Titulcia, Valdelaguna, Villaconejos y Villarejo de Salvanés), todos en la Comunidad de Madrid. Ninguna otra zona está cubierta todavía.
 
 Cada tramo por comprobar lleva su confianza y la evidencia en que se apoya, y debe contrastarse con la administración competente. Nada del sitio es un deslinde ni una resolución oficial. Los datos derivados que se publican tienen licencia CC BY 4.0; el código tiene licencia Apache 2.0. Cada capa se publica con su fuente, su fecha de descarga y su licencia.
 

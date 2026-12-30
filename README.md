@@ -20,9 +20,9 @@ Más detalle en [`docs/vision.md`](docs/vision.md).
 
 ## Estado
 
-Piloto en diez municipios del sureste de la Comunidad de Madrid: Colmenar de Oreja, Aranjuez, Belmonte de Tajo, Chinchón, Valdelaguna, Villaconejos, Villarejo de Salvanés, Ciempozuelos, Titulcia y Morata de Tajuña.
+La herramienta es para los caminos públicos en general. Hoy hay datos de diez municipios, todos en la Comunidad de Madrid: Aranjuez, Belmonte de Tajo, Chinchón, Ciempozuelos, Colmenar de Oreja, Morata de Tajuña, Titulcia, Valdelaguna, Villaconejos y Villarejo de Salvanés.
 
-El objetivo del piloto es llegar a la máxima precisión posible, con todas las fuentes disponibles y comprobaciones sobre el terreno, antes de ampliar a otros territorios.
+Antes de ampliar a otros territorios, el objetivo es llegar a la máxima precisión posible en esa zona, con todas las fuentes disponibles y comprobaciones sobre el terreno.
 
 ## Fuentes
 
