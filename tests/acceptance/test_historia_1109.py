@@ -5,6 +5,7 @@ Sin red ni navegador: lee el HTML de `site/` y las marcas de `curated/`.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -88,3 +89,21 @@ def test_ca3_huellas_y_lenguaje() -> None:
         for frase in pg.EXCEPCIONES_VETADAS.get(ruta.relative_to(SITE).as_posix(), ()):
             texto = texto.replace(frase, " ")
         assert not banned_words_in(texto), ruta.name
+
+
+def test_ca3_la_revision_a_mano_no_se_atribuye_a_lo_automatico() -> None:
+    """CA3. Regla (revisión de la PR): ninguna frase promete revisión humana de todos los
+    tramos; donde se habla de ella se dice que los por comprobar son automáticos."""
+    for ruta in TODAS:
+        texto = _texto(ruta)
+        for frase in re.split(r"(?<=[.:»])\s+", texto):
+            minusculas = frase.lower()
+            if "persona revisa" in minusculas and "tramo" in minusculas:
+                assert "revisado a mano" in minusculas, (ruta.name, frase)
+    for relativa in (
+        "metodologia/index.html",
+        "colabora/index.html",
+        "divulgacion/como-leer-el-mapa.html",
+    ):
+        texto = _texto(SITE / relativa)
+        assert "salen de forma automática y solo algunos se han revisado" in texto, relativa
