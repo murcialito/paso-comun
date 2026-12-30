@@ -33,9 +33,9 @@ export const MEDICION_TEXTOS_VALIDACION = null;
 // de 2026-12-29, registrada en un comentario de la PR). La huella es el sha256 del JSON de los textos
 // con claves ordenadas, sin espacios y sin escapar lo no ASCII. Sin marca no se pinta ningún relato.
 export const RELATOS_TEXTOS_VALIDACION = Object.freeze({
-  fecha: "2026-12-29",
-  comentario: "comentario de la sesión en la PR #1118",
-  sha256: "d70cbb5e4cc3bdcaea622f11e9bbe7d311fd80837bd43074e2f1736646fe5b33",
+  fecha: "2026-12-30",
+  comentario: "comentario de la sesión en la PR #1119",
+  sha256: "147c19aa0cc35578c0ecfcf19a20f73efe6b50820a88874ae45389fe3c184535",
 });
 
 // Historia #460: marca de validación del fundador de `CONFIG.tramos.textos` (aprobados el 2026-12-02
@@ -754,7 +754,7 @@ export const CONFIG = Object.freeze({
       aviso: "Relato redactado por Paso Común a partir de las fuentes citadas; cartografía informativa, no deslinde",
       licencias: Object.freeze({
         idem: "CC BY 4.0, Comunidad de Madrid",
-        boe: "Reutilizable según las condiciones del BOE",
+        boe: "Basado en datos de la Agencia Estatal Boletín Oficial del Estado",
         bocm: "El BOCM no publica condiciones de reutilización: aquí solo se cita",
         biblioteca_digital_madrid: "Obra de dominio público, Biblioteca Digital de Madrid",
         inventario_cm: "Reutilizable citando fuente y fecha, sin alterar su sentido (Comunidad de Madrid)",

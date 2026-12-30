@@ -12464,6 +12464,7 @@ test("H1108 ZOOM: mapa.js repinta al cambiar el zoom y la zona de toque no adelg
   });
   const modelo1112 = (r = relato1112()) => relatoModelo(validarRelatos({ formato: "relatos@1", vias: {}, red: r }, CONFIG).red, CONFIG);
 
+  let mapaPendiente = null;
   const conRelatos = async (relatos = JSON1112(), { enlace = {}, config = CONFIG_HEREDADA, modos = null } = {}) => {
     const peticiones = [];
     const base = cargadorVias405(VIAS405, peticiones);
@@ -12474,6 +12475,7 @@ test("H1108 ZOOM: mapa.js repinta al cambiar el zoom y la zona de toque no adelg
       return relatos;
     };
     const mapa = crearMapaDoble();
+    mapaPendiente = mapa;
     const vista = crearVistaDoble();
     vista.anadidas = [];
     vista.ponerHistoriaVia = (m) => vista.anadidas.push(m);
@@ -12561,6 +12563,26 @@ test("H1108 ZOOM: mapa.js repinta al cambiar el zoom y la zona de toque no adelg
       assert.ok(!sin.vista.ficha);
       assert.ok(!("relato" in (sin.enlaces.at(-1) ?? {})));
     }
+  });
+
+  test("H1112 CA1: en la ficha, el título del relato es un encabezado y se omite si repite el nombre de la vía", () => {
+    const repetido = pintar1112(fichaDeVia(modelo1112(relato1112(via1112().nombre))));
+    assert.ok(!hijos(repetido.nodo).some((n) => n.className === "pc-relato__titulo"));
+    const propio = pintar1112(fichaDeVia(modelo1112()));
+    assert.equal(hijos(propio.nodo).find((n) => n.className === "pc-relato__titulo").tagName, "h4");
+  });
+
+  test("H1112 CA2: `?relato=red` no sustituye una ficha abierta mientras cargaba", async () => {
+    let llega;
+    const carga = new Promise((ok) => { llega = ok; });
+    const pendiente = conRelatos(carga, { enlace: { municipio: A.ine, relato: "red" } });
+    const d = await Promise.race([pendiente, new Promise((ok) => setTimeout(ok, 20, null))]);
+    assert.equal(d, null, "el visor sigue esperando el fichero");
+    pulsar(mapaPendiente, "vias_pecuarias", 0);
+    llega(JSON1112());
+    const listo = await pendiente;
+    assert.equal(listo.vista.ficha.tipo, "via");
+    assert.ok(!("relato" in listo.enlaces.at(-1)));
   });
 
   test("H1112 CA2: el panel de la red se pinta en el contenedor de la ficha, sin botón de GPX", () => {

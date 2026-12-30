@@ -106,4 +106,4 @@ def test_ca3_la_revision_a_mano_no_se_atribuye_a_lo_automatico() -> None:
         "divulgacion/como-leer-el-mapa.html",
     ):
         texto = _texto(SITE / relativa)
-        assert "salen de forma automática y solo algunos se han revisado" in texto, relativa
+        assert "salen de forma automática y no todos se han revisado" in texto, relativa
