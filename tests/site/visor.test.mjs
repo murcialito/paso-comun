@@ -13095,3 +13095,253 @@ test("H1126 CA13: el vuelo del enlace sobrevive a la carga; uno que no está se 
   assert.ok(!sinTramo.ultimo(), "sin tarjeta");
   assert.equal(sinTramo.mapa.r.cortinas.length, 0);
 });
+
+// --- Historia #1127: tarjeta de Cuida (recuento, lista y puntos) ------------------------------
+const { modeloCuida, medidaDeTramo } = controladorMod;
+const TC = CONFIG.textos.cuida;
+const CUIDA_M = "90001";
+const lineaC = (id, x, largo, props) => ({
+  type: "Feature",
+  id,
+  properties: props,
+  geometry: { type: "LineString", coordinates: [[x, 0.5], [x + largo, 0.5]] },
+});
+const informativo = { textos: [Object.values(CONFIG.textos.informativos)[0]] };
+const REVISADO = { estado: "revisado", texto: CONFIG.textos.revisionIndicios.revisado };
+const INDICIOS_C = [
+  lineaC("d-baja", 0.1, 0.002, propsIndicio({ confianza: "baja" })),
+  lineaC("d-alta", 0.2, 0.001, propsIndicio({ confianza: "alta", revision: REVISADO })),
+  lineaC("d-info", 0.3, 0.001, propsIndicio({ confianza: "alta", revision: REVISADO, informativo })),
+  lineaC("d-nada", 0.4, 0.05, propsIndicio({ confianza: undefined })),
+];
+const CANDIDATOS_C = [lineaC("c-media", 0.5, 0.001, { ...copia(PUBLICADO.features[0].properties), confianza: "media" })];
+
+function cargadorCuida({ fallan = [], sinTramos = false, retener = null } = {}) {
+  const indice = {
+    municipios: [
+      {
+        ine: CUIDA_M,
+        nombre: "Zona 1",
+        bbox: [0, 0, 1, 1],
+        capas: sinTramos ? {} : { discrepancias: `discrepancias/${CUIDA_M}.geojson`, candidatos: `candidatos/${CUIDA_M}.geojson` },
+      },
+    ],
+  };
+  return async (ruta) => {
+    const rel = sinPrefijo(ruta);
+    if (rel.startsWith("kit/")) return { municipios: [] };
+    if (rel === "indice.json") return indice;
+    if (rel === "cobertura.geojson") return { type: "FeatureCollection", features: [] };
+    if (retener && rel.startsWith("discrepancias/")) await retener;
+    if (fallan.some((p) => rel.startsWith(p))) throw new Error("HTTP 500");
+    if (rel.startsWith("discrepancias/")) return { type: "FeatureCollection", features: copia(INDICIOS_C) };
+    if (rel.startsWith("candidatos/")) return { ...copia(PUBLICADO), features: copia(CANDIDATOS_C) };
+    return cargarJsonFixture(ruta);
+  };
+}
+
+async function cuida(opciones = {}, { municipio = CUIDA_M, modo = "cuida" } = {}) {
+  const mapa = crearMapaDoble();
+  mapa.ponerPuntosTramos = (lista, alPulsar) => Object.assign(mapa.r, { puntos: lista, alPulsarPunto: alPulsar });
+  const vista = crearVistaDoble();
+  const tarjetas = [];
+  Object.assign(vista, { ponerCuida: (m) => tarjetas.push(m), origenCuida: (clave) => ({ clave }), anuncios: [], anunciar: (t) => vista.anuncios.push(t) });
+  const enlaces = [];
+  const ctl = crearControlador({ mapa, cargarJson: cargadorCuida(opciones), vista, config: CONFIG, modos: modosDe(MODOS), alCambiarEnlace: (e) => enlaces.push(e) });
+  const arranque = ctl.iniciar({ modo, ...(municipio ? { municipio } : {}) });
+  if (!opciones.retener) await arranque;
+  return { mapa, vista, ctl, tarjetas, enlaces, arranque, ultima: () => tarjetas.at(-1) };
+}
+
+const nodosDe = (nodo) => [nodo, ...(nodo.children ?? []).flatMap(nodosDe)];
+function documentoCuida() {
+  const doc = documentoFalso();
+  const seccion = new ElementoFalso("section");
+  const base = doc.getElementById;
+  doc.getElementById = (id) => (id === "cuida" ? seccion : base(id));
+  const vista = crearVista(doc, { ...CONFIG.textos });
+  return { vista, seccion, porClase: (c) => nodosDe(seccion).filter((n) => String(n.className).split(" ").includes(c)) };
+}
+const modeloDeVista = (extra = {}) => ({
+  estado: "ok",
+  ine: CUIDA_M,
+  municipio: "Zona 1",
+  ...modeloCuida({ discrepancias: INDICIOS_C.map((f) => ({ idMapa: `${CUIDA_M}:${f.id}`, feature: f })), candidatos: CANDIDATOS_C.map((f) => ({ idMapa: f.id, feature: f })), config: CONFIG }),
+  invertido: false,
+  conKit: false,
+  ...extra,
+});
+
+test("H1127 CA1: la tarjeta lleva la frase, con «cuéntanos cómo está» enlazado a contacto/", () => {
+  const { vista, porClase } = documentoCuida();
+  vista.ponerCuida(modeloDeVista());
+  assert.equal(porClase("pc-cuida__frase")[0].textContent, TC.frase);
+  assert.equal(porClase("pc-cuida__enlace")[0].getAttribute("href"), "contacto/");
+  assert.equal(porClase("pc-cuida__enlace")[0].textContent, "cuéntanos cómo está");
+});
+
+test("H1127 CA2: N y M, con singular, sin depender de los interruptores", async () => {
+  const r = await cuida();
+  assert.equal(r.ultima().estado, "ok");
+  assert.equal(r.ultima().recuento, "4 por comprobar · 2 revisados por una persona");
+  for (const id of ["discrepancias", "candidatos"]) r.ctl.cambiarCapa(id, false);
+  assert.equal(r.ultima().recuento, "4 por comprobar · 2 revisados por una persona");
+  const uno = modeloCuida({ discrepancias: [{ idMapa: "a", feature: INDICIOS_C[1] }], config: CONFIG });
+  assert.equal(uno.recuento, "1 por comprobar · 1 revisado por una persona");
+  r.ctl.verEspana();
+  assert.equal(r.ultima().estado, "sin_municipio");
+});
+
+test("H1127 CA3: una fila por tramo con confianza, longitud, nombre o etiqueta y la marca de revisión", () => {
+  const conTramo = lineaC("e", 0.1, 0.001, propsIndicio({ confianza: "alta", tramo: { estado: "con_eje", via: "vp-1", km_inicio: 0.5, km_fin: 1.7, longitud_m: 1200, muy_corto: false, rotulo: "r", aviso: "a" } }));
+  const m = modeloCuida({ discrepancias: [{ idMapa: "x:e", feature: conTramo }], nombreVia: () => "Vereda X", config: CONFIG });
+  const [fila] = m.filas;
+  assert.equal(fila.nombre, "Vereda X · km 0,5–1,7");
+  assert.equal(modeloCuida({ discrepancias: [{ idMapa: "x:e", feature: conTramo }], config: CONFIG }).filas[0].nombre, conTramo.properties.etiqueta ?? TC.titulo, "sin nombre de vía, la etiqueta publicada");
+  const { vista, porClase } = documentoCuida();
+  vista.ponerCuida(modeloDeVista());
+  const filas = porClase("pc-cuida__fila");
+  assert.equal(filas.length, 4, "el informativo no entra");
+  for (const f of filas) assert.equal(f.tagName, "button");
+  assert.match(filas[0].textContent, /Confianza alta/);
+  assert.match(filas[0].textContent, /\d m/);
+  assert.match(filas[0].textContent, /Revisado por una persona/);
+  assert.match(filas.at(-1).textContent, /Sin dato de confianza/);
+  assert.doesNotMatch(filas.at(-1).textContent, /Revisado/);
+});
+
+test("H1127 CA4: orden por confianza y longitud; el control lo invierte y lo anuncia", async () => {
+  const r = await cuida();
+  const orden = () => r.ultima().filas.map((f) => f.idMapa.replace(`${CUIDA_M}:`, ""));
+  assert.deepEqual(orden(), ["d-alta", "c-media", "d-baja", "d-nada"]);
+  r.ctl.invertirOrdenCuida();
+  assert.deepEqual(orden(), ["d-baja", "c-media", "d-alta", "d-nada"], "sin dato, siempre al final");
+  assert.equal(r.vista.anuncios.at(-1), TC.ordenMenos);
+  r.ctl.invertirOrdenCuida();
+  assert.equal(r.vista.anuncios.at(-1), TC.ordenMas);
+  const largos = modeloCuida({ discrepancias: [["corto", 0.001], ["largo", 0.01]].map(([id, l]) => ({ idMapa: id, feature: lineaC(id, 0, l, propsIndicio({ confianza: "alta" })) })), config: CONFIG });
+  assert.deepEqual(largos.filas.map((f) => f.idMapa), ["largo", "corto"]);
+});
+
+test("H1127 CA5: pulsar una fila acerca, abre la ficha, enciende la capa y pone tramo= en el enlace", async () => {
+  const r = await cuida();
+  r.ctl.cambiarCapa("candidatos", false);
+  const origen = { focus() {} };
+  assert.equal(r.ctl.abrirTramoDeCapa("candidatos", "c-media", origen), true);
+  assert.equal(r.ctl.estado.capas.candidatos.visible, true);
+  assert.equal(r.vista.ficha.origen, origen, "el foco vuelve a la fila al cerrar");
+  assert.equal(r.enlaces.at(-1).tramo, "c-media");
+  assert.equal(r.ctl.abrirTramoDeCapa("discrepancias", `${CUIDA_M}:d-alta`, origen), true);
+  assert.equal(r.enlaces.at(-1).tramo, "d-alta");
+  const antes = r.ultima().filas.map((f) => f.clave);
+  r.ctl.cerrarFicha({ devolverFoco: true });
+  assert.deepEqual(r.ultima().filas.map((f) => f.clave), antes);
+  // La vista no rehace la lista si las filas no cambian (conserva desplazamiento y foco).
+  const { vista, porClase } = documentoCuida();
+  vista.ponerCuida(modeloDeVista());
+  const [primera] = porClase("pc-cuida__fila");
+  vista.ponerCuida(modeloDeVista());
+  assert.equal(porClase("pc-cuida__fila")[0], primera);
+  const llamadas = [];
+  vista.conectar({ alAbrirTramoCuida: (capa, id, o) => llamadas.push([capa, id, typeof o.focus]) });
+  primera.disparar("click");
+  assert.deepEqual(llamadas, [["discrepancias", `${CUIDA_M}:d-alta`, "function"]]);
+});
+
+test("H1127 CA6: sin municipio, cargando, sin tramos y fichero caído, sin cifras parciales", async () => {
+  const sin = await cuida({}, { municipio: null });
+  assert.equal(sin.ultima().estado, "sin_municipio");
+  assert.equal(sin.ultima().filas.length, 0);
+  let soltar;
+  const retener = new Promise((r) => (soltar = r));
+  const lento = await cuida({ retener });
+  await esperar();
+  assert.equal(lento.ultima().estado, "cargando");
+  soltar();
+  await lento.arranque;
+  assert.equal(lento.ultima().estado, "ok");
+  const vacio = await cuida({ sinTramos: true });
+  assert.equal(vacio.ultima().estado, "vacio");
+  assert.match(vacio.ultima().mensaje, /No hay tramos por comprobar publicados en Zona 1\. Eso no quiere decir que todo esté comprobado\./);
+  for (const fallan of [["discrepancias/"], ["candidatos/"]]) {
+    const roto = await cuida({ fallan });
+    assert.equal(roto.ultima().estado, "error", String(fallan));
+    assert.equal(roto.ultima().recuento, undefined);
+    assert.equal(roto.ultima().filas.length, 0);
+    assert.equal(roto.mapa.r.puntos.length, 0);
+  }
+  const { vista, porClase } = documentoCuida();
+  vista.ponerCuida({ estado: "cargando", ine: CUIDA_M, municipio: "Zona 1", filas: [] });
+  assert.equal(porClase("pc-cuida__recuento")[0].textContent, "Cargando…");
+  vista.ponerCuida({ estado: "sin_municipio", filas: [] });
+  assert.equal(porClase("pc-cuida__recuento")[0].textContent, TC.elegir);
+  assert.equal(porClase("pc-cuida__panel")[0].getAttribute("hidden"), "");
+});
+
+test("H1127 CA7: «Kit de campo» solo con kit y lleva a la sección", () => {
+  const { vista, porClase } = documentoCuida();
+  vista.ponerCuida(modeloDeVista());
+  assert.equal(porClase("pc-cuida__kit")[0].getAttribute("hidden"), "");
+  vista.ponerCuida(modeloDeVista({ conKit: true }));
+  assert.equal(porClase("pc-cuida__kit")[0].getAttribute("hidden"), null);
+  let veces = 0;
+  vista.conectar({ alVerKit: () => (veces += 1) });
+  porClase("pc-cuida__kit")[0].disparar("click");
+  assert.equal(veces, 1);
+});
+
+test("H1127 CA8: un punto en el medio de cada tramo, solo con zoom menor que 14 y solo en Cuida", async () => {
+  assert.deepEqual(medidaDeTramo({ type: "LineString", coordinates: [[0, 0], [1, 0], [3, 0]] }).medio, [1.5, 0]);
+  const r = await cuida();
+  assert.equal(r.mapa.r.puntos.length, 4);
+  assert.deepEqual(r.mapa.r.puntos.map((p) => p.clave).sort(), r.ultima().filas.map((f) => f.clave).sort());
+  r.mapa.r.alPulsarPunto(r.mapa.r.puntos[0]);
+  assert.equal(r.vista.ficha.origen.clave, r.mapa.r.puntos[0].clave, "lo mismo que su fila");
+  r.ctl.elegirModo("conoce");
+  assert.equal(r.mapa.r.puntos.length, 0);
+  assert.equal(r.ultima(), null);
+
+  const { reg, mapa, m } = mapaReal();
+  const marcas = [];
+  globalThis.L.circleMarker = (latlng, o) => {
+    const capa = { latlng, opciones: o, eventos: {}, on(e, f) { this.eventos[e] = f; return this; } };
+    marcas.push(capa);
+    return capa;
+  };
+  const pulsados = [];
+  m.zoom = 12;
+  mapa.ponerPuntosTramos([{ clave: "a", lonlat: [1, 2] }], (p) => pulsados.push(p.clave));
+  assert.equal(marcas.length, 2, "punto y diana");
+  assert.deepEqual(marcas[0].latlng, [2, 1]);
+  assert.equal(marcas[0].opciones.fillColor, "#f5f5f5");
+  assert.equal(marcas[0].opciones.color, "#24272a");
+  marcas[1].eventos.click({});
+  assert.deepEqual(pulsados, ["a"]);
+  const dibujado = reg.grupos.at(-1);
+  assert.ok(m.presentes.has(dibujado));
+  m.zoom = 14;
+  m.eventos.zoomend();
+  assert.ok(!m.presentes.has(dibujado), "al acercar desaparecen");
+});
+
+test("H1127 CA9: la lista se despliega con aria-expanded y vuelve plegada con otro municipio", () => {
+  const { vista, seccion, porClase } = documentoCuida();
+  vista.ponerCuida(modeloDeVista());
+  const [boton] = porClase("pc-cuida__desplegar");
+  assert.equal(boton.getAttribute("aria-expanded"), "false");
+  boton.disparar("click");
+  assert.equal(boton.getAttribute("aria-expanded"), "true");
+  assert.equal(boton.textContent, TC.ocultarLista);
+  assert.equal(seccion.getAttribute("data-lista"), "abierta");
+  vista.ponerCuida(modeloDeVista({ ine: "90002" }));
+  assert.equal(boton.getAttribute("aria-expanded"), "false");
+  vista.ponerCuida(null);
+  assert.equal(seccion.getAttribute("hidden"), "");
+});
+
+test("H1127 CA10: fuera de Cuida el estado de los caminos sigue apagado", async () => {
+  const r = await cuida({}, { modo: "conoce" });
+  assert.equal(r.ctl.estado.capas.discrepancias.visible, false);
+  assert.equal(r.ctl.estado.capas.candidatos.visible, false);
+  assert.ok(r.tarjetas.every((t) => t === null));
+});

@@ -3390,3 +3390,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Aplica a**: `site/controlador.js`.
 - **Lección**: para elegir el tramo de las capturas, usa uno que tenga `recorrido` no vacío en `site/datos/discrepancias/<ine>.geojson`. Con uno sin vuelos la ficha no ofrece la comparación, el enlace con `vuelo=` se reescribe sin él y parece un fallo del código. Los tests `H…` que fijaban la tabla vieja de modos se reescriben con los ids nuevos; las cualidades de Caminos (confianza, ortofoto en el municipio, tres ajustes) ahora son de Cuida. `node --test` primero: 51 tests fallaron con el primer cambio y Python no los ve hasta que corre el suyo.
 - **Aplica a**: `tests/site/visor.test.mjs`, capturas del visor (rol:disenador).
+
+## [2026-12-30] Historia #1127 — tarjeta de Cuida
+
+- **Lección**: `verEspana()` llama a `refrescarRuta()` antes de poner `estado.actual = null`; lo que dependa del municipio y se enganche ahí ve el anterior: hay que refrescar al final. Y el `L` falso de `visor.test.mjs` guarda un solo manejador por evento, así que un `mapa.on("zoomend", …)` nuevo queda tapado: se engancha en el que ya existe.
+- **Aplica a**: `site/controlador.js`, `site/mapa.js`, `tests/site/visor.test.mjs`.
+- **Lección**: en móvil, una tarjeta alta en el dock asoma por encima de la ficha y tapa el tramo al que se acaba de acercar el mapa; se esconde con `visibility` (no `display`), que conserva orden y desplazamiento.
+- **Aplica a**: tarjetas del dock (`site/estilo.css`).

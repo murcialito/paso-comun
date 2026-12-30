@@ -46,6 +46,14 @@ export const TRAMOS_TEXTOS_VALIDACION = Object.freeze({
   sha256: "70d4ed9241495b9d4611e62c3fab0f85e788137e004d7d50eae2a3b4ffea45a8",
 });
 
+// Historia #1127: marca de validación de `CONFIG.textos.cuida` (huella de su JSON con las claves
+// ordenadas). Aprobación permanente del fundador; la renueva quien cambia un texto.
+export const CUIDA_TEXTOS_VALIDACION = Object.freeze({
+  fecha: "2026-12-30",
+  comentario: "historia #1127, aprobación permanente de textos del fundador",
+  sha256: "0c6be8be620316a05c36ac38eb27c8ea1acc58d3aa4b42c414e398a0d46ff2e4",
+});
+
 // Historia #825 (ADR 0145): marca de validación del fundador de los textos de la capa informativa
 // (título, nota y los tres textos de ficha de `CONFIG.textos.informativos`), aprobados el
 // 2026-12-16 en #820. Es la misma huella que `INDICIO_INFORMATIVE_TEXT_VALIDATION` de
@@ -956,6 +964,29 @@ export const CONFIG = Object.freeze({
     // Historia #1108: invitación de las fichas; con avisos apagados lleva a `contacto/`.
     invitacion: "¿Has pasado por aquí? Cuéntanos cómo está",
     invitacionRuta: "contacto/",
+    // Historia #1127: tarjeta de Cuida (huella en `CUIDA_TEXTOS_VALIDACION`). `enlace` es la parte de
+    // `frase` que lleva a `contacto/`.
+    cuida: Object.freeze({
+      titulo: "Tramos por comprobar",
+      frase: "Son sitios donde no está claro si el camino sigue: si pasas por allí, míralo y cuéntanos cómo está.",
+      enlace: "cuéntanos cómo está",
+      porComprobar: "{n} por comprobar",
+      revisados: "{m} revisados por una persona",
+      revisadoUno: "1 revisado por una persona",
+      confianza: Object.freeze({ alta: "Confianza alta", media: "Confianza media", baja: "Confianza baja", sin: "Sin dato de confianza" }),
+      revisado: "Revisado por una persona",
+      ordenMas: "Orden: más confianza primero",
+      ordenMenos: "Orden: menos confianza primero",
+      verLista: "Ver la lista",
+      ocultarLista: "Ocultar la lista",
+      elegir: "Elige un municipio para ver sus tramos por comprobar.",
+      buscar: "Buscar municipio",
+      vacio: "No hay tramos por comprobar publicados en {municipio}. Eso no quiere decir que todo esté comprobado.",
+      error: "No se pudieron cargar los tramos de {municipio}. Recarga la página para volver a intentarlo.",
+      cargando: "Cargando…",
+      kit: "Kit de campo",
+      lista: "Tramos por comprobar de {municipio}",
+    }),
     anioNoDeclarado: "año no declarado",
     // Historia #178: rótulos del visor para las imágenes de comparación. Los demás textos
     // (atribución, huecos, omitidas, «no disponible») vienen del fichero publicado.

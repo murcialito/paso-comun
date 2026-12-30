@@ -290,7 +290,6 @@ legend { padding: 0; font-size: var(--text-xs); font-weight: var(--weight-bold);
 .pie { font-size: var(--text-xs); color: var(--color-muted); }
 .pie p { margin: 0 0 var(--space-2); }
 .pie a { color: var(--color-muted); }
-/* #1126: aviso obligatorio de la licencia de vías pecuarias, en el pie y no como caja de aviso. */
 /* Nota de privacidad de la medición de visitas (historia #480): desplegable del pie, solo visible
    con la medición encendida. El foco es el del sistema (`:focus-visible`). */
 .pie-privacidad { margin: 0 0 var(--space-2); }
@@ -613,6 +612,44 @@ body[data-modo="cuida"] #mapa .pc-fondo--mapa { opacity: 0.72; }
 .leaflet-tooltip.pc-etiqueta-indicio:hover { border-style: solid; }
 .leaflet-tooltip.pc-etiqueta-indicio::before { display: none; }
 
+/* --- Modo Cuida (historia #1127): recuento y lista de tramos del municipio --------------------- */
+.pc-cuida { display: flex; flex-direction: column; gap: var(--space-2); }
+.pc-cuida[hidden], .pc-cuida [hidden] { display: none; }
+.pc-cuida__titulo { margin: 0; font-size: var(--text-base); line-height: var(--leading-tight); }
+.pc-cuida__frase { margin: 0; font-size: var(--text-sm); color: var(--color-fg); }
+.pc-cuida__enlace { color: var(--color-accent); font-weight: var(--weight-bold); text-underline-offset: 0.2em; }
+.pc-cuida__recuento { margin: 0; font-size: var(--text-sm); font-weight: var(--weight-bold); line-height: var(--leading-tight); }
+.pc-cuida:not([data-estado="ok"]) .pc-cuida__recuento { font-weight: var(--weight-regular, 400); color: var(--color-muted); }
+.pc-cuida[data-estado="error"] .pc-cuida__recuento { color: var(--color-fg); }
+.pc-cuida__acciones { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); }
+.pc-cuida__acciones .pc-boton { min-height: var(--tap); padding-left: 0; padding-right: 0; font-size: var(--text-sm); }
+.pc-cuida__panel { display: flex; flex-direction: column; min-height: 0; }
+.pc-cuida__lista { list-style: none; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--color-line); }
+.pc-cuida__item { border-bottom: 1px solid var(--color-line); }
+.pc-cuida__fila { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: var(--tap); padding: var(--space-2) var(--space-2); font: inherit; text-align: left; color: var(--color-fg); background: none; border: 0; border-radius: var(--radius-sm); cursor: pointer; }
+.pc-cuida__fila:hover { background: var(--color-accent-soft); }
+.pc-cuida__fila:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
+.pc-cuida__nombre { font-size: var(--text-sm); font-weight: var(--weight-bold); line-height: var(--leading-tight); }
+.pc-cuida__meta { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); font-size: var(--text-xs); color: var(--color-muted); }
+.pc-cuida__revisado { font-size: var(--text-xs); line-height: 1.4; padding: 0 var(--space-2); border: 1px solid var(--color-muted); border-radius: var(--radius-pill); }
+/* En Cuida cada fila ya dice su confianza: la frase de la leyenda no se repite. */
+body[data-modo="cuida"] .pc-leyenda__confianza-frase { display: none; }
+/* Escritorio: la tarjeta ocupa el alto que queda del panel y la lista se desplaza dentro. */
+@media (min-width: 900px) {
+  .pc-cuida__desplegar { display: none; }
+  body[data-modo="cuida"]:not([data-panel="abierto"]) .pc-dock { flex: 1 1 auto; min-height: 0; }
+  body[data-modo="cuida"]:not([data-panel="abierto"]) .pc-dock > * { flex: none; }
+  body[data-modo="cuida"]:not([data-panel="abierto"]) .pc-dock > .pc-cuida { flex: 1 1 auto; min-height: 0; }
+  body[data-modo="cuida"]:not([data-panel="abierto"]) .pc-cuida[data-estado="ok"] .pc-cuida__panel { flex: 1 1 auto; }
+  body[data-modo="cuida"]:not([data-panel="abierto"]) .pc-cuida__lista { flex: 1 1 auto; min-height: 8rem; }
+  /* En Cuida el panel es para la lista: de la hoja quedan los mensajes; el resto, en «+N» y en Conoce. */
+  body[data-modo="cuida"]:not([data-panel="abierto"]) .pc-cuerpo { flex: 0 0 auto; }
+  body[data-modo="cuida"]:not([data-panel="abierto"]) .pc-cuerpo__contenido { padding-block: 0; }
+  body[data-modo="cuida"]:not([data-panel="abierto"]) .pc-cuerpo__contenido > :not(.mensaje):not(.aviso-base) { display: none; }
+  body[data-modo="cuida"] .pc-dock { gap: var(--space-2); }
+  body[data-panel="abierto"] .pc-cuida__panel { display: none; }
+}
+
 /* --- Modo Ruta (historia #865): selector de vía y cinta de tramos ---------------------------
    La cinta es una línea fina gris (sin indicios en las fuentes consultadas) con bloques ámbar más
    altos y con borde oscuro (indicio a verificar): se distinguen por forma, no solo por color. Sin
@@ -907,6 +944,17 @@ body[data-recorrido="abierto"] .pc-cortina { display: none; }
   .pc-modos__boton { margin: -1px 0 0; border-bottom: 0; border-top: 3px solid transparent; }
   .pc-modos__boton[aria-pressed="true"] { border-top-color: var(--color-accent); }
   .pc-leyenda { padding: var(--space-1) var(--space-1) 0; font-size: var(--text-xs); }
+  /* #1127: en móvil, la frase y el recuento a la vista; la lista se despliega y desplaza dentro. */
+  .pc-cuida { gap: var(--space-1); padding: 0 var(--space-1); }
+  .pc-cuida__titulo { font-size: var(--text-sm); }
+  .pc-cuida[data-lista="cerrada"] .pc-cuida__panel { display: none; }
+  .pc-cuida__lista { max-height: 30vh; }
+  .pc-cuida__frase { line-height: var(--leading-tight); }
+  .pc-dock:has(.pc-cuida[data-lista="abierta"]:not([hidden])) :is(.pc-leyenda, .pc-ajustes) { display: none; }
+  /* Con la ficha abierta la tarjeta no asoma sobre ella (el mapa se acerca al tramo); `visibility`
+     conserva el orden y el desplazamiento de la lista. La atribución va en el pie de la ficha. */
+  body[data-modo="cuida"][data-ficha="abierta"] :is(.pc-dock, .leaflet-bottom) { visibility: hidden; }
+  body[data-modo="cuida"] .pc-leyenda__confianza { display: none; }
   /* #865: en el dock de abajo, la lista de vías se abre hacia arriba, sobre el mapa. */
   .pc-ruta { padding: 0 var(--space-1); }
   .pc-ruta__opciones { top: auto; bottom: calc(100% + var(--space-1)); max-height: min(21rem, 45vh); }
@@ -937,7 +985,7 @@ body[data-recorrido="abierto"] .pc-cortina { display: none; }
   /* #884: la atribución sale plegada tras «Fuentes»; el texto sigue en el DOM y se despliega con un toque. */
   /* #1126 (CA9): una línea con las entidades de lo que se ve y «Fuentes» al final. */
   .pc-atrib-control { display: flex; align-items: center; gap: var(--space-1); max-width: calc(100vw - 2 * var(--hueco)); margin: 0 var(--hueco) var(--hueco) 0; padding: 0 0 0 var(--space-3); font: var(--text-xs)/1.25 var(--font-sans); color: var(--color-fg); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-pill); box-shadow: var(--shadow-2); }
-  /* Todos las entidades a la vista (CA9 de #1126): una línea casi siempre; si no caben, dos, nunca cortados. */
+  /* Todas las entidades a la vista (CA9 de #1126): una línea casi siempre; si no caben, dos, nunca cortados. */
   .pc-atrib-entidades { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
   .pc-atrib-entidades:empty { display: none; }
   .pc-atrib-control .pc-atrib-boton { flex: none; padding: 0 var(--space-2); box-shadow: none; border-color: var(--color-muted); }
@@ -1114,3 +1162,5 @@ body[data-ficha="abierta"] .pc-recorrer { right: calc(var(--ficha-ancho) + 3 * v
 .pc-relato__aviso { margin: 0; }
 .pc-relato-seccion .pc-relato__titulo { margin: var(--space-1) 0 var(--space-4); }
 .pc-relato .pc-relato__lista .ficha-enlace { display: inline; min-height: 0; line-height: 1.4; }
+/* #1127: en móvil, ordenar solo tiene sentido con la lista a la vista. */
+@media (max-width: 899px) { .pc-cuida[data-lista="cerrada"] .pc-cuida__orden { display: none; } }

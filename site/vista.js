@@ -441,6 +441,135 @@ export function crearVista(documento, textos) {
     seccion.removeAttribute("hidden");
   }
 
+  // --- tarjeta de Cuida (historia #1127) -----------------------------------------------
+  // Recuento y lista de tramos del municipio. Las piezas se crean una vez y se actualizan; la lista
+  // solo se rehace si cambian sus filas, para no perder el foco ni el desplazamiento.
+  let cuida = null; // { seccion, ... }
+  let listaCuidaAbierta = false; // móvil: la lista se despliega con su botón
+  let municipioCuida = null;
+  let firmaCuida = null;
+  const botonesCuida = new Map(); // clave -> botón de la fila
+
+  function botonDe(clase, texto, alPulsar) {
+    const b = crear("button", clase, texto);
+    b.setAttribute("type", "button");
+    b.addEventListener("click", alPulsar);
+    return b;
+  }
+
+  function crearTarjetaCuida(seccion) {
+    const t = textos.cuida;
+    const titulo = crear("h2", "pc-cuida__titulo", t.titulo);
+    titulo.setAttribute("id", "cuida-titulo");
+    const frase = parrafo("pc-cuida__frase", "");
+    const [antes, despues = ""] = t.frase.split(t.enlace);
+    const enlace = crear("a", "pc-cuida__enlace", t.enlace);
+    enlace.setAttribute("href", textos.invitacionRuta);
+    frase.replaceChildren(crear("span", "", antes), enlace, crear("span", "", despues));
+    const recuento = parrafo("pc-cuida__recuento", "");
+    recuento.setAttribute("role", "status");
+    const buscar = botonDe("pc-boton pc-boton--texto pc-cuida__buscar", t.buscar, () => acciones.alBuscarMunicipio?.());
+    const desplegar = botonDe("pc-boton pc-boton--texto pc-cuida__desplegar", t.verLista, () => {
+      listaCuidaAbierta = !listaCuidaAbierta;
+      marcarListaCuida();
+    });
+    desplegar.setAttribute("aria-controls", "cuida-panel");
+    const orden = botonDe("pc-boton pc-boton--texto pc-cuida__orden", t.ordenMas, () => acciones.alInvertirOrden?.());
+    const kit = botonDe("pc-boton pc-boton--texto pc-cuida__kit", t.kit, () => acciones.alVerKit?.());
+    const lista = crear("ol", "pc-cuida__lista");
+    const panel = crear("div", "pc-cuida__panel");
+    panel.setAttribute("id", "cuida-panel");
+    panel.replaceChildren(lista);
+    const acc = crear("div", "pc-cuida__acciones");
+    acc.replaceChildren(buscar, desplegar, orden, kit);
+    seccion.replaceChildren(titulo, frase, recuento, acc, panel);
+    cuida = { seccion, recuento, buscar, desplegar, orden, kit, lista, panel };
+  }
+
+  function marcarListaCuida() {
+    const t = textos.cuida;
+    cuida.desplegar.setAttribute("aria-expanded", String(listaCuidaAbierta));
+    cuida.desplegar.textContent = listaCuidaAbierta ? t.ocultarLista : t.verLista;
+    cuida.seccion.setAttribute("data-lista", listaCuidaAbierta ? "abierta" : "cerrada");
+  }
+
+  const ocultar = (e, oculto) => (oculto ? e.setAttribute("hidden", "") : e.removeAttribute("hidden"));
+
+  function filaCuida(f) {
+    const item = crear("li", "pc-cuida__item");
+    const boton = botonDe("pc-cuida__fila", undefined, () =>
+      acciones.alAbrirTramoCuida?.(f.capaId, f.idMapa, origenCuida(f.clave)),
+    );
+    boton.setAttribute("data-clave", f.clave);
+    const meta = crear("span", "pc-cuida__meta");
+    meta.appendChild(crear("span", `pc-cuida__confianza pc-cuida__confianza--${f.confianza ?? "sin"}`, f.confianzaTexto));
+    if (f.longitud !== null) meta.appendChild(crear("span", "pc-cuida__longitud", f.longitud));
+    boton.appendChild(crear("span", "pc-cuida__nombre", f.nombre));
+    boton.appendChild(meta);
+    if (f.revisado) meta.appendChild(crear("span", "pc-cuida__revisado", textos.cuida.revisado));
+    item.appendChild(boton);
+    botonesCuida.set(f.clave, boton);
+    return item;
+  }
+
+  function ponerCuida(modelo) {
+    const seccion = documento.getElementById("cuida");
+    if (!seccion || !textos.cuida) return;
+    if (modelo === null) {
+      ocultar(seccion, true);
+      return;
+    }
+    if (cuida === null || cuida.seccion !== seccion) crearTarjetaCuida(seccion);
+    const t = textos.cuida;
+    if (modelo.ine !== municipioCuida) {
+      municipioCuida = modelo.ine;
+      listaCuidaAbierta = false;
+      firmaCuida = null;
+    }
+    const hay = modelo.estado === "ok";
+    const texto =
+      modelo.estado === "ok"
+        ? modelo.recuento
+        : modelo.estado === "cargando"
+          ? t.cargando
+          : modelo.estado === "sin_municipio"
+            ? t.elegir
+            : modelo.mensaje;
+    if (cuida.recuento.textContent !== texto) cuida.recuento.textContent = texto;
+    cuida.seccion.setAttribute("data-estado", modelo.estado);
+    ocultar(cuida.buscar, modelo.estado !== "sin_municipio");
+    ocultar(cuida.desplegar, !hay);
+    ocultar(cuida.panel, !hay);
+    ocultar(cuida.orden, !hay);
+    ocultar(cuida.kit, modelo.conKit !== true);
+    cuida.orden.textContent = modelo.invertido ? t.ordenMenos : t.ordenMas;
+    cuida.lista.setAttribute("aria-label", hay ? t.lista.replaceAll("{municipio}", modelo.municipio) : "");
+    const firma = JSON.stringify(modelo.filas.map((f) => [f.clave, f.nombre, f.confianzaTexto, f.longitud, f.revisado]));
+    if (firma !== firmaCuida) {
+      const enfocada = documento.activeElement?.getAttribute?.("data-clave") ?? null;
+      const desplazamiento = firmaCuida === null ? 0 : cuida.lista.scrollTop;
+      firmaCuida = firma;
+      botonesCuida.clear();
+      cuida.lista.replaceChildren(...modelo.filas.map(filaCuida));
+      cuida.lista.scrollTop = desplazamiento;
+      if (enfocada !== null) botonesCuida.get(enfocada)?.focus?.({ preventScroll: true });
+    }
+    marcarListaCuida();
+    ocultar(seccion, false);
+  }
+
+  // A quién devolver el foco al cerrar la ficha: la fila (aunque se haya rehecho) o, si la lista
+  // está plegada, el botón que la despliega.
+  function origenCuida(clave) {
+    return {
+      focus(opciones) {
+        const boton = botonesCuida.get(clave);
+        boton?.focus?.(opciones);
+        if (documento.activeElement !== undefined && documento.activeElement !== boton) cuida?.desplegar.focus?.(opciones);
+      },
+    };
+  }
+
   // --- kit de campo (historia #223) ----------------------------------------------------
   // Sección del panel con los enlaces de descarga del municipio actual. `null` la oculta y la
   // vacía. Todo con createElement/textContent; el `href` viene de `config.kit.base` + una ruta ya
@@ -1454,6 +1583,8 @@ export function crearVista(documento, textos) {
     ponerCapaDisponible,
     ponerRecuentoCapa,
     ponerKit,
+    ponerCuida,
+    origenCuida,
     ponerInventario,
     marcarCapa,
     ponerFondo,
