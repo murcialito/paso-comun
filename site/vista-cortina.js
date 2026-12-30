@@ -1,15 +1,15 @@
-// Tarjeta del modo Historia (historia #864, ADR 0161): selector del vuelo de la izquierda, tirador
-// de la cortina y botón del reproductor de #862. Junto con vista.js, vista-cinta.js y app.js, de los
-// pocos módulos que tocan el DOM; sin imports: recibe el `document`, la raíz (`#historia`, estática
-// en index.html), los textos y la lógica pura de cortina.js por inyección. Todo texto que viene de
-// datos entra con `textContent`, nunca como HTML.
+// Tarjeta de la comparación de vuelos (historia #864, ADR 0161; en la ficha del tramo desde #1126,
+// ADR 0181): selector del vuelo de la izquierda, tirador de la cortina, botón del reproductor de #862
+// y cierre. Junto con vista.js, vista-cinta.js y app.js, de los pocos módulos que tocan el DOM; sin
+// imports: recibe el `document`, la raíz (`#historia`, estática en index.html, dentro de la ficha),
+// los textos y la lógica pura de cortina.js por inyección. Todo texto que viene de datos entra con
+// `textContent`, nunca como HTML.
 //
-// Accesibilidad: el orden del DOM es el de tabulación (selector, cortina, botón). La cortina es un
-// `input[type=range]` nativo (flechas, Inicio, Fin, AvPág, RePág), con nombre accesible y valor en
-// palabras («50 % con 1956-1957»). Se coloca sobre el mapa con CSS: su pulgar es el tirador y su
-// pista ocupa lo que no tapan los paneles, así que pulsar en esa franja lleva allí la línea. El botón
-// del reproductor sin tramo no se desactiva del todo (`aria-disabled`): sigue en el orden de
-// tabulación y la pista dice por qué no hace nada.
+// Accesibilidad: el orden del DOM es el de tabulación (selector, cortina, «Ver vuelo a vuelo»,
+// «Cerrar la comparación»). La cortina es un `input[type=range]` nativo (flechas, Inicio, Fin, AvPág,
+// RePág), con nombre accesible y valor en palabras («50 % con 1956-1957»). Se coloca sobre el mapa con
+// CSS: su pulgar es el tirador y su pista ocupa lo que no tapan los paneles, así que pulsar en esa
+// franja lleva allí la línea.
 
 export function crearVistaHistoria({ documento, raiz, textos, logica, acciones = {} }) {
   const { valorDeCortina } = logica;
@@ -64,17 +64,19 @@ export function crearVistaHistoria({ documento, raiz, textos, logica, acciones =
   const boton = crear("button", "pc-boton pc-historia__boton", textos.boton);
   boton.setAttribute("type", "button");
   boton.setAttribute("id", "historia-recorrido");
-  const pista = crear("p", "pc-historia__pista");
-  pista.setAttribute("id", "historia-pista");
+  const cerrar = crear("button", "pc-boton pc-boton--texto pc-historia__cerrar", textos.cerrar);
+  cerrar.setAttribute("type", "button");
+  cerrar.setAttribute("id", "historia-cerrar");
   const aviso = crear("p", "pc-historia__aviso", textos.aviso);
 
-  // Selector y botón se ven en una fila; la franja va entre los dos en el DOM (orden de tabulación),
-  // pero fuera del flujo, sobre el mapa.
+  // Selector y botones se ven en una fila; la franja va entre el selector y los botones en el DOM
+  // (orden de tabulación), pero fuera del flujo, sobre el mapa.
   const controles = crear("div", "pc-historia__controles");
   controles.appendChild(campo);
   controles.appendChild(franja);
   controles.appendChild(boton);
-  raiz.replaceChildren(titulo, linea, estado, avisoVuelo, controles, pista, aviso);
+  controles.appendChild(cerrar);
+  raiz.replaceChildren(titulo, linea, estado, avisoVuelo, controles, aviso);
 
   const porcentaje = () => Number(deslizador.value);
   function valorEnPalabras() {
@@ -93,10 +95,8 @@ export function crearVistaHistoria({ documento, raiz, textos, logica, acciones =
     valorEnPalabras();
     acciones.alMoverCortina?.(porcentaje() / 100);
   });
-  boton.addEventListener("click", () => {
-    if (boton.getAttribute("aria-disabled") === "true") return;
-    acciones.alVerRecorrido?.();
-  });
+  boton.addEventListener("click", () => acciones.alVerRecorrido?.());
+  cerrar.addEventListener("click", () => acciones.alCerrar?.());
 
   function ponerVuelos(vuelos, elegido) {
     const firma = vuelos.map((v) => v.periodo).join("|");
@@ -113,7 +113,7 @@ export function crearVistaHistoria({ documento, raiz, textos, logica, acciones =
     if (elegido) selector.value = elegido;
   }
 
-  // `nuevo`: el modelo de `modeloCortina` o `null` (otro modo: la tarjeta y la franja se ocultan).
+  // `nuevo`: el modelo de `modeloCortina` o `null` (sin comparación: la tarjeta y la franja se ocultan).
   function poner(nuevo) {
     modelo = nuevo;
     if (nuevo === null) {
@@ -136,11 +136,6 @@ export function crearVistaHistoria({ documento, raiz, textos, logica, acciones =
       colocar();
       valorEnPalabras();
     }
-    boton.setAttribute("aria-disabled", String(!nuevo.boton.activo));
-    pista.textContent = nuevo.boton.pista ?? "";
-    pista.toggleAttribute("hidden", !nuevo.boton.pista);
-    if (nuevo.boton.pista) boton.setAttribute("aria-describedby", "historia-pista");
-    else boton.removeAttribute("aria-describedby");
   }
 
   // `texto`: el aviso de fallo del vuelo, o `null` para ocultarlo.
@@ -149,5 +144,12 @@ export function crearVistaHistoria({ documento, raiz, textos, logica, acciones =
     avisoVuelo.toggleAttribute("hidden", typeof texto !== "string");
   }
 
-  return { poner, avisarVuelo, fraccion: () => porcentaje() / 100 };
+  // Al abrir la comparación el foco va al selector (o al botón si no hay vuelos); al cerrar el
+  // reproductor, a «Ver vuelo a vuelo».
+  function enfocar(donde = "inicio") {
+    const destino = donde === "reproductor" || campo.getAttribute?.("hidden") !== null ? boton : selector;
+    destino.focus?.({ preventScroll: true });
+  }
+
+  return { poner, avisarVuelo, enfocar, fraccion: () => porcentaje() / 100 };
 }

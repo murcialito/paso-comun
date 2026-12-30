@@ -65,3 +65,17 @@ Componentes de `site/estilo.css` añadidos por la historia #862 (ADR 0157). Dise
 - `pc-recorrido__tarjeta`: año (`--text-md`, `--text-xl` desde 600 px), línea del vuelo en `--color-muted`, botón de reproducir en `--color-accent` (44 px) y deslizador.
 - `pc-recorrido__deslizador`, `pc-recorrido__marcas` y `pc-recorrido__tramo`: `input type="range"` transparente de 44 px de alto sobre las marcas (`--color-muted`; las ya vistas, `--color-accent`). `pc-recorrido__tramo--corte` es el hueco con dos rayas oblicuas antes de la serie reciente.
 - `pc-ficha__recorrido`: botón de la ficha «Ver cómo ha cambiado», `pc-boton` con un triángulo de reproducir en `--color-accent`.
+
+## Pestañas del visor
+
+Componentes de `site/estilo.css` añadidos o cambiados por la historia #1126 (ADR 0181). Diseño: [`../diseno/pestanas-visor.md`](../diseno/pestanas-visor.md). Sin tokens nuevos.
+
+- `pc-modos`: ahora son las pestañas Conoce, Recorre y Cuida (`aria-label="Pestañas del mapa"`). Usan tabindex itinerante: las flechas izquierda y derecha, Inicio y Fin mueven el foco entre ellas.
+- `pc-conoce` y `pc-conoce__enlace`: la tarjeta de Conoce en el dock, tras la leyenda, con «Las vías, una a una» y «La historia de la red». Cada enlace va en `--color-accent`, en negrita, con una flecha detrás. Mínimo `--tap` de alto. Sustituye a la fila de invitación de la cabecera (`pc-invitacion`, retirada).
+- `pc-ficha .pc-historia`: la tarjeta de la comparación de vuelos dentro de la ficha, entre la cabecera y el cuerpo, sobre `--color-surface-2`. `pc-historia__cerrar` es el botón de texto «Cerrar la comparación». Con `body[data-comparacion="abierta"]` se ocultan el ajuste de fondo y el botón de la ficha; en móvil, también el cuerpo de la ficha.
+- `pc-fuentes__linea`, `pc-fuentes__entidades`, `pc-fuentes__boton` y `pc-fuentes__texto`: el pie de atribución de las hojas en móvil. Llevan las entidades en una línea y un botón «Fuentes» (`aria-expanded`, `aria-controls`) que despliega el texto literal. Escape lo pliega.
+- `pc-atrib-entidades`: las entidades delante del botón «Fuentes» del mapa (`pc-atrib-control`, #884) en móvil. Si no caben en una línea pasan a dos, nunca cortados. En escritorio la atribución se ve íntegra.
+
+### Tramos por comprobar sobre la vía pecuaria (#1126)
+
+Punto claro `#f5f5f5` con contorno grafito `#24272a` (tokens `--capa-indicio`, `--capa-candidato`, `--capa-hilo-indicio` y sus `-halo`). Se ve sobre el azul de la vía en los dos temas, sobre la ortofoto y sobre el mapa, y sigue siendo neutro (#1108).

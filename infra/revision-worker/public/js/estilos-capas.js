@@ -39,10 +39,11 @@ const claro = {
   // Trazado histórico (planimetrías): discontinua.
   trazadoHistorico: { color: "#e3a6d0", weight: 3, opacity: 1, dashArray: "10 7", lineCap: "butt", halo: { color: "#2a1424", extra: 3, opacity: 0.6 } },
   // Tramos por comprobar (indicios): punteado; la confianza sube con el tamaño y la densidad del
-  // punto. Color neutro (grafito con halo claro) desde #1108: es estado, no alarma.
-  indicioBaja: { color: "#666c72", weight: 5, opacity: 0.85, dashArray: "1 12", lineCap: "round", halo: { color: "#ffffff", extra: 3, opacity: 0.9, dashArray: "1 12" } },
-  indicioMedia: { color: "#666c72", weight: 7, opacity: 0.95, dashArray: "1 11", lineCap: "round", halo: { color: "#ffffff", extra: 3, opacity: 0.9, dashArray: "1 11" } },
-  indicioAlta: { color: "#666c72", weight: 9, opacity: 1, dashArray: "1 10", lineCap: "round", halo: { color: "#ffffff", extra: 3, opacity: 0.9, dashArray: "1 10" } },
+  // punto. Color neutro desde #1108: es estado, no alarma. Desde #1126, punto claro con contorno
+  // grafito: se lee sobre el azul de la vía pecuaria (claro y oscuro), la ortofoto y el mapa.
+  indicioBaja: { color: "#f5f5f5", weight: 5, opacity: 0.85, dashArray: "1 12", lineCap: "round", halo: { color: "#24272a", extra: 3, opacity: 0.9, dashArray: "1 12" } },
+  indicioMedia: { color: "#f5f5f5", weight: 7, opacity: 0.95, dashArray: "1 11", lineCap: "round", halo: { color: "#24272a", extra: 3, opacity: 0.9, dashArray: "1 11" } },
+  indicioAlta: { color: "#f5f5f5", weight: 9, opacity: 1, dashArray: "1 10", lineCap: "round", halo: { color: "#24272a", extra: 3, opacity: 0.9, dashArray: "1 10" } },
   // Indicio revisado a mano «sin confirmar» (historia #736): no desaparece, pero se lee distinto de
   // los tres de confianza (punteado azul) y del atenuado de #478 (el mismo estilo, más fino):
   // gris, raya corta discontinua de cabo recto y menos opacidad. No es parte del sistema de diseño.
@@ -52,7 +53,7 @@ const claro = {
   // Historia #825: capa informativa (prioridad baja); menos enfática que `indicioBaja` y distinta
   // de `indicioSinConfirmar`. Valor inicial a revisar con el fundador (ADR 0145).
   indicioInformativo: { color: "#9db8a4", weight: 3, opacity: 0.75, dashArray: "2 8", lineCap: "round", halo: { color: "#17201a", extra: 3, opacity: 0.45, dashArray: "2 8" } },
-  candidato: { color: "#666c72", weight: 4, opacity: 1, dashArray: "14 6 2 6", lineCap: "butt", halo: { color: "#ffffff", extra: 3, opacity: 0.9, dashArray: "14 6 2 6" } },
+  candidato: { color: "#f5f5f5", weight: 4, opacity: 1, dashArray: "14 6 2 6", lineCap: "butt", halo: { color: "#24272a", extra: 3, opacity: 0.9, dashArray: "14 6 2 6" } },
   // Montes de utilidad pública (historia #226): capa de contexto, no indicio. Contorno verde fino y
   // continuo con relleno tenue y halo discreto; sin punteado.
   montesUtilidadPublica: { color: "#3c8d4f", weight: 2, opacity: 0.95, dashArray: null, lineCap: "round", halo: { color: "#0f1f13", extra: 2, opacity: 0.4 } },

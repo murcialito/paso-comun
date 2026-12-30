@@ -1,4 +1,5 @@
-// Modo Historia (historia #864, ADR 0161): cortina entre un vuelo antiguo y la ortofoto actual.
+// Comparación de vuelos (historia #864, ADR 0161; desde #1126, ADR 0181, en la ficha de un tramo):
+// cortina entre un vuelo antiguo y la ortofoto actual.
 // Lógica pura: sin DOM, sin imports y sin globales. La importa solo app.js, que la inyecta en el
 // controlador (`vuelosDeCortina`, `modeloCortina`), en la vista de la tarjeta (textos de la línea y
 // del deslizador) y en el mapa (`posicionAClip`).
@@ -122,17 +123,18 @@ export function valorDeCortina(textos, porcentaje, periodo) {
   return rellenar(textos.valor, { p: Math.round(porcentaje), periodo });
 }
 
-// Modelo de la tarjeta del modo (puro). `tabla`: `undefined` mientras se carga el fichero del
-// municipio, `null` si no tiene `recorrido`; `zoom` y `zoomMinimo`: el del mapa y el de la cortina;
-// `pedido`: el periodo elegido (o del enlace); `conRecorrido`: hay un tramo abierto con recorrido.
-// `estado`: «sinDatos» (sin municipio o sin vuelos), «cargando», «lejos» (falta zoom) o «lista».
-export function modeloCortina({ municipio, tabla, zoom, zoomMinimo, pedido = null, conRecorrido = false, textos }) {
-  const boton = { activo: conRecorrido === true, pista: conRecorrido === true ? null : textos.sinTramo };
-  const base = { vuelos: [], vuelo: null, linea: null, boton };
-  if (municipio !== true) return { ...base, estado: "sinDatos", mensaje: textos.sinDatos };
+// Modelo de la tarjeta de la comparación (puro). Solo existe con la ficha de un tramo con
+// recorrido abierta (ADR 0181), así que el botón del reproductor siempre está activo. `tabla`:
+// `undefined` mientras se carga el fichero del municipio, `null` si no tiene `recorrido`; `zoom` y
+// `zoomMinimo`: el del mapa y el de la cortina; `pedido`: el periodo elegido (o del enlace).
+// `estado`: «cargando», «sinVuelos» (sin municipio o sin vuelos del IGN aptos para la cortina: los de
+// la IDEM siguen en el reproductor), «lejos» (falta zoom) o «lista».
+export function modeloCortina({ municipio, tabla, zoom, zoomMinimo, pedido = null, textos }) {
+  const base = { vuelos: [], vuelo: null, linea: null };
+  if (municipio !== true) return { ...base, estado: "sinVuelos", mensaje: textos.sinVuelos };
   if (tabla === undefined) return { ...base, estado: "cargando", mensaje: textos.cargando };
   const vuelos = vuelosDeCortina(tabla);
-  if (vuelos.length === 0) return { ...base, estado: "sinDatos", mensaje: textos.sinDatos };
+  if (vuelos.length === 0) return { ...base, estado: "sinVuelos", mensaje: textos.sinVuelos };
   const vuelo = vueloInicial(vuelos, pedido);
   // Sin zoom suficiente no hay cortina: la línea no diría la verdad, solo queda el selector.
   if (Number.isFinite(zoomMinimo) && !(Number.isFinite(zoom) && zoom >= zoomMinimo)) {

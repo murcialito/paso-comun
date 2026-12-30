@@ -113,7 +113,8 @@ def test_ca1_historia_1_abre_el_reproductor_y_sin_el_nada_cambia(tmp_path: Path)
     # Los enlaces de antes siguen leyéndose igual (tests de #185, #405, #459 y #856).
     assert_node_tests_pass("H185 CA|H856 CA9:", tmp_path)
     app = (SITE / "app.js").read_text(encoding="utf-8")
-    assert "controlador.iniciar(leerEnlace(location.search));" in app
+    # #1126: los enlaces antiguos pasan antes por `normalizarEnlace`; `historia=1` llega igual.
+    assert "controlador.iniciar(normalizarEnlace(leerEnlace(location.search)));" in app
 
 
 def test_ca2_boton_ver_como_ha_cambiado_en_la_ficha(tmp_path: Path) -> None:

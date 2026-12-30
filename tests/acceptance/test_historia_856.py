@@ -108,7 +108,8 @@ def test_ca1_barra_de_modos_con_botones_pulsables_y_sin_interruptores_a_la_vista
     raiz = _arbol()
     barra = _por_id(raiz, "modos")
     assert (
-        barra.attrs.get("role") == "toolbar" and barra.attrs.get("aria-label") == "Modos del mapa"
+        barra.attrs.get("role") == "toolbar"
+        and barra.attrs.get("aria-label") == "Pestañas del mapa"  # #1126: los modos son pestañas
     )
     boton = _declaraciones_de(".pc-modos__boton")
     assert _px(boton["min-height"]) >= 44 and _px(boton["min-width"]) >= 44
@@ -154,8 +155,11 @@ def test_ca3_base_casi_monocroma_camino_en_color_y_hueco_ambar_con_etiqueta(tmp_
     `estilos-capas.js` y los fija el ADR."""
     assert_node_tests_pass("H856 CA3:", tmp_path, minimum=2)
     css = ESTILO.read_text(encoding="utf-8")
+    # #1126: la base atenuada vale para las tres pestañas (Conoce, Recorre y Cuida).
+    for modo in ("conoce", "recorre"):
+        assert f'body[data-modo="{modo}"] #mapa .pc-fondo--mapa,' in css, modo
     assert re.search(
-        r'body\[data-modo="caminos"\] #mapa \.pc-fondo--mapa \{ opacity: 0\.\d+; \}', css
+        r'body\[data-modo="cuida"\] #mapa \.pc-fondo--mapa \{ opacity: 0\.\d+; \}', css
     )
     # La atribución de Leaflet sube por encima del dock en móvil (nunca queda tapada).
     assert "--modos-alto" in _movil(css)
@@ -358,8 +362,8 @@ def test_ca14_paleta_hilo_roto_sin_rojo_y_contraste(tmp_path: Path) -> None:
     # Las muestras siguen la paleta con tokens del sistema de diseño (copia fiel en docs/).
     for ruta in (SITE / "css" / "tokens.css", RAIZ / "docs/design-system/site/css/tokens.css"):
         tokens = ruta.read_text(encoding="utf-8")
-        # #1108: el estado de los caminos es neutro, sin ámbar.
-        assert "--capa-hilo-camino: #0072b2" in tokens and "--capa-hilo-indicio: #666c72" in tokens
+        # #1108: el estado de los caminos es neutro, sin ámbar; #1126: punto claro con contorno.
+        assert "--capa-hilo-camino: #0072b2" in tokens and "--capa-hilo-indicio: #f5f5f5" in tokens
 
 
 def test_ca15_invariantes_sobre_la_estructura_nueva() -> None:
@@ -373,7 +377,12 @@ def test_ca15_invariantes_sobre_la_estructura_nueva() -> None:
     html = INDEX.read_text(encoding="utf-8")
     # Aviso fijo y aviso del panel.
     assert "Cartografía informativa, no es un deslinde;" in html  # #1108
-    assert "<strong>Aviso:</strong> la capa de vías pecuarias es cartografía" in html
+    # #1126: el aviso de NOTICE va en la línea de licencias, con la atribución de la capa.
+    assert (
+        "Vías pecuarias (Comunidad de Madrid, CC BY 4.0): es cartografía de carácter informativo,"
+        " no un deslinde." in html
+    )
+    assert "<strong>Aviso:</strong>" not in html
     # Atribución visible: pies de las hojas y control de Leaflet por encima del dock.
     assert 'id="panel-atribucion"' in html and 'id="ficha-atribucion"' in html
     # Palabras vetadas y referencias catastrales: ni en el HTML ni en los módulos nuevos.

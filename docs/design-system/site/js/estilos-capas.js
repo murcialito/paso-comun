@@ -14,9 +14,9 @@
       // 3. Trazado histórico (planimetrías 1870-1880): discontinua
       trazadoHistorico: { color: '#e3a6d0', weight: 3,   opacity: 1,   dashArray: '10 7',  lineCap: 'butt',  halo: { color: '#2a1424', extra: 3, opacity: 0.6 } },
       // 4. Indicios de corte: punteado; la confianza sube con el tamaño y la densidad del punto
-      indicioBaja:      { color: '#666c72', weight: 5,   opacity: 0.85, dashArray: '1 12', lineCap: 'round', halo: { color: '#ffffff', extra: 3, opacity: 0.9, dashArray: '1 12' } },
-      indicioMedia:     { color: '#666c72', weight: 7,   opacity: 0.95, dashArray: '1 11', lineCap: 'round', halo: { color: '#ffffff', extra: 3, opacity: 0.9, dashArray: '1 11' } },
-      indicioAlta:      { color: '#666c72', weight: 9,   opacity: 1,   dashArray: '1 10',  lineCap: 'round', halo: { color: '#ffffff', extra: 3, opacity: 0.9, dashArray: '1 10' } }
+      indicioBaja:      { color: '#f5f5f5', weight: 5,   opacity: 0.85, dashArray: '1 12', lineCap: 'round', halo: { color: '#24272a', extra: 3, opacity: 0.9, dashArray: '1 12' } },
+      indicioMedia:     { color: '#f5f5f5', weight: 7,   opacity: 0.95, dashArray: '1 11', lineCap: 'round', halo: { color: '#24272a', extra: 3, opacity: 0.9, dashArray: '1 11' } },
+      indicioAlta:      { color: '#f5f5f5', weight: 9,   opacity: 1,   dashArray: '1 10',  lineCap: 'round', halo: { color: '#24272a', extra: 3, opacity: 0.9, dashArray: '1 10' } }
     },
     seleccionHalo: { claro: '#ffffff', oscuro: '#e8ebe8' }
   };

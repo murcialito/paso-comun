@@ -167,25 +167,50 @@ export function unirAtribuciones(lista, config, unida) {
   return lista.flatMap((t, i) => (i === primera ? [unida.texto] : frases.includes(t) ? [] : [t]));
 }
 
-// Lista completa de atribuciones a mostrar: las del fondo activo siempre, la de la cobertura
-// si está dibujada, y la de cada capa solo si está cargada en el mapa y activa.
-export function atribucionesVisibles(config, estado) {
-  const fondo = config.fondos.find((f) => f.id === estado.fondo) ?? config.fondos[0];
-  const deCapas = config.capas
+// Capas cuya atribución se muestra: cargadas en el mapa y activas, sin las derivadas cuya fuente
+// ya está (historia #825: comparten la atribución de su fuente; no se repite).
+function capasAtribuidas(config, estado) {
+  return config.capas
     .filter((capa) => {
       const e = estado.capas[capa.id];
       return Boolean(e && e.cargada && e.visible);
     })
-    // Historia #825: una capa derivada comparte la atribución de su fuente; no se repite.
     .filter((capa) => {
       const fuente = capa.datosDe === undefined ? undefined : estado.capas[capa.datosDe];
       return !(fuente && fuente.cargada && fuente.visible);
-    })
-    .map((capa) => capa.atribucion);
+    });
+}
+
+// Lista completa de atribuciones a mostrar: las del fondo activo siempre, la de la cobertura
+// si está dibujada, y la de cada capa solo si está cargada en el mapa y activa.
+export function atribucionesVisibles(config, estado) {
+  const fondo = config.fondos.find((f) => f.id === estado.fondo) ?? config.fondos[0];
+  const deCapas = capasAtribuidas(config, estado).map((capa) => capa.atribucion);
   const cobertura = estado.cobertura ? [config.cobertura.atribucion] : [];
   // Historia #864: la del vuelo de la cortina, literal del SCNE, junto a la del fondo (la ortofoto).
   const cortina = typeof estado.cortina?.atribucion === "string" ? [estado.cortina.atribucion] : [];
   return unirAtribuciones([...cortina, ...fondo.atribuciones, ...cobertura, ...deCapas], config, config.atribucionUnida);
+}
+
+// Historia #1126 (CA9): entidad de la atribución de un vuelo, por el dominio con que acaba (tabla
+// cerrada de `config.historia.entidades`); sin dominio conocido, la atribución entera.
+export function entidadDelVuelo(config, atribucion) {
+  const fila = (config.historia?.entidades ?? []).find((e) => atribucion.trimEnd().endsWith(e.dominio));
+  return fila ? fila.entidad : atribucion;
+}
+
+// Historia #1126 (CA9): entidades de las atribuciones visibles, sin repetir y en el mismo orden (el
+// vuelo de la cortina, el fondo, la cobertura y las capas), para la línea compacta en móvil. Mismo
+// filtro que `atribucionesVisibles`: ninguna atribución se queda sin su entidad.
+export function entidadesVisibles(config, estado) {
+  const fondo = config.fondos.find((f) => f.id === estado.fondo) ?? config.fondos[0];
+  const lista = [
+    ...(typeof estado.cortina?.atribucion === "string" ? [entidadDelVuelo(config, estado.cortina.atribucion)] : []),
+    fondo.entidad,
+    ...(estado.cobertura ? [config.cobertura.entidad] : []),
+    ...capasAtribuidas(config, estado).map((capa) => capa.entidad),
+  ];
+  return lista.filter((t, i) => typeof t === "string" && t !== "" && lista.indexOf(t) === i);
 }
 
 // Texto sin tildes ni mayúsculas, para buscar «chinchon» y encontrar «Chinchón».
@@ -1046,10 +1071,12 @@ export function crearControlador({
   // Historia #865 (modo Ruta): `{ tramosDeCinta, longitudKm, vista: { poner(modelo), marcar(id) } }`
   // de cinta.js y vista-cinta.js, inyectado por app.js. Sin él no hay tarjeta ni cinta.
   ruta = null,
-  // Historia #864 (modo Historia, ADR 0161): `{ modelo, textos, zoomMinimo, vista: { poner(modelo) } }`
-  // con `modelo` = `modeloCortina` de cortina.js y la vista de vista-cortina.js, inyectado por app.js.
-  // Sin él (o sin la marca de sus textos) no hay tarjeta ni cortina. `avisoVuelo` (#912): el texto
-  // del aviso de fallo de la cortina, o `null` si su marca no está (no se muestra nada).
+  // Historia #864 (ADR 0161; desde #1126, ADR 0181, la comparación de la ficha de un tramo):
+  // `{ modelo, textos, zoomMinimo, fondo, paleta, vista: { poner(modelo) } }` con `modelo` =
+  // `modeloCortina` de cortina.js, `fondo` = `FONDO_CORTINA` de modos.js y la vista de
+  // vista-cortina.js, inyectado por app.js. Sin él (o sin la marca de sus textos) no hay comparación
+  // y el botón de la ficha abre el reproductor. `avisoVuelo` (#912): el texto del aviso de fallo de
+  // la cortina, o `null` si su marca no está (no se muestra nada).
   historia = null,
 }) {
   const estado = {
@@ -1097,6 +1124,9 @@ export function crearControlador({
     // dibujada (`{ periodo, capa, atribucion, ine }`) o null.
     vuelo: null,
     cortina: null,
+    // Historia #1126 (ADR 0181): comparación abierta en la ficha: lo que había antes de abrirla
+    // (`{ fondo, paleta, fondoElegido }`) o null.
+    comparacion: null,
     capasMunicipioListas: null, // ine cuyas capas por municipio ya terminaron de cargar (o fallar)
   };
   for (const capa of config.capas) {
@@ -1124,7 +1154,7 @@ export function crearControlador({
   const quiereCapaZona = (capa) =>
     !soloEncendidas || estado.capas[capa.id].visible || derivadasDe(capa).some((d) => estado.capas[d.id].visible) ||
     // #864: su tabla `recorrido`. #1108: y para abrir el tramo de un enlace, aunque nazcan apagados.
-    (capa.id === CAPA_INDICIOS_RUTA && (rutaConVia() || enHistoria() || estado.tramoPendiente));
+    (capa.id === CAPA_INDICIOS_RUTA && (rutaConVia() || enComparacion() || estado.tramoPendiente));
   const claveZona = (capaId, ine) => `${capaId}|${ine}`;
   // Historia #825: una capa derivada (`datosDe`) no tiene fichero propio; se alimenta del de su
   // fuente. `ficheroDe` es la capa cuyo fichero se pide; `derivadasDe`, las que reparten el suyo.
@@ -1147,8 +1177,9 @@ export function crearControlador({
 
   function actualizarAtribuciones() {
     const lista = atribucionesVisibles(config, estado);
-    mapa.ponerAtribuciones(lista);
-    vista.ponerAtribuciones?.(lista); // pie de las hojas en móvil (#185)
+    const entidades = entidadesVisibles(config, estado); // #1126: línea compacta en móvil
+    mapa.ponerAtribuciones(lista, entidades);
+    vista.ponerAtribuciones?.(lista, entidades); // pie de las hojas en móvil (#185)
     refrescarModo(); // #856: se llama tras cada cambio de capa visible, cargada o de fondo
   }
 
@@ -1180,27 +1211,29 @@ export function crearControlador({
     vista.ponerMas?.(n, n === 1 ? config.textos.masCapa : conNumero(config.textos.masCapas, n));
   }
 
-  // Elegir un modo aplica sus capas (por la misma vía que el interruptor), su fondo, su paleta y sus
-  // rótulos. Elegir el modo que ya está activo no hace nada: los cambios de la persona se
-  // conservan mientras no cambie de modo (CA6). `forzar` lo aplica de nuevo (al arrancar).
+  // Elegir una pestaña aplica sus capas (por la misma vía que el interruptor), su fondo, su paleta y
+  // sus rótulos, sin memoria por pestaña (ADR 0181 §4). Elegir la que ya está activa no hace nada:
+  // los cambios de la persona se conservan mientras no cambie (CA6 de #856). `forzar` la aplica de
+  // nuevo (al arrancar). Se conservan la ficha abierta (y su capa encendida, #973), el seguimiento
+  // GPS y, en Recorre, la vía del tramo abierto; la comparación de vuelos se cierra (CA12 de #1126).
   function elegirModo(id, { forzar = false } = {}) {
     if (modos === null) return;
     const modo = modos.modoDe(modos.lista, id, modos.porDefecto);
     if (modo.id === estado.modo && !forzar) return;
     const cambia = estado.modo !== null && modo.id !== estado.modo;
-    // #973: el indicio con la ficha abierta se conserva al cambiar de modo (Ruta: su vía; Historia: su capa).
+    // #973: el indicio con la ficha abierta se conserva al cambiar de pestaña (Recorre: su vía; todas: su capa).
     const indicio = !forzar && cambia && estado.seleccion !== null ? estado.seleccion : null;
     const viaDelIndicio =
       indicio?.capaId === CAPA_INDICIOS_RUTA && modo.cinta === true
         ? estado.datos[CAPA_INDICIOS_RUTA]?.features.find((f) => String(f?.id) === String(indicio.id))?.properties?.tramo?.via ?? null
         : null;
     if (modo.cinta !== true) soltarVia(); // #865
-    if (modo.cortina !== true) estado.vuelo = null; // #864: el vuelo elegido es del modo Historia
+    // #1126 (CA12): la comparación se cierra sin restaurar: manda el fondo y la paleta de la pestaña.
+    if (cambia) cerrarComparacion({ restaurar: false, avisar: false });
     estado.modo = modo.id;
     const quiere = modos.visiblesDelModo(modo, config.capas);
-    if (indicio !== null && modo.ajustes.some((a) => a.id === "indicios" && a.capas?.includes(indicio.capaId))) {
-      quiere[indicio.capaId] = true; // Historia las apaga al entrar; la del indicio abierto se queda encendida
-    }
+    // #973, generalizado en #1126: la capa de la ficha abierta se queda encendida en cualquier pestaña.
+    if (indicio !== null) quiere[indicio.capaId] = true;
     for (const capa of config.capas) {
       cambiarCapa(capa.id, quiere[capa.id]);
       vista.marcarCapa?.(capa.id, quiere[capa.id]);
@@ -1220,17 +1253,11 @@ export function crearControlador({
     );
     vista.ponerModos?.(modos.lista.map((m) => ({ id: m.id, nombre: m.nombre })), modo.id);
     vista.ponerModoActivo?.(modo.id, modo.paleta);
+    vista.ponerConoce?.(modo.enlaces === true); // #1126: «Las vías, una a una» y «La historia de la red»
     ponerMas();
     refrescarModo();
-    refrescarRuta(); // #865: tarjeta del modo Ruta (o nada en los demás)
-    // #864: tarjeta y cortina del modo Historia (o nada en los demás). Su tabla de vuelos va en el
-    // fichero de indicios del municipio, que se pide aunque el ajuste esté apagado.
-    refrescarHistoria();
-    if (enHistoria() && estado.actual !== null) {
-      const municipio = estado.municipios.find((m) => m.ine === estado.actual);
-      const encuadre = mapa.encuadreActual?.() ?? municipio?.bbox;
-      if (encuadre) cargarZona(encuadre);
-    }
+    refrescarRuta(); // #865: tarjeta de Recorre (o nada en las demás)
+    refrescarHistoria(); // #864: sin comparación abierta, la tarjeta y la cortina se ocultan
     if (cambia) vista.anunciar?.(config.textos.modoActivo.replaceAll("{nombre}", modo.nombre));
     if (!forzar) avisarEnlace();
     if (viaDelIndicio !== null) {
@@ -1418,15 +1445,16 @@ export function crearControlador({
       alCambiarEnlace({ municipio: tramo === null ? null : municipio, tramo, modo, ...historia, via: estado.via, ...relato });
       return;
     }
-    // #864: en Historia, `vuelo=` con el periodo elegido (validado contra la tabla al cargarla).
-    const vuelo = enHistoria() && estado.vuelo !== null ? { vuelo: estado.vuelo } : {};
+    // #864, #1126: con la comparación abierta, `vuelo=` con el periodo elegido (validado contra la
+    // tabla al cargarla); es lo que dice en el enlace que la comparación está abierta.
+    const vuelo = enComparacion() && tramo !== null && estado.vuelo !== null ? { vuelo: estado.vuelo } : {};
     alCambiarEnlace({ municipio, tramo, modo, ...historia, ...vuelo, ...relato });
   }
 
   function ponerFondo(id, porPersona = false) {
     if (!config.fondos.some((f) => f.id === id)) return;
-    // #864: en un modo con cortina la base la fija el modo (la derecha es la ortofoto actual).
-    if (porPersona && modoActual()?.cortina === true && id !== modoActual().fondo) return;
+    // #864, #1126 (CA12): con la comparación abierta la base no cambia (la derecha es la ortofoto actual).
+    if (porPersona && estado.comparacion !== null && id !== fondoComparacion()) return;
     if (porPersona) estado.fondoElegido = true;
     estado.fondo = id;
     mapa.ponerFondo(id);
@@ -1574,7 +1602,8 @@ export function crearControlador({
         informativo: esCandidato(capa) ? null : informativoIndicio(propiedades, config),
         tramo: modeloTramo(capa, json, propiedades, id),
         // #862: solo con un recorrido válido; sin él, el modelo es el de siempre (sin la clave).
-        ...(recorridoDe(capa, propiedades, id) !== null ? { recorrido: true } : {}),
+        // #1126: con la comparación disponible (sus textos validados), el botón la abre.
+        ...(recorridoDe(capa, propiedades, id) !== null ? { recorrido: true, ...(historia !== null ? { comparar: true } : {}) } : {}),
       };
     }
     // Capa global (#406): el id del mapa lleva el municipio; la ficha recibe el id del fichero
@@ -1742,14 +1771,15 @@ export function crearControlador({
     mapa.reestilar?.(config.fichaVia.capaId, null);
     mapa.reestilar?.(CAPA_INDICIOS_RUTA, atenuadoZona(CAPA_INDICIOS_RUTA));
   }
-  // --- modo Historia (historia #864, ADR 0161) ----------------------------------------------
+  // --- comparación de vuelos (historia #864, ADR 0161; en la ficha desde #1126, ADR 0181) ------
   // La cortina enseña a la izquierda un vuelo antiguo del IGN de la tabla `recorrido` del municipio
-  // abierto (la de su fichero de indicios; si aún no está, la de sus tramos a verificar) y a la
-  // derecha la ortofoto actual. Sin municipio, sin tabla o sin zoom suficiente no hay capa ni
-  // teselas. Una sola capa a la vez; salir del modo la quita.
-  function enHistoria() {
-    return historia !== null && modoActual()?.cortina === true;
+  // abierto (la de su fichero de indicios; si aún no está, la de sus tramos revisados) y a la derecha
+  // la ortofoto actual. Solo existe con la ficha de un tramo con recorrido abierta y la comparación
+  // pedida. Sin municipio, sin tabla o sin zoom suficiente no hay capa ni teselas.
+  function enComparacion() {
+    return historia !== null && estado.comparacion !== null;
   }
+  const fondoComparacion = () => historia?.fondo ?? "ortofoto";
   // `undefined` mientras no se sabe (cargando), `null` si el municipio no tiene tabla.
   function tablaDeVuelos() {
     if (estado.actual === null) return null;
@@ -1768,13 +1798,11 @@ export function crearControlador({
   }
   function refrescarHistoria() {
     if (historia === null) return;
-    if (!enHistoria()) {
+    if (!enComparacion()) {
       historia.vista.poner(null);
       ponerCortina(null);
       return;
     }
-    const elegida = estado.seleccion === null ? null : featureSeleccionada();
-    const conRecorrido = elegida !== null && recorridoDe(elegida.capa, elegida.feature.properties ?? {}, estado.seleccion.id) !== null;
     const tabla = tablaDeVuelos();
     const modelo = historia.modelo({
       municipio: estado.actual !== null,
@@ -1782,16 +1810,63 @@ export function crearControlador({
       zoom: mapa.zoomActual?.() ?? null,
       zoomMinimo: historia.zoomMinimo,
       pedido: estado.vuelo,
-      conRecorrido,
       textos: historia.textos,
     });
-    // CA8: un vuelo del enlace (o elegido) que no está en la tabla ya cargada se olvida.
-    if (estado.vuelo !== null && tabla !== undefined && !modelo.vuelos.some((v) => v.periodo === estado.vuelo)) {
-      estado.vuelo = null;
-      avisarEnlace();
+    // CA8 de #864, CA13 de #1126: un vuelo del enlace (o elegido) que no está en la tabla ya cargada
+    // se olvida; sin vuelo pedido, el enlace lleva el que se ve (el más antiguo con cobertura).
+    if (tabla !== undefined) {
+      const periodo = modelo.vuelo?.periodo ?? null;
+      if (estado.vuelo !== periodo) {
+        estado.vuelo = periodo;
+        avisarEnlace();
+      }
     }
     historia.vista.poner(modelo);
     ponerCortina(modelo.estado === "lista" ? modelo.vuelo : null);
+  }
+  // Abre la comparación del tramo de la ficha (CA5 de #1126): guarda el fondo y la paleta, pone la
+  // ortofoto y el trazo fino y acerca el mapa si hace falta. False si no hay tramo con recorrido.
+  function abrirComparacion() {
+    if (historia === null) return false;
+    if (estado.comparacion !== null) return true;
+    const elegida = featureSeleccionada();
+    if (elegida === null || recorridoDe(elegida.capa, elegida.feature.properties ?? {}, estado.seleccion.id) === null) return false;
+    const paleta = modoActual()?.paleta ?? null;
+    estado.comparacion = { fondo: estado.fondo, paleta, fondoElegido: estado.fondoElegido };
+    ponerFondo(fondoComparacion());
+    const paletaComparacion = historia.paleta ?? "hiloFino";
+    mapa.ponerPaleta?.(paletaComparacion);
+    vista.ponerComparacion?.(true, paletaComparacion);
+    const zoom = mapa.zoomActual?.();
+    if (Number.isFinite(historia.zoomMinimo) && !(Number.isFinite(zoom) && zoom >= historia.zoomMinimo)) {
+      mapa.encuadrarRasgo?.(estado.seleccion.capaId, estado.seleccion.id);
+    }
+    // Su tabla de vuelos va en el fichero de indicios del municipio, que se pide aunque esté apagado.
+    if (estado.actual !== null) {
+      const municipio = estado.municipios.find((m) => m.ine === estado.actual);
+      const encuadre = mapa.encuadreActual?.() ?? municipio?.bbox;
+      if (encuadre) cargarZona(encuadre);
+    }
+    refrescarHistoria();
+    avisarEnlace();
+    return true;
+  }
+  // Cierra la comparación: quita la cortina y, con `restaurar`, vuelve al fondo y la paleta de antes
+  // (al cambiar de pestaña no se restaura: mandan los de la pestaña nueva). True si estaba abierta.
+  function cerrarComparacion({ restaurar = true, avisar = true } = {}) {
+    if (estado.comparacion === null) return false;
+    const previa = estado.comparacion;
+    estado.comparacion = null;
+    estado.vuelo = null;
+    refrescarHistoria();
+    vista.ponerComparacion?.(false, previa.paleta);
+    if (restaurar) {
+      ponerFondo(previa.fondo);
+      estado.fondoElegido = previa.fondoElegido;
+      if (previa.paleta !== null) mapa.ponerPaleta?.(previa.paleta);
+    }
+    if (avisar) avisarEnlace();
+    return true;
   }
   // Pone (o quita, con `null`) la capa del vuelo; la atribución del vuelo entra con la capa.
   function ponerCortina(vuelo) {
@@ -1821,7 +1896,7 @@ export function crearControlador({
   }
   // El selector de la tarjeta: el vuelo de la izquierda (y del enlace).
   function elegirVuelo(periodo) {
-    if (!enHistoria() || typeof periodo !== "string") return;
+    if (!enComparacion() || typeof periodo !== "string") return;
     estado.vuelo = periodo;
     refrescarHistoria();
     avisarEnlace();
@@ -1855,12 +1930,12 @@ export function crearControlador({
   function abrirFicha(capa, propiedades, id) {
     if (viaPulsadaEnRuta(capa, id)) return;
     cerrarRecorrido();
+    cerrarComparacion({ avisar: false }); // #1126: la comparación es del tramo de la ficha
     avisos.alCambiarFicha?.();
     quitarResaltadoVia();
     estado.seleccion = { capaId: capa.id, id };
     pintarFicha(modeloFicha(capa, estado.datos[capa.id], propiedades, id));
     ruta?.vista.marcar?.(capa.id === CAPA_INDICIOS_RUTA ? String(id) : null);
-    refrescarHistoria(); // #864: el botón del reproductor de la tarjeta
     avisarEnlace();
     prepararGpx(capa, id);
   }
@@ -1997,13 +2072,13 @@ export function crearControlador({
       return;
     }
     cerrarRecorrido();
+    cerrarComparacion({ avisar: false }); // #1126: con la ficha se va la comparación
     avisos.alCambiarFicha?.();
     quitarResaltadoVia();
     estado.seleccion = null;
     mapa.deseleccionar();
     vista.cerrarFicha(opciones);
     ruta?.vista.marcar?.(null);
-    refrescarHistoria(); // #864
     avisarEnlace();
   }
 
@@ -2334,6 +2409,7 @@ export function crearControlador({
     ++estado.peticion; // anula cargas en curso
     soltarVia(); // #865: la vía elegida en Ruta necesita sus municipios
     refrescarRuta();
+    cerrarComparacion({ avisar: false }); // #1126
     if (estado.seleccion !== null) {
       avisos.alCambiarFicha?.();
       estado.seleccion = null;
@@ -2371,7 +2447,8 @@ export function crearControlador({
   }
 
   // `tramo`: id de un indicio o tramo a verificar que abrir al terminar de cargar (enlace).
-  async function elegirMunicipio(ine, { tramo = null, historia = false } = {}) {
+  // `comparar` (#1126): con el tramo abierto, su comparación de vuelos (en `vuelo`, si se pide).
+  async function elegirMunicipio(ine, { tramo = null, historia = false, comparar = false, vuelo = null } = {}) {
     const municipio = estado.municipios.find((m) => m.ine === ine);
     if (!municipio) return;
     if (estado.actual === municipio.ine && tramo === null) {
@@ -2379,6 +2456,7 @@ export function crearControlador({
       return;
     }
     const peticion = ++estado.peticion;
+    cerrarComparacion({ avisar: false }); // #1126: otro municipio, otra tabla
     if (estado.seleccion !== null) {
       avisos.alCambiarFicha?.();
       estado.seleccion = null;
@@ -2462,8 +2540,14 @@ export function crearControlador({
       await viasPendiente;
       if (peticion !== estado.peticion) return;
       // #862: con `historia=1`, el reproductor; sin recorrido válido, la ficha de siempre y el
-      // enlace ya se reescribió sin `historia` (lo hace abrirFicha).
-      if (abrirTramo(tramo) === true && historia === true) abrirRecorrido({ desdeEnlace: true });
+      // enlace ya se reescribió sin `historia` (lo hace abrirFicha). #1126: antes, la comparación.
+      if (abrirTramo(tramo) === true) {
+        if (comparar === true) {
+          estado.vuelo = vuelo;
+          if (!abrirComparacion()) estado.vuelo = null;
+        }
+        if (historia === true) abrirRecorrido({ desdeEnlace: true });
+      }
     }
   }
 
@@ -2567,17 +2651,18 @@ export function crearControlador({
   // `via` (#865): id de una vía pecuaria del enlace; solo se usa en un modo con cinta (Ruta). Una
   // desconocida o sin municipios con datos se ignora. Con municipio y tramo, la ficha del tramo
   // se abre como siempre y la vía se resalta sin volver a encuadrar.
-  // `vuelo` (#864): periodo del vuelo de la izquierda del enlace; solo en un modo con cortina. Si no
-  // está en la tabla del municipio, se ignora al cargarla y el enlace se reescribe sin él.
+  // `vuelo` (#864): periodo del vuelo de la izquierda del enlace; desde #1126 solo con `comparar`
+  // (comparación del tramo abierta). Si no está en la tabla del municipio, se ignora al cargarla y el
+  // enlace se reescribe sin él.
   async function iniciar(enlace = {}) {
     await iniciarVisor(enlace);
     if (enlace.relato === "red") await abrirRelatoRed();
     ofrecerRelatoRed();
   }
 
-  async function iniciarVisor({ municipio = null, tramo = null, modo = null, historia = false, via = null, vuelo = null } = {}) {
+  async function iniciarVisor({ municipio = null, tramo = null, modo = null, historia = false, via = null, vuelo = null, comparar = false } = {}) {
     if (modos !== null) elegirModo(modo ?? modos.porDefecto, { forzar: true });
-    if (vuelo !== null && enHistoria()) estado.vuelo = vuelo;
+    const opciones = { tramo, ...(historia === true ? { historia } : {}), ...(comparar === true && tramo !== null ? { comparar, vuelo } : {}) };
     actualizarAtribuciones();
     const kitCargado = cargarKit(); // en paralelo al índice; nunca rechaza
     let municipios;
@@ -2605,7 +2690,7 @@ export function crearControlador({
       const conocida = estado.vias ? estado.vias.porId.get(via) : undefined;
       if (conocida && conMunicipio && (conocida.municipios ?? []).includes(municipio)) {
         estado.via = conocida.id; // así la zona del municipio ya pide los de la vía
-        await elegirMunicipio(municipio, historia === true ? { tramo, historia } : { tramo });
+        await elegirMunicipio(municipio, opciones);
         if (estado.via === conocida.id) {
           refrescarRuta();
           pintarViaDeRuta({ encuadrar: tramo === null });
@@ -2616,7 +2701,7 @@ export function crearControlador({
       if (conocida && (await elegirVia(conocida.id, { anunciar: false }))) return;
     }
     if (conMunicipio) {
-      await elegirMunicipio(municipio, historia === true ? { tramo, historia } : { tramo });
+      await elegirMunicipio(municipio, opciones);
     } else {
       verEspana();
     }
@@ -2685,6 +2770,8 @@ export function crearControlador({
     cerrarFicha,
     abrirRecorrido: () => abrirRecorrido(),
     cerrarRecorrido,
+    abrirComparacion, // #1126
+    cerrarComparacion: () => cerrarComparacion(), // #1126
     abrirAviso,
     puedeAvisar,
     cerrarAviso,

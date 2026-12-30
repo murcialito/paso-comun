@@ -38,7 +38,7 @@ CAPTURAS = RAIZ / "docs" / "diseno" / "capturas" / "ruta-865"
 NUEVOS = ("cinta.js", "vista-cinta.js")
 # Literales del comentario de la issue (#865), tal cual.
 LITERALES = (
-    "Ruta",
+    "Recorre",  # #1126 (ADR 0181): el modo Ruta es la pestaña Recorre
     "Elige una vía pecuaria",
     "Tramo por comprobar",
     "Sin marcas automáticas en las fuentes consultadas",
@@ -70,13 +70,14 @@ def test_ca1_boton_ruta_y_enlace_modo_ruta(tmp_path: Path) -> None:
     44 px, `aria-pressed`) y `?modo=ruta` abre el modo; Caminos sigue por defecto."""
     assert_node_tests_pass("H865 CA1:", tmp_path)
     modos = (SITE / "modos.js").read_text(encoding="utf-8")
-    assert re.findall(r'^    id: "([a-z]+)"', modos, re.MULTILINE) == [
-        "caminos",
-        "ruta",
-        "historia",  # historia #864
-    ]
-    assert 'nombre: "Ruta"' in _bloque_modo("ruta")
-    assert 'MODO_POR_DEFECTO = "caminos"' in modos
+    # #1126 (ADR 0181): Caminos, Ruta e Historia son hoy Conoce, Recorre y Cuida; Recorre va tras
+    # Conoce, que es la de por defecto, y `?modo=ruta` la abre por `normalizarEnlace`.
+    assert re.findall(r'^    id: "([a-z]+)"', modos, re.MULTILINE) == ["conoce", "recorre", "cuida"]
+    assert 'nombre: "Recorre"' in _bloque_modo("recorre")
+    assert 'MODO_POR_DEFECTO = "conoce"' in modos
+    enlace = (SITE / "enlace.js").read_text(encoding="utf-8")
+    assert 'const MODO_RUTA = "ruta";' in enlace
+    assert "modo === MODO_RUTA || modo === MODO_RECORRE" in enlace
     assert re.search(
         r"\.pc-modos__boton \{[^}]*min-height: var\(--tap\);", ESTILO.read_text("utf-8")
     )
@@ -146,7 +147,7 @@ def test_ca7_paleta_ajustes_y_atribuciones(tmp_path: Path) -> None:
     verificar» (desde #1108, «Estado de los caminos») y Mapa/Ortofoto,
     el «+N» y las atribuciones de siempre."""
     assert_node_tests_pass("H865 CA7:", tmp_path)
-    bloque = _bloque_modo("ruta")
+    bloque = _bloque_modo("recorre")
     assert 'paleta: "hiloRoto"' in bloque and 'fondo: "mapa"' in bloque
     assert "ESTADO_CAMINOS" in bloque  # #1108: el control común
 
@@ -184,7 +185,7 @@ def test_ca9_candidatos_fuera_y_capas_del_modo(tmp_path: Path) -> None:
     `camino_actual` y `discrepancias`, no `candidatos`."""
     assert_node_tests_pass("H865 CA9:", tmp_path)
     # #1108: el modo ofrece los dos, apagados hasta encender el control.
-    bloque = _bloque_modo("ruta")
+    bloque = _bloque_modo("recorre")
     assert (
         'capas: Object.freeze(["vias_pecuarias", "camino_actual", "discrepancias", "candidatos"])'
         in bloque

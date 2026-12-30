@@ -28,7 +28,9 @@ def test_ca1_plegada_ocupa_una_fila_de_44px() -> None:
     no ocupa más de una fila de 44 px."""
     movil = _movil()
     assert re.search(r"\.pc-atrib--plegada\s*\{\s*display:\s*none", movil)
-    assert re.search(r"\.pc-atrib-control\s*\{\s*display:\s*block", movil)
+    # #1126: la fila plegada lleva los titulares y el botón «Fuentes» en línea (flex), una píldora
+    # de una fila con el botón de 44 px.
+    assert re.search(r"\.pc-atrib-control\s*\{\s*display:\s*flex", movil)
     boton = re.search(r"\.pc-atrib-boton\s*\{([^}]*)\}", CSS)
     assert boton and "min-height: var(--tap)" in boton.group(1)
 

@@ -99,12 +99,19 @@ def test_ca4_portada(tmp_path: Path) -> None:
     for bloque in bloques:
         minusculas = bloque.lower()
         assert all(raiz in minusculas for raiz in ("conoce", "recorr", "cuida")), bloque
-    assert 'href="?modo=ruta"' in cabecera.group(0)
-    assert 'href="divulgacion/vias-de-la-comarca.html"' in cabecera.group(0)
-    assert "Recorre una vía" in cabecera.group(0) and "Las vías, una a una" in cabecera.group(0)
+    # #1126 (ADR 0181): la entrada a recorrer una vía es la pestaña Recorre y «Las vías, una a una»
+    # pasa de la cabecera a la tarjeta de Conoce, que se ve en la primera pantalla (en móvil, en el
+    # dock, sin tapar el mapa).
+    assert re.search(r'id: "recorre",\s*nombre: "Recorre"', _texto("modos.js"))
+    conoce = re.search(
+        r'<section class="pc-conoce" id="conoce"[^>]*>.*?</section>', html, re.DOTALL
+    )
+    assert conoce is not None
+    assert 'href="divulgacion/vias-de-la-comarca.html"' in conoce.group(0)
+    assert "Las vías, una a una" in conoce.group(0)
     css = _texto("estilo.css")
-    # En móvil la invitación se pliega fuera de la primera pantalla.
-    assert 'body[data-ambito="municipio"] .pc-invitacion' in css
+    # En móvil el lema se pliega fuera de la primera pantalla.
+    assert 'body[data-ambito="municipio"] .pc-lema' in css
 
 
 def test_ca5_nombres_sin_indicio(tmp_path: Path) -> None:

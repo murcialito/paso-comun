@@ -3383,3 +3383,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: los textos del dominio viven partidos en literales adyacentes y en `site/datos` (también en los `.procedencia.json`, con `huella`, `url` y `validado_por_fundador` de cada bloque `textos`). Para republicar solo texto sin `data/`: comprobar `dump_compact`/`dump_provenance(json.loads(x)) == x`, sustituir las subcadenas viejas por las nuevas, renovar esos tres campos y comparar recursivamente con `origin/main` que las únicas rutas que cambian son de texto. Buscar las frases vetadas con el texto ya concatenado (AST o los datos), no con `grep` de líneas.
 - **Aplica a**: cualquier cambio de textos públicos ya publicados.
+
+## [2026-12-30] Historia #1126 — Pestañas Conoce, Recorre y Cuida
+
+- **Lección**: un modo que deja de serlo (la cortina pasa a la ficha) cambia de dueño. El estado que guardaba el modo (fondo, paleta, vuelo del enlace) pasa a un objeto propio (`estado.comparacion`), y hay que cerrarlo en cada salida de la ficha: otra ficha, `cerrarFicha`, España, otro municipio y cambio de pestaña. Si falta una, la cortina se queda colgada sin ficha. Al cambiar de pestaña se cierra sin restaurar, porque mandan los valores de la pestaña nueva; al cerrar a mano se restauran.
+- **Aplica a**: `site/controlador.js`.
+- **Lección**: para elegir el tramo de las capturas, usa uno que tenga `recorrido` no vacío en `site/datos/discrepancias/<ine>.geojson`. Con uno sin vuelos la ficha no ofrece la comparación, el enlace con `vuelo=` se reescribe sin él y parece un fallo del código. Los tests `H…` que fijaban la tabla vieja de modos se reescriben con los ids nuevos; las cualidades de Caminos (confianza, ortofoto en el municipio, tres ajustes) ahora son de Cuida. `node --test` primero: 51 tests fallaron con el primer cambio y Python no los ve hasta que corre el suyo.
+- **Aplica a**: `tests/site/visor.test.mjs`, capturas del visor (rol:disenador).
