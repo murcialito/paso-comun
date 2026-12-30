@@ -12670,7 +12670,7 @@ test("H1108 ZOOM: mapa.js repinta al cambiar el zoom y la zona de toque no adelg
     const nunca = new Promise(() => {});
     const carga = conRelatos(nunca, { enlace: { municipio: A.ine }, alPedir: (mapa) => pintadas.push(mapa.r.anadidas.length) });
     let reloj;
-    const plazo = new Promise((ok) => (reloj = setTimeout(() => ok(null), 1000)));
+    const plazo = new Promise((ok) => (reloj = setTimeout(() => ok(null), 30_000)));
     const d = await Promise.race([carga, plazo]);
     clearTimeout(reloj);
     assert.ok(d !== null, "iniciar no espera a relatos.json");

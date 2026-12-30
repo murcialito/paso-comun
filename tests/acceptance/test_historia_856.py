@@ -221,7 +221,7 @@ def test_ca5_hoja_con_los_interruptores_agrupados(tmp_path: Path) -> None:
     )
     # Escape pliega la hoja antes que la ficha.
     escape = app[app.index('if (evento.key !== "Escape") return;') :]
-    assert escape.index("cerrarHojaCapas()") < escape.index("controlador.cerrarFicha()")
+    assert escape.index("cerrarHojaCapas()") < escape.index("controlador.cerrarFicha(")
 
 
 def test_ca6_cambios_conservados_en_el_modo_y_perdidos_al_cambiar(tmp_path: Path) -> None:
