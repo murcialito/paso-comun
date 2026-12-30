@@ -33,9 +33,9 @@ export const MEDICION_TEXTOS_VALIDACION = null;
 // de 2026-12-29, registrada en un comentario de la PR). La huella es el sha256 del JSON de los textos
 // con claves ordenadas, sin espacios y sin escapar lo no ASCII. Sin marca no se pinta ningún relato.
 export const RELATOS_TEXTOS_VALIDACION = Object.freeze({
-  fecha: "2026-12-29",
-  comentario: "comentario de la sesión en la PR #1118",
-  sha256: "d70cbb5e4cc3bdcaea622f11e9bbe7d311fd80837bd43074e2f1736646fe5b33",
+  fecha: "2026-12-30",
+  comentario: "comentario de la sesión en la PR #1119",
+  sha256: "524ffac67ea6899d351c3b66c9add9b31cb966a26bdcd7520f70a06c768a958f",
 });
 
 // Historia #460: marca de validación del fundador de `CONFIG.tramos.textos` (aprobados el 2026-12-02
