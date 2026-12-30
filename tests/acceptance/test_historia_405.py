@@ -86,7 +86,10 @@ def test_ca10_no_cambia_datos_ni_csp_y_textos_de_config(tmp_path: Path) -> None:
     `config.js`, no del dato (salvo el aviso de la raíz de `vias.json`)."""
     assert_node_tests_pass("H405 CA10:", tmp_path)
     config = (SITE / "config.js").read_text(encoding="utf-8")
-    assert "Las vías pecuarias son bienes de dominio público de las comunidades autónomas; en Madrid, de la Comunidad de Madrid." in config
+    assert (
+        "Las vías pecuarias son bienes de dominio público de las comunidades autónomas; "
+        "en Madrid, de la Comunidad de Madrid."
+    ) in config
     assert re.search(r"umbralContinuacion:\s*0\.98", config)
     html = (SITE / "index.html").read_text(encoding="utf-8")
     assert "unsafe-inline" not in html and "unsafe-eval" not in html

@@ -3,13 +3,13 @@
   "paginas": {
     "como-leer-el-mapa": {
       "fecha": "2026-12-30",
-      "comentario": "https://github.com/murcialito/paso-comun/pull/1119#issuecomment-8213755447",
-      "sha256": "9f18f5ae42cdbebb92abc406ccf58c09f1b9ee2322dd2fc5ad279b42d09326e9"
+      "comentario": "https://github.com/murcialito/paso-comun/pull/1121#issuecomment-8216160820",
+      "sha256": "fee2fe04a228cc41cb6e7a857fa3da43c8d9a060e0b752a86fccfcc23ec13440"
     },
     "como-se-protegen": {
-      "fecha": "2026-12-29",
-      "comentario": "https://github.com/murcialito/paso-comun/pull/1117#issuecomment-8201480929",
-      "sha256": "1ba069298dc484cde7b5275aaaf8ef638f97e6f5c3fb568577ece2448198101e"
+      "fecha": "2026-12-30",
+      "comentario": "https://github.com/murcialito/paso-comun/pull/1121#issuecomment-8216160820",
+      "sha256": "e049ca56a38d15e680c4bba84a59adb0bad7b1c502b8b361e5971a396b4bee24"
     },
     "historia": {
       "fecha": "2026-12-29",
@@ -17,14 +17,14 @@
       "sha256": "b9b90de6f719bfed16d3cac08954f165662b85260119565ca9eda29c29e22cc2"
     },
     "que-es-una-via-pecuaria": {
-      "fecha": "2026-12-29",
-      "comentario": "https://github.com/murcialito/paso-comun/pull/1117#issuecomment-8201480929",
-      "sha256": "cf6b579679d175ec8a5315de7d71e5dbe42a0d8748ef0a4172435c876312fc67"
+      "fecha": "2026-12-30",
+      "comentario": "https://github.com/murcialito/paso-comun/pull/1121#issuecomment-8216160820",
+      "sha256": "ee4870fcd4f634ab55953b696820203826ea002316e6b7563b564dde362f3b92"
     },
     "vias-de-la-comarca": {
-      "fecha": "2026-12-29",
-      "comentario": "https://github.com/murcialito/paso-comun/pull/1118#issuecomment-8201520533",
-      "sha256": "efd5db6ca03863d13dbc82061052bda483525bdcd2398968ddb6b3fb53190338"
+      "fecha": "2026-12-30",
+      "comentario": "https://github.com/murcialito/paso-comun/pull/1121#issuecomment-8216160820",
+      "sha256": "5e25d230d421372fef989f0b9ed2786ded38e4cd8c566ee3b223521fb882e7c5"
     }
   }
 }

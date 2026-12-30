@@ -1,5 +1,5 @@
 {
- "fecha_descarga": "2026-12-29",
+ "fecha_descarga": "2026-12-30",
  "fuente": "Paso Común, relatos redactados a mano a partir de las fuentes citadas (curated/relatos/)",
  "fuentes_citadas": [
   {
@@ -233,9 +233,9 @@
  "url": "https://github.com/murcialito/paso-comun/tree/main/curated/relatos",
  "validaciones": {
   "red": {
-   "fecha": "2026-12-29",
-   "sha256": "c78062220c25e65d750631688c6565edd73af9f5b3bda67fca5e699859de67bb",
-   "url": "https://github.com/murcialito/paso-comun/pull/1115#issuecomment-8195218574"
+   "fecha": "2026-12-30",
+   "sha256": "a302c357dfb41771a7080c5eb8c8646c0727e1d72e851ab203d6b8674056a445",
+   "url": "https://github.com/murcialito/paso-comun/pull/1121#issuecomment-8216160820"
   },
   "vp-2801301": {
    "fecha": "2026-12-29",
