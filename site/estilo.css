@@ -652,6 +652,11 @@ body[data-modo="cuida"] .pc-leyenda__confianza-frase { display: none; }
   body[data-modo="cuida"][data-panel="abierto"] .pc-dock { flex: none; max-height: 40vh; }
 }
 
+/* Ventanas bajas: la tarjeta pasa por delante de la leyenda para que las filas asomen al entrar. */
+@media (min-width: 900px) and (max-height: 799px) {
+  body[data-modo="cuida"] .pc-dock > .pc-leyenda { order: 1; }
+}
+
 /* --- Modo Ruta (historia #865): selector de vía y cinta de tramos ---------------------------
    La cinta es una línea fina gris (sin indicios en las fuentes consultadas) con bloques ámbar más
    altos y con borde oscuro (indicio a verificar): se distinguen por forma, no solo por color. Sin

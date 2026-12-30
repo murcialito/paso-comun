@@ -85,6 +85,11 @@ def test_ca3_en_escritorio_todas_las_filas_caben_en_el_panel() -> None:
     )
     assert re.search(r"\.pc-cuida__lista \{ overflow: visible; \}", escritorio)
     assert not re.search(r"\.pc-cuida__lista \{[^}]*min-height", css)
+    assert re.search(
+        r"max-height: 799px\) \{\s*"
+        r'body\[data-modo="cuida"\] \.pc-dock > \.pc-leyenda \{ order: 1; \}',
+        css,
+    )
 
 
 def test_ca4_orden(tmp_path: Path) -> None:

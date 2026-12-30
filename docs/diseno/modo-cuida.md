@@ -11,7 +11,7 @@ La pestaña encendía los tramos en el mapa pero no decía cuántos hay ni dejab
 3. Neutro claro con contorno grafito, sin rojo ni ámbar: se ve sobre el azul de las vías y sobre la ortofoto.
 
 ## Pantalla
-- **Escritorio:** la tarjeta va en el panel, tras la leyenda. Se desplaza el dock entero (pestañas fijas arriba), de modo que con poco alto de ventana se llega a todas las filas. Con la hoja de capas abierta se oculta la lista. La frase de confianza de la leyenda no se repite (cada fila dice la suya), y el resto de la hoja (inventario, pie) queda en «+N» y en Conoce.
+- **Escritorio:** la tarjeta va en el panel, tras la leyenda. Se desplaza el dock entero (pestañas fijas arriba), de modo que con poco alto de ventana se llega a todas las filas. Con menos de 800 px de alto, la tarjeta va por delante de la leyenda para que las filas asomen al entrar. Con la hoja de capas abierta se oculta la lista. La frase de confianza de la leyenda no se repite (cada fila dice la suya), y el resto de la hoja (inventario, pie) queda en «+N» y en Conoce.
 - **Móvil (375 px):** frase y recuento a la vista; «Ver la lista» la despliega (30vh, desplazamiento propio) y entonces se esconden la leyenda y los ajustes. Con la ficha abierta la tarjeta se esconde con `visibility` (conserva orden y desplazamiento) para que se vea el tramo.
 
 ## Componentes y estados
