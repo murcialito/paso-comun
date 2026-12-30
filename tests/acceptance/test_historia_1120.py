@@ -119,18 +119,18 @@ def test_ca5_de_lo_general_a_lo_particular() -> None:
     """CA5. Dadas `como-se-protegen.html`, `como-leer-el-mapa.html`, `que-es-una-via-pecuaria.html`
     y el fragmento de dominio público de `curated/relatos/red.json`, entonces lo legal y el
     «a quién avisar» van de lo general a lo particular (ayuntamiento y administración
-    autonómica que gestiona las vías; en Madrid, la Comunidad). Las citas literales de
-    artículos no se alteran.
+    competente en vías pecuarias; en Madrid, la Comunidad). Las citas literales de artículos
+    no se alteran.
     """
     protegen = _leer("divulgacion/como-se-protegen.html")
     assert protegen.index("Ley 3/1995") < protegen.index("Ley 8/1998")
-    assert "Cada comunidad autónoma tiene su ley" in protegen
+    assert "Las comunidades autónomas pueden tener su propia norma" in protegen
     ayuntamientos = protegen.split("para los Ayuntamientos:")[1]
     assert ayuntamientos.index("Ley 3/1995") < ayuntamientos.index("Ley 8/1998")
     mapa = _leer("divulgacion/como-leer-el-mapa.html")
     aviso = mapa.split("<h2>A quién avisar</h2>")[1]
-    assert aviso.index("ayuntamiento") < aviso.index("administración autonómica")
-    assert aviso.index("administración autonómica") < aviso.index("en Madrid")
+    assert aviso.index("ayuntamiento") < aviso.index("administración competente")
+    assert aviso.index("administración competente") < aviso.index("en Madrid")
     que_es = _leer("divulgacion/que-es-una-via-pecuaria.html")
     assert "en Madrid lo recoge también la Ley 8/1998, art. 3" in que_es
     red = json.loads((CURATED / "relatos/red.json").read_text(encoding="utf-8"))
@@ -140,13 +140,12 @@ def test_ca5_de_lo_general_a_lo_particular() -> None:
 
 def test_ca6_metodologia_como_cobertura() -> None:
     """CA6. Dada `site/metodologia/`, entonces «la zona en la que trabajamos» y «los diez
-    municipios» se redactan como cobertura actual («los municipios con datos hoy, diez»);
+    municipios» se redactan como cobertura actual («los diez municipios con datos hoy»);
     fuentes, licencias y cifras de validación no cambian.
     """
     texto = _leer("metodologia/index.html")
     assert "la zona en la que trabajamos" not in texto
-    assert "los diez municipios" not in texto
-    assert "los municipios con datos hoy, diez" in texto
+    assert "los diez municipios con datos hoy" in texto
     assert "Tiene 6 casos, 2 de ellos en municipios con datos hoy." in texto
 
 

@@ -132,7 +132,7 @@ def test_ca8_los_textos_listan_los_diez_municipios() -> None:
         assert all(name in text for name in {NAMES[c] for c in CODES}) or page == "index.html"
     index_html = (SITE / "index.html").read_text(encoding="utf-8")
     assert all(f'"name": "{name}"' in index_html for name in names)
-    assert "los municipios con datos hoy, diez" in (SITE / "metodologia/index.html").read_text(encoding="utf-8")
+    assert "diez municipios" in (SITE / "metodologia/index.html").read_text(encoding="utf-8")
 
 
 def test_ca9_fase_publicada_con_fecha_y_constancia() -> None:
