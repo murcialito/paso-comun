@@ -9,7 +9,7 @@
 export const AVISO_RECORRER_TEXTOS = Object.freeze({
   titulo: "Antes de salir",
   parrafos: Object.freeze([
-    "Que un trazado figure en el mapa no da permiso para entrar en una finca vallada. Si hay una puerta, una valla o un cercado que no deje pasar, no los abras ni los saltes.",
+    "Que un trazado figure en el mapa no da permiso para entrar en una finca. Si hay una puerta, una valla o un cercado, no los abras ni los saltes.",
     "Si parece que no se puede pasar, anota dónde y cuándo y haz una foto desde donde puedas estar. No discutas con nadie.",
     "El mapa es orientativo: lo que ves está por comprobar, y tu posición puede fallar varios metros.",
   ]),

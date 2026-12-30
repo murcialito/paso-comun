@@ -5208,7 +5208,7 @@ test("H410 CA2: el control «Aviso de respeto» está siempre visible, con etiqu
 test("H410 CA3: el texto es el aprobado y no contiene palabras vetadas ni «denuncia»", () => {
   assert.equal(AVISO_RECORRER_TEXTOS.titulo, "Antes de salir");
   assert.deepEqual([...AVISO_RECORRER_TEXTOS.parrafos], [
-    "Que un trazado figure en el mapa no da permiso para entrar en una finca vallada. Si hay una puerta, una valla o un cercado que no deje pasar, no los abras ni los saltes.",
+    "Que un trazado figure en el mapa no da permiso para entrar en una finca. Si hay una puerta, una valla o un cercado, no los abras ni los saltes.",
     "Si parece que no se puede pasar, anota dónde y cuándo y haz una foto desde donde puedas estar. No discutas con nadie.",
     "El mapa es orientativo: lo que ves está por comprobar, y tu posición puede fallar varios metros.",
   ]);
