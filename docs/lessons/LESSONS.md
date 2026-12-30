@@ -3360,7 +3360,6 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: el recorte sin huecos (#997) se cableó solo en las capas; un fallo del mismo tipo salió después en `paquete-evidencia`. Al añadir un adapter alternativo, revisa cada composition root que inyecta el antiguo.
 - **Aplica a**: `cli/main.py`.
 
-
 ## [2026-12-29] Historia #1113 — Redactar relatos sobre fuentes curadas
 
 - **Lección**: el filtro de los relatos veta palabras del propio texto legal (la del art. 15 de la Ley 8/1998 sobre el efecto del deslinde): parafrasea, no aflojes la lista. Y una fecha del inventario de la Comunidad es de la entrada de un municipio (código `28013xx` = Aranjuez): en una vía compartida con Colmenar no la des como fecha de toda la vía, porque Colmenar tiene otra clasificación.
@@ -3369,6 +3368,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Aplica a**: `curated/relatos/`, `tests/acceptance/test_historia_1113.py`.
 - **Lección**: al adelgazar trazos con el zoom, el área pulsable se adelgaza con ellos: la diana invisible va en las capas pulsables. Y el `L` falso de `visor.test.mjs` guarda un solo manejador por evento de mapa: un segundo `mapa.on("zoomend")` pisa al primero.
 - **Aplica a**: `site/mapa.js`, `tests/site/visor.test.mjs`.
+
 ## [2026-12-29] Historia #1112 — Relatos en la ficha
 
 - **Lección**: una sección nueva de la ficha que puede estar vacía no se crea como `section`: varios tests de la ficha de vía cuentan las `section` y sus `h3`; un `div` con `role="region"` no los altera. Y `.ficha-via p { margin: 0 }` gana a cualquier clase suelta sobre un `p` dentro de la ficha.

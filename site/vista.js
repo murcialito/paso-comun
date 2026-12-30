@@ -1051,8 +1051,18 @@ export function crearVista(documento, textos) {
     return bloque;
   }
 
+  // ¿El título del relato solo repite el nombre de la vía, que ya encabeza la ficha? Lo repite si
+  // todas sus palabras están en el nombre (sin acentos, puntuación ni ordinales).
+  const palabrasDe = (texto) =>
+    String(texto ?? "").replace(/[ºª]/g, "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  function repiteNombre(titulo, nombre) {
+    const enNombre = new Set(palabrasDe(nombre));
+    return palabrasDe(titulo).every((p) => enNombre.has(p));
+  }
+
   // Secciones de un relato: documentado, tradición aparte y rotulada, y lo no localizado. `nivel`
-  // es el de los rótulos de grupo (h4 bajo el h3 de «Su historia»; h3 en el panel de la red).
+  // es el de los rótulos de grupo (h4 bajo el h3 de «Su historia», h5 si hay título propio; h3 en el panel de
+  // la red).
   function nodoRelato(relato, nivel) {
     const textos = relato.rotulos;
     const nodo = crear("div", "pc-relato");
@@ -1080,6 +1090,7 @@ export function crearVista(documento, textos) {
   // que haya relato.
   let huecoHistoria = null;
   let atajoHistoria = null;
+  let nombreVia = null;
   function ponerHistoriaVia(relato) {
     if (huecoHistoria === null || relato === null || relato === undefined) return;
     const textos = relato.rotulos;
@@ -1088,7 +1099,8 @@ export function crearVista(documento, textos) {
     titulo.setAttribute("id", id);
     titulo.setAttribute("tabindex", "-1");
     huecoHistoria.setAttribute("aria-labelledby", id);
-    huecoHistoria.replaceChildren(titulo, parrafo("pc-relato__titulo", relato.titulo), nodoRelato(relato, "h4"));
+    const propio = repiteNombre(relato.titulo, nombreVia) ? null : crear("h4", "pc-relato__titulo", relato.titulo);
+    huecoHistoria.replaceChildren(titulo, ...(propio ? [propio] : []), nodoRelato(relato, propio ? "h5" : "h4"));
     huecoHistoria.removeAttribute("hidden");
     atajoHistoria.textContent = textos.seccion;
     atajoHistoria.removeAttribute("hidden");
@@ -1143,6 +1155,7 @@ export function crearVista(documento, textos) {
     if (modelo.tipo === "relato") bloqueGpx = botonGpxVia = null;
     else cuerpo.appendChild(nodoGpx(modelo.tipo === "via"));
     if (modelo.tipo === "via") {
+      nombreVia = titulo;
       huecoHistoria = crear("div", "pc-relato-seccion");
       huecoHistoria.setAttribute("role", "region");
       huecoHistoria.setAttribute("hidden", "");

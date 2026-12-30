@@ -1356,15 +1356,14 @@ export function crearControlador({
   }
 
   // `?relato=red`: el panel «La historia de la red», en el contenedor de la ficha. Sin relato o sin
-  // fichero no se abre nada.
+  // fichero no se abre nada. Si al llegar el fichero la persona ya tiene una ficha abierta, se queda.
   async function abrirRelatoRed() {
     await cargarRelatos();
     const modelo = estado.relatos ? relatoModelo(estado.relatos.red, config) : null;
-    if (modelo === null) {
+    if (modelo === null || estado.seleccion !== null) {
       avisarEnlace();
       return false;
     }
-    cerrarFicha();
     estado.relatoRed = true;
     vista.abrirFicha({ tipo: "relato", nombreCapa: config.relatos.textos.panel, historia: modelo });
     avisarEnlace();

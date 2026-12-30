@@ -754,7 +754,7 @@ export const CONFIG = Object.freeze({
       aviso: "Relato redactado por Paso Común a partir de las fuentes citadas; cartografía informativa, no deslinde",
       licencias: Object.freeze({
         idem: "CC BY 4.0, Comunidad de Madrid",
-        boe: "Reutilizable según las condiciones del BOE",
+        boe: "Fuente de los datos: Agencia Estatal Boletín Oficial del Estado",
         bocm: "El BOCM no publica condiciones de reutilización: aquí solo se cita",
         biblioteca_digital_madrid: "Obra de dominio público, Biblioteca Digital de Madrid",
         inventario_cm: "Reutilizable citando fuente y fecha, sin alterar su sentido (Comunidad de Madrid)",
