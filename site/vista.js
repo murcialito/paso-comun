@@ -492,13 +492,13 @@ export function crearVista(documento, textos) {
   }
 
   // Móvil: las hojas tapan el pie del mapa, así que repiten en su pie fijo las atribuciones
-  // visibles (revisión de #185). Historia #1126 (CA9): una línea con los titulares y el botón
+  // visibles (revisión de #185). Historia #1126 (CA9): una línea con los entidades y el botón
   // «Fuentes» (`aria-expanded`), que despliega el texto íntegro y literal (`textContent`) de cada
-  // atribución; Escape lo pliega y devuelve el foco al botón. Sin titulares, el texto a la vista.
+  // atribución; Escape lo pliega y devuelve el foco al botón. Sin entidades, el texto a la vista.
   const pies = new Map();
   function pieAtribucion(elemento, id) {
     if (pies.has(id)) return pies.get(id);
-    const titulares = crear("span", "pc-fuentes__titulares");
+    const entidades = crear("span", "pc-fuentes__entidades");
     const boton = crear("button", "pc-fuentes__boton", textos.fuentes ?? "Fuentes");
     boton.setAttribute("type", "button");
     boton.setAttribute("aria-expanded", "false");
@@ -521,22 +521,22 @@ export function crearVista(documento, textos) {
     boton.addEventListener?.("keydown", escape);
     literal.addEventListener?.("keydown", escape);
     const linea = crear("span", "pc-fuentes__linea");
-    linea.appendChild(titulares);
+    linea.appendChild(entidades);
     linea.appendChild(boton);
     elemento.replaceChildren(linea, literal);
-    const pie = { titulares, boton, literal, plegar };
+    const pie = { entidades, boton, literal, plegar };
     pies.set(id, pie);
     return pie;
   }
-  function ponerAtribuciones(lista, titulares = []) {
+  function ponerAtribuciones(lista, entidades = []) {
     const texto = lista.join(" · ");
     for (const id of ["panel-atribucion", "ficha-atribucion"]) {
       const elemento = documento.getElementById(id);
       if (!elemento) continue;
       const pie = pieAtribucion(elemento, id);
-      pie.titulares.textContent = titulares.join(" · ");
+      pie.entidades.textContent = entidades.join(" · ");
       pie.literal.textContent = texto;
-      if (titulares.length === 0) pie.plegar(true);
+      if (entidades.length === 0) pie.plegar(true);
     }
   }
 

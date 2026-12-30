@@ -32,16 +32,19 @@ ESTILO = SITE / "estilo.css"
 CAPTURAS = RAIZ / "docs" / "diseno" / "capturas" / "modo-historia-864"
 NUEVOS = ("cortina.js", "vista-cortina.js")
 # Literales del comentario del refinador en la issue (#864, issuecomment-7954284055), tal cual.
+# #1126 (ADR 0181): la comparación pasa a la ficha del tramo; se quitan «sinDatos» y «sinTramo»
+# (ya no hay comparación sin tramo), el botón del reproductor pasa a «Ver vuelo a vuelo» y llegan
+# «Cerrar la comparación» y la frase sin vuelos del IGN.
 LITERALES = (
     "¿Cómo era antes?",
     "Izquierda: {periodo}. Derecha: ortofoto actual.",
     "Vuelo de la izquierda",
     "Posición de la cortina",
     "{p} % con {periodo}",
-    "Acércate a un municipio con datos para comparar vuelos.",
+    "No hay vuelos antiguos del IGN para comparar aquí. Puedes verlos vuelo a vuelo.",
     "Acércate más para ver la cortina.",
-    "Ver cómo ha cambiado",
-    "Elige un tramo en el mapa para ver cómo ha cambiado.",
+    "Ver vuelo a vuelo",
+    "Cerrar la comparación",
     "Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas que "
     "no se pueda pasar.",
 )
@@ -74,15 +77,14 @@ def test_ca1_cuarto_boton_historia_y_sin_marca_la_barra_de_hoy(tmp_path: Path) -
     a `null` la barra es la de hoy, byte a byte."""
     assert_node_tests_pass("H864 CA13:|H864 CA9:", tmp_path, minimum=3)
     datos = _textos(tmp_path)
-    assert [m["id"] for m in datos["modos"]] == ["caminos", "ruta", "historia"]
-    assert datos["modos"][-1]["nombre"] == "Historia"
+    # #1126 (ADR 0181): la comparación ya no es un botón de la barra sino de la ficha; la barra
+    # tiene las tres pestañas y ningún modo lleva cortina, con marca o sin ella.
+    assert [m["id"] for m in datos["modos"]] == ["conoce", "recorre", "cuida"]
+    assert all("cortina" not in m for m in datos["modos"])
     app = (SITE / "app.js").read_text(encoding="utf-8")
-    # Sin la marca, la lista que recibe el controlador es la de antes (sin el modo con cortina) y
-    # no hay tarjeta: el controlador no recibe `historia`.
-    assert (
-        "HISTORIA_TEXTOS_VALIDACION === null ? modos.MODOS.filter((m) => m.cortina !== true)"
-        " : modos.MODOS" in app
-    )
+    assert "lista: modos.MODOS," in app and "m.cortina" not in app
+    # Sin la marca no hay tarjeta: el controlador no recibe `historia` y la ficha abre el
+    # reproductor.
     assert "HISTORIA_TEXTOS_VALIDACION === null || !raizHistoria" in app
 
 
@@ -92,9 +94,11 @@ def test_ca2_ortofoto_de_base_y_el_vuelo_mas_antiguo_a_la_izquierda(tmp_path: Pa
     elegido (por defecto el más antiguo con cobertura) y a la derecha la ortofoto; la línea de la
     tarjeta dice qué vuelo es la izquierda y qué es la derecha."""
     assert_node_tests_pass("H864 CA2:", tmp_path)
+    # #1126: la base de la comparación es la ortofoto (`FONDO_CORTINA`), que el controlador pone al
+    # abrirla desde la ficha y quita al cerrarla.
     modos = (SITE / "modos.js").read_text(encoding="utf-8")
-    bloque = modos[modos.index('id: "historia"') :]
-    assert 'fondo: "ortofoto"' in bloque and "cortina: true" in bloque
+    assert 'export const FONDO_CORTINA = "ortofoto";' in modos
+    assert "fondo: modos.FONDO_CORTINA," in (SITE / "app.js").read_text(encoding="utf-8")
 
 
 def test_ca3_tirador_nativo_que_sigue_al_mapa_y_sin_desborde(tmp_path: Path) -> None:
@@ -131,7 +135,8 @@ def test_ca5_sin_datos_o_sin_zoom_una_frase_fija_y_ninguna_tesela(tmp_path: Path
     consola."""
     assert_node_tests_pass("H864 CA5:", tmp_path)
     datos = _textos(tmp_path)
-    assert datos["textos"]["sinDatos"] == LITERALES[5]
+    assert datos["textos"]["sinVuelos"] == LITERALES[5]  # #1126: antes «sinDatos»
+    assert "sinDatos" not in datos["textos"] and "sinTramo" not in datos["textos"]
     assert datos["textos"]["lejos"] == LITERALES[6]
     assert isinstance(datos["config"]["zoomMinimo"], int)
 
@@ -218,7 +223,10 @@ def test_ca11_textos_tras_su_marca_con_huella(tmp_path: Path) -> None:
     valores = json.dumps(datos["textos"], ensure_ascii=False)
     for literal in LITERALES:
         assert json.dumps(literal, ensure_ascii=False) in valores, literal
-    assert datos["textos"]["boton"] == datos["recorrido"]["boton"], "copia del botón de #862"
+    # #1126: el botón de la ficha («Ver cómo ha cambiado», de #862) abre la comparación; el de la
+    # tarjeta abre el reproductor y se llama distinto (no hay dos controles con el mismo nombre).
+    assert datos["textos"]["boton"] != datos["recorrido"]["boton"]
+    assert datos["recorrido"]["boton"] == "Ver cómo ha cambiado"
     marca = datos["marca"]
     huella = hashlib.sha256(
         json.dumps(

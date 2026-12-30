@@ -19,14 +19,14 @@ Se ven en las capturas de antes de la historia (portada, escritorio y móvil):
 
 ## Pantalla
 - **Escritorio (1440 × 900):** el panel izquierdo lleva el lema, el buscador, la barra de pestañas y los ajustes de la pestaña activa. Debajo va la leyenda y, en Conoce, la tarjeta «Para saber más» con «Las vías, una a una» y «La historia de la red». La ficha se abre a la derecha. Con la comparación abierta, la tarjeta del vuelo va en la ficha, entre la cabecera y el cuerpo, y la cortina ocupa el mapa que no tapan los paneles.
-- **Móvil (375–390 px):** arriba están el buscador, el menú y las tres pestañas con sus ajustes. Lo demás es mapa, con el aviso único bajo la barra. Los pies de atribución son una píldora: los titulares en una línea y el botón «Fuentes». Con la comparación abierta, la ficha se queda en su altura mínima (cabecera, tarjeta del vuelo y atribución) para que el mapa, el selector y la cortina se usen a la vez.
+- **Móvil (375–390 px):** arriba están el buscador, el menú y las tres pestañas con sus ajustes. Lo demás es mapa, con el aviso único bajo la barra. Los pies de atribución son una píldora: los entidades en una línea y el botón «Fuentes». Con la comparación abierta, la ficha se queda en su altura mínima (cabecera, tarjeta del vuelo y atribución) para que el mapa, el selector y la cortina se usen a la vez.
 
 ## Componentes
 - `pc-modos`: barra `role="toolbar"`, `aria-label="Pestañas del mapa"`, con botones `aria-pressed` y tabindex itinerante (flechas, Inicio y Fin). El cambio se anuncia como «Pestaña {nombre}».
 - `pc-conoce`: la tarjeta de enlaces de Conoce, en el dock tras la leyenda. Está oculta en las otras pestañas.
 - `pc-historia` dentro de `.pc-ficha`: el selector del vuelo, la cortina, «Ver vuelo a vuelo» (el reproductor) y «Cerrar la comparación» (`pc-historia__cerrar`, botón de texto).
-- `pc-fuentes`: el pie de las hojas, con `pc-fuentes__linea` (titulares y botón «Fuentes» con `aria-expanded` y `aria-controls`) y `pc-fuentes__texto`, el literal, plegado. Escape lo pliega y devuelve el foco al botón.
-- `pc-atrib-titulares`: la línea de titulares delante del botón «Fuentes» del mapa (#884) en móvil.
+- `pc-fuentes`: el pie de las hojas, con `pc-fuentes__linea` (entidades y botón «Fuentes» con `aria-expanded` y `aria-controls`) y `pc-fuentes__texto`, el literal, plegado. Escape lo pliega y devuelve el foco al botón.
+- `pc-atrib-entidades`: la línea de entidades delante del botón «Fuentes» del mapa (#884) en móvil.
 
 ## Estados
 - **Cargando:** la tarjeta de la comparación dice «Cargando…» mientras llega el fichero del municipio. El vuelo del enlace no se pisa (CA13).
@@ -42,6 +42,6 @@ Se ven en las capturas de antes de la historia (portada, escritorio y móvil):
 - CA4: Cuida enciende las dos capas de tramos, con su confianza. Al salir se apagan, salvo la de la ficha abierta.
 - CA5, CA6, CA12: la comparación de la ficha (`abrirComparacion` y `cerrarComparacion`) guarda y restaura el fondo y la paleta. En móvil la ficha se queda en su altura mínima.
 - CA7, CA13: `normalizarEnlace` traduce los enlaces antiguos. `vuelo=` solo va con el tramo y la comparación.
-- CA8: un solo aviso, el flotante. Se quita el de la hoja.
-- CA9: `titular` en fondos, capas, cobertura y vuelo; `titularesVisibles`; el pie «Fuentes».
+- CA8: un solo aviso, el flotante. Se quita la caja de aviso de la hoja. El aviso obligatorio de la licencia de vías pecuarias (`NOTICE`, «cartografía de carácter informativo, no un deslinde») se queda literal en el pie del panel, con el resto de licencias, como texto y no como caja (`pie-aviso`).
+- CA9: `entidad` en fondos, capas, cobertura y vuelo; `entidadesVisibles`; el pie «Fuentes».
 - CA10: en móvil, antes del mapa solo están el buscador, el menú y las pestañas con sus ajustes.

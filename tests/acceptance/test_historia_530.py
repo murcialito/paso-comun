@@ -197,7 +197,10 @@ def test_ca5_enlaces_al_visor_por_municipio_y_tramo() -> None:
     # el visor lee `via` solo con `modo=ruta`; un `?via=` suelto se sigue ignorando, así que los
     # enlaces de la página son los correctos y no cambian (su texto lleva marca del fundador).
     assert enlace_js.count('get("via")') == 1
-    assert "modoValido === MODO_RUTA && via !== null && VIA.test(via)" in enlace_js
+    # #1126 (ADR 0181): `leerEnlace` lee `via` siempre y `normalizarEnlace` solo la conserva en
+    # Recorre (antes Ruta); un `?via=` suelto se sigue ignorando.
+    assert "via !== null && VIA.test(via)" in enlace_js
+    assert 'nuevo === MODO_RECORRE && typeof via === "string"' in enlace_js
     enlaces = [e.split("|", 1)[1] for e in dv.leer_pagina(PAGINA).eventos if e.startswith("A|")]
     visor = [e for e in enlaces if e.startswith("../?municipio=")]
     vias = _vias()

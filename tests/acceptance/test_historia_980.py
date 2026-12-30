@@ -31,11 +31,9 @@ def test_ca1_solo_caminos_ruta_e_historia(tmp_path: Path) -> None:
     """CA1. La tabla `MODOS` solo tiene caminos, ruta e historia y la barra muestra esos tres."""
     assert_node_tests_pass("H980 CA1:", tmp_path)
     modos = (SITE / "modos.js").read_text(encoding="utf-8")
-    assert re.findall(r'^    id: "([a-z]+)"', modos, re.MULTILINE) == [
-        "caminos",
-        "ruta",
-        "historia",
-    ]
+    # #1126 (ADR 0181): las tres son hoy las pestañas Conoce, Recorre y Cuida; sigue sin haber
+    # Evidencia ni otro modo.
+    assert re.findall(r'^    id: "([a-z]+)"', modos, re.MULTILINE) == ["conoce", "recorre", "cuida"]
 
 
 def test_ca2_enlace_con_modo_evidencia_abre_caminos(tmp_path: Path) -> None:

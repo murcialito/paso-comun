@@ -192,16 +192,16 @@ export function atribucionesVisibles(config, estado) {
   return unirAtribuciones([...cortina, ...fondo.atribuciones, ...cobertura, ...deCapas], config, config.atribucionUnida);
 }
 
-// Historia #1126 (CA9): titulares de las atribuciones visibles, sin repetir y en el mismo orden (el
+// Historia #1126 (CA9): entidades de las atribuciones visibles, sin repetir y en el mismo orden (el
 // vuelo de la cortina, el fondo, la cobertura y las capas), para la línea compacta en móvil. Mismo
-// filtro que `atribucionesVisibles`: ninguna atribución se queda sin su titular.
-export function titularesVisibles(config, estado) {
+// filtro que `atribucionesVisibles`: ninguna atribución se queda sin su entidad.
+export function entidadesVisibles(config, estado) {
   const fondo = config.fondos.find((f) => f.id === estado.fondo) ?? config.fondos[0];
   const lista = [
-    ...(typeof estado.cortina?.atribucion === "string" ? [config.historia?.titular] : []),
-    fondo.titular,
-    ...(estado.cobertura ? [config.cobertura.titular] : []),
-    ...capasAtribuidas(config, estado).map((capa) => capa.titular),
+    ...(typeof estado.cortina?.atribucion === "string" ? [config.historia?.entidad] : []),
+    fondo.entidad,
+    ...(estado.cobertura ? [config.cobertura.entidad] : []),
+    ...capasAtribuidas(config, estado).map((capa) => capa.entidad),
   ];
   return lista.filter((t, i) => typeof t === "string" && t !== "" && lista.indexOf(t) === i);
 }
@@ -1170,9 +1170,9 @@ export function crearControlador({
 
   function actualizarAtribuciones() {
     const lista = atribucionesVisibles(config, estado);
-    const titulares = titularesVisibles(config, estado); // #1126: línea compacta en móvil
-    mapa.ponerAtribuciones(lista, titulares);
-    vista.ponerAtribuciones?.(lista, titulares); // pie de las hojas en móvil (#185)
+    const entidades = entidadesVisibles(config, estado); // #1126: línea compacta en móvil
+    mapa.ponerAtribuciones(lista, entidades);
+    vista.ponerAtribuciones?.(lista, entidades); // pie de las hojas en móvil (#185)
     refrescarModo(); // #856: se llama tras cada cambio de capa visible, cargada o de fondo
   }
 

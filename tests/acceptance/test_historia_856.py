@@ -108,7 +108,8 @@ def test_ca1_barra_de_modos_con_botones_pulsables_y_sin_interruptores_a_la_vista
     raiz = _arbol()
     barra = _por_id(raiz, "modos")
     assert (
-        barra.attrs.get("role") == "toolbar" and barra.attrs.get("aria-label") == "Modos del mapa"
+        barra.attrs.get("role") == "toolbar"
+        and barra.attrs.get("aria-label") == "Pestañas del mapa"  # #1126: los modos son pestañas
     )
     boton = _declaraciones_de(".pc-modos__boton")
     assert _px(boton["min-height"]) >= 44 and _px(boton["min-width"]) >= 44
@@ -154,8 +155,11 @@ def test_ca3_base_casi_monocroma_camino_en_color_y_hueco_ambar_con_etiqueta(tmp_
     `estilos-capas.js` y los fija el ADR."""
     assert_node_tests_pass("H856 CA3:", tmp_path, minimum=2)
     css = ESTILO.read_text(encoding="utf-8")
+    # #1126: la base atenuada vale para las tres pestañas (Conoce, Recorre y Cuida).
+    for modo in ("conoce", "recorre"):
+        assert f'body[data-modo="{modo}"] #mapa .pc-fondo--mapa,' in css, modo
     assert re.search(
-        r'body\[data-modo="caminos"\] #mapa \.pc-fondo--mapa \{ opacity: 0\.\d+; \}', css
+        r'body\[data-modo="cuida"\] #mapa \.pc-fondo--mapa \{ opacity: 0\.\d+; \}', css
     )
     # La atribución de Leaflet sube por encima del dock en móvil (nunca queda tapada).
     assert "--modos-alto" in _movil(css)

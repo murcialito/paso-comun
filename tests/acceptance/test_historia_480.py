@@ -200,7 +200,7 @@ def test_ca2_un_fallo_de_la_medicion_no_afecta_al_visor(tmp_path: Path) -> None:
     assert final.strip().splitlines() == [
         "if (MEDICION_ACTIVA) medicion = montarMedicion();",
         "",
-        "controlador.iniciar(leerEnlace(location.search));",
+        "controlador.iniciar(normalizarEnlace(leerEnlace(location.search)));",  # #1126
         "medicion?.visita(); // no espera a la carga de los datos",
     ]
     assert "línea de red" in _adr()

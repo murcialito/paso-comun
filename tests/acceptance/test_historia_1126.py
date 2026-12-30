@@ -43,7 +43,7 @@ def test_ca1_tres_pestanas_conoce_activa(tmp_path: Path) -> None:
     «Caminos», «Ruta», «Historia» ni «Recorrer»."""
     assert_node_tests_pass("^H1126 CA1:", tmp_path)
     modos = _texto("modos.js")
-    assert re.findall(r'id: "(\w+)", nombre: "(\w+)"', modos) == [
+    assert re.findall(r'id: "(\w+)",[^\n]*\n\s*nombre: "(\w+)"', modos) == [
         ("conoce", "Conoce"),
         ("recorre", "Recorre"),
         ("cuida", "Cuida"),
@@ -135,10 +135,10 @@ def test_ca6_comparacion_en_movil() -> None:
     assert re.search(
         r'body\[data-comparacion="abierta"\] \.pc-ficha \{[^}]*max-height: none', movil
     )
-    # La atribución del vuelo entra con la cortina (ADR 0161) y su titular, en la línea compacta.
+    # La atribución del vuelo entra con la cortina (ADR 0161) y su entidad, en la línea compacta.
     controlador = _texto("controlador.js")
     assert "estado.cortina?.atribucion" in controlador
-    assert 'historia: Object.freeze({ zoomMinimo: 13, titular: "IGN" })' in _texto("config.js")
+    assert 'historia: Object.freeze({ zoomMinimo: 13, entidad: "IGN" })' in _texto("config.js")
     assert (CAPTURAS / "comparacion-movil-claro.png").is_file()
 
 
@@ -181,14 +181,14 @@ def test_ca8_un_solo_aviso_global() -> None:
 
 def test_ca9_atribucion_compacta(tmp_path: Path) -> None:
     """CA9. Dado el visor en 375×812, entonces la atribución ocupa una línea que nombra a todos los
-    titulares de las capas visibles y del fondo, con un control «Fuentes» (usable con teclado,
+    entidades de las capas visibles y del fondo, con un control «Fuentes» (usable con teclado,
     con `aria-expanded`) que despliega el texto íntegro y literal de cada atribución. En
     escritorio se ve íntegra como hoy."""
     assert_node_tests_pass("^H1126 CA9:", tmp_path, minimum=2)
     assert_node_tests_pass("^H185 CA5:", tmp_path)
     mapa = _texto("mapa.js")
-    assert 'L.DomUtil.create("span", "pc-atrib-titulares", div)' in mapa
-    assert "botonFuentes.ponerTitulares" in mapa or "ponerTitulares(titulares)" in mapa
+    assert 'L.DomUtil.create("span", "pc-atrib-entidades", div)' in mapa
+    assert "botonFuentes.ponerEntidades" in mapa or "ponerEntidades(entidades)" in mapa
     css = _texto("estilo.css")
     assert ".pc-atrib-control { display: none; }" in css, "en escritorio, la atribución íntegra"
 
@@ -239,7 +239,7 @@ def test_ca11_teclado_anuncios_y_textos(tmp_path: Path) -> None:
     ]  # fmt: skip
     for texto in nuevos:
         assert texto in config or texto in html or texto in _texto("modos.js"), texto
-        assert banned_words_in(texto) == [], texto
+        assert banned_words_in(texto) == (), texto
         assert not VETADO.search(texto), texto
         assert not CADASTRAL_REFERENCE_RE.search(texto), texto
 

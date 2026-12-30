@@ -15,7 +15,7 @@ El visor tenía tres modos (Caminos, Ruta, Historia), tres botones de invitació
 5. **Enlace**: `normalizarEnlace` (pura, `enlace.js`) traduce `caminos`, `evidencia`, `ruta` e `historia` y los `tramo=` de indicio sin modo a la forma nueva. `vuelo=` va con `tramo=` y la comparación abierta, no con un modo. `via=` solo con `modo=recorre`.
 6. **Cabecera sin invitaciones**: «Las vías, una a una» y «La historia de la red» pasan a una tarjeta de Conoce. El GPS se llama «Seguir mi posición» y solo se ofrece en Recorre o mientras está activo.
 7. **Un solo aviso global**, el flotante (`.pc-avisos`), siempre visible, también sobre la ficha y el reproductor. Los avisos de la evidencia (ficha, imágenes, comparación, reproductor) se quedan.
-8. **Atribución compacta en móvil**: una línea con los titulares (campo `titular` de fondos, capas y cobertura) y un botón «Fuentes» con `aria-expanded` que despliega el texto literal. En escritorio, íntegra.
+8. **Atribución compacta en móvil**: una línea con los entidades (campo `entidad` de fondos, capas y cobertura) y un botón «Fuentes» con `aria-expanded` que despliega el texto literal. En escritorio, íntegra.
 
 ## Consecuencias
 - Solo `site/`: sin datos, red, dependencias ni coste nuevos.
@@ -29,3 +29,5 @@ El visor tenía tres modos (Caminos, Ruta, Historia), tres botones de invitació
 - El seguimiento GPS activo se marca con el `body[data-recorrer="activo"]` que ya ponía `vista.ponerRecorrer` (#408), no con un atributo nuevo `data-seguimiento`: es el mismo estado y no hacía falta otro nombre. `.pc-recorrer` se ve con `body[data-modo="recorre"]` o con ese atributo.
 - Con la tabla de vuelos ya cargada, el enlace lleva el vuelo que se ve (el más antiguo por defecto), no solo el elegido: así el enlace copiado abre la misma comparación.
 - Abrir otra ficha, volver a España o cambiar de municipio también cierra la comparación (sin restaurar, porque manda lo que viene).
+- El aviso obligatorio de la licencia de vías pecuarias (`NOTICE`, ADR 0036) no puede desaparecer del HTML: se queda literal, tal cual estaba, en el pie del panel (`pie-aviso`), junto a las licencias, como texto y no como caja de aviso. El único aviso global sigue siendo `.pc-avisos`.
+- La copia de los fondos del backoffice (`infra/revision-worker/public/js/config.js`) gana el mismo campo `entidad`, porque un test exige que sea copia fiel (#394).

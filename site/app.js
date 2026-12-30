@@ -1417,9 +1417,9 @@ function montarMedicion() {
 }
 // --- fin de la medición --------------------------------------------------------------------
 
+// Historia #1126 (ADR 0181): los enlaces de antes (Caminos, Ruta, Historia) se traducen a la forma
+// nueva antes de arrancar; el controlador reescribe el enlace al aplicarlos.
 if (MEDICION_ACTIVA) medicion = montarMedicion();
 
-// Historia #1126 (ADR 0181): los enlaces de antes (Caminos, Ruta, Historia) se traducen a la forma
-// nueva; el controlador reescribe el enlace al aplicarlos.
 controlador.iniciar(normalizarEnlace(leerEnlace(location.search)));
 medicion?.visita(); // no espera a la carga de los datos

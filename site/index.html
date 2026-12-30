@@ -273,6 +273,9 @@
         <p class="pc-leyenda-cobertura"><span class="pc-leyenda-cobertura__con" aria-hidden="true"></span> Con datos <span class="pc-leyenda-cobertura__sin" aria-hidden="true"></span> Aún sin cobertura</p>
 
         <footer class="pie">
+          <!-- #1126: el aviso obligatorio de la licencia de vías pecuarias (NOTICE) se queda, literal, en el
+               pie del panel; ya no es un segundo aviso global (el único es .pc-avisos, CA8). -->
+          <p class="pie-aviso"><strong>Aviso:</strong> la capa de vías pecuarias es cartografía de carácter informativo, no un deslinde. Ningún trazado de este mapa prueba por sí solo que un camino sea público ni que no se pueda pasar.</p>
           <p>Mapa abierto y sin ánimo de lucro de los trazados que deberían ser públicos. No muestra datos de propietarios.</p>
           <p>Datos publicados con licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>; la atribución de cada capa se muestra junto al mapa. Código con licencia Apache 2.0. <a href="https://github.com/murcialito/paso-comun">Código, fuentes y avance del proyecto</a>.</p>
           <details id="privacidad" class="pie-privacidad" hidden><summary>Privacidad</summary><div id="privacidad-texto"></div></details>
@@ -290,7 +293,7 @@
       <button type="button" class="pc-boton pc-boton--icono pc-ficha__cerrar" id="ficha-cerrar" aria-label="Cerrar la ficha"><svg aria-hidden="true" viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
     </div>
     <!-- Historia #1126 (ADR 0181): comparación de vuelos del tramo (vuelo, cortina, reproductor y cierre; vista-cortina.js la llena). -->
-    <section class="pc-historia" id="historia" aria-labelledby="historia-titulo" hidden></section>
+    <div class="pc-historia" id="historia" role="region" aria-labelledby="historia-titulo" hidden></div>
     <div class="pc-ficha__cuerpo" id="ficha-cuerpo"></div>
     <div class="pc-hoja__atribucion" id="ficha-atribucion"></div>
   </aside>

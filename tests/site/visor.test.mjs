@@ -2448,7 +2448,7 @@ test("H185 CA5: en móvil las hojas repiten en su pie las mismas atribuciones qu
   assert.deepEqual(ultima(vista.atribuciones), ultima(mapa.r.atribuciones));
   assert.ok(ultima(vista.atribuciones).includes("IGNBaseOrto CC BY 4.0 scne.es"), "los rótulos sobre la ortofoto");
   const doc = documentoFalso();
-  // Historia #1126 (CA9): una línea con los titulares y «Fuentes»; el texto literal, plegado debajo.
+  // Historia #1126 (CA9): una línea con los entidades y «Fuentes»; el texto literal, plegado debajo.
   crearVista(doc, CONFIG.textos).ponerAtribuciones(["A <b>", "B"], ["T1", "T2"]);
   for (const id of ["panel-atribucion", "ficha-atribucion"]) {
     const [linea, literal] = doc.elementos[id].children;
@@ -12794,7 +12794,7 @@ test("H1108 ZOOM: mapa.js repinta al cambiar el zoom y la zona de toque no adelg
 }
 
 // --- Historia #1126 (ADR 0181): pestañas Conoce, Recorre y Cuida; la comparación, en la ficha -------
-const { titularesVisibles } = controladorMod;
+const { entidadesVisibles } = controladorMod;
 
 test("H1126 CA1: la barra tiene exactamente Conoce, Recorre y Cuida, con Conoce activa", async () => {
   assert.deepEqual(MODOS.map((m) => m.nombre), ["Conoce", "Recorre", "Cuida"]);
@@ -12931,19 +12931,19 @@ test("H1126 CA7: un enlace antiguo de Historia con tramo abre Cuida con la ficha
   assert.deepEqual(h.enlaces.at(-1), { municipio: MUNI_864.ine, tramo: TRAMO_862.id, modo: "cuida", vuelo: "2009" });
 });
 
-test("H1126 CA9: cada atribución visible tiene su titular en la línea compacta, sin repetir", () => {
+test("H1126 CA9: cada atribución visible tiene su entidad en la línea compacta, sin repetir", () => {
   const ign = /ign\.es|scne\.es|Instituto Geográfico Nacional|IGN/;
-  const ata = (titular, atribucion) => (titular === "IGN" ? ign.test(atribucion) : atribucion.includes(titular));
+  const ata = (entidad, atribucion) => (entidad === "IGN" ? ign.test(atribucion) : atribucion.includes(entidad));
   for (const fondo of CONFIG.fondos) {
-    assert.equal(typeof fondo.titular, "string", fondo.id);
-    for (const a of fondo.atribuciones) assert.ok(ata(fondo.titular, a), `${fondo.id}: ${a}`);
+    assert.equal(typeof fondo.entidad, "string", fondo.id);
+    for (const a of fondo.atribuciones) assert.ok(ata(fondo.entidad, a), `${fondo.id}: ${a}`);
   }
-  assert.ok(ata(CONFIG.cobertura.titular, CONFIG.cobertura.atribucion));
+  assert.ok(ata(CONFIG.cobertura.entidad, CONFIG.cobertura.atribucion));
   for (const capa of CONFIG.capas.filter((c) => typeof c.atribucion === "string")) {
-    assert.equal(typeof capa.titular, "string", capa.id);
-    assert.ok(ata(capa.titular, capa.atribucion), `${capa.id}: ${capa.atribucion}`);
+    assert.equal(typeof capa.entidad, "string", capa.id);
+    assert.ok(ata(capa.entidad, capa.atribucion), `${capa.id}: ${capa.atribucion}`);
   }
-  assert.equal(CONFIG.historia.titular, "IGN");
+  assert.equal(CONFIG.historia.entidad, "IGN");
   // Todas las combinaciones de capas visibles y fondo (y con o sin cortina y cobertura).
   const ids = CONFIG.capas.map((c) => c.id);
   for (let mascara = 0; mascara < 2 ** ids.length; mascara += 7) {
@@ -12951,10 +12951,10 @@ test("H1126 CA9: cada atribución visible tiene su titular en la línea compacta
       for (const extra of [{}, { cobertura: true, cortina: { atribucion: "PNOA 2009 CC-BY 4.0 scne.es" } }]) {
         const capas = Object.fromEntries(ids.map((id, i) => [id, { cargada: true, visible: Boolean(mascara & (1 << i)) }]));
         const estado = { fondo: fondo.id, capas, ...extra };
-        const titulares = titularesVisibles(CONFIG, estado);
-        assert.equal(new Set(titulares).size, titulares.length, "sin repetir");
+        const entidades = entidadesVisibles(CONFIG, estado);
+        assert.equal(new Set(entidades).size, entidades.length, "sin repetir");
         for (const a of atribucionesVisibles(CONFIG, estado)) {
-          assert.ok(titulares.some((t) => ata(t, a)), `«${a}» sin titular (${titulares.join(", ")})`);
+          assert.ok(entidades.some((t) => ata(t, a)), `«${a}» sin entidad (${entidades.join(", ")})`);
         }
       }
     }
@@ -12967,8 +12967,8 @@ test("H1126 CA9: el control «Fuentes» de los pies despliega con aria-expanded 
   vista.ponerAtribuciones(["Literal A", "Literal B"], ["IGN", "Paso Común"]);
   for (const id of ["panel-atribucion", "ficha-atribucion"]) {
     const [linea, literal] = doc.elementos[id].children;
-    const [titulares, boton] = linea.children;
-    assert.equal(titulares.textContent, "IGN · Paso Común");
+    const [entidades, boton] = linea.children;
+    assert.equal(entidades.textContent, "IGN · Paso Común");
     assert.equal(boton.tagName, "button");
     assert.equal(boton.textContent, "Fuentes");
     assert.equal(boton.getAttribute("aria-controls"), `${id}-texto`);

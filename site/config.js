@@ -137,8 +137,8 @@ export const CONFIG = Object.freeze({
     Object.freeze({
       id: "mapa",
       titulo: "Mapa",
-      // Historia #1126: titular que nombran sus atribuciones, para la línea compacta en móvil.
-      titular: "IGN",
+      // Historia #1126: entidad que nombran sus atribuciones, para la línea compacta en móvil.
+      entidad: "IGN",
       // Verificado 2026-11-27, REGISTRY.md «WMTS IGN-Base gris».
       url: "https://www.ign.es/wmts/ign-base?service=WMTS&request=GetTile&version=1.0.0&layer=IGNBase-gris&style=default&tilematrixset=GoogleMapsCompatible&format=image/jpeg&tilematrix={z}&tilerow={y}&tilecol={x}",
       minZoom: 5,
@@ -148,7 +148,7 @@ export const CONFIG = Object.freeze({
     Object.freeze({
       id: "ortofoto",
       titulo: "Ortofoto",
-      titular: "IGN",
+      entidad: "IGN",
       // Verificado 2026-11-26, REGISTRY.md «PNOA», WMTS visor #85.
       url: "https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&format=image/jpeg&tilematrix={z}&tilerow={y}&tilecol={x}",
       minZoom: 5,
@@ -184,7 +184,7 @@ export const CONFIG = Object.freeze({
   cobertura: Object.freeze({
     ruta: "datos/cobertura.geojson",
     atribucion: "CC BY 4.0 ign.es",
-    titular: "IGN",
+    entidad: "IGN",
     // Por debajo de este zoom se ve la etiqueta del primer hito en lugar de los contornos.
     zoomEtiqueta: 9,
   }),
@@ -262,7 +262,7 @@ export const CONFIG = Object.freeze({
       // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
       grupo: "oficiales",
       muestra: "pc-muestra--vias",
-      titular: "Comunidad de Madrid", // #1126: línea compacta de la atribución en móvil
+      entidad: "Comunidad de Madrid", // #1126: línea compacta de la atribución en móvil
       orden: 10,
       // Historia #406: se carga una vez para todo el ámbito (sin corte en las lindes).
       ambito: "global",
@@ -285,7 +285,7 @@ export const CONFIG = Object.freeze({
       // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
       grupo: "actuales",
       muestra: "pc-muestra--camino",
-      titular: "IGN", // #1126: línea compacta de la atribución en móvil
+      entidad: "IGN", // #1126: línea compacta de la atribución en móvil
       orden: 30,
       // Historia #407: se carga por zona (el municipio elegido y los que entran en pantalla).
       ambito: "zona",
@@ -311,7 +311,7 @@ export const CONFIG = Object.freeze({
       // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
       grupo: "contexto",
       muestra: "pc-muestra--monte",
-      titular: "Comunidad de Madrid", // #1126: línea compacta de la atribución en móvil
+      entidad: "Comunidad de Madrid", // #1126: línea compacta de la atribución en móvil
       orden: 20,
     }),
     // Historia #355: zona de servidumbre aproximada de los cauces (#354, ADR 0068). Capa de contexto,
@@ -335,7 +335,7 @@ export const CONFIG = Object.freeze({
       // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
       grupo: "contexto",
       muestra: "pc-muestra--servidumbre",
-      titular: "IGN", // #1126: línea compacta de la atribución en móvil
+      entidad: "IGN", // #1126: línea compacta de la atribución en móvil
       orden: 5,
     }),
     // Historia #402: planeamiento (#401, ADR 0119). Capa de contexto, apagada y debajo de los trazados.
@@ -364,7 +364,7 @@ export const CONFIG = Object.freeze({
       // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
       grupo: "contexto",
       muestra: "pc-muestra--planeamiento",
-      titular: "Comunidad de Madrid", // #1126: línea compacta de la atribución en móvil
+      entidad: "Comunidad de Madrid", // #1126: línea compacta de la atribución en móvil
       orden: 6,
     }),
     // Historia #633: puntos del NGBE (#632). Capa de contexto, apagada y de puntos. `textoFicha` y la
@@ -394,7 +394,7 @@ export const CONFIG = Object.freeze({
       // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
       grupo: "contexto",
       muestra: "pc-muestra--ngbe",
-      titular: "IGN", // #1126: línea compacta de la atribución en móvil
+      entidad: "IGN", // #1126: línea compacta de la atribución en móvil
       orden: 35,
     }),
     // Historia #95: indicios de discrepancia publicados por #94 (ADR 0044). Nace apagada: un
@@ -423,7 +423,7 @@ export const CONFIG = Object.freeze({
       // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
       grupo: "indicios",
       muestra: "pc-muestra--indicio pc-muestra--media",
-      titular: "Paso Común", // #1126: línea compacta de la atribución en móvil
+      entidad: "Paso Común", // #1126: línea compacta de la atribución en móvil
       orden: 40,
       ambito: "zona",
     }),
@@ -446,7 +446,7 @@ export const CONFIG = Object.freeze({
       // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
       grupo: "indicios",
       muestra: "pc-muestra--informativo",
-      titular: "Paso Común", // #1126: línea compacta de la atribución en móvil
+      entidad: "Paso Común", // #1126: línea compacta de la atribución en móvil
       orden: 38,
       ambito: "zona",
     }),
@@ -466,7 +466,7 @@ export const CONFIG = Object.freeze({
       // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
       grupo: "indicios",
       muestra: "pc-muestra--candidato",
-      titular: "Paso Común", // #1126: línea compacta de la atribución en móvil
+      entidad: "Paso Común", // #1126: línea compacta de la atribución en móvil
       orden: 50,
     }),
   ]),
@@ -861,8 +861,8 @@ export const CONFIG = Object.freeze({
   // Historia #864 (ADR 0161): cortina del modo Historia. Por debajo de este zoom no se dibuja ni se
   // pide ninguna tesela del vuelo (a menos zoom un vuelo antiguo no deja leer los caminos y cada
   // pantalla serían decenas de `GetMap`). Valor inicial del diseñador, a revisar con el uso.
-  // Historia #1126: `titular` del vuelo en la línea compacta de la atribución en móvil (CA9).
-  historia: Object.freeze({ zoomMinimo: 13, titular: "IGN" }),
+  // Historia #1126: `entidad` del vuelo en la línea compacta de la atribución en móvil (CA9).
+  historia: Object.freeze({ zoomMinimo: 13, entidad: "IGN" }),
 
   textos: Object.freeze({
     // Historia #856 (ADR 0154): barra de modos, fila de ajustes y hoja «+N». Desde #1126 (ADR 0181),

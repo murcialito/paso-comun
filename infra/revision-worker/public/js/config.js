@@ -20,6 +20,7 @@ export const FONDOS = Object.freeze([
   Object.freeze({
     id: "mapa",
     titulo: "Mapa",
+    entidad: "IGN", // #1126: copia del entidad de site/config.js
     url: "https://www.ign.es/wmts/ign-base?service=WMTS&request=GetTile&version=1.0.0&layer=IGNBase-gris&style=default&tilematrixset=GoogleMapsCompatible&format=image/jpeg&tilematrix={z}&tilerow={y}&tilecol={x}",
     minZoom: 5,
     maxZoom: 19,
@@ -28,6 +29,7 @@ export const FONDOS = Object.freeze([
   Object.freeze({
     id: "ortofoto",
     titulo: "Ortofoto",
+    entidad: "IGN", // #1126: copia del entidad de site/config.js
     url: "https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&format=image/jpeg&tilematrix={z}&tilerow={y}&tilecol={x}",
     minZoom: 5,
     maxZoom: 19,
