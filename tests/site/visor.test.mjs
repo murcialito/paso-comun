@@ -9880,7 +9880,7 @@ test("H856 CA3: paleta hilo roto (camino azul, indicios en ámbar con su puntead
     assert.equal(vias.color, tema === "claro" ? "#0072b2" : "#56b4e9");
     for (const clave of ["indicioBaja", "indicioMedia", "indicioAlta", "candidato"]) {
       const { linea } = estiloTrazado(clave, "normal", tema, false, false, "hiloRoto");
-      assert.equal(linea.color, "#666c72", clave);
+      assert.equal(linea.color, "#f5f5f5", clave); // #1126: punto claro con contorno grafito
       assert.equal(linea.dashArray, BASE[tema][clave].dashArray, `${clave}: el patrón no cambia`);
       assert.equal(linea.weight, BASE[tema][clave].weight, `${clave}: el grosor no cambia`);
     }
@@ -9910,7 +9910,7 @@ test("H856 CA3: mapa.js repinta con la paleta y rotula los indicios solo desde e
   sub.bindTooltip = (contenido, opciones) => sub.tooltips.push({ contenido, opciones });
   sub.unbindTooltip = () => sub.tooltips.pop();
   mapa.ponerPaleta("hiloRoto");
-  assert.equal(sub.ultimoEstilo.color, "#666c72");
+  assert.equal(sub.ultimoEstilo.color, "#f5f5f5"); // #1126
   mapa.ponerEtiquetas({ discrepancias: "Tramo por comprobar" });
   assert.equal(sub.tooltips.length, 0, "a zoom 6 no hay rótulos");
   m.zoom = 15;

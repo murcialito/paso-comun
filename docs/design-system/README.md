@@ -75,3 +75,7 @@ Componentes de `site/estilo.css` añadidos o cambiados por la historia #1126 (AD
 - `pc-ficha .pc-historia`: la tarjeta de la comparación de vuelos dentro de la ficha, entre la cabecera y el cuerpo, sobre `--color-surface-2`. `pc-historia__cerrar` es el botón de texto «Cerrar la comparación». Con `body[data-comparacion="abierta"]` se ocultan el ajuste de fondo y el botón de la ficha; en móvil, también el cuerpo de la ficha.
 - `pc-fuentes__linea`, `pc-fuentes__entidades`, `pc-fuentes__boton` y `pc-fuentes__texto`: el pie de atribución de las hojas en móvil. Llevan los entidades en una línea y un botón «Fuentes» (`aria-expanded`, `aria-controls`) que despliega el texto literal. Escape lo pliega.
 - `pc-atrib-entidades`: los entidades delante del botón «Fuentes» del mapa (`pc-atrib-control`, #884) en móvil. Si no caben en una línea pasan a dos, nunca cortados. En escritorio la atribución se ve íntegra.
+
+### Tramos por comprobar sobre la vía pecuaria (#1126)
+
+Punto claro `#f5f5f5` con contorno grafito `#24272a` (tokens `--capa-indicio`, `--capa-candidato`, `--capa-hilo-indicio` y sus `-halo`). Se ve sobre el azul de la vía en los dos temas, sobre la ortofoto y sobre el mapa, y sigue siendo neutro (#1108).

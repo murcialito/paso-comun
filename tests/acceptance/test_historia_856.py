@@ -362,8 +362,8 @@ def test_ca14_paleta_hilo_roto_sin_rojo_y_contraste(tmp_path: Path) -> None:
     # Las muestras siguen la paleta con tokens del sistema de diseño (copia fiel en docs/).
     for ruta in (SITE / "css" / "tokens.css", RAIZ / "docs/design-system/site/css/tokens.css"):
         tokens = ruta.read_text(encoding="utf-8")
-        # #1108: el estado de los caminos es neutro, sin ámbar.
-        assert "--capa-hilo-camino: #0072b2" in tokens and "--capa-hilo-indicio: #666c72" in tokens
+        # #1108: el estado de los caminos es neutro, sin ámbar; #1126: punto claro con contorno.
+        assert "--capa-hilo-camino: #0072b2" in tokens and "--capa-hilo-indicio: #f5f5f5" in tokens
 
 
 def test_ca15_invariantes_sobre_la_estructura_nueva() -> None:
