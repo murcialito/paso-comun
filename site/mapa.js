@@ -45,6 +45,9 @@ import { CLAVES, COBERTURA, RADIO_PUNTO, estiloFranjaRecorrer, estiloTrazado, fa
 // reintentos es su longitud.
 export const ESPERAS_REINTENTO_TESELA = [600, 1800];
 const ROTULOS_ZOOM_MINIMO = 7;
+// Historia #1135: niveles cuyas teselas de rótulos traen nombres dibujados dos veces (en el propio
+// servicio; REGISTRY.md «IGNBaseOrto»). No se piden: se escalan las del nivel inferior más cercano.
+const NIVELES_ROTULOS_DUPLICADOS = [14];
 // Historia #1127: desde este zoom los tramos se ven solos y sus puntos se quitan.
 export const ZOOM_SIN_PUNTOS = 14;
 const ESTILO_PUNTO = Object.freeze({ radius: 6, color: "#24272a", weight: 3, opacity: 1, fillColor: "#f5f5f5", fillOpacity: 1 });
@@ -260,6 +263,18 @@ export function crearMapa(contenedor, opciones) {
     }
     return capa;
   };
+  // Una sola capa que salta esos niveles: así Leaflet conserva las teselas anteriores mientras
+  // carga las nuevas y no quedan huecos al cambiar de zoom (con dos capas sí los habría).
+  // `_clampZoom` es interno de Leaflet (vendorizado, versión fija): es lo que usa `maxNativeZoom`.
+  const saltarNivelesDuplicados = (capa) => {
+    const ajustar = capa._clampZoom;
+    capa._clampZoom = function (zoom) {
+      let nivel = ajustar ? ajustar.call(this, zoom) : zoom;
+      while (NIVELES_ROTULOS_DUPLICADOS.includes(nivel)) nivel -= 1;
+      return nivel;
+    };
+    return capa;
+  };
   for (const fondo of fondos) {
     const capas = [capaTeselas(fondo.url, fondo, fondo.id, 1)];
     // #864: a zoom 5 y 6 el IGN responde 400 (XML) a las teselas de rótulos del borde de la vista de
@@ -267,7 +282,7 @@ export function crearMapa(contenedor, opciones) {
     // (medido el 2026-12-22, REGISTRY.md). La imagen de la ortofoto no cambia.
     if (fondo.rotulos) {
       const minZoom = Math.max(ROTULOS_ZOOM_MINIMO, fondo.minZoom ?? 0);
-      capas.push(capaTeselas(fondo.rotulos, { ...fondo, minZoom }, "rotulos", 2));
+      capas.push(saltarNivelesDuplicados(capaTeselas(fondo.rotulos, { ...fondo, minZoom }, "rotulos", 2)));
     }
     teselas.set(fondo.id, capas);
   }
