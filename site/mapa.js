@@ -102,7 +102,7 @@ const DIANA_TOQUE = 16;
 
 // Botón «Fuentes» (#884): pliega y despliega el control de atribución. Los textos de atribución
 // no cambian; solo se muestran tras un toque en pantallas estrechas. Usa `L` aquí (ADR 0037).
-// Historia #1126 (CA9): delante del botón, una línea con los entidades de las capas visibles y del
+// Historia #1126 (CA9): delante del botón, una línea con las entidades de las capas visibles y del
 // fondo («IGN · Comunidad de Madrid · Paso Común»), que se pone con `textContent`.
 function crearBotonFuentes(L, mapa, atribucion) {
   const Boton = L.Control?.extend?.({

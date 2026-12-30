@@ -492,7 +492,7 @@ export function crearVista(documento, textos) {
   }
 
   // Móvil: las hojas tapan el pie del mapa, así que repiten en su pie fijo las atribuciones
-  // visibles (revisión de #185). Historia #1126 (CA9): una línea con los entidades y el botón
+  // visibles (revisión de #185). Historia #1126 (CA9): una línea con las entidades y el botón
   // «Fuentes» (`aria-expanded`), que despliega el texto íntegro y literal (`textContent`) de cada
   // atribución; Escape lo pliega y devuelve el foco al botón. Sin entidades, el texto a la vista.
   const pies = new Map();

@@ -6,7 +6,7 @@
 // Los nombres empiezan por "CA<n>:" o "unidad:" para poder filtrarlos con --test-name-pattern.
 
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -2448,7 +2448,7 @@ test("H185 CA5: en móvil las hojas repiten en su pie las mismas atribuciones qu
   assert.deepEqual(ultima(vista.atribuciones), ultima(mapa.r.atribuciones));
   assert.ok(ultima(vista.atribuciones).includes("IGNBaseOrto CC BY 4.0 scne.es"), "los rótulos sobre la ortofoto");
   const doc = documentoFalso();
-  // Historia #1126 (CA9): una línea con los entidades y «Fuentes»; el texto literal, plegado debajo.
+  // Historia #1126 (CA9): una línea con las entidades y «Fuentes»; el texto literal, plegado debajo.
   crearVista(doc, CONFIG.textos).ponerAtribuciones(["A <b>", "B"], ["T1", "T2"]);
   for (const id of ["panel-atribucion", "ficha-atribucion"]) {
     const [linea, literal] = doc.elementos[id].children;
@@ -12794,7 +12794,7 @@ test("H1108 ZOOM: mapa.js repinta al cambiar el zoom y la zona de toque no adelg
 }
 
 // --- Historia #1126 (ADR 0181): pestañas Conoce, Recorre y Cuida; la comparación, en la ficha -------
-const { entidadesVisibles } = controladorMod;
+const { entidadesVisibles, entidadDelVuelo } = controladorMod;
 
 test("H1126 CA1: la barra tiene exactamente Conoce, Recorre y Cuida, con Conoce activa", async () => {
   assert.deepEqual(MODOS.map((m) => m.nombre), ["Conoce", "Recorre", "Cuida"]);
@@ -12932,8 +12932,12 @@ test("H1126 CA7: un enlace antiguo de Historia con tramo abre Cuida con la ficha
 });
 
 test("H1126 CA9: cada atribución visible tiene su entidad en la línea compacta, sin repetir", () => {
-  const ign = /ign\.es|scne\.es|Instituto Geográfico Nacional|IGN/;
-  const ata = (entidad, atribucion) => (entidad === "IGN" ? ign.test(atribucion) : atribucion.includes(entidad));
+  // Una entidad «está» en su atribución si la nombra o si la atribución acaba en su dominio (tabla
+  // cerrada de `CONFIG.historia.entidades`); «IGN» vale también por «Instituto Geográfico Nacional».
+  const ata = (entidad, atribucion) =>
+    atribucion.includes(entidad) ||
+    (entidad === "IGN" && atribucion.includes("Instituto Geográfico Nacional")) ||
+    CONFIG.historia.entidades.some((e) => e.entidad === entidad && atribucion.trimEnd().endsWith(e.dominio));
   for (const fondo of CONFIG.fondos) {
     assert.equal(typeof fondo.entidad, "string", fondo.id);
     for (const a of fondo.atribuciones) assert.ok(ata(fondo.entidad, a), `${fondo.id}: ${a}`);
@@ -12943,12 +12947,26 @@ test("H1126 CA9: cada atribución visible tiene su entidad en la línea compacta
     assert.equal(typeof capa.entidad, "string", capa.id);
     assert.ok(ata(capa.entidad, capa.atribucion), `${capa.id}: ${capa.atribucion}`);
   }
-  assert.equal(CONFIG.historia.entidad, "IGN");
-  // Todas las combinaciones de capas visibles y fondo (y con o sin cortina y cobertura).
+  // Revisión de #1126: las atribuciones reales de los vuelos publicados en site/datos, con la del
+  // vuelo por defecto (el más antiguo, Orto-AMS 1956-1957), que no es del IGN.
+  const dir = new URL("../../site/datos/discrepancias/", import.meta.url);
+  const vuelos = new Set();
+  for (const f of readdirSync(dir).filter((n) => /^\d{5}\.geojson$/.test(n))) {
+    for (const m of readFileSync(new URL(f, dir), "utf-8").matchAll(/"atribucion": ?"(Obra derivada de (?:Orto-|PNOA)[^"]*)"/g)) vuelos.add(m[1]);
+  }
+  const ams = "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es";
+  assert.ok(vuelos.has(ams), "el vuelo de 1956-1957 está en los datos publicados");
+  assert.equal(entidadDelVuelo(CONFIG, ams), "Ejército de Tierra");
+  assert.equal(entidadDelVuelo(CONFIG, "Obra derivada de PNOA 2009 CC-BY 4.0 scne.es"), "IGN");
+  assert.equal(entidadDelVuelo(CONFIG, "Vuelo X CC-BY 4.0 otro.example"), "Vuelo X CC-BY 4.0 otro.example", "sin dominio conocido, entera");
+  const ortofoto = { fondo: "ortofoto", capas: {}, cortina: { atribucion: ams } };
+  assert.deepEqual(entidadesVisibles(CONFIG, ortofoto).slice(0, 2), ["Ejército de Tierra", "IGN"]);
+  // Todas las combinaciones de capas visibles y fondo (y con o sin cada vuelo publicado y cobertura).
   const ids = CONFIG.capas.map((c) => c.id);
+  for (const a of vuelos) assert.notEqual(entidadDelVuelo(CONFIG, a), a, `${a}: dominio sin entidad`);
   for (let mascara = 0; mascara < 2 ** ids.length; mascara += 7) {
     for (const fondo of CONFIG.fondos) {
-      for (const extra of [{}, { cobertura: true, cortina: { atribucion: "PNOA 2009 CC-BY 4.0 scne.es" } }]) {
+      for (const extra of [{}, ...[...vuelos].map((atribucion) => ({ cobertura: true, cortina: { atribucion } }))]) {
         const capas = Object.fromEntries(ids.map((id, i) => [id, { cargada: true, visible: Boolean(mascara & (1 << i)) }]));
         const estado = { fondo: fondo.id, capas, ...extra };
         const entidades = entidadesVisibles(CONFIG, estado);

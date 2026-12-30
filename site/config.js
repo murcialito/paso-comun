@@ -862,7 +862,16 @@ export const CONFIG = Object.freeze({
   // pide ninguna tesela del vuelo (a menos zoom un vuelo antiguo no deja leer los caminos y cada
   // pantalla serían decenas de `GetMap`). Valor inicial del diseñador, a revisar con el uso.
   // Historia #1126: `entidad` del vuelo en la línea compacta de la atribución en móvil (CA9).
-  historia: Object.freeze({ zoomMinimo: 13, entidad: "IGN" }),
+  // Historia #1126 (CA9): la entidad de cada vuelo sale de su atribución, por el dominio que la cierra
+  // (tabla cerrada); un vuelo sin dominio conocido muestra su atribución entera.
+  historia: Object.freeze({
+    zoomMinimo: 13,
+    entidades: Object.freeze([
+      Object.freeze({ dominio: "ejercito.defensa.gob.es", entidad: "Ejército de Tierra" }),
+      Object.freeze({ dominio: "scne.es", entidad: "IGN" }),
+      Object.freeze({ dominio: "ign.es", entidad: "IGN" }),
+    ]),
+  }),
 
   textos: Object.freeze({
     // Historia #856 (ADR 0154): barra de modos, fila de ajustes y hoja «+N». Desde #1126 (ADR 0181),

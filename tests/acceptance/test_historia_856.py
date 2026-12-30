@@ -377,7 +377,12 @@ def test_ca15_invariantes_sobre_la_estructura_nueva() -> None:
     html = INDEX.read_text(encoding="utf-8")
     # Aviso fijo y aviso del panel.
     assert "Cartografía informativa, no es un deslinde;" in html  # #1108
-    assert "<strong>Aviso:</strong> la capa de vías pecuarias es cartografía" in html
+    # #1126: el aviso de NOTICE va en la línea de licencias, con la atribución de la capa.
+    assert (
+        "Vías pecuarias (Comunidad de Madrid, CC BY 4.0): es cartografía de carácter informativo,"
+        " no un deslinde." in html
+    )
+    assert "<strong>Aviso:</strong>" not in html
     # Atribución visible: pies de las hojas y control de Leaflet por encima del dock.
     assert 'id="panel-atribucion"' in html and 'id="ficha-atribucion"' in html
     # Palabras vetadas y referencias catastrales: ni en el HTML ni en los módulos nuevos.

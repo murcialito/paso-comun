@@ -19,7 +19,7 @@ Se ven en las capturas de antes de la historia (portada, escritorio y móvil):
 
 ## Pantalla
 - **Escritorio (1440 × 900):** el panel izquierdo lleva el lema, el buscador, la barra de pestañas y los ajustes de la pestaña activa. Debajo va la leyenda y, en Conoce, la tarjeta «Para saber más» con «Las vías, una a una» y «La historia de la red». La ficha se abre a la derecha. Con la comparación abierta, la tarjeta del vuelo va en la ficha, entre la cabecera y el cuerpo, y la cortina ocupa el mapa que no tapan los paneles.
-- **Móvil (375–390 px):** arriba están el buscador, el menú y las tres pestañas con sus ajustes. Lo demás es mapa, con el aviso único bajo la barra. Los pies de atribución son una píldora: los entidades en una línea y el botón «Fuentes». Con la comparación abierta, la ficha se queda en su altura mínima (cabecera, tarjeta del vuelo y atribución) para que el mapa, el selector y la cortina se usen a la vez.
+- **Móvil (375–390 px):** arriba están el buscador, el menú y las tres pestañas con sus ajustes. Lo demás es mapa, con el aviso único bajo la barra. Los pies de atribución son una píldora: las entidades en una línea y el botón «Fuentes». Con la comparación abierta, la ficha se queda en su altura mínima (cabecera, tarjeta del vuelo y atribución) para que el mapa, el selector y la cortina se usen a la vez.
 
 ## Componentes
 - `pc-modos`: barra `role="toolbar"`, `aria-label="Pestañas del mapa"`, con botones `aria-pressed` y tabindex itinerante (flechas, Inicio y Fin). El cambio se anuncia como «Pestaña {nombre}».
@@ -42,6 +42,6 @@ Se ven en las capturas de antes de la historia (portada, escritorio y móvil):
 - CA4: Cuida enciende las dos capas de tramos, con su confianza. Al salir se apagan, salvo la de la ficha abierta.
 - CA5, CA6, CA12: la comparación de la ficha (`abrirComparacion` y `cerrarComparacion`) guarda y restaura el fondo y la paleta. En móvil la ficha se queda en su altura mínima.
 - CA7, CA13: `normalizarEnlace` traduce los enlaces antiguos. `vuelo=` solo va con el tramo y la comparación.
-- CA8: un solo aviso, el flotante. Se quita la caja de aviso de la hoja. El aviso obligatorio de la licencia de vías pecuarias (`NOTICE`, «cartografía de carácter informativo, no un deslinde») se queda literal en el pie del panel, con el resto de licencias, como texto y no como caja (`pie-aviso`).
+- CA8: un solo aviso, el flotante. Se quita la caja de aviso de la hoja. El aviso obligatorio de la licencia de vías pecuarias (`NOTICE`, «cartografía de carácter informativo, no un deslinde») va literal en la línea de licencias del pie, como parte de la atribución de la capa, sin rótulo «Aviso:».
 - CA9: `entidad` en fondos, capas, cobertura y vuelo; `entidadesVisibles`; el pie «Fuentes».
 - CA10: en móvil, antes del mapa solo están el buscador, el menú y las pestañas con sus ajustes.

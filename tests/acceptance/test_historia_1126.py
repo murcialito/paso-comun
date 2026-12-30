@@ -138,7 +138,10 @@ def test_ca6_comparacion_en_movil() -> None:
     # La atribución del vuelo entra con la cortina (ADR 0161) y su entidad, en la línea compacta.
     controlador = _texto("controlador.js")
     assert "estado.cortina?.atribucion" in controlador
-    assert 'historia: Object.freeze({ zoomMinimo: 13, entidad: "IGN" })' in _texto("config.js")
+    # Revisión de #1126: la entidad sale de la atribución del vuelo (1956-1957: Ejército de Tierra).
+    assert "entidadDelVuelo(config, estado.cortina.atribucion)" in controlador
+    config = _texto("config.js")
+    assert 'dominio: "ejercito.defensa.gob.es", entidad: "Ejército de Tierra"' in config
     assert (CAPTURAS / "comparacion-movil-claro.png").is_file()
 
 

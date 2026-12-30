@@ -73,8 +73,8 @@ Componentes de `site/estilo.css` añadidos o cambiados por la historia #1126 (AD
 - `pc-modos`: ahora son las pestañas Conoce, Recorre y Cuida (`aria-label="Pestañas del mapa"`). Usan tabindex itinerante: las flechas izquierda y derecha, Inicio y Fin mueven el foco entre ellas.
 - `pc-conoce` y `pc-conoce__enlace`: la tarjeta de Conoce en el dock, tras la leyenda, con «Las vías, una a una» y «La historia de la red». Cada enlace va en `--color-accent`, en negrita, con una flecha detrás. Mínimo `--tap` de alto. Sustituye a la fila de invitación de la cabecera (`pc-invitacion`, retirada).
 - `pc-ficha .pc-historia`: la tarjeta de la comparación de vuelos dentro de la ficha, entre la cabecera y el cuerpo, sobre `--color-surface-2`. `pc-historia__cerrar` es el botón de texto «Cerrar la comparación». Con `body[data-comparacion="abierta"]` se ocultan el ajuste de fondo y el botón de la ficha; en móvil, también el cuerpo de la ficha.
-- `pc-fuentes__linea`, `pc-fuentes__entidades`, `pc-fuentes__boton` y `pc-fuentes__texto`: el pie de atribución de las hojas en móvil. Llevan los entidades en una línea y un botón «Fuentes» (`aria-expanded`, `aria-controls`) que despliega el texto literal. Escape lo pliega.
-- `pc-atrib-entidades`: los entidades delante del botón «Fuentes» del mapa (`pc-atrib-control`, #884) en móvil. Si no caben en una línea pasan a dos, nunca cortados. En escritorio la atribución se ve íntegra.
+- `pc-fuentes__linea`, `pc-fuentes__entidades`, `pc-fuentes__boton` y `pc-fuentes__texto`: el pie de atribución de las hojas en móvil. Llevan las entidades en una línea y un botón «Fuentes» (`aria-expanded`, `aria-controls`) que despliega el texto literal. Escape lo pliega.
+- `pc-atrib-entidades`: las entidades delante del botón «Fuentes» del mapa (`pc-atrib-control`, #884) en móvil. Si no caben en una línea pasan a dos, nunca cortados. En escritorio la atribución se ve íntegra.
 
 ### Tramos por comprobar sobre la vía pecuaria (#1126)
 

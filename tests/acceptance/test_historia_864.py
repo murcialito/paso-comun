@@ -208,8 +208,8 @@ def test_ca10_url_solo_de_la_plantilla_validada_y_config_sin_urls(tmp_path: Path
     assert_node_tests_pass("H864 CA10:|unidad: H864", tmp_path, minimum=2)
     assert_node_tests_pass("CA1:", tmp_path)
     config = (SITE / "config.js").read_text(encoding="utf-8")
-    inicio = config.index("historia: Object.freeze({ zoomMinimo")
-    assert "http" not in config[inicio : inicio + 200]
+    inicio = config.index("historia: Object.freeze({\n    zoomMinimo")  # #1126: en varias líneas
+    assert "http" not in config[inicio : config.index("\n  }),", inicio)]
     textos = config[config.index("    historia: Object.freeze({\n      titulo") :]
     assert "http" not in textos[: textos.index("}),")]
 

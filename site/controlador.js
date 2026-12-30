@@ -192,13 +192,20 @@ export function atribucionesVisibles(config, estado) {
   return unirAtribuciones([...cortina, ...fondo.atribuciones, ...cobertura, ...deCapas], config, config.atribucionUnida);
 }
 
+// Historia #1126 (CA9): entidad de la atribución de un vuelo, por el dominio con que acaba (tabla
+// cerrada de `config.historia.entidades`); sin dominio conocido, la atribución entera.
+export function entidadDelVuelo(config, atribucion) {
+  const fila = (config.historia?.entidades ?? []).find((e) => atribucion.trimEnd().endsWith(e.dominio));
+  return fila ? fila.entidad : atribucion;
+}
+
 // Historia #1126 (CA9): entidades de las atribuciones visibles, sin repetir y en el mismo orden (el
 // vuelo de la cortina, el fondo, la cobertura y las capas), para la línea compacta en móvil. Mismo
 // filtro que `atribucionesVisibles`: ninguna atribución se queda sin su entidad.
 export function entidadesVisibles(config, estado) {
   const fondo = config.fondos.find((f) => f.id === estado.fondo) ?? config.fondos[0];
   const lista = [
-    ...(typeof estado.cortina?.atribucion === "string" ? [config.historia?.entidad] : []),
+    ...(typeof estado.cortina?.atribucion === "string" ? [entidadDelVuelo(config, estado.cortina.atribucion)] : []),
     fondo.entidad,
     ...(estado.cobertura ? [config.cobertura.entidad] : []),
     ...capasAtribuidas(config, estado).map((capa) => capa.entidad),
