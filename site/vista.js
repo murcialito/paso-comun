@@ -961,6 +961,7 @@ export function crearVista(documento, textos) {
   // rótulo como `th scope="row"`; todo con textContent y los enlaces solo si pasan ENLACE_SEGURO.
   function nodoConvergencia(tabla) {
     const bloque = crear("div", "pc-convergencia");
+    // Con todas las filas sin cobertura no hay tabla: quedan el título, la línea y el aviso.
     const t = crear("table", "pc-convergencia__tabla");
     t.appendChild(crear("caption", "pc-convergencia__titulo", tabla.titulo));
     const cuerpo = documento.createElement("tbody");
@@ -988,7 +989,12 @@ export function crearVista(documento, textos) {
       cuerpo.appendChild(tr);
     }
     t.appendChild(cuerpo);
-    bloque.appendChild(t);
+    bloque.appendChild(tabla.filas.length > 0 ? t : parrafo("pc-convergencia__titulo", tabla.titulo));
+    // Historia #1128: las filas sin cobertura van en una sola línea (`separarSinCobertura`).
+    if (tabla.sinCobertura?.length > 0 && typeof textos.fichaNiveles?.sinCoberturaAqui === "string") {
+      const lista = tabla.sinCobertura.join(", ");
+      bloque.appendChild(parrafo("pc-convergencia__sin", textos.fichaNiveles.sinCoberturaAqui.replace("{lista}", () => lista)));
+    }
     if (tabla.imagenes !== "") bloque.appendChild(parrafo("ficha-nota", tabla.imagenes));
     bloque.appendChild(parrafo("ficha-aviso", tabla.aviso));
     return bloque;
@@ -1112,7 +1118,6 @@ export function crearVista(documento, textos) {
   function nodoTramoLista(tramo) {
     const seccion = crear("section", "pc-tramos");
     seccion.setAttribute("aria-label", tramo.textos.titulo);
-    seccion.appendChild(crear("h3", "pc-tramos__titulo", tramo.textos.titulo));
     const ol = crear("ol", "pc-tramos__lista");
     for (const t of tramo.lista) {
       const li = crear("li", t.muyCorto ? "pc-tramos__item pc-tramos__item--corto" : "pc-tramos__item");
@@ -1122,7 +1127,7 @@ export function crearVista(documento, textos) {
       if (t.actual) fila.setAttribute("aria-current", "true");
       else {
         fila.setAttribute("type", "button");
-        fila.addEventListener("click", () => acciones.alElegirTramo?.(t.id));
+        fila.addEventListener("click", () => elegirDesdeZona(t.id));
       }
       fila.appendChild(crear("span", "pc-tramos__rotulo", t.rotulo));
       fila.appendChild(crear("span", "pc-tramos__longitud", t.longitud));
@@ -1139,15 +1144,32 @@ export function crearVista(documento, textos) {
       const boton = crear("button", "pc-boton pc-tramos__paso", texto);
       boton.setAttribute("type", "button");
       if (id === null) boton.setAttribute("disabled", "");
-      else boton.addEventListener("click", () => acciones.alElegirTramo?.(id));
+      else boton.addEventListener("click", () => elegirDesdeZona(id));
       nav.appendChild(boton);
     }
     seccion.appendChild(nav);
     return seccion;
   }
 
-  // Cuerpo de la ficha de un indicio o tramo (historias #95, #171, #185). Primero el resumen
-  // (texto validado, confianza y aviso, que nunca se pliega); después el detalle plegable.
+  // Historia #1128: desde el bloque «Tramos de esta zona», la ficha del tramo elegido lo abre ya y
+  // conserva el desplazamiento. `zonaPendiente` solo dura lo que la pulsación.
+  let zonaPendiente = null; // null o { desplazamiento }
+  function elegirDesdeZona(id) {
+    zonaPendiente = { desplazamiento: documento.getElementById("ficha-cuerpo")?.scrollTop ?? 0 };
+    acciones.alElegirTramo?.(id);
+  }
+
+  function nodoZona(tramo, abierta) {
+    const bloque = detalle(textos.fichaNiveles.tramosZona.replace("{n}", String(tramo.lista.length)), "pc-zona");
+    if (abierta) bloque.setAttribute("open", "");
+    bloque.appendChild(nodoTramoLista(tramo));
+    return bloque;
+  }
+
+  // Cuerpo de la ficha de un indicio o tramo (historias #95, #171, #185), en tres niveles (#1128):
+  // el resumen a la vista (aviso de km, sellos, texto publicado, informativos, invitación, recorrido
+  // y acciones), «Por qué lo marcamos» con las pruebas y, al final, fuentes y cálculo. El aviso corto
+  // va al pie de la ficha, fuera de este nodo (`ponerAvisoCorto`).
   function nodoFichaIndicio(
     ficha,
     comparacion = null,
@@ -1159,6 +1181,7 @@ export function crearVista(documento, textos) {
     marcas = null,
     recorrido = false,
     comparar = false,
+    zonaAbierta = false,
   ) {
     const nodo = crear("div", "ficha ficha-indicio");
     if (tramo !== null) nodo.appendChild(nodoTramoCabecera(tramo));
@@ -1167,47 +1190,51 @@ export function crearVista(documento, textos) {
       nodo.appendChild(parrafo("ficha-aviso", ficha.aviso));
       return nodo;
     }
-    nodo.appendChild(parrafo("ficha-texto", ficha.texto));
+    // Sellos: confianza en texto con su muestra y, cuando las hay, las marcas de revisión y campo (#736).
+    const sellos = crear("div", "pc-sellos");
     if (ficha.confianza) {
       const p = crear("p", "ficha-confianza");
       p.appendChild(muestraConfianza(ficha.confianza.replace("confianza ", "")));
       p.appendChild(crear("span", "", ficha.confianza));
-      nodo.appendChild(p);
+      sellos.appendChild(p);
     }
-    // Historia #825: textos aprobados de la capa informativa, un párrafo cada uno, antes de las marcas.
+    const hayMarcas = marcas !== null && (marcas.revision != null || marcas.campo != null);
+    if (hayMarcas) sellos.appendChild(nodoMarcas(marcas));
+    if (ficha.confianza || hayMarcas) nodo.appendChild(sellos);
+    nodo.appendChild(parrafo("ficha-texto", ficha.texto));
+    // Historia #825: textos aprobados de la capa informativa, un párrafo cada uno.
     for (const texto of marcas?.informativo?.textos ?? []) nodo.appendChild(parrafo("ficha-informativo", texto));
-    // Historia #736: marcas de revisión y de campo, texto visible (no solo icono) junto a la confianza.
-    if (marcas !== null && (marcas.revision != null || marcas.campo != null)) {
-      nodo.appendChild(nodoMarcas(marcas));
-    }
-    nodo.appendChild(parrafo("ficha-aviso", ficha.aviso));
-    if (ficha.avisoOmision !== null) nodo.appendChild(parrafo("ficha-aviso", ficha.avisoOmision));
-    // Contexto de planeamiento (#403): el texto del dato tal cual, con textContent.
-    if (ficha.planeamiento) nodo.appendChild(parrafo("pc-planeamiento", ficha.planeamiento.texto));
-    // Intervalo de desaparición (#254): tras el texto y el aviso, antes de las imágenes.
-    if (desaparicion !== null) nodo.appendChild(nodoDesaparicion(desaparicion));
-    // Marca de revisión del tramo (#244): una frase fija, con textContent.
-    if (revision !== null) nodo.appendChild(parrafo("ficha-revision", revision));
-    if (tramo !== null && tramo.estado === "con_eje") {
-      if (tramo.lista.length > 0) nodo.appendChild(nodoTramoLista(tramo));
-      // Historia #460: ficha, fuentes, estado jurídico e imágenes son los del indicio entero.
-      if (tramo.n >= 2) {
-        nodo.appendChild(parrafo("ficha-aviso pc-tramos__herencia", conN(tramo.textos.herencia, tramo.n)));
-      }
-    }
-    nodo.appendChild(nodoAcciones(avisable));
     const invitacion = nodoInvitacion(avisable);
     if (invitacion !== null) nodo.appendChild(invitacion);
-    if (convergencia !== null) nodo.appendChild(nodoConvergencia(convergencia));
-    // Historia #862: botón del recorrido, arriba de las imágenes, solo con un recorrido válido.
+    // Historia #862: botón del recorrido, solo con un recorrido válido.
     if (recorrido === true && typeof textos.recorrido?.boton === "string") nodo.appendChild(nodoBotonRecorrido(comparar));
-    if (comparacion !== null) {
-      // Indicios (#457): el aviso va fuera del desplegable, siempre visible junto a las imágenes.
-      if (typeof comparacion.aviso === "string" && comparacion.aviso !== "") {
-        nodo.appendChild(parrafo("ficha-aviso pc-comparacion__aviso", comparacion.aviso));
-      }
-      nodo.appendChild(nodoComparacion(comparacion));
+    nodo.appendChild(nodoAcciones(avisable));
+
+    const conEje = tramo !== null && tramo.estado === "con_eje";
+    if (conEje && tramo.lista.length > 1) nodo.appendChild(nodoZona(tramo, zonaAbierta));
+
+    const porQue = detalle(textos.fichaNiveles.porQue, "pc-porque");
+    porQue.appendChild(parrafo("ficha-aviso", ficha.aviso));
+    if (ficha.avisoOmision !== null) porQue.appendChild(parrafo("ficha-aviso", ficha.avisoOmision));
+    // Historia #460: ficha, fuentes, estado jurídico e imágenes son los del indicio entero.
+    if (conEje && tramo.n >= 2) {
+      porQue.appendChild(parrafo("ficha-aviso pc-tramos__herencia", conN(tramo.textos.herencia, tramo.n)));
     }
+    // Contexto de planeamiento (#403): el texto del dato tal cual, con textContent.
+    if (ficha.planeamiento) porQue.appendChild(parrafo("pc-planeamiento", ficha.planeamiento.texto));
+    // Intervalo de desaparición (#254) y marca de revisión del tramo (#244).
+    if (desaparicion !== null) porQue.appendChild(nodoDesaparicion(desaparicion));
+    if (revision !== null) porQue.appendChild(parrafo("ficha-revision", revision));
+    if (convergencia !== null) porQue.appendChild(nodoConvergencia(convergencia));
+    if (comparacion !== null) {
+      // Indicios (#457): el aviso va fuera del desplegable de imágenes, junto a ellas.
+      if (typeof comparacion.aviso === "string" && comparacion.aviso !== "") {
+        porQue.appendChild(parrafo("ficha-aviso pc-comparacion__aviso", comparacion.aviso));
+      }
+      porQue.appendChild(nodoComparacion(comparacion));
+    }
+    nodo.appendChild(porQue);
+
     nodo.appendChild(nodoFuentes(ficha.evidencia));
     // Los tramos a verificar (#171) no traen criterio: no se pintan párrafos vacíos.
     if (ficha.criterio !== "" || ficha.descripcionCriterio !== "") {
@@ -1219,6 +1246,16 @@ export function crearVista(documento, textos) {
       nodo.appendChild(como);
     }
     return nodo;
+  }
+
+  // Historia #1128 (CA6): línea fija al pie de la ficha de un indicio o tramo, fuera de la zona que
+  // se desplaza. Con la ficha no disponible no sale: ahí está el aviso completo.
+  function ponerAvisoCorto(visible) {
+    const linea = documento.getElementById("ficha-aviso-corto");
+    if (!linea || typeof textos.fichaNiveles?.avisoCorto !== "string") return;
+    linea.textContent = visible ? textos.fichaNiveles.avisoCorto : "";
+    if (visible) linea.removeAttribute("hidden");
+    else linea.setAttribute("hidden", "");
   }
 
   // Historia #862: «Ver cómo ha cambiado» abre el reproductor; el foco vuelve aquí al cerrarlo.
@@ -1342,6 +1379,8 @@ export function crearVista(documento, textos) {
   let origenFicha = null;
 
   function abrirFicha(modelo) {
+    const desdeZona = zonaPendiente;
+    zonaPendiente = null;
     origenFicha = modelo.origen ?? null;
     botonRecorrido = null;
     huecoHistoria = null;
@@ -1381,6 +1420,7 @@ export function crearVista(documento, textos) {
         },
         modelo.recorrido === true,
         modelo.comparar === true,
+        desdeZona !== null,
       );
     }
     porId("ficha-titulo").textContent = titulo;
@@ -1395,7 +1435,8 @@ export function crearVista(documento, textos) {
       ponerHistoriaVia(modelo.via.historia);
     }
     porId("ficha-cuerpo").replaceChildren(cuerpo);
-    porId("ficha-cuerpo").scrollTop = 0;
+    porId("ficha-cuerpo").scrollTop = desdeZona?.desplazamiento ?? 0;
+    ponerAvisoCorto(modelo.ficha?.disponible === true && modelo.tipo !== "trazado" && modelo.tipo !== "via" && modelo.tipo !== "relato");
     panel.dataset.tipo = modelo.tipo;
     panel.removeAttribute("hidden");
     ampliarFicha(modelo.tipo === "relato"); // el relato es lectura: en móvil se abre alto
@@ -1403,7 +1444,8 @@ export function crearVista(documento, textos) {
     // El foco pasa al panel si estaba en la página (clic en el mapa, teclado); al abrir desde
     // un enlace no se mueve, para no pintar el anillo sin que nadie haya interactuado.
     // Si la ha abierto un botón (#1122), también: Safari no enfoca el enlace pulsado.
-    if (origenFicha !== null || (documento.activeElement && documento.activeElement !== documento.body)) {
+    // Desde «Tramos de esta zona» el botón pulsado desaparece: el foco se queda en la ficha (#1128).
+    if (desdeZona !== null || origenFicha !== null || (documento.activeElement && documento.activeElement !== documento.body)) {
       panel.focus?.({ preventScroll: true });
     }
   }
@@ -1460,6 +1502,8 @@ export function crearVista(documento, textos) {
     const panel = porId("ficha");
     panel.setAttribute("hidden", "");
     porId("ficha-cuerpo").replaceChildren();
+    ponerAvisoCorto(false);
+    zonaPendiente = null;
     documento.body?.removeAttribute?.("data-ficha");
     if (devolverFoco) origenFicha?.focus?.({ preventScroll: true });
     origenFicha = null;

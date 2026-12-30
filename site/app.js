@@ -350,6 +350,11 @@ entrada.form.addEventListener("submit", (evento) => evento.preventDefault());
 // --- panel, capas y fondo -----------------------------------------------------------------
 document.getElementById("ver-espana").addEventListener("click", () => controlador.verEspana());
 const plegar = document.getElementById("plegar");
+// Historia #1128: en ventanas bajas la leyenda de Cuida va plegada tras este botón (estilo.css).
+const plegarLeyenda = document.getElementById("leyenda-plegar");
+plegarLeyenda?.addEventListener("click", () => {
+  plegarLeyenda.setAttribute("aria-expanded", String(plegarLeyenda.getAttribute("aria-expanded") !== "true"));
+});
 const masCapas = document.getElementById("mas-capas");
 const panelAbierto = () => document.body.dataset.panel === "abierto";
 // Historia #856: la hoja de capas se abre desde «+N»; el foco entra en ella (en móvil, a su asa;

@@ -293,6 +293,7 @@ function documentoFalso() {
     "buscar", "sugerencias", "ambito-nombre", "ambito-resumen", "ver-espana", "plegar",
     "ficha", "ficha-tipo", "ficha-titulo", "ficha-cuerpo", "ficha-ampliar", "aviso-flotante",
     "fondo-mapa", "fondo-ortofoto", "panel-atribucion", "ficha-atribucion",
+    "ficha-aviso-corto",
     ...capas.flatMap((c) => [`estado-${c}`, `recuento-${c}`, `capa-${c}`]),
   ]) {
     elementos[id] = new ElementoFalso("div");
@@ -1145,8 +1146,8 @@ test("H95 CA5: la ficha va en orden: etiqueta, texto, confianza, aviso y fuentes
   const t = nodoDe(propsIndicio()).textContent;
   const orden = [
     "Trazado en una fuente y no en otra",
-    "Por comprobar: texto sintético.",
     "confianza media",
+    "Por comprobar: texto sintético.",
     AVISO,
     "fuente sintética A",
   ].map((s) => t.indexOf(s));
@@ -1766,7 +1767,7 @@ test("H171 CA2: la ficha muestra etiqueta, texto, aviso, confianza y fuentes; na
     assert.equal(ficha.disponible, true);
     const t = nodoCand(trampa).textContent;
     const p = f.properties;
-    const orden = [p.etiqueta, p.texto, `confianza ${p.confianza}`, p.aviso, `${p.evidencia[0].papel}: ${p.evidencia[0].fuente}`].map((s) => t.indexOf(s));
+    const orden = [p.etiqueta, `confianza ${p.confianza}`, p.texto, p.aviso, `${p.evidencia[0].papel}: ${p.evidencia[0].fuente}`].map((s) => t.indexOf(s));
     assert.ok(orden.every((i) => i >= 0), JSON.stringify(orden));
     assert.deepEqual(orden, [...orden].sort((a, b) => a - b));
     for (const e of p.evidencia) {
@@ -2288,7 +2289,7 @@ test("H185 CA3: pulsar un indicio abre su ficha en el panel; cerrarla suelta la 
   assert.equal(vista.ficha, null);
 });
 
-test("H185 CA3: la ficha pone primero el resumen y el aviso sin plegar; fuentes, imágenes y criterio se pliegan", () => {
+test("H185 CA3: la ficha pone primero el resumen; el aviso completo, las fuentes y el criterio se pliegan", () => {
   const panel = nodoDe(propsIndicio());
   const [tipo, titulo, cuerpo] = panel.children;
   assert.equal(tipo.textContent, "Tramo por comprobar");
@@ -2296,10 +2297,11 @@ test("H185 CA3: la ficha pone primero el resumen y el aviso sin plegar; fuentes,
   const ficha = cuerpo.children[0];
   const etiquetas = ficha.children.map((n) => n.tagName);
   const plegables = ficha.children.filter((n) => n.tagName === "details");
-  assert.deepEqual(plegables.map((d) => d.children[0].textContent), [`${CONFIG.textos.fuentes} (2)`, CONFIG.textos.comoSeCalcula]);
-  const aviso = ficha.children.find((n) => n.className === "ficha-aviso");
-  assert.equal(aviso.textContent, AVISO, "el aviso va fuera de todo plegable");
-  assert.ok(etiquetas.indexOf("details") > ficha.children.indexOf(aviso));
+  // #1128 (enmienda del ADR 0051 §7): el aviso completo va en «Por qué lo marcamos».
+  assert.deepEqual(plegables.map((d) => d.children[0].textContent), [CONFIG.textos.fichaNiveles.porQue, `${CONFIG.textos.fuentes} (2)`, CONFIG.textos.comoSeCalcula]);
+  const aviso = plegables[0].children.find((n) => n.className === "ficha-aviso");
+  assert.equal(aviso.textContent, AVISO);
+  assert.ok(etiquetas.indexOf("details") > ficha.children.findIndex((n) => n.className === "ficha-texto"));
   // Las URL https son enlaces con texto corto; la URL entera queda en href y title.
   const [enlace] = enlaces(ficha);
   assert.equal(enlace.textContent, CONFIG.textos.abrirConsulta);
@@ -2701,10 +2703,11 @@ test("H248 CA1: título, una fila por entrada en el orden del fichero y el aviso
   assert.ok(t.indexOf("Fuente sintética B") < t.indexOf(CONV.aviso));
   const bloque = porClase(cuerpo, "pc-convergencia")[0];
   assert.equal(bloque.children.at(-1).textContent, CONV.aviso, "el aviso va el último, bajo la tabla");
-  // La tabla va tras el aviso de la ficha, antes de las fuentes, y fuera de todo `details`.
+  // La tabla va tras el aviso de la ficha, antes de las fuentes, en «Por qué lo marcamos» (#1128).
   assert.ok(t.indexOf(AVISO) < t.indexOf(CONV.titulo));
   assert.ok(t.indexOf(CONV.titulo) < t.indexOf("Fuentes ("));
-  assert.ok(!hijos(cuerpo).some((n) => n.tagName === "details" && hijos(n).includes(bloque)));
+  const [porQue] = porClase(cuerpo, "pc-detalle pc-porque");
+  assert.ok(porQue.children.includes(bloque));
 });
 
 test("H248 CA1: la fixture publicada con `convergencia` se ve entera, fila a fila", () => {
@@ -5999,14 +6002,18 @@ test("H457 CA1: la ficha del indicio con bloque muestra las dos épocas, el traz
   for (const i of imgs) assert.ok(i.atributos.alt.startsWith("Ortofoto de"));
 });
 
-test("H457 CA2: el aviso literal aprobado va fuera de cualquier desplegable, junto a las imágenes", async () => {
+test("H457 CA2: el aviso literal aprobado va junto a las imágenes, fuera de su desplegable", async () => {
   const ficha = await fichaIndicio457(BLOQUE_457());
   const avisos = hijos(ficha).filter((n) => String(n.className).includes("pc-comparacion__aviso"));
   assert.equal(avisos.length, 1);
   assert.equal(avisos[0].textContent, AVISO_457);
   assert.equal(CONFIG.textos.avisoImagenesLimitadas, AVISO_457);
+  // #1128: el aviso y las imágenes van en «Por qué lo marcamos»; el aviso, fuera del de las imágenes.
   const dentro = hijos(ficha).filter((n) => n.tagName === "details" && hijos(n).includes(avisos[0]));
-  assert.equal(dentro.length, 0, "no está dentro de un <details>");
+  assert.deepEqual(dentro.map((d) => d.className), ["pc-detalle pc-porque"]);
+  const [porQue] = dentro;
+  const i = porQue.children.indexOf(avisos[0]);
+  assert.ok(String(porQue.children[i + 1].className).includes("pc-comparacion"));
 });
 
 test("H457 CA3: una época omitida se declara en la ficha, no deja un hueco", async () => {
@@ -6774,7 +6781,9 @@ test("H460 CA1: el título es el rótulo tal cual, la vía solo si se conoce, y 
 
 test("H460 CA2: la lista, en el orden del fichero, con rótulo corto, longitud y marca; el abierto es aria-current", async () => {
   const d = await abrir460(fichero460(), U2);
-  assert.equal(porClase(d.ficha, "pc-tramos__titulo")[0].textContent, TEXTOS_460.titulo);
+  const [zona] = porClase(d.ficha, "pc-zona");
+  assert.equal(zona.children[0].textContent, "Tramos de esta zona (4)");
+  assert.equal(porClase(d.ficha, "pc-tramos")[0].getAttribute("aria-label"), TEXTOS_460.titulo);
   const filas = d.filas;
   assert.equal(filas.length, 4, "solo los tramos del indicio abierto");
   assert.deepEqual(filas.map((f) => porClase(f, "pc-tramos__rotulo")[0].textContent), ["km 0,004–3,378", "km 5,819–9,677", "km 5,819–9,677", "km 0,1–0,13"]);
@@ -6963,6 +6972,118 @@ test("H460 CA12: ni record_id, ni ti-…, ni referencias catastrales en el visor
   assert.ok(!/ti-[0-9a-f]{16}|record_id/.test(d.ficha.textContent));
   const medicion = readFileSync(join(VISOR_DIR, "medicion.js"), "utf-8").replace(/\/\/.*$/gm, "");
   assert.ok(!/ElegirTramo|elegirTramo|tramos_indicio|indicios_por_tramo/.test(medicion));
+});
+
+// --- Historia #1128: la ficha de tramo en tres niveles -----------------------------------------
+const porClase1128 = (nodo, clase) => hijos(nodo).filter((n) => String(n.className).split(" ").includes(clase));
+const NIVELES = CONFIG.textos.fichaNiveles;
+const fila1128 = (rotulo, texto, extra = {}) => ({ rotulo, texto, anio: "", fechaConsulta: "", enlaces: [], atribucion: [], ...extra });
+const tabla1128 = (filas) => ({ titulo: "Qué fuentes muestran este trazado", filas, imagenes: "", aviso: "Aviso sintético de la tabla." });
+const ficha1128 = (props = {}, extra = {}) => {
+  const doc = documentoFalso();
+  const vista = crearVista(doc, CONFIG.textos);
+  const todo = propsIndicio(props);
+  vista.abrirFicha({ tipo: "indicio", capaId: "discrepancias", id: null, nombreCapa: "Tramo por comprobar", ficha: fichaIndicio(todo, CONFIG), comparacion: null, ...extra });
+  return { doc, vista, ficha: doc.elementos["ficha-cuerpo"].children[0] };
+};
+
+test("H1128 CA1: el primer nivel va en orden y sin tablas, imágenes ni listas desplegadas", () => {
+  const { ficha } = ficha1128({}, { revisionIndicio: { texto: "Revisado por una persona." }, campo: { texto: "Comprobado en campo." }, recorrido: true, informativo: { textos: ["Informativo sintético."] } });
+  const corte = ficha.children.findIndex((n) => n.tagName === "details");
+  const nivel1 = ficha.children.slice(0, corte);
+  assert.deepEqual(nivel1.map((n) => n.className), ["pc-sellos", "ficha-texto", "ficha-informativo", "pc-ficha__invitacion", "pc-boton pc-ficha__recorrido", "pc-ficha__acciones"]);
+  assert.deepEqual(nivel1[0].children.map((n) => n.className), ["ficha-confianza", "pc-marcas"]);
+  const dentro = nivel1.flatMap((n) => [n, ...hijos(n)]);
+  assert.ok(!dentro.some((n) => ["table", "img", "details", "ol"].includes(n.tagName)));
+  assert.ok(!dentro.some((n) => String(n.className).includes("ficha-aviso")), "sin el aviso largo");
+  const acciones = nivel1.at(-1).children.map((b) => b.textContent);
+  assert.deepEqual(acciones, [CONFIG.textos.acercar, CONFIG.textos.copiarEnlace]);
+});
+
+test("H1128 CA2: «Por qué lo marcamos», cerrado, lleva las pruebas", () => {
+  const { ficha } = ficha1128({ aviso_omision: "Omisión sintética." }, {
+    revision: "Frase de revisión sintética.",
+    convergencia: tabla1128([fila1128("A", "Aparece")]),
+    desaparicion: { texto: "Intervalo sintético.", visible: { periodo: "1956", atribucion: "x", urls: [] }, noVisible: { periodo: "2009", atribucion: "y", urls: [] } },
+  });
+  const [porQue] = porClase1128(ficha, "pc-porque");
+  assert.equal(porQue.children[0].textContent, NIVELES.porQue);
+  assert.equal(porQue.getAttribute("open"), null);
+  for (const s of [AVISO, "Omisión sintética.", "Intervalo sintético.", "Frase de revisión sintética.", "Aviso sintético de la tabla."]) {
+    assert.ok(porQue.textContent.includes(s), s);
+  }
+});
+
+test("H1128 CA3: fuentes y cálculo van al final, plegados, después de «Por qué»", () => {
+  const { ficha } = ficha1128();
+  const finales = ficha.children.filter((n) => n.tagName === "details").slice(-3);
+  assert.deepEqual(ficha.children.slice(-4, -1), finales, "solo les sigue el bloque del GPX");
+  assert.deepEqual(finales.map((n) => n.children[0].textContent), [NIVELES.porQue, `${CONFIG.textos.fuentes} (2)`, CONFIG.textos.comoSeCalcula]);
+  assert.ok(finales.every((n) => n.tagName === "details" && n.getAttribute("open") === null));
+});
+
+test("H1128 CA4: las filas sin cobertura van en una línea y nunca como «No aparece»", () => {
+  const { separarSinCobertura } = controladorMod;
+  const sin = (r) => fila1128(r, "Sin cobertura");
+  const conEnlace = fila1128("Con enlace", "Sin cobertura", { enlaces: ["https://ejemplo.invalid/a"] });
+  const conAtribucion = fila1128("Con atribución", "Sin cobertura", { atribucion: ["x"] });
+  const separada = separarSinCobertura(tabla1128([fila1128("A", "Aparece"), sin("B"), conEnlace, sin("C"), fila1128("D", "No aparece"), conAtribucion]));
+  assert.deepEqual(separada.filas.map((f) => f.rotulo), ["A", "Con enlace", "D", "Con atribución"]);
+  assert.deepEqual(separada.sinCobertura, ["B", "C"]);
+  const entera = tabla1128([fila1128("A", "Aparece")]);
+  assert.equal(separarSinCobertura(entera), entera);
+  assert.equal(separarSinCobertura(null), null);
+  const { ficha } = ficha1128({}, { convergencia: separada });
+  assert.equal(porTag(ficha, "tr").length, 4);
+  assert.equal(porClase1128(ficha, "pc-convergencia__sin")[0].textContent, "Sin cobertura aquí: B, C.");
+  const todas = ficha1128({}, { convergencia: separarSinCobertura(tabla1128([sin("B"), sin("C")])) }).ficha;
+  assert.equal(porTag(todas, "table").length, 0);
+  assert.ok(todas.textContent.includes("Sin cobertura aquí: B, C."));
+  assert.ok(todas.textContent.includes("Aviso sintético de la tabla."));
+  assert.ok(!todas.textContent.includes("No aparece"));
+});
+
+test("H1128 CA5: los tramos de la zona van plegados y la ficha nueva los abre con el foco en ella", async () => {
+  const d = await abrir460(fichero460(), U2);
+  const zona = () => porClase1128(d.ficha, "pc-zona")[0];
+  assert.equal(zona().children[0].textContent, "Tramos de esta zona (4)");
+  assert.equal(zona().getAttribute("open"), null);
+  d.doc.elementos.ficha.focus = () => (d.doc.activeElement = d.doc.elementos.ficha);
+  d.doc.activeElement = d.doc.body;
+  d.filas[0].disparar("click");
+  assert.equal(zona().getAttribute("open"), "");
+  assert.equal(d.doc.activeElement, d.doc.elementos.ficha);
+  botonesTramo(d)[1].disparar("click");
+  assert.equal(zona().getAttribute("open"), "");
+  d.ctl.cerrarFicha();
+  const otra = await abrir460(fichero460(), U1);
+  assert.equal(porClase1128(otra.ficha, "pc-zona")[0].getAttribute("open"), null);
+  // Con un solo tramo no hay bloque.
+  const solo = await abrir460(fichero460(), U5);
+  assert.equal(porClase1128(solo.ficha, "pc-zona").length, 0);
+});
+
+test("H1128 CA7: el botón del primer nivel abre la comparación, que va fuera de la zona que se desplaza", () => {
+  const { doc, vista, ficha } = ficha1128({}, { recorrido: true, comparar: true });
+  const llamadas = [];
+  vista.conectar({ alComparar: () => llamadas.push("comparar"), alVerRecorrido: () => llamadas.push("recorrido") });
+  porClase1128(ficha, "pc-ficha__recorrido")[0].disparar("click");
+  assert.deepEqual(llamadas, ["comparar"]);
+  assert.equal(porClase1128(doc.elementos["ficha-cuerpo"], "pc-historia").length, 0);
+});
+
+test("H1128 CA6: al pie va la línea corta; con la ficha no disponible, el aviso completo", () => {
+  const { doc, vista } = ficha1128();
+  const linea = doc.elementos["ficha-aviso-corto"];
+  assert.equal(linea.textContent, "Es una marca automática para comprobar, no un dictamen.");
+  assert.equal(linea.getAttribute("hidden"), null);
+  vista.cerrarFicha();
+  assert.equal(linea.getAttribute("hidden"), "");
+  vista.abrirFicha({ tipo: "indicio", capaId: "discrepancias", id: null, nombreCapa: "Tramo por comprobar", ficha: fichaIndicio({}, CONFIG), comparacion: null });
+  assert.equal(linea.getAttribute("hidden"), "");
+  assert.ok(doc.elementos["ficha-cuerpo"].textContent.includes(CONFIG.textos.avisoIndicio));
+  vista.abrirFicha({ tipo: "trazado", capaId: "vias_pecuarias", id: null, nombreCapa: VIAS.nombre, ficha: fichaDe(VIAS, { nombre: "X" }), atribucion: VIAS.atribucion });
+  assert.equal(linea.getAttribute("hidden"), "");
 });
 }
 
@@ -9664,7 +9785,7 @@ test("H825 CA4: la ficha de un tramo informativo muestra el título de la capa, 
   const texto = d.ficha.textContent;
   assert.ok(texto.includes(CONFIG.textos.revisionIndicios.revisado));
   assert.ok(texto.includes(CONFIG.textos.avisoIndicio));
-  assert.ok(texto.indexOf(TI.acceso_dificil_sin_ocupacion) < texto.indexOf(CONFIG.textos.revisionIndicios.revisado), "antes de las marcas");
+  assert.ok(texto.indexOf(CONFIG.textos.revisionIndicios.revisado) < texto.indexOf(TI.acceso_dificil_sin_ocupacion), "los sellos van antes (#1128)");
   // El enlace encendió la capa informativa, que estaba apagada.
   assert.equal(d.ctl.estado.capas.discrepancias_informativas.visible, true);
   assert.deepEqual(ultima(d.mapa.r.selecciones), ["discrepancias_informativas", `${INE825}:${V4}`]);

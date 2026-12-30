@@ -3397,3 +3397,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Aplica a**: `site/controlador.js`, `site/mapa.js`, `tests/site/visor.test.mjs`.
 - **Lección**: en móvil, una tarjeta alta en el dock asoma por encima de la ficha y tapa el tramo al que se acaba de acercar el mapa; se esconde con `visibility` (no `display`), que conserva orden y desplazamiento.
 - **Aplica a**: tarjetas del dock (`site/estilo.css`).
+
+## [2026-12-30] Historia #1128 — ficha de tramo en tres niveles
+
+- **Lección**: en la ficha, algo que se rehace al pulsar uno de sus botones pierde el foco (el botón desaparece y va a `body`) y el estado de sus `<details>`; hay que anotar la pulsación en la vista y, al rehacer, reabrir, conservar el desplazamiento y enfocar el panel.
+- **Aplica a**: `site/vista.js`.
+- **Lección**: el `documentoFalso()` de `visor.test.mjs` tiene la lista de ids escrita a mano: un id nuevo de `index.html` hay que añadirlo ahí o la vista lo ignora en silencio. Y los tests de la sección de tramos viven dentro de un bloque `{ … }`: `abrir460` no se ve fuera.
+- **Aplica a**: `tests/site/visor.test.mjs`.

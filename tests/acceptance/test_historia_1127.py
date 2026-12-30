@@ -85,9 +85,11 @@ def test_ca3_en_escritorio_todas_las_filas_caben_en_el_panel() -> None:
     )
     assert re.search(r"\.pc-cuida__lista \{ overflow: visible; \}", escritorio)
     assert not re.search(r"\.pc-cuida__lista \{[^}]*min-height", css)
+    # #1128: en ventanas bajas la leyenda ya no va detrás de la lista; va plegada tras su botón.
+    assert not re.search(r"\.pc-leyenda \{ order: 1; \}", css)
     assert re.search(
-        r"max-height: 799px\) \{\s*"
-        r'body\[data-modo="cuida"\] \.pc-dock > \.pc-leyenda \{ order: 1; \}',
+        r"max-height: 799px\)[\s\S]*?"
+        r'\.pc-leyenda__plegar\[aria-expanded="false"\] \+ \.pc-leyenda \{ display: none; \}',
         css,
     )
 

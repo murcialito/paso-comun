@@ -842,6 +842,21 @@ export function fichaConvergencia(propiedades) {
   };
 }
 
+// Historia #1128: en la tabla de la ficha, las filas «Sin cobertura» (sin enlace ni atribución) no
+// ocupan fila: sus rótulos, en el orden original, van en `sinCobertura`. No es «No aparece». Sin
+// filas así devuelve la misma tabla. Pura.
+const SIN_COBERTURA = "Sin cobertura";
+export function separarSinCobertura(tabla) {
+  if (tabla === null) return null;
+  const vacia = (f) => f.texto === SIN_COBERTURA && f.enlaces.length === 0 && f.atribucion.length === 0;
+  if (!tabla.filas.some(vacia)) return tabla;
+  return {
+    ...tabla,
+    filas: tabla.filas.filter((f) => !vacia(f)),
+    sinCobertura: tabla.filas.filter(vacia).map((f) => f.rotulo),
+  };
+}
+
 // Historia #865 (modo Ruta): la capa cuyos rasgos van en la cinta (los indicios `con_eje` de una vía)
 // y la de las vías pecuarias, que se eligen pulsándolas en el mapa.
 export const CAPA_INDICIOS_RUTA = "discrepancias";
@@ -1674,7 +1689,7 @@ export function crearControlador({
         comparacion: esCandidato(capa)
           ? fichaComparacion(propiedades, notas, config)
           : fichaImagenesIndicio(propiedades, notas, config),
-        convergencia: fichaConvergencia(propiedades),
+        convergencia: separarSinCobertura(fichaConvergencia(propiedades)),
         desaparicion: fichaDesaparicion(propiedades),
         revision: esCandidato(capa) ? marcaRevision(propiedades, config) : null,
         revisionIndicio: esCandidato(capa) ? null : revisionIndicio(propiedades, config),
