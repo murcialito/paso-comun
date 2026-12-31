@@ -765,6 +765,12 @@ body[data-ruta="via"] .pc-ruta__entrada { font-weight: var(--weight-bold); }
 .pc-boton.pc-ruta__seguir:hover { background: var(--color-accent-hover); }
 .pc-boton.pc-ruta__seguir:disabled { cursor: not-allowed; opacity: 0.6; }
 .pc-ruta__como { font-size: var(--text-xs); }
+/* Extremos del trazado (historia 1150): dos botones gemelos, con su salvedad debajo. */
+.pc-ruta__extremos { display: flex; flex-direction: column; gap: var(--space-1); }
+.pc-ruta__extremos-titulo { margin: 0; font-size: var(--text-xs); font-weight: var(--weight-bold); }
+.pc-ruta__extremos-botones { display: flex; gap: var(--space-2); }
+.pc-ruta__extremos-botones .pc-boton { flex: 1 1 0; justify-content: center; min-height: var(--tap); padding: 0 var(--space-2); font-size: var(--text-sm); line-height: var(--leading-tight); font-variant-numeric: tabular-nums; }
+.pc-etiqueta-extremo { font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
 .pc-ruta__cercana { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .pc-ruta__cercana-texto { flex: 1 1 10rem; margin: 0; font-size: var(--text-sm); font-weight: var(--weight-bold); line-height: var(--leading-tight); }
 .pc-ruta__cercana .pc-boton { min-height: var(--tap); }
@@ -1040,6 +1046,15 @@ body[data-recorrido="abierto"] .pc-cortina { display: none; }
   /* Con una vía elegida, el rótulo del campo solo lo lee el lector de pantalla: el campo lleva el nombre. */
   body[data-ruta="via"] .pc-ruta__titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .pc-ruta__titulo { font-size: var(--text-xs); }
+  /* 1150: en Recorre, con los extremos a la vista, la leyenda queda en «+N capas» para dejar mapa. */
+  body[data-modo="recorre"] .pc-dock:has(.pc-ruta__extremos) .pc-leyenda { display: none; }
+  /* 1150: la tarjeta de la vía se desplaza para que quede mapa; con cinta, los extremos van después. */
+  body[data-modo="recorre"]:not([data-recorrer="activo"]) .pc-ruta__via:has(.pc-ruta__extremos) { max-height: 10.5rem; overflow-y: auto; overscroll-behavior: contain; }
+  body[data-modo="recorre"]:not([data-recorrer="activo"]) .pc-ruta__via:has(.pc-ruta__extremos):has(.pc-cinta) { max-height: 34vh; }
+  body[data-modo="recorre"]:not([data-recorrer="activo"]) .pc-ruta__via:has(.pc-cinta) > .pc-ruta__extremos { order: 1; }
+  /* Mirando un extremo: la tarjeta se recoge en sus dos botones y lo demás queda desplazando. */
+  body[data-modo="recorre"] .pc-ruta[data-extremo] .pc-ruta__via:has(.pc-ruta__extremos) { max-height: 5.75rem; overflow-y: auto; }
+  body[data-modo="recorre"] .pc-ruta[data-extremo] .pc-ruta__via > .pc-ruta__extremos { order: -1; }
   /* #906: con cintas de ejes secundarios el dock podría comerse el mapa: se queda en una parte de la pantalla y la tarjeta se desplaza. */
   .pc-ruta__via:has(.pc-cinta-eje) { max-height: 36vh; overflow-y: auto; overscroll-behavior: contain; padding-right: var(--space-1); }
   .pc-cinta-eje { gap: 0; }
@@ -1202,6 +1217,12 @@ body[data-ficha="abierta"] .pc-recorrer { right: calc(var(--ficha-ancho) + 3 * v
 .pc-recorrer__mensaje { margin: 0; font-size: 1rem; font-weight: var(--weight-bold); }
 .pc-recorrer__nota { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--color-muted); }
 .pc-recorrer__precision { color: var(--color-fg); }
+.pc-recorrer__km { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--color-line); font-variant-numeric: tabular-nums; }
+.pc-recorrer__km[hidden] { display: none; }
+.pc-recorrer__km p { margin: 0; }
+.pc-recorrer__km-titulo { font-size: 1.25rem; font-weight: var(--weight-bold); line-height: var(--leading-tight); }
+.pc-recorrer__km-falta { font-size: var(--text-sm); }
+.pc-recorrer__km-aviso { margin-top: var(--space-1); font-size: var(--text-xs); color: var(--color-muted); }
 @media (max-width: 899px) {
   .pc-recorrer { top: calc(var(--barra-bajo, 60px) + 68px); bottom: auto; left: var(--hueco); right: var(--hueco); max-width: none; flex-direction: column; align-items: flex-end; }
   body[data-ficha="abierta"] .pc-recorrer { right: var(--hueco); }
@@ -1210,9 +1231,34 @@ body[data-ficha="abierta"] .pc-recorrer { right: calc(var(--ficha-ancho) + 3 * v
      bajo el dock) y el dock se aligera, para que quede mapa a la vista entre los dos. */
   body[data-modo="recorre"] .pc-recorrer__tarjeta { max-height: 4.25rem; overflow-y: auto; overscroll-behavior: contain; }
   body[data-modo="recorre"][data-recorrer="activo"] .pc-recorrer__tarjeta { max-height: 7rem; }
+  /* 1150: con km, mensaje y notas más menudos para que quepan sin tapar la tarjeta de la vía. */
+  body[data-modo="recorre"][data-recorrer="activo"] .pc-recorrer__tarjeta:has(.pc-recorrer__km:not([hidden])) { max-height: 6.75rem; padding: var(--space-2) var(--space-3); }
+  .pc-recorrer__tarjeta:has(.pc-recorrer__km:not([hidden])) .pc-recorrer__mensaje { font-size: var(--text-xs); line-height: var(--leading-tight); }
+  .pc-recorrer__km { margin-top: var(--space-1); padding-top: var(--space-1); }
+  .pc-recorrer__km-titulo { font-size: 1.125rem; }
+  .pc-recorrer__km-falta, .pc-recorrer__km-aviso { font-size: var(--text-xs); line-height: var(--leading-tight); }
+  .pc-recorrer__km-aviso { margin-top: 2px; }
+  /* Siguiendo, los extremos van al final de la tarjeta (se desplaza) y el fondo queda en «+N capas». */
+  body[data-modo="recorre"][data-recorrer="activo"] .pc-ruta__via:has(.pc-ruta__extremos) { max-height: 5.75rem; overflow-y: auto; overscroll-behavior: contain; }
+  body[data-modo="recorre"][data-recorrer="activo"] .pc-ruta__via:has(.pc-ruta__extremos):has(.pc-cinta) { max-height: 7rem; }
+  body[data-modo="recorre"][data-recorrer="activo"] .pc-ruta__via > :is(.pc-ruta__extremos, .pc-ruta__acciones) { order: 1; }
+  body[data-modo="recorre"][data-recorrer="activo"] .pc-ruta__via > .pc-ruta__acciones { order: 2; }
+  body[data-modo="recorre"][data-recorrer="activo"] .pc-dock:has(.pc-ruta__extremos) .pc-ajuste-fondo { display: none; }
   body[data-modo="recorre"][data-recorrer="activo"] .pc-recorrer__nota { font-size: var(--text-xs); }
   body[data-modo="recorre"][data-recorrer="activo"] :is(.pc-dock .pc-leyenda, .pc-dock .pc-ayuda, .pc-ruta__meta, .pc-ruta__como) { display: none; }
   body[data-modo="recorre"][data-recorrer="activo"] .pc-ruta__via:has(.pc-cinta) { max-height: 22vh; overflow-y: auto; overscroll-behavior: contain; }
+}
+
+/* Historia 1150: botón para volver a la posición y tarjeta por encima de la atribución (CC BY). */
+.pc-recorrer__volver { background: var(--color-surface); box-shadow: var(--shadow-2); }
+.pc-recorrer__volver[hidden] { display: none; }
+/* No cabe en la fila de botones (el aviso de respeto no se toca): encima de la tarjeta en escritorio, debajo en móvil. */
+.pc-recorrer__volver { position: absolute; right: 0; bottom: calc(100% + var(--space-2)); }
+@media (max-width: 899px) {
+  .pc-recorrer__volver { position: absolute; top: calc(100% + var(--space-2)); bottom: auto; right: auto; left: 0; }
+}
+@media (min-width: 900px) {
+  .pc-recorrer__tarjeta { margin-bottom: max(0px, calc(var(--atribucion-alto, 0px) - var(--hueco) - var(--tap))); max-height: calc(100dvh - var(--atribucion-alto, 0px) - 3 * var(--hueco) - 2 * var(--tap)); overflow-y: auto; }
 }
 
 /* --- Aviso de seguridad y respeto del modo recorrer (historia #410) --------------------------- */

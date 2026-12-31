@@ -123,6 +123,41 @@ export const RECORRE_VIA_TEXTOS_VALIDACION = Object.freeze({
   sha256: "0030ea766d9927a2754b8dc843563374d65ba85155b256bf8647acfe64856239",
 });
 
+// Historia #1150: extremos y km aproximado de la vía en Recorre, sobre el eje de `datos/ejes.json`
+// (ADR 0184), que nunca se dibuja. `{x}` `{y}` km con coma y un decimal; `{a}` `{b}` lo que falta.
+// Los extremos son los del trazado en la cartografía, no los del camino, y no hay hitos. La marca
+// lleva el sha256 del JSON de `RECORRE_KM_TEXTOS` con claves ordenadas, sin espacios y sin escapar
+// lo no ASCII: cambiar un texto exige renovarla. Sin marca no se pide el eje.
+export const RECORRE_KM_TEXTOS = Object.freeze({
+  extremo: "{orientacion} · km {km}",
+  extremoSinRumbo: "Extremo · km {km}",
+  extremosTitulo: "Extremos del trazado en la cartografía, no siempre los del camino; sin hitos",
+  falta: "Faltan {a} km al extremo {inicio} y {b} km al {fin}.",
+  faltaRamal: "Faltan {a} km hasta donde sale de la vía y {b} km hasta el final del ramal.",
+  faltaSinRumbo: "Faltan {a} km hasta el km 0 y {b} km hasta el km {y}.",
+  km: "Km aproximado {x} de {y}",
+  kmParte: "Estás en una parte separada de la vía: km aproximado {x} de {y} de esa parte",
+  kmRamal: "Estás en un ramal: km aproximado {x} de {y} del ramal",
+  marca: "km {km}",
+  orientativo: "Km orientativo, calculado sobre cartografía informativa; sin hitos.",
+  volver: "Volver a mi posición",
+  rumbos: Object.freeze({
+    e: "este",
+    n: "norte",
+    ne: "noreste",
+    no: "noroeste",
+    o: "oeste",
+    s: "sur",
+    se: "sureste",
+    so: "suroeste",
+  }),
+});
+export const RECORRE_KM_TEXTOS_VALIDACION = Object.freeze({
+  fecha: "2026-12-31",
+  comentario: "encargo del fundador en la historia #1150",
+  sha256: "dc81b38ef821065c4e5d440856f7d657f3f742773c7e0468763d2874a9099f5c",
+});
+
 // Historia #1156: una vía con menos de `umbral` de su eje dentro de la zona analizada (medido
 // sobre el eje, como la cinta: `longitud_eje_m` y `fuera_ambito_km_m` de `vias.json`) no dice «sin
 // marcas» como si estuviera bien: lo dice Recorre (encima de la cinta y en su leyenda) y la ficha de
@@ -848,6 +883,8 @@ export const CONFIG = Object.freeze({
 
   fichaVia: Object.freeze({
     ruta: "vias.json",
+    // #1150: eje aproximado; se pide solo al elegir una vía en Recorre.
+    ficheroEjes: "ejes.json",
     metodo: "via_por_cd_vp@1",
     capaId: "vias_pecuarias",
     umbralContinuacion: 0.98,

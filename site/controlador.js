@@ -1273,6 +1273,8 @@ export function crearControlador({
   historia = null,
   // Historia #1147: se llama al cambiar la vía elegida, para que el seguimiento vuelva a medir.
   alCambiarViaElegida = null,
+  // Historia #1150: `{ validar, extremos, rotulo }` de eje.js. Sin él no se pide `ejes.json`.
+  ejes = null,
 }) {
   const estado = {
     municipios: [],
@@ -1560,6 +1562,40 @@ export function crearControlador({
       estado.vias = false;
     }
     refrescarRuta(); // #865: el selector de la tarjeta del modo Ruta sale de aquí
+  }
+
+  // --- eje aproximado (historia #1150) ------------------------------------------------------
+  // Se pide al elegir la primera vía; si falla, sin km ni extremos, y se reintenta con otra vía.
+  let ejesPorVia = null;
+  let ejesPendiente = null;
+  function cargarEjes() {
+    if (ejes === null || ejesPendiente !== null) return;
+    ejesPendiente = (async () => {
+      try {
+        ejesPorVia = ejes.validar(await cargarJson(config.datos + config.fichaVia.ficheroEjes));
+      } catch {
+        ejesPorVia = null;
+      }
+      if (ejesPorVia === null) {
+        ejesPendiente = null;
+        return;
+      }
+      refrescarRuta();
+      alCambiarViaElegida?.();
+    })();
+  }
+  const ejesDeVia = () => (rutaConVia() ? (ejesPorVia?.get(estado.via) ?? null) : null);
+  // Los dos extremos de la vía elegida con sus rótulos, o `[]`.
+  function extremosDeRuta() {
+    const de = ejesDeVia();
+    return de === null ? [] : ejes.extremos(de).map((e) => ({ lonlat: e.lonlat, ...ejes.rotulo(e) }));
+  }
+  function irAExtremo(i) {
+    const extremo = extremosDeRuta()[i];
+    if (!extremo) return false;
+    mapa.ponerExtremo?.(extremo.lonlat, extremo.marca);
+    vista.anunciar?.(extremo.boton);
+    return true;
   }
 
   // --- relatos (historia #1112) ------------------------------------------------------------
@@ -2091,7 +2127,7 @@ export function crearControlador({
     // el del control: encendido si alguna de sus dos capas lo está.
     const conRevisados = municipiosDeVia().some((ine) => "candidatos" in (estado.municipios.find((m) => m.ine === ine)?.capas ?? {}));
     const apagado = ![CAPA_INDICIOS_RUTA, "candidatos"].some((id) => estado.capas[id]?.visible === true);
-    ruta.vista.poner({ ...modelo, apagado, conRevisados });
+    ruta.vista.poner({ ...modelo, apagado, conRevisados, extremos: extremosDeRuta() });
   }
   // Resalta la vía elegida (sus trozos no astilla de cualquier municipio) y atenúa lo demás.
   function pintarViaDeRuta({ encuadrar = true } = {}) {
@@ -2115,6 +2151,8 @@ export function crearControlador({
     if (!via || ines.length === 0 || !enRuta()) return false; // desconocida: se ignora
     estado.via = via.id;
     estado.rutaIds = new Set();
+    mapa.quitarExtremo?.();
+    cargarEjes();
     refrescarRuta();
     if (!ines.includes(estado.actual)) {
       await elegirMunicipio(ines[0]);
@@ -2136,6 +2174,7 @@ export function crearControlador({
     if (estado.via === null) return;
     estado.via = null;
     estado.rutaIds = new Set();
+    mapa.quitarExtremo?.();
     quitarResaltadoVia({ forzar: true });
     mapa.reestilar?.(config.fichaVia.capaId, null);
     mapa.reestilar?.(CAPA_INDICIOS_RUTA, atenuadoZona(CAPA_INDICIOS_RUTA));
@@ -2148,7 +2187,8 @@ export function crearControlador({
     const via = rutaConVia() ? viaElegida() : null;
     if (!via) return null;
     const ids = (via.trozos ?? []).filter((t) => t.astilla !== true).map((t) => `${t.municipio}:${t.id}`);
-    return { ids, nombre: typeof via.nombre === "string" ? via.nombre.trim() : null };
+    const de = ejesDeVia();
+    return { ids, nombre: typeof via.nombre === "string" ? via.nombre.trim() : null, ...(de === null ? {} : { ejes: de }) };
   }
   // Lo que cambia en el seguimiento. `cercana` llega como id de trozo del mapa y se guarda como vía.
   function ponerSeguimiento({ activo, disponible, cercana }) {
@@ -3101,6 +3141,7 @@ export function crearControlador({
       const conocida = estado.vias ? estado.vias.porId.get(via) : undefined;
       if (conocida && conMunicipio && (conocida.municipios ?? []).includes(municipio)) {
         estado.via = conocida.id; // así la zona del municipio ya pide los de la vía
+        cargarEjes(); // #1150: esta rama no pasa por `elegirVia`
         await elegirMunicipio(municipio, opciones);
         if (estado.via === conocida.id) {
           refrescarRuta();
@@ -3193,6 +3234,7 @@ export function crearControlador({
     verViaEntera,
     elegirVia: (id) => elegirVia(id), // #865
     elegirViaCercana, // #1147
+    irAExtremo, // #1150
     viaParaSeguir,
     ponerSeguimiento,
     verFichaVia,

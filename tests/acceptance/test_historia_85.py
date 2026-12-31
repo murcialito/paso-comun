@@ -264,6 +264,7 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
     # Historia #369: app.js importa avisos.js (puro) y vista-avisos.js (formulario de avisos).
     assert importados == {
         "avisos.js",
+        "eje.js",  # historia #1150: km y extremos sobre el eje aproximado (puro, sin DOM ni red)
         "cinta.js",  # historia #865: cinta de tramos del modo Ruta (puro, sin DOM ni red)
         "cortina.js",  # historia #864: cortina del modo Historia (puro, sin DOM ni red)
         "borradores-avisos.js",  # historia #541: borrador del aviso en el dispositivo (puro)
@@ -738,7 +739,8 @@ def test_ca15_accesibilidad_de_index_html() -> None:
     # Historia #856: el «+N capas» que abre la hoja de capas (los botones de modo y de ajuste los
     # crea vista.js; los prueba test_historia_856.py).
     # Historia #1128: el botón «Leyenda», que la pliega en ventanas bajas (con texto visible).
-    assert len(botones) == 13, botones
+    # Historia #1150: «Volver a mi posición», oculto salvo siguiendo y mirando otra cosa.
+    assert len(botones) == 14, botones
     for attrs in botones:
         assert attrs.get("type") == "button", attrs
     html = (SITE / "index.html").read_text(encoding="utf-8")

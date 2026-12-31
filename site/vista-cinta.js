@@ -329,6 +329,20 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
     return fila;
   }
 
+  // #1150: dónde empieza y acaba el trazado. Cada botón lleva el mapa a ese extremo.
+  function nodoExtremos(extremos) {
+    const bloque = crear("div", "pc-ruta__extremos");
+    bloque.appendChild(crear("p", "pc-ruta__extremos-titulo", textos.km.extremosTitulo));
+    const fila = crear("div", "pc-ruta__extremos-botones");
+    extremos.forEach((e, i) => fila.appendChild(boton("pc-ruta__extremo", e.boton, () => {
+      raiz.setAttribute("data-extremo", ""); // móvil: se recoge la ayuda para que se vea el extremo
+      cuerpo.scrollTop = 0;
+      acciones.alIrExtremo?.(i);
+    })));
+    bloque.appendChild(fila);
+    return bloque;
+  }
+
   function nodoCercana(cercana) {
     const bloque = crear("div", "pc-ruta__cercana");
     bloque.appendChild(crear("p", "pc-ruta__cercana-texto", String(textos.cercana).replaceAll("{nombre}", cercana.nombre)));
@@ -355,6 +369,7 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
     const km = elegida.longitudKm === null ? "" : `${kmLegible(elegida.longitudKm)} km`;
     nodos.push(crear("p", "pc-ruta__meta", [elegida.tipo, elegida.municipios.join(", "), km].filter((x) => x !== "").join(" · ")));
     if (textos.seguir) nodos.push(nodoAcciones());
+    if (textos.km && modelo.extremos?.length === 2) nodos.push(nodoExtremos(modelo.extremos));
     // Historia #1147: apagado «Estado de los caminos» no hay cinta (una barra lisa no dice nada), solo
     // cómo ver los tramos por comprobar.
     if (modelo.apagado === true) {
@@ -389,6 +404,7 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
       m.seguimiento?.activo === true,
       m.seguimiento?.disponible !== false,
       m.cercana,
+      m.extremos?.map((e) => e.boton),
       m.elegida && [m.elegida.id, m.elegida.sinEje, m.elegida.cargando, m.elegida.error, m.elegida.ocultarCinta, m.elegida.tramos, m.elegida.sinSituar, m.elegida.empalmes, m.elegida.secundarios, m.elegida.pocoAnalizada],
     ]);
 
@@ -408,6 +424,7 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
     modelo = nuevo;
     seleccion = nuevo.seleccion ?? null;
     documento.body?.setAttribute?.("data-ruta", nuevo.elegida ? "via" : "selector");
+    if (cambiaVia) raiz.removeAttribute("data-extremo");
     if (cambiaVia && documento.activeElement !== entrada) entrada.value = nuevo.elegida?.nombre ?? "";
     if (nueva === firma) {
       marcar(seleccion);
@@ -434,5 +451,8 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
   // A quién devolver el foco al cerrar la ficha abierta desde la tarjeta (aunque se haya rehecho).
   const origenFicha = () => ({ focus: (opciones) => botonFicha?.focus?.(opciones) });
 
-  return { poner, marcar, colocar };
+  // #1147 (accesibilidad): tras «Recorrer esta vía» el botón desaparece; el foco pasa a la tarjeta.
+  const enfocarVia = () => botonFicha?.focus?.({ preventScroll: true });
+
+  return { poner, marcar, colocar, enfocarVia };
 }

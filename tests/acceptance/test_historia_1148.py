@@ -287,16 +287,18 @@ def test_ca6_bajo_demanda_y_con_tope_de_peso() -> None:
     assert (DATOS / "ejes.json").stat().st_size <= 300_000
     indice = (DATOS / "indice.json").read_text(encoding="utf-8")
     assert "ejes.json" not in indice
-    for fichero in [*SITE.glob("*.js"), *SITE.glob("*.html")]:
+    for fichero in SITE.glob("*.html"):
         assert "ejes.json" not in fichero.read_text(encoding="utf-8"), fichero.name
+    # Desde #1150 Recorre lo pide al elegir vía; la ruta solo está en `config.js`.
+    con_ruta = [f.name for f in SITE.glob("*.js") if '"ejes.json"' in f.read_text(encoding="utf-8")]
+    assert con_ruta == ["config.js"]
 
 
 def test_ca7_nada_cambia_de_aspecto_en_el_mapa() -> None:
-    """CA7. Con los datos publicados nada cambia de aspecto en el mapa: esta historia no dibuja
-    el eje ni toca `site/*.js`."""
-    for fichero in SITE.glob("*.js"):
-        texto = fichero.read_text(encoding="utf-8")
-        assert "ejes.json" not in texto and "eje_publicado" not in texto, fichero.name
+    """CA7. Con los datos publicados nada cambia de aspecto en el mapa: el eje no se dibuja (desde
+    #1150 el visor lo lee para dar km y extremos, pero el mapa no sabe de él)."""
+    mapa = (SITE / "mapa.js").read_text(encoding="utf-8")
+    assert re.search(r"ejes\.json|eje_publicado|validarEjes|ficheroEjes|eje\.js", mapa) is None
     # `vias.json` mantiene sus claves: nada nuevo que el visor tenga que dibujar.
     for via in _load(DATOS / "vias.json")["vias"]:
         assert set(via) - {"ejes_secundarios"} == ROUTE_KEYS

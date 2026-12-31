@@ -40,6 +40,8 @@ import {
   MEDICION_ACTIVA,
   RECORRE_VIA_TEXTOS,
   RECORRE_VIA_TEXTOS_VALIDACION,
+  RECORRE_KM_TEXTOS,
+  RECORRE_KM_TEXTOS_VALIDACION,
   RECORRIDO_TEXTOS_VALIDACION,
   RUTA_PENDIENTES,
   RUTA_PENDIENTES_VALIDACION,
@@ -47,6 +49,7 @@ import {
   RUTA_EJES_SECUNDARIOS_VALIDACION,
 } from "./config.js";
 import * as cinta from "./cinta.js";
+import { extremosDeVia, kmDePosicion, rotuloDeExtremo, validarEjes } from "./eje.js";
 import { modeloCortina, posicionAClip, valorDeCortina } from "./cortina.js";
 import { crearControlador } from "./controlador.js";
 import { escribirEnlace, leerEnlace, normalizarEnlace } from "./enlace.js";
@@ -100,9 +103,21 @@ function relleno() {
     // #1147: siguiendo en Recorre, arriba tapan además «Dejar de seguir» y el mensaje (botón, hueco
     // y franja de 7rem); se cuenta la franja entera porque en la primera posición aún no ha crecido.
     const seguir = document.body.dataset.recorrer === "activo" ? caja(".pc-recorrer") : null;
+    const abajo = hoja ? Math.max(0, globalThis.innerHeight - hoja.top) : 0;
+    // #1150: con el km la franja de arriba crece: se mide lo que ocupa de verdad.
+    let arriba = seguir ? Math.max(seguir.bottom, seguir.top + 164) : barra ? barra.bottom : 0;
+    // Siguiendo y con la ficha abierta apenas queda alto: se cede franja de arriba para encuadrar.
+    if (seguir && document.body.dataset.ficha === "abierta") arriba = Math.max(barra ? barra.bottom : 0, Math.min(arriba, globalThis.innerHeight - abajo - 180));
+    // #1150: mirando una vía, que un extremo no quede bajo los botones de posición ni la atribución.
+    if (!seguir && document.body.dataset.ruta === "via" && document.body.dataset.ficha !== "abierta") {
+      const atribucion = caja(".leaflet-control-attribution");
+      const libre = atribucion && hoja ? globalThis.innerHeight - Math.min(atribucion.top, hoja.top) : abajo;
+      const botones = caja(".pc-recorrer");
+      if (botones && globalThis.innerHeight - libre - botones.bottom >= 60) return { arriba: botones.bottom, abajo: libre, izquierda: 0, derecha: 0 };
+    }
     return {
-      arriba: seguir ? seguir.top + 164 : barra ? barra.bottom : 0,
-      abajo: hoja ? Math.max(0, globalThis.innerHeight - hoja.top) : 0,
+      arriba,
+      abajo,
       izquierda: 0,
       derecha: 0,
     };
@@ -151,6 +166,11 @@ const mapa = crearMapa(document.getElementById("mapa"), {
   alFallarTesela: () => controlador?.falloTesela(),
   alPulsarFondo: () => controlador?.cerrarFicha(),
   alTerminarMovimiento: () => controlador?.alTerminarMovimiento(),
+  // #1150: mirando otra cosa siguiendo, el botón para volver.
+  alSoltarPosicion: (suelta) => {
+    const boton = document.getElementById("recorrer-volver");
+    if (boton) boton.hidden = !suelta || RECORRE_KM_TEXTOS_VALIDACION === null;
+  },
   tema: temaActual(),
   relleno,
   animar: !sinMovimiento,
@@ -231,6 +251,8 @@ const textosRuta = Object.freeze({
   // #1156: vía casi sin analizar (aviso, umbral y clave de la leyenda), solo con su marca.
   pocoAnalizada: CONFIG.fichaVia.pocoAnalizada,
   fuera: CONFIG.fichaVia.pocoAnalizada?.fuera ?? null,
+  // #1150: extremos y km, solo con su marca.
+  km: RECORRE_KM_TEXTOS_VALIDACION === null ? null : RECORRE_KM_TEXTOS,
 });
 const raizRuta = document.getElementById("ruta");
 const vistaRuta = raizRuta
@@ -244,7 +266,8 @@ const vistaRuta = raizRuta
         alAbrirIndicio: (id) => controlador?.abrirIndicioDeRuta(id),
         alSeguirVia: () => seguirVia(), // #1147
         alVerFichaVia: (origen) => controlador?.verFichaVia(origen),
-        alRecorrerCercana: (id) => controlador?.elegirViaCercana(id),
+        alRecorrerCercana: (id) => controlador?.elegirViaCercana(id).then((ok) => ok && vistaRuta.enfocarVia()),
+        alIrExtremo: (i) => controlador?.irAExtremo(i),
       },
     })
   : null;
@@ -274,6 +297,11 @@ const vistaHistoria =
 
 controlador = crearControlador({
   alCambiarViaElegida: () => recorrido.reevaluar(), // #1147: se vuelve a medir con la vía nueva
+  // #1150: el eje aproximado (`datos/ejes.json`) se pide solo al elegir una vía, y no se dibuja.
+  ejes:
+    textosRuta.km === null
+      ? null
+      : { validar: validarEjes, extremos: extremosDeVia, rotulo: (e) => rotuloDeExtremo(e, textosRuta.km) },
   mapa,
   recorridos,
   historia:
@@ -525,6 +553,11 @@ const recorrido = crearRecorrido({
   config: { ...CONFIG.recorrer, textos: { ...CONFIG.recorrer.textos, lejosVia: RECORRE_VIA_TEXTOS.lejosVia } },
   // #1147: con una vía elegida en Recorre se mide solo esa; sin ella, se ofrece la cercana.
   viaElegida: () => controlador.viaParaSeguir(),
+  // #1150: km aproximado; la posición solo pasa por esta función pura y se pinta.
+  describirKm:
+    textosRuta.km === null
+      ? undefined
+      : (punto, ejes, excluido) => kmDePosicion(punto, ejes, { maxM: CONFIG.recorrer.cercaM, textos: textosRuta.km, excluido }),
   alCambiar: (seguimiento) => controlador.ponerSeguimiento(seguimiento),
 });
 
@@ -554,6 +587,22 @@ document.getElementById("recorrer-aviso-entendido").addEventListener("click", ()
 document.getElementById("recorrer-aviso-cerrar").addEventListener("click", () => avisoRecorrer.cerrar());
 document.getElementById("recorrer-aviso-enlace").addEventListener("click", () => avisoRecorrer.enviarAviso());
 document.getElementById("recorrer-aviso").addEventListener("keydown", (evento) => vista.teclaAvisoRecorrer(evento));
+
+// #1150: «Volver a mi posición»; el botón se oculta, así que el foco pasa a «Dejar de seguir».
+const volver = document.getElementById("recorrer-volver");
+if (RECORRE_KM_TEXTOS_VALIDACION !== null) volver.textContent = RECORRE_KM_TEXTOS.volver;
+volver.addEventListener("click", () => {
+  mapa.volverAPosicion();
+  document.getElementById("recorrer").focus({ preventScroll: true });
+});
+// La tarjeta de posición queda por encima de la atribución (CC BY: se ve entera).
+function medirAtribucion() {
+  const caja = document.querySelector(".leaflet-control-attribution")?.getBoundingClientRect();
+  if (caja) document.documentElement.style.setProperty("--atribucion-alto", `${Math.ceil(globalThis.innerHeight - caja.top)}px`);
+}
+const atribucion = document.querySelector(".leaflet-control-attribution");
+if (globalThis.ResizeObserver && atribucion) new ResizeObserver(medirAtribucion).observe(atribucion);
+globalThis.addEventListener?.("resize", medirAtribucion);
 
 // --- avisos con foto (historia #369) -----------------------------------------------------
 // Solo con `AVISOS_ABIERTOS`: con el interruptor apagado no se crea el formulario, no se pinta el
