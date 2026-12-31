@@ -1639,7 +1639,7 @@ uv run python -m parcel_intel.cli.main publicar-relatos [--curated-relatos curat
 
 ```bash
 # «Las vías» por municipio (historia #1132, ADR 0182). PUBLICA `site/vias/index.html` y una página por municipio con vías, `site/vias/<ine>/index.html`, generadas desde
-# `site/datos/vias.json`, `indice.json` y `relatos.json` (orden de la tubería: `publicar-capas` → `publicar-vias` → `publicar-relatos` → `publicar-pagina-vias`). Páginas estáticas sin
+# `site/datos/vias.json`, `indice.json` y `relatos.json` (orden de la tubería: `publicar-capas` → `publicar-vias` → `publicar-relatos` → `publicar-pagina-vias` → `publicar-metadatos-sitio`). Páginas estáticas sin
 # JavaScript; los datos van escapados. Es dueño exclusivo de `site/vias/`: lo sustituye de una vez (directorio temporal y renombrado) y borra las páginas de municipios que ya no salen.
 # Falla cerrado, con 1 y `ERROR: pagina-vias: <ubicación>: <motivo>; no se ha publicado nada` (sin repetir valores) y sin tocar `site/vias/`, si falta o no se lee un fichero, si una vía
 # tiene un municipio fuera de `indice.json`, si una destacada (Vereda de la Mesa, Cordel de la Senda Galiana) no está o no tiene relato, si una vía no tiene trozo no astilla en un
@@ -1647,4 +1647,16 @@ uv run python -m parcel_intel.cli.main publicar-relatos [--curated-relatos curat
 # LLM, sin `data/` y sin fecha: dos pasadas dan los mismos bytes. Un test de sincronía falla si `site/vias/` no es lo que genera con `site/datos/`: se lanza en la PR que republica
 # `vias.json`, `indice.json` o `relatos.json`. Imprime `publicadas: <n> páginas (municipios: <m>, vías: <v>)`.
 uv run python -m parcel_intel.cli.main publicar-pagina-vias [--datos site/datos] [--salida site/vias]
+```
+
+```bash
+# Metadatos del sitio (historia #1134, ADR 0183). PUBLICA `site/sitemap.xml`, `site/llms.txt` y el bloque delimitado de metadatos del `<head>` de `site/index.html` (`description`,
+# `og:description` y JSON-LD) desde `site/datos/indice.json` y el árbol de `site/`. Orden de la tubería: `publicar-capas` → `publicar-vias` → `publicar-relatos` → `publicar-pagina-vias` →
+# `publicar-metadatos-sitio` (el sitemap lee las páginas que genera `publicar-pagina-vias`). El sitemap lista cada `*.html` propio, sin `vendor/` ni las páginas `noindex`. Fuera del bloque,
+# `index.html` no cambia ni un byte. Sin red, sin LLM, sin `data/` y sin fecha: dos pasadas dan los mismos bytes. No entra en `pasada-publicacion`: se lanza en la PR que publica un
+# municipio nuevo o cambia páginas; si se olvida, el test de sincronía falla en CI. Falla con 1 y `ERROR: metadatos-sitio: <ubicación>: <motivo>; no se ha publicado nada` (sin repetir
+# valores) si falta o no se lee un fichero, si `indice.json` está vacío o tiene un municipio no válido, si el bloque de `index.html` falta, se repite o está fuera de `<head>`, o si la marca
+# de los textos fijos (`SITE_METADATA_TEXT_VALIDATION_HASH`; `curated/descubribilidad/validaciones.json`, clave `metadatos`) no es la vigente. Imprime
+# `publicados: sitemap.xml, llms.txt e index.html (municipios: <m>, páginas en el sitemap: <p>)`.
+uv run python -m parcel_intel.cli.main publicar-metadatos-sitio [--sitio site]
 ```

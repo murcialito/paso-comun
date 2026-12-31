@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from parcel_intel.domain.site_metadata import CoveredMunicipality, build_coverage
 from tests.site import descubribilidad as de
 from tests.site import divulgacion as dv
 from tests.site import paginas as pg
@@ -55,10 +56,12 @@ def test_ca1_identidad_generica() -> None:
     ]
     for texto in identidad:
         assert not any(p in texto.lower() for p in ZONA), texto
-    assert len(_municipios()) == 10
+    cobertura = build_coverage(
+        [CoveredMunicipality(f"{n:05d}", nombre) for n, nombre in enumerate(_municipios())]
+    ).count
     for texto in (*cab.descripciones, *cab.og_descripciones):
-        assert "Hoy hay datos de diez municipios" in texto
-    assert "hoy hay datos de diez municipios" in _leer("llms.txt")
+        assert f"Hoy hay datos de {cobertura}" in texto
+    assert f"hoy hay datos de {cobertura}" in _leer("llms.txt")
     cubiertos = [p["name"] for p in nodos["Dataset"]["spatialCoverage"]]
     assert sorted(cubiertos) == sorted(_municipios())
     assert "Comunidad de Madrid" not in nodos["Dataset"]["keywords"]
@@ -172,7 +175,7 @@ def test_ca7_marcas_vigentes() -> None:
     pasando.
     """
     assert dv.problemas_validacion(DIVULGACION, CURATED / "divulgacion/validaciones.json") == []
-    assert de.problemas_validacion(SITE, CURATED / "descubribilidad/validaciones.json") == []
+    assert de.problemas_validacion(CURATED / "descubribilidad/validaciones.json") == []
     assert pg.problemas_validacion(SITE, CURATED / "paginas/validaciones.json") == []
     assert de.problemas_lenguaje(SITE) == []
     publicado = (SITE / "datos/relatos.json").read_text(encoding="utf-8")

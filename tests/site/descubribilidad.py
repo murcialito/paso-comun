@@ -2,9 +2,10 @@
 `head` de las páginas (historia #685). Solo stdlib y el dominio (palabras vetadas, referencias
 catastrales), en la línea de `tests/site/paginas.py`.
 
-Los textos de `llms.txt` y del JSON-LD se aprueban con marca del fundador por huella (patrón de
-ADR 0106 y 0108, #602) en `curated/descubribilidad/validaciones.json`
-(`validaciones_descubribilidad@1`, claves `llms-txt` y `jsonld`). Los mensajes nombran el
+`sitemap.xml`, `llms.txt` y el bloque de metadatos de la portada los genera
+`publicar-metadatos-sitio` (historia #1134, ADR 0183). La marca del fundador
+(`curated/descubribilidad/validaciones.json`, `validaciones_descubribilidad@2`, clave
+`metadatos`) es la huella de los textos fijos, no del contenido. Los mensajes nombran el
 fichero y el campo, nunca el texto ni el valor de la marca; solo dan la huella calculada cuando
 falta la marca o no coincide.
 """
@@ -20,15 +21,19 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, Final
 
+from parcel_intel.adapters.published_layers.site_metadata_files import PublishedSiteFiles
+from parcel_intel.application.publish_site_metadata import PublishSiteMetadataUseCase
 from parcel_intel.domain.public_card import banned_words_in
 from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE
+from parcel_intel.domain.site_metadata import InvalidSiteMetadataError, compute_text_hash
+from parcel_intel.ports.site_metadata import SiteMetadataFileError
 from tests.site import divulgacion as dv
 
 DOMINIO: Final = "https://pasocomun.org/"
 SITEMAP_URL: Final = DOMINIO + "sitemap.xml"
 NS_SITEMAP: Final = "http://www.sitemaps.org/schemas/sitemap/0.9"
-FORMATO_MARCAS: Final = "validaciones_descubribilidad@1"
-CLAVES_MARCAS: Final = ("llms-txt", "jsonld")
+FORMATO_MARCAS: Final = "validaciones_descubribilidad@2"
+CLAVES_MARCAS: Final = ("metadatos",)
 LICENCIA_DATOS: Final = "https://creativecommons.org/licenses/by/4.0/"
 REPOSITORIO: Final = "https://github.com/murcialito/paso-comun"
 CAMPOS_DATASET: Final = frozenset(
@@ -234,7 +239,7 @@ def problemas_descripcion_portada(raiz_sitio: Path) -> list[str]:
         if "en españa" in bajo or "comunidades autónomas" in bajo:
             problemas.append(f"index.html: {rotulo} exagera el ámbito")
         # #1120: identidad genérica; la cobertura se dice como dato que cambia.
-        if "hoy hay datos de" not in bajo or "municipios" not in bajo:
+        if "hoy hay datos de" not in bajo or not re.search(r"\bmunicipios?\b", bajo):
             problemas.append(f"index.html: {rotulo} no dice la cobertura de hoy")
         if any(p in bajo for p in ("piloto", "comarca", "colmenar", "comunidad de madrid")):
             problemas.append(f"index.html: {rotulo} presenta la zona como identidad")
@@ -364,6 +369,8 @@ def problemas_llms_contenido(raiz_sitio: Path, raiz_repo: Path) -> list[str]:
     texto = (raiz_sitio / "llms.txt").read_text(encoding="utf-8")
     bajo = _colapsar(texto).lower()
     problemas: list[str] = []
+    if "finca cerrada" in bajo:
+        problemas.append("llms.txt: dice «finca cerrada»")
     for frase in (
         "tramos por comprobar",
         "nunca ilegalidades",
@@ -420,33 +427,12 @@ def problemas_lenguaje(raiz_sitio: Path) -> list[str]:
 # --- aprobación del fundador ---------------------------------------------------------------------
 
 
-def huella_llms(raiz_sitio: Path) -> str:
-    """sha256 del contenido de `llms.txt` con espacios colapsados y NFC."""
-    return _sha(_colapsar((raiz_sitio / "llms.txt").read_text(encoding="utf-8")))
+def huellas() -> dict[str, str]:
+    return {"metadatos": compute_text_hash()}
 
 
-def forma_canonica_jsonld(raiz_sitio: Path) -> str:
-    """`name`, `description` y `keywords` de los dos bloques, en orden fijo (WebSite, Dataset)."""
-    nodos = {n["@type"]: n for n in leer_jsonld(raiz_sitio)}
-    partes: list[str] = []
-    for tipo in ("WebSite", "Dataset"):
-        nodo = nodos[tipo]
-        for campo in ("name", "description", "keywords"):
-            valor = nodo.get(campo, "")
-            partes.append(_colapsar(valor if isinstance(valor, str) else ""))
-    return "\n".join(partes)
-
-
-def huella_jsonld(raiz_sitio: Path) -> str:
-    return _sha(forma_canonica_jsonld(raiz_sitio))
-
-
-def huellas(raiz_sitio: Path) -> dict[str, str]:
-    return {"llms-txt": huella_llms(raiz_sitio), "jsonld": huella_jsonld(raiz_sitio)}
-
-
-def problemas_validacion(raiz_sitio: Path, marcas: Path) -> list[str]:
-    """Marca y huella de `llms.txt` y del JSON-LD (patrón de #602)."""
+def problemas_validacion(marcas: Path) -> list[str]:
+    """Marca y huella de la plantilla de los metadatos (ADR 0183)."""
     try:
         todas = dv.leer_marcas(marcas, FORMATO_MARCAS)
     except ValueError as exc:
@@ -456,10 +442,7 @@ def problemas_validacion(raiz_sitio: Path, marcas: Path) -> list[str]:
         if clave not in CLAVES_MARCAS:
             problemas.append(f"{dv._nombre(clave)}: marca de un texto que no existe")
         problemas.extend(dv.problemas_marca(clave, marca))
-    try:
-        calculadas = huellas(raiz_sitio)
-    except (ValueError, OSError, KeyError) as exc:
-        return [f"huellas: {exc}"]
+    calculadas = huellas()
     for clave in CLAVES_MARCAS:
         marca_clave = todas.get(clave)
         if marca_clave is None:
@@ -475,3 +458,27 @@ def problemas_validacion(raiz_sitio: Path, marcas: Path) -> list[str]:
                 f"(huella calculada: {calculadas[clave]})"
             )
     return problemas
+
+
+# --- sincronía con el comando -----------------------------------------------------------------
+
+
+class _SinEscritura:
+    def write_all(self, files: object) -> None:
+        raise AssertionError("la comprobación de sincronía no escribe")
+
+
+def problemas_sincronia_metadatos(raiz_sitio: Path) -> list[str]:
+    """Lo publicado es, byte a byte, lo que genera `publicar-metadatos-sitio`."""
+    use_case = PublishSiteMetadataUseCase(PublishedSiteFiles(raiz_sitio), _SinEscritura())
+    try:
+        esperados = use_case.render().files
+    except (SiteMetadataFileError, InvalidSiteMetadataError) as error:
+        return [f"metadatos: {error.location}: {error.detail}"]
+    return [
+        f"{nombre}: no es lo que genera el comando; lanza "
+        "`uv run python -m parcel_intel.cli.main publicar-metadatos-sitio`"
+        for nombre, contenido in esperados.items()
+        if not (raiz_sitio / nombre).is_file()
+        or (raiz_sitio / nombre).read_bytes() != contenido.encode("utf-8")
+    ]

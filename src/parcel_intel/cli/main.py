@@ -636,7 +636,13 @@ from parcel_intel.application.upload_publication_inputs import (
     HISTORIC_LABEL,
     UploadPublicationInputsUseCase,
 )
-from parcel_intel.cli import bocm_historico, reglas_candidatas, relatos, vias_pagina
+from parcel_intel.cli import (
+    bocm_historico,
+    metadatos_sitio,
+    reglas_candidatas,
+    relatos,
+    vias_pagina,
+)
 from parcel_intel.domain import dossier_frames, field_case_texts
 from parcel_intel.domain import field_case as field_case_domain
 from parcel_intel.domain import indicio_planning_context as planning_context_module
@@ -1022,6 +1028,7 @@ PUBLISHING_COMMANDS: frozenset[str] = frozenset(
         "publicar-inventario",
         "publicar-relatos",
         "publicar-pagina-vias",
+        "publicar-metadatos-sitio",
         "publicar-solicitud-inventario",
         "publicar-discrepancias",
         "publicar-kit-campo",
@@ -14437,6 +14444,7 @@ def _build_parser() -> argparse.ArgumentParser:
     reglas_candidatas.register(subparsers)
     relatos.register(subparsers)
     vias_pagina.register(subparsers)
+    metadatos_sitio.register(subparsers)
 
     _add_tanda_to_internal(parser)
     _install_scope_guards(parser)

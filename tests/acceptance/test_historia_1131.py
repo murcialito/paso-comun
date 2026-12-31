@@ -151,7 +151,7 @@ def test_ca7_menu_conoce_y_enlaces_sin_romper() -> None:
         assert "divulgacion/" not in _leer(nombre), nombre
     assert "https://pasocomun.org/conoce/" in _leer("llms.txt")
     assert pg.problemas_validacion(SITE, CURATED / "paginas" / "validaciones.json") == []
-    assert de.problemas_validacion(SITE, CURATED / "descubribilidad" / "validaciones.json") == []
+    assert de.problemas_validacion(CURATED / "descubribilidad" / "validaciones.json") == []
 
 
 def test_ca8_lenguaje_y_marcas() -> None:

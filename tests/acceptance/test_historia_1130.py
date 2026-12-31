@@ -176,4 +176,4 @@ def test_ca8_lenguaje_y_marcas() -> None:
         dv.problemas_validacion(SITE / "conoce", CURATED / "divulgacion" / "validaciones.json")
         == []
     )
-    assert de.problemas_validacion(SITE, CURATED / "descubribilidad" / "validaciones.json") == []
+    assert de.problemas_validacion(CURATED / "descubribilidad" / "validaciones.json") == []

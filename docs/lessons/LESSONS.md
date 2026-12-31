@@ -3418,3 +3418,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Aplica a**: páginas o metadatos que salgan de los datos publicados (#1134).
 - **Lección**: retirar una página de `divulgacion/` toca muchos comprobadores que recorren `*.html` de la sección (navegación, recursos, imágenes, marcas, sitemap, `head` y los bucles de #525): la redirección se declara una vez (`dv.REDIRECCIONES`) y cada uno la excluye o la comprueba con su forma fija; no basta con quitarla de `PAGINAS`.
 - **Aplica a**: `tests/site/divulgacion.py`, `tests/site/paginas.py`, `tests/site/descubribilidad.py`, `tests/acceptance/test_historia_525.py`.
+
+## [2026-12-31] Historia #1134 — Metadatos del sitio generados desde los datos
+
+- **Lección**: `sitemap.xml`, `llms.txt`, el JSON-LD y las meta-descripciones de la portada ya no se editan a mano (deja sin efecto, para estos ficheros, la lección de #1083): se lanza `publicar-metadatos-sitio` tras `publicar-pagina-vias`, y en `index.html` solo se toca fuera del bloque `metadatos`. La marca (`curated/descubribilidad/validaciones.json`, clave `metadatos`) cubre los textos fijos de `domain/site_metadata.py`: cambiar uno exige cambiar también `SITE_METADATA_TEXT_VALIDATION_HASH`.
+- **Aplica a**: `site/index.html`, `site/llms.txt`, `site/sitemap.xml`, páginas nuevas y ampliaciones del ámbito (#961).
