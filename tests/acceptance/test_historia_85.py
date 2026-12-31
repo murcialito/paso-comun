@@ -198,7 +198,14 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
     # Los <a href> externos son solo al repositorio y a las licencias. Historias #525 y #602:
     # los únicos enlaces relativos admitidos son las secciones del menú común del sitio, y cada
     # una debe existir en el sitio.
-    secciones = {"divulgacion/", "metodologia/", "colabora/", "quienes-somos/", "contacto/"}
+    secciones = {
+        "divulgacion/",
+        "cuidar/",  # #1130
+        "metodologia/",
+        "colabora/",
+        "quienes-somos/",
+        "contacto/",
+    }
     # #1108: la invitación de la portada abre el modo Ruta y la página de las vías.
     invitacion = {
         "?modo=ruta": "index.html",
