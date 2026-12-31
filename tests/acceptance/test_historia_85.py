@@ -739,7 +739,8 @@ def test_ca15_accesibilidad_de_index_html() -> None:
     # Historia #856: el «+N capas» que abre la hoja de capas (los botones de modo y de ajuste los
     # crea vista.js; los prueba test_historia_856.py).
     # Historia #1128: el botón «Leyenda», que la pliega en ventanas bajas (con texto visible).
-    assert len(botones) == 13, botones
+    # Historia #1150: «Volver a mi posición», oculto salvo siguiendo y mirando otra cosa.
+    assert len(botones) == 14, botones
     for attrs in botones:
         assert attrs.get("type") == "button", attrs
     html = (SITE / "index.html").read_text(encoding="utf-8")
