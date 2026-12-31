@@ -45,3 +45,6 @@ Se ven en las capturas de antes de la historia (portada, escritorio y móvil):
 - CA8: un solo aviso, el flotante. Se quita la caja de aviso de la hoja. El aviso obligatorio de la licencia de vías pecuarias (`NOTICE`, «cartografía de carácter informativo, no un deslinde») va literal en la línea de licencias del pie, como parte de la atribución de la capa, sin rótulo «Aviso:».
 - CA9: `entidad` en fondos, capas, cobertura y vuelo; `entidadesVisibles`; el pie «Fuentes».
 - CA10: en móvil, antes del mapa solo están el buscador, el menú y las pestañas con sus ajustes.
+
+## Recorrer una vía (historia #1147)
+La barra lisa no decía nada. La tarjeta de Recorre muestra ahora la vía (tipo, municipios, longitud si hay eje), «Seguir esta vía», «Ver la ficha de la vía» y cómo ver los tramos. Sin vía elegida y con una cerca, ofrece «Recorrer esta vía». En móvil, mientras se sigue, el mensaje queda en una franja baja que se desplaza y se pliegan leyenda, ayuda y datos secundarios para que entre ambos quede mapa con la posición. Capturas en [`capturas/recorre-1147/`](capturas/recorre-1147/).

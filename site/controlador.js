@@ -866,7 +866,7 @@ export const CAPA_INDICIOS_RUTA = "discrepancias";
 // Selector: solo vías con eje calculado y algún municipio con datos, por nombre (con municipio,
 // tipo y km para distinguir las homónimas). `elegida`: null o la vía con su cinta y su estado
 // (`cargando`, `error`). `textos`: los de la tarjeta (`sinSituar` solo con la marca del fundador).
-export function modeloRuta({ vias, municipios, via, features, cargando, error, seleccion, textos }, cinta) {
+export function modeloRuta({ vias, municipios, via, features, cargando, error, seleccion, textos, seguimiento, cercana }, cinta) {
   const nombres = new Map(municipios.map((m) => [m.ine, m.nombre]));
   const dondeDe = (v) => (Array.isArray(v.municipios) ? v.municipios : []).map((ine) => nombres.get(ine)).filter(Boolean);
   const lista = [...vias.values()]
@@ -890,7 +890,14 @@ export function modeloRuta({ vias, municipios, via, features, cargando, error, s
       ocultarCinta: resultado.sinSituar.length > 0 && !textos?.sinSituar,
     };
   }
-  return { lista, elegida, seleccion: seleccion ?? null };
+  // #1147: estado del seguimiento (para «Seguir esta vía») y, sin vía elegida, la vía cercana.
+  return {
+    lista,
+    elegida,
+    seleccion: seleccion ?? null,
+    seguimiento: seguimiento ?? null,
+    cercana: elegida === null && cercana ? { id: cercana.id, nombre: cercana.nombre.trim() } : null,
+  };
 }
 
 // Rótulo de un indicio o tramo en el mapa con su confianza en palabras (historia #866): la misma
@@ -1210,6 +1217,8 @@ export function crearControlador({
   // y el botón de la ficha abre el reproductor. `avisoVuelo` (#912): el texto del aviso de fallo de
   // la cortina, o `null` si su marca no está (no se muestra nada).
   historia = null,
+  // Historia #1147: se llama al cambiar la vía elegida, para que el seguimiento vuelva a medir.
+  alCambiarViaElegida = null,
 }) {
   const estado = {
     municipios: [],
@@ -1251,6 +1260,8 @@ export function crearControlador({
     reproductor: null,
     // Historia #865: vía elegida en el modo Ruta (id `vp-…`) o null.
     via: null,
+    // Historia #1147: lo que cuenta el seguimiento; `cercana` es un id de vía `vp-…` o null. Sin posición.
+    seguimiento: { activo: false, disponible: true, cercana: null },
     relatos: null, // #1112: null sin pedir, false no disponible
     relatoRed: false, // #1112: el panel de la red está abierto
     rutaIds: new Set(), // ids del mapa de los indicios de la vía elegida (atenuado del resto)
@@ -2016,6 +2027,8 @@ export function crearControlador({
           error: ines.some((ine) => estado.zonaFallida.has(clave(ine))),
           seleccion: sel,
           textos: ruta.textos,
+          seguimiento: { activo: estado.seguimiento.activo, disponible: estado.seguimiento.disponible },
+          cercana: estado.seguimiento.cercana ? (estado.vias.porId.get(estado.seguimiento.cercana) ?? null) : null,
         },
         ruta,
     );
@@ -2040,7 +2053,7 @@ export function crearControlador({
     mapa.reestilar?.(capaVias, via ? (f) => !ids.has(String(f?.id)) : null);
     mapa.reestilar?.(CAPA_INDICIOS_RUTA, atenuadoZona(CAPA_INDICIOS_RUTA));
   }
-  async function elegirVia(id, { anunciar = true } = {}) {
+  async function elegirVia(id, { anunciar = true, encuadrar = true } = {}) {
     if (!enRuta()) return false;
     await viasPendiente;
     const via = estado.vias ? estado.vias.porId.get(id) : undefined;
@@ -2058,7 +2071,8 @@ export function crearControlador({
     }
     if (estado.via !== via.id || !enRuta()) return false; // otra elección más reciente manda
     refrescarRuta(); // primero la tarjeta: el encuadre cuenta con su alto (móvil)
-    pintarViaDeRuta();
+    pintarViaDeRuta({ encuadrar }); // #1147: siguiendo la posición no se mueve el mapa
+    alCambiarViaElegida?.();
     avisarEnlace();
     if (anunciar) vista.anunciar?.(via.nombre);
     return true;
@@ -2071,6 +2085,36 @@ export function crearControlador({
     quitarResaltadoVia({ forzar: true });
     mapa.reestilar?.(config.fichaVia.capaId, null);
     mapa.reestilar?.(CAPA_INDICIOS_RUTA, atenuadoZona(CAPA_INDICIOS_RUTA));
+    alCambiarViaElegida?.();
+  }
+
+  // --- recorrer una vía (historia #1147) ----------------------------------------------------
+  // Los trozos (ids del mapa) de la vía elegida en Recorre, para que el seguimiento mida solo esa.
+  function viaParaSeguir() {
+    const via = rutaConVia() ? viaElegida() : null;
+    if (!via) return null;
+    const ids = (via.trozos ?? []).filter((t) => t.astilla !== true).map((t) => `${t.municipio}:${t.id}`);
+    return { ids, nombre: typeof via.nombre === "string" ? via.nombre.trim() : null };
+  }
+  // Lo que cambia en el seguimiento. `cercana` llega como id de trozo del mapa y se guarda como vía.
+  function ponerSeguimiento({ activo, disponible, cercana }) {
+    let via = null;
+    if (cercana !== null && cercana !== undefined && estado.vias) {
+      const origen = origenDe(config.fichaVia.capaId, cercana);
+      via = estado.vias.porTrozo.get(`${origen.ine}|${origen.id}`)?.id ?? null;
+    }
+    estado.seguimiento = { activo: activo === true, disponible: disponible !== false, cercana: via };
+    if (enRuta()) refrescarRuta();
+  }
+  // La persona acepta la vía cercana: nunca se elige sola.
+  const elegirViaCercana = (id) => elegirVia(id, { encuadrar: false });
+  // «Ver la ficha de la vía»: la ficha de siempre, sobre un trozo cargado (antes, del municipio elegido).
+  function verFichaVia(origen = null) {
+    const via = rutaConVia() ? viaElegida() : null;
+    const capaId = config.fichaVia.capaId;
+    const trozos = (via?.trozos ?? []).filter((t) => t.astilla !== true && estado.origen[capaId]?.has(`${t.municipio}:${t.id}`));
+    const trozo = trozos.find((t) => t.municipio === estado.actual) ?? trozos[0];
+    return trozo === undefined ? false : abrirTramoDeCapa(capaId, `${trozo.municipio}:${trozo.id}`, origen, { encuadrar: false });
   }
   // --- comparación de vuelos (historia #864, ADR 0161; en la ficha desde #1126, ADR 0181) ------
   // La cortina enseña a la izquierda un vuelo antiguo del IGN de la tabla `recorrido` del municipio
@@ -2217,7 +2261,7 @@ export function crearControlador({
   const abrirIndicioDeRuta = (idMapa) => abrirTramoDeCapa(CAPA_INDICIOS_RUTA, idMapa);
   // #865, #1127: lo mismo para un tramo de la lista de Cuida (de cualquiera de sus dos capas).
   // `origen`: a quién devolver el foco al cerrar la ficha.
-  function abrirTramoDeCapa(capaId, idMapa, origen = null) {
+  function abrirTramoDeCapa(capaId, idMapa, origen = null, { encuadrar = true } = {}) {
     const capa = capaPorId(capaId);
     const feature = estado.datos[capaId]?.features.find((f) => String(f.id) === String(idMapa));
     if (!capa || !feature) return false;
@@ -2227,7 +2271,7 @@ export function crearControlador({
     }
     mapa.seleccionar(capa.id, String(idMapa));
     abrirFicha(capa, feature.properties ?? {}, String(idMapa), origen);
-    mapa.encuadrarRasgo?.(capa.id, String(idMapa));
+    if (encuadrar) mapa.encuadrarRasgo?.(capa.id, String(idMapa));
     return true;
   }
 
@@ -3007,6 +3051,7 @@ export function crearControlador({
         if (estado.via === conocida.id) {
           refrescarRuta();
           pintarViaDeRuta({ encuadrar: tramo === null });
+          alCambiarViaElegida?.();
           avisarEnlace();
         }
         return;
@@ -3093,6 +3138,10 @@ export function crearControlador({
     descargarGpxVia,
     verViaEntera,
     elegirVia: (id) => elegirVia(id), // #865
+    elegirViaCercana, // #1147
+    viaParaSeguir,
+    ponerSeguimiento,
+    verFichaVia,
     elegirVuelo, // #864
     abrirIndicioDeRuta, // #865
     abrirTramoDeCapa, // #1127

@@ -4827,7 +4827,8 @@ test("H408 CA13: la distancia solo mira las vías pecuarias cargadas; nunca otra
   const { ctl } = await iniciado();
   const vias = ctl.estado.datos.vias_pecuarias;
   assert.ok(vias.features.length > 0);
-  assert.ok(!readFileSync(join(VISOR_DIR, "controlador.js"), "utf8").includes("recorrer"), "el controlador no sabe del modo recorrer");
+  // #1147: el controlador sabe si se sigue y qué vía está cerca, pero nunca toca la posición.
+  assert.doesNotMatch(readFileSync(join(VISOR_DIR, "controlador.js"), "utf8"), /recorrer\.js|geolocation|watchPosition|latitude|longitude|coords/);
   const consultadas = [];
   const d = recorridoDoble({
     vias: () => {
@@ -13663,4 +13664,148 @@ test("H1129 CA6: entrar en Recorre desde España encuadra los municipios con dat
   assert.equal(conMunicipio.mapa.r.encuadres.length, antes);
   const deEnlace = await visor1129({ enlace: { modo: "recorre" } });
   assert.deepEqual(deEnlace.mapa.r.encuadres.at(-1), union);
+});
+
+// --- historia #1147: recorrer una vía aunque no haya tramos por comprobar -----------------------
+const TEXTOS_1147 = Object.freeze({
+  ...TEXTOS_RUTA_865,
+  seguir: configMod.RECORRE_VIA_TEXTOS.seguir,
+  verFicha: configMod.RECORRE_VIA_TEXTOS.verFicha,
+  cercana: configMod.RECORRE_VIA_TEXTOS.cercana,
+  recorrerCercana: configMod.RECORRE_VIA_TEXTOS.recorrerCercana,
+});
+const clase = (c) => (n) => typeof n.className === "string" && n.className.split(" ").includes(c);
+const textoDe = (n) => `${n.textContent ?? ""} ${(n.children ?? []).map(textoDe).join(" ")}`;
+function tarjeta1147(modelo, acciones = {}) {
+  const { doc, vr } = vistaRutaFalsa(TEXTOS_1147);
+  const r = crearVistaRuta({ documento: doc, raiz: doc.raiz, textos: TEXTOS_1147, logica: cintaMod, acciones });
+  r.poner(modelo);
+  return { doc, vista: r, texto: () => textoDe(buscar(doc.raiz, clase("pc-ruta__via"))), ver: (c) => todos(doc.raiz, clase(c)) };
+}
+const enlaceVia = (via) => ({ enlace: leerEnlace(`?modo=recorre&via=${via}`), encendido: false });
+
+test("H1147 CA1: apagado el estado, sin barra lisa: tipo, municipios, longitud del eje y dos botones", async () => {
+  for (const [via, km] of [[VIA_EJE, true], [VIA_SIN_EJE, false]]) {
+    const r = await conRuta(enlaceVia(via));
+    assert.equal(r.ultimo().apagado, true);
+    const llamadas = [];
+    const t = tarjeta1147(r.ultimo(), { alSeguirVia: () => llamadas.push("seguir"), alVerFichaVia: () => llamadas.push("ficha") });
+    assert.equal(t.ver("pc-cinta").length, 0, "no hay barra");
+    assert.equal(t.ver("pc-cinta__notas").length, 0);
+    assert.equal(/ km\b/.test(t.ver("pc-ruta__meta")[0].textContent), km, "longitud solo con longitud_eje_m");
+    assert.ok(t.texto().includes(CONFIG.textos.ruta.apagado));
+    assert.ok(!t.texto().includes(CONFIG.textos.ruta.sinEje));
+    t.ver("pc-ruta__seguir")[0].disparar("click");
+    t.ver("pc-ruta__ficha")[0].disparar("click");
+    assert.deepEqual(llamadas, ["seguir", "ficha"]);
+    assert.equal(t.ver("pc-ruta__seguir")[0].textContent, "Seguir esta vía");
+    assert.equal(t.ver("pc-ruta__ficha")[0].textContent, "Ver la ficha de la vía");
+    // La ficha es la de siempre, sobre un trozo de esa vía, sin mover el mapa.
+    const antes = r.mapa.r.encuadresRasgo?.length ?? 0;
+    assert.equal(r.ctl.verFichaVia(), true);
+    assert.equal(r.vista.ficha.capaId, "vias_pecuarias");
+    assert.equal(r.mapa.r.encuadresRasgo?.length ?? 0, antes);
+  }
+});
+
+test("H1147 CA2: encendido, la cinta y sus notas van debajo de los botones", async () => {
+  const r = await conRuta({ enlace: leerEnlace(`?modo=recorre&via=${VIA_EJE}`) });
+  const t = tarjeta1147(r.ultimo());
+  const orden = buscar(t.doc.raiz, clase("pc-ruta__via")).children.map((n) => n.className);
+  assert.equal(orden[1], "pc-ruta__acciones");
+  assert.equal(orden[2], "pc-cinta");
+  assert.ok(orden.includes("pc-cinta__notas"));
+  assert.ok(!t.texto().includes(CONFIG.textos.ruta.apagado));
+});
+
+const RC_1147 = { ...RC, textos: { ...RC.textos, lejosVia: configMod.RECORRE_VIA_TEXTOS.lejosVia } };
+function seguimiento1147({ elegida = null, planeamiento = undefined, vias = COLECCION_VIAS, geolocalizacion } = {}) {
+  const d = recorridoDoble();
+  const avisos = [];
+  const sel = { elegida };
+  const r = crearRecorrido({
+    geolocalizacion: geolocalizacion === undefined ? d.geo : geolocalizacion, vias: () => vias, planeamiento,
+    municipios: () => MUNICIPIOS_R, mapa: d.mapa, vista: d.vista, config: RC_1147,
+    viaElegida: () => sel.elegida, alCambiar: (e) => avisos.push(e),
+  });
+  return { ...d, r, sel, avisos };
+}
+const DENTRO_A = posicion(-3.4005, LAT0);
+
+test("H1147 CA3: con vía elegida, el mensaje y la destacada son de esa vía aunque otra esté más cerca", () => {
+  const d = seguimiento1147({ elegida: { ids: [viaB.id], nombre: "Vereda del Pozo" } });
+  d.r.iniciar();
+  d.geo.ok(DENTRO_A); // dentro de la A; la B está a ~88 m
+  assert.match(d.ultimoMensaje(), /^Estás a \d+ m de la Vereda del Pozo\./);
+  assert.equal(d.mapa.destacadas.at(-1), viaB.id);
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(60), LAT0));
+  assert.equal(d.ultimoMensaje(), "Estás dentro de la franja de la Vereda del Pozo.");
+  d.geo.ok(posicion(-3.404, LAT0));
+  assert.equal(d.ultimoMensaje(), "Estás lejos de la Vereda del Pozo.");
+  assert.equal(d.mapa.destacadas.at(-1), null);
+  assert.equal(d.avisos.at(-1).cercana, null, "con vía elegida no se ofrece otra");
+  // Cambiar de vía vuelve a medir sin esperar otra posición.
+  d.sel.elegida = { ids: [viaA.id], nombre: "Cañada Real Galiana" };
+  d.geo.ok(DENTRO_A);
+  d.sel.elegida = { ids: [viaB.id], nombre: "Vereda del Pozo" };
+  d.r.reevaluar();
+  assert.match(d.ultimoMensaje(), /Vereda del Pozo/);
+  // La exclusión urbana (#411) y el aviso de precisión se mantienen.
+  const x = seguimiento1147({ elegida: { ids: [viaA.id], nombre: "A" }, planeamiento: () => planeamiento411(URBANO_ESTE) });
+  x.mapa.ponerZonasRecorrer = () => {};
+  x.r.iniciar();
+  x.geo.ok(posicion(VIA_A_ESTE + dLon(20), LAT0, 80));
+  assert.ok(x.ultimoMensaje().startsWith(EX.texto));
+  assert.ok(x.ultimoMensaje().includes("Precisión baja (±80 m)."));
+});
+
+test("H1147 CA4: sin vía elegida se ofrece la cercana no excluida; no se elige sola y el seguimiento sigue", async () => {
+  const d = seguimiento1147();
+  d.r.iniciar();
+  d.geo.ok(DENTRO_A);
+  assert.deepEqual(d.avisos.at(-1), { activo: true, disponible: true, cercana: viaA.id });
+  d.geo.ok(posicion(-3.404, LAT0));
+  assert.equal(d.avisos.at(-1).cercana, null, "lejos: nada que ofrecer");
+  d.geo.ok(DENTRO_A);
+  d.r.parar();
+  assert.deepEqual(d.avisos.at(-1), { activo: false, disponible: true, cercana: null });
+  const x = seguimiento1147({ vias: SOLO_A, planeamiento: () => planeamiento411(URBANO_ESTE) });
+  x.r.iniciar();
+  x.geo.ok(posicion(VIA_A_ESTE + dLon(20), LAT0));
+  assert.equal(x.avisos.at(-1).cercana, null, "nunca una vía en zona excluida");
+
+  // Controlador y tarjeta: la oferta, y elegirla sin mover el mapa.
+  const r = await conRuta({ enlace: { modo: "recorre", municipio: R_A.ine }, encendido: false });
+  r.ctl.ponerSeguimiento({ activo: true, disponible: true, cercana: `${R_A.ine}:9910101` });
+  assert.equal(r.ultimo().elegida, null, "no se elige sola");
+  assert.equal(r.ctl.viaParaSeguir(), null);
+  assert.equal(r.ultimo().cercana.id, VIA_EJE);
+  const elegidas = [];
+  const t = tarjeta1147(r.ultimo(), { alRecorrerCercana: (id) => elegidas.push(id) });
+  assert.ok(t.texto().includes("Tienes cerca la Vereda sintética del Norte."));
+  t.ver("pc-ruta__seguir")[0].disparar("click");
+  assert.deepEqual(elegidas, [VIA_EJE]);
+  await r.ctl.elegirViaCercana(VIA_EJE);
+  assert.equal(r.ultimo().elegida.id, VIA_EJE);
+  assert.equal(r.ultimo().seguimiento.activo, true);
+  assert.equal(r.mapa.r.vias.at(-1)[2], false, "sin reencuadrar");
+  assert.deepEqual(r.ctl.viaParaSeguir().ids, [`${R_A.ine}:9910101`, `${R_B.ine}:9910101`]);
+  assert.equal(tarjeta1147(r.ultimo()).ver("pc-ruta__seguir").length, 0, "ya se sigue esta vía");
+});
+
+test("H1147 CA5: sin geolocalización o sin permiso, la tarjeta sigue entera y se dice por qué", async () => {
+  const sin = seguimiento1147({ geolocalizacion: null });
+  assert.deepEqual(sin.avisos.at(-1), { activo: false, disponible: false, cercana: null });
+  assert.equal(sin.ultimoMensaje(), RC.textos.sinGeolocalizacion);
+  const d = seguimiento1147();
+  d.r.iniciar();
+  d.geo.error({ code: 1 });
+  assert.equal(d.ultimoMensaje(), RC.textos.permiso);
+  assert.equal(d.avisos.at(-1).activo, false);
+  const r = await conRuta({ enlace: leerEnlace(`?modo=recorre&via=${VIA_EJE}`) });
+  r.ctl.ponerSeguimiento(sin.avisos.at(-1));
+  const t = tarjeta1147(r.ultimo());
+  assert.notEqual(t.ver("pc-ruta__seguir")[0].getAttribute("disabled"), null);
+  assert.equal(t.ver("pc-ruta__ficha").length, 1);
+  assert.equal(t.ver("pc-cinta").length >= 1, true);
 });

@@ -107,6 +107,22 @@ export const RUTA_PENDIENTES_VALIDACION = Object.freeze({
   sha256: "1850a6f0fd616cfbdb08a75e06e984f3c51311b0a0d7d9f553e89b56ad8d851a",
 });
 
+// Historia #1147 (ADR 0181, enmienda): recorrer una vía aunque no haya tramos por comprobar a la
+// vista. `{nombre}` = nombre de la vía. La marca lleva el sha256 del JSON de `RECORRE_VIA_TEXTOS` con
+// claves ordenadas, sin espacios y sin escapar lo no ASCII: cambiar un texto exige renovarla.
+export const RECORRE_VIA_TEXTOS = Object.freeze({
+  cercana: "Tienes cerca la {nombre}.",
+  lejosVia: "Estás lejos de la {nombre}.",
+  recorrerCercana: "Recorrer esta vía",
+  seguir: "Seguir esta vía",
+  verFicha: "Ver la ficha de la vía",
+});
+export const RECORRE_VIA_TEXTOS_VALIDACION = Object.freeze({
+  fecha: "2026-12-31",
+  comentario: "encargo del fundador en la historia #1147",
+  sha256: "0030ea766d9927a2754b8dc843563374d65ba85155b256bf8647acfe64856239",
+});
+
 // Historia #906 (ADR 0160 §6 y §8): rótulos de las cintas de los ejes secundarios del modo Ruta
 // (`{n}` = número del eje, `{km}` = km del eje del que sale, con coma decimal). Copia literal de
 // `SECONDARY_RIBBON_BRANCH_TEMPLATE` y `SECONDARY_RIBBON_PART_TEMPLATE` (domain/published_stretches.py,

@@ -299,40 +299,68 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
     return bloque;
   }
 
+  // #1147: botones de la vía; `botonFicha` se guarda para devolverle el foco al cerrar la ficha.
+  let botonFicha = null;
+  function boton(clase, texto, alPulsar) {
+    const b = crear("button", `pc-boton ${clase}`, texto);
+    b.setAttribute("type", "button");
+    b.addEventListener("click", alPulsar);
+    return b;
+  }
+
+  function nodoAcciones() {
+    const fila = crear("div", "pc-ruta__acciones");
+    // Mientras se sigue la posición ya se sigue esta vía: parar es cosa de «Dejar de seguir».
+    if (modelo.seguimiento?.activo !== true) {
+      const seguir = boton("pc-ruta__seguir", textos.seguir, () => acciones.alSeguirVia?.());
+      if (modelo.seguimiento?.disponible === false) seguir.setAttribute("disabled", "");
+      fila.appendChild(seguir);
+    }
+    botonFicha = boton("pc-ruta__ficha", textos.verFicha, () => acciones.alVerFichaVia?.(origenFicha()));
+    fila.appendChild(botonFicha);
+    return fila;
+  }
+
+  function nodoCercana(cercana) {
+    const bloque = crear("div", "pc-ruta__cercana");
+    bloque.appendChild(crear("p", "pc-ruta__cercana-texto", String(textos.cercana).replaceAll("{nombre}", cercana.nombre)));
+    bloque.appendChild(boton("pc-ruta__seguir", textos.recorrerCercana, () => acciones.alRecorrerCercana?.(cercana.id)));
+    return bloque;
+  }
+
   function pintarVia() {
     const elegida = modelo?.elegida ?? null;
     cintas = [];
+    botonFicha = null;
     if (elegida === null) {
-      cuerpo.replaceChildren();
-      cuerpo.setAttribute("hidden", "");
+      const cercana = modelo?.cercana && textos.recorrerCercana ? modelo.cercana : null;
+      cuerpo.replaceChildren(...(cercana === null ? [] : [nodoCercana(cercana)]));
+      if (cercana === null) cuerpo.setAttribute("hidden", "");
+      else cuerpo.removeAttribute("hidden");
       return;
     }
     // El nombre de la vía va en el propio campo (encima de la cinta); aquí, tipo, municipios y km.
     const nodos = [];
     const km = elegida.longitudKm === null ? "" : `${kmLegible(elegida.longitudKm)} km`;
     nodos.push(crear("p", "pc-ruta__meta", [elegida.tipo, elegida.municipios.join(", "), km].filter((x) => x !== "").join(" · ")));
-    if (elegida.sinEje) {
+    if (textos.seguir) nodos.push(nodoAcciones());
+    // Historia #1147: apagado «Estado de los caminos» no hay cinta (una barra lisa no dice nada), solo
+    // cómo ver los tramos por comprobar.
+    if (modelo.apagado === true) {
+      nodos.push(crear("p", "pc-ruta__estado pc-ruta__como", textos.apagado));
+    } else if (elegida.sinEje) {
       nodos.push(crear("p", "pc-ruta__estado", textos.sinEje));
     } else if (elegida.error) {
       nodos.push(crear("p", "pc-ruta__estado", textos.error));
     } else if (elegida.cargando) {
       nodos.push(crear("p", "pc-ruta__estado", textos.cargando));
     } else if (!elegida.ocultarCinta) {
-      // Historia #1108: apagado el control, la cinta es un solo trazo sin marcas ni leyenda (no
-      // dice que no haya tramos por comprobar) y una frase explica cómo verlos.
-      const apagado = modelo.apagado === true;
-      const liso = (eje) =>
-        apagado ? { ...eje, tramos: [{ kmInicio: 0, kmFin: eje.longitudKm, tipo: "apagado", ids: [], muyCorto: false }] } : eje;
-      const secundarios = (Array.isArray(elegida.secundarios) ? elegida.secundarios : []).map(liso);
-      nodos.push(nodoCinta(liso({ longitudKm: elegida.longitudKm, tramos: elegida.tramos, empalmes: elegida.empalmes ?? [] }), elegida.nombre));
+      const secundarios = Array.isArray(elegida.secundarios) ? elegida.secundarios : [];
+      nodos.push(nodoCinta({ longitudKm: elegida.longitudKm, tramos: elegida.tramos, empalmes: elegida.empalmes ?? [] }, elegida.nombre));
       for (const eje of secundarios) nodos.push(nodoEjeSecundario(eje));
-      if (apagado) {
-        nodos.push(crear("p", "pc-ruta__estado", textos.apagado));
-      } else {
-        nodos.push(nodoLeyenda([elegida, ...secundarios].some((e) => e.tramos.some((t) => t.tipo === "indicio"))));
-        if (elegida.sinSituar.length > 0) nodos.push(nodoSinSituar(elegida));
-        if (modelo.conRevisados === true) nodos.push(crear("p", "pc-ruta__estado", textos.revisados));
-      }
+      nodos.push(nodoLeyenda([elegida, ...secundarios].some((e) => e.tramos.some((t) => t.tipo === "indicio"))));
+      if (elegida.sinSituar.length > 0) nodos.push(nodoSinSituar(elegida));
+      if (modelo.conRevisados === true) nodos.push(crear("p", "pc-ruta__estado", textos.revisados));
       nodos.push(nodoNota());
     }
     cuerpo.replaceChildren(...nodos);
@@ -345,6 +373,9 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
       m.lista.map((v) => v.id),
       m.apagado === true,
       m.conRevisados === true,
+      m.seguimiento?.activo === true,
+      m.seguimiento?.disponible !== false,
+      m.cercana,
       m.elegida && [m.elegida.id, m.elegida.sinEje, m.elegida.cargando, m.elegida.error, m.elegida.ocultarCinta, m.elegida.tramos, m.elegida.sinSituar, m.elegida.empalmes, m.elegida.secundarios],
     ]);
 
@@ -386,6 +417,9 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
   // El ancho de la cinta cambia con la ventana y con el panel: se recolocan los tramos.
   const Observador = globalThis.ResizeObserver;
   if (typeof Observador === "function") new Observador(() => colocar()).observe(raiz);
+
+  // A quién devolver el foco al cerrar la ficha abierta desde la tarjeta (aunque se haya rehecho).
+  const origenFicha = () => ({ focus: (opciones) => botonFicha?.focus?.(opciones) });
 
   return { poner, marcar, colocar };
 }

@@ -758,6 +758,16 @@ body[data-modo="cuida"] .pc-leyenda__confianza-frase { display: none; }
 /* Con una vía elegida, el campo hace de título de la cinta. */
 body[data-ruta="via"] .pc-ruta__entrada { font-weight: var(--weight-bold); }
 .pc-ruta__estado { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+/* #1147: «Seguir esta vía» es la acción principal; «Ver la ficha», la secundaria. */
+.pc-ruta__acciones { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pc-ruta__acciones .pc-boton { flex: 1 1 auto; justify-content: center; min-height: var(--tap); font-size: var(--text-sm); }
+.pc-boton.pc-ruta__seguir { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); font-weight: var(--weight-bold); }
+.pc-boton.pc-ruta__seguir:hover { background: var(--color-accent-hover); }
+.pc-boton.pc-ruta__seguir:disabled { cursor: not-allowed; opacity: 0.6; }
+.pc-ruta__como { font-size: var(--text-xs); }
+.pc-ruta__cercana { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.pc-ruta__cercana-texto { flex: 1 1 10rem; margin: 0; font-size: var(--text-sm); font-weight: var(--weight-bold); line-height: var(--leading-tight); }
+.pc-ruta__cercana .pc-boton { min-height: var(--tap); }
 .pc-cinta { padding: 0 var(--space-1); }
 .pc-cinta__pista { position: relative; height: 28px; margin: 0; padding: 0; list-style: none; }
 /* Base gris de toda la vía: la línea sin indicios en las fuentes consultadas. */
@@ -1189,6 +1199,13 @@ body[data-ficha="abierta"] .pc-recorrer { right: calc(var(--ficha-ancho) + 3 * v
   .pc-recorrer { top: calc(var(--barra-bajo, 60px) + 68px); bottom: auto; left: var(--hueco); right: var(--hueco); max-width: none; flex-direction: column; align-items: flex-end; }
   body[data-ficha="abierta"] .pc-recorrer { right: var(--hueco); }
   .pc-recorrer__tarjeta { align-self: stretch; }
+  /* #1147 (CA7): siguiendo en Recorre, el mensaje se queda en una franja baja que se desplaza (nunca
+     bajo el dock) y el dock se aligera, para que quede mapa a la vista entre los dos. */
+  body[data-modo="recorre"] .pc-recorrer__tarjeta { max-height: 4.25rem; overflow-y: auto; overscroll-behavior: contain; }
+  body[data-modo="recorre"][data-recorrer="activo"] .pc-recorrer__tarjeta { max-height: 7rem; }
+  body[data-modo="recorre"][data-recorrer="activo"] .pc-recorrer__nota { font-size: var(--text-xs); }
+  body[data-modo="recorre"][data-recorrer="activo"] :is(.pc-dock .pc-leyenda, .pc-dock .pc-ayuda, .pc-ruta__meta, .pc-ruta__como) { display: none; }
+  body[data-modo="recorre"][data-recorrer="activo"] .pc-ruta__via:has(.pc-cinta) { max-height: 22vh; overflow-y: auto; overscroll-behavior: contain; }
 }
 
 /* --- Aviso de seguridad y respeto del modo recorrer (historia #410) --------------------------- */

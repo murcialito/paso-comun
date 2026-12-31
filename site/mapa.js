@@ -795,7 +795,11 @@ export function crearMapa(contenedor, opciones) {
       }
     }
     if (centrar && !movidoAMano && typeof mapa.getBounds === "function") {
-      if (!mapa.getBounds().contains(latlng)) mapa.panTo(latlng);
+      // #1147: a la vista de verdad, no solo dentro del mapa: tampoco bajo los paneles.
+      if (typeof mapa.panInside === "function") {
+        const r = relleno();
+        mapa.panInside(latlng, { paddingTopLeft: [r.izquierda + 24, r.arriba + 24], paddingBottomRight: [r.derecha + 24, r.abajo + 24] });
+      } else if (!mapa.getBounds().contains(latlng)) mapa.panTo(latlng);
     }
   }
 

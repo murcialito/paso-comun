@@ -38,6 +38,8 @@ import {
   HISTORIA_AVISO_VUELO_VALIDACION,
   HISTORIA_TEXTOS_VALIDACION,
   MEDICION_ACTIVA,
+  RECORRE_VIA_TEXTOS,
+  RECORRE_VIA_TEXTOS_VALIDACION,
   RECORRIDO_TEXTOS_VALIDACION,
   RUTA_PENDIENTES,
   RUTA_PENDIENTES_VALIDACION,
@@ -95,8 +97,11 @@ function relleno() {
         : document.body.dataset.panel === "abierto"
           ? caja(".pc-cuerpo")
           : caja(".pc-dock");
+    // #1147: siguiendo en Recorre, arriba tapan además «Dejar de seguir» y el mensaje (botón, hueco
+    // y franja de 7rem); se cuenta la franja entera porque en la primera posición aún no ha crecido.
+    const seguir = document.body.dataset.recorrer === "activo" ? caja(".pc-recorrer") : null;
     return {
-      arriba: barra ? barra.bottom : 0,
+      arriba: seguir ? seguir.top + 164 : barra ? barra.bottom : 0,
       abajo: hoja ? Math.max(0, globalThis.innerHeight - hoja.top) : 0,
       izquierda: 0,
       derecha: 0,
@@ -218,6 +223,11 @@ const textosRuta = Object.freeze({
   ramal: RUTA_EJES_SECUNDARIOS_VALIDACION === null ? null : RUTA_EJES_SECUNDARIOS.ramal,
   parte: RUTA_EJES_SECUNDARIOS_VALIDACION === null ? null : RUTA_EJES_SECUNDARIOS.parte,
   ejemplo: CONFIG.textos.municipio.ejemploVia, // #1129
+  // #1147: acciones de la vía, solo con su marca.
+  seguir: RECORRE_VIA_TEXTOS_VALIDACION === null ? null : RECORRE_VIA_TEXTOS.seguir,
+  verFicha: RECORRE_VIA_TEXTOS.verFicha,
+  cercana: RECORRE_VIA_TEXTOS.cercana,
+  recorrerCercana: RECORRE_VIA_TEXTOS_VALIDACION === null ? null : RECORRE_VIA_TEXTOS.recorrerCercana,
 });
 const raizRuta = document.getElementById("ruta");
 const vistaRuta = raizRuta
@@ -229,6 +239,9 @@ const vistaRuta = raizRuta
       acciones: {
         alElegirVia: (id) => controlador?.elegirVia(id),
         alAbrirIndicio: (id) => controlador?.abrirIndicioDeRuta(id),
+        alSeguirVia: () => seguirVia(), // #1147
+        alVerFichaVia: (origen) => controlador?.verFichaVia(origen),
+        alRecorrerCercana: (id) => controlador?.elegirViaCercana(id),
       },
     })
   : null;
@@ -257,6 +270,7 @@ const vistaHistoria =
       });
 
 controlador = crearControlador({
+  alCambiarViaElegida: () => recorrido.reevaluar(), // #1147: se vuelve a medir con la vía nueva
   mapa,
   recorridos,
   historia:
@@ -505,7 +519,10 @@ const recorrido = crearRecorrido({
   municipios: () => controlador.estado.municipios,
   mapa,
   vista,
-  config: CONFIG.recorrer,
+  config: { ...CONFIG.recorrer, textos: { ...CONFIG.recorrer.textos, lejosVia: RECORRE_VIA_TEXTOS.lejosVia } },
+  // #1147: con una vía elegida en Recorre se mide solo esa; sin ella, se ofrece la cercana.
+  viaElegida: () => controlador.viaParaSeguir(),
+  alCambiar: (seguimiento) => controlador.ponerSeguimiento(seguimiento),
 });
 
 // Aviso de seguridad y respeto (historia #410): la primera vez se muestra antes de pedir la ubicación.
@@ -521,6 +538,14 @@ document.getElementById("recorrer").addEventListener("click", () => {
   if (recorrido.estaActivo()) recorrido.parar();
   else avisoRecorrer.antesDeRecorrer(() => recorrido.iniciar());
 });
+// Historia #1147: «Seguir esta vía», con el mismo aviso de respeto antes de pedir la ubicación. El
+// botón desaparece al seguir: el foco pasa a «Dejar de seguir».
+function seguirVia() {
+  avisoRecorrer.antesDeRecorrer(() => {
+    recorrido.iniciar();
+    document.getElementById("recorrer").focus({ preventScroll: true });
+  });
+}
 document.getElementById("recorrer-aviso-control").addEventListener("click", () => avisoRecorrer.abrir());
 document.getElementById("recorrer-aviso-entendido").addEventListener("click", () => avisoRecorrer.entender());
 document.getElementById("recorrer-aviso-cerrar").addEventListener("click", () => avisoRecorrer.cerrar());

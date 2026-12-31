@@ -192,7 +192,8 @@ export function mensajeRecorrer(resultado, textos) {
       texto = textos.cerca.replaceAll("{n}", String(resultado.metros)).replaceAll("{nombre}", nombre);
       break;
     case "lejos":
-      texto = textos.lejos;
+      // Historia #1147: con una vía elegida, «lejos» es de esa vía, no de cualquiera.
+      texto = resultado.deVia ? textos.lejosVia.replaceAll("{nombre}", nombre) : textos.lejos;
       break;
     case "excluida":
       texto = textos.excluida;
@@ -224,7 +225,11 @@ function errorDe(error, textos) {
 //                      ponerZonasRecorrer(zonas | null, recortar) } (los tres últimos son opcionales)
 //   vista            { ponerRecorrer({ activo, disponible }), mostrarRecorrer(texto) }
 //   config           CONFIG.recorrer
-export function crearRecorrido({ geolocalizacion, vias, planeamiento, municipios, mapa, vista, config }) {
+//   viaElegida()     (#1147, opcional) `{ ids, nombre }` de la vía elegida (ids de sus trozos en la
+//                    colección) o null: con ella solo se miden esos trozos
+//   alCambiar()      (#1147, opcional) `{ activo, disponible, cercana }`, con `cercana` = id del trozo
+//                    de la vía cercana no excluida (solo sin vía elegida) o null
+export function crearRecorrido({ geolocalizacion, vias, planeamiento, municipios, mapa, vista, config, viaElegida, alCambiar }) {
   const { textos } = config;
   const umbrales = { cercaM: config.cercaM, margenAmbitoM: config.margenAmbitoM };
   const textosMensaje = { ...textos, excluida: config.exclusion?.texto ?? "", precisionBajaM: config.precisionBajaM };
@@ -250,6 +255,17 @@ export function crearRecorrido({ geolocalizacion, vias, planeamiento, municipios
   let activo = false;
   let id = null;
   let primera = true;
+  // #1147: última posición recibida, solo en memoria, para volver a medir al cambiar de vía.
+  let ultima = null;
+  let notificado = "";
+
+  function notificar(cercana = null) {
+    const estado = { activo, disponible, cercana };
+    const firma = JSON.stringify(estado);
+    if (firma === notificado) return;
+    notificado = firma;
+    alCambiar?.(estado);
+  }
 
   if (!disponible) {
     vista.ponerRecorrer({ activo: false, disponible: false });
@@ -257,6 +273,7 @@ export function crearRecorrido({ geolocalizacion, vias, planeamiento, municipios
   } else {
     vista.ponerRecorrer({ activo: false, disponible: true });
   }
+  notificar();
 
   function detener() {
     const estabaActivo = activo;
@@ -276,7 +293,9 @@ export function crearRecorrido({ geolocalizacion, vias, planeamiento, municipios
     coleccionZonas = null;
     zonas = null;
     ultimoExcluido = false;
+    ultima = null;
     vista.ponerRecorrer({ activo: false, disponible });
+    notificar();
   }
 
   function alPosicion(posicion) {
@@ -287,15 +306,31 @@ export function crearRecorrido({ geolocalizacion, vias, planeamiento, municipios
     const precision = esNumero(c.accuracy) && c.accuracy >= 0 ? c.accuracy : null;
     mapa.ponerPosicion(punto, precision, primera);
     primera = false;
+    ultima = { punto, precision };
+    medir();
+  }
+
+  function medir() {
+    const { punto, precision } = ultima;
     sincronizarZonas();
-    const coleccion = vias();
+    let coleccion = vias();
+    // #1147: con una vía elegida, el mensaje y la destacada son de esa vía aunque otra esté más cerca.
+    const elegida = viaElegida?.() ?? null;
+    if (elegida !== null && coleccion) {
+      const ids = new Set(elegida.ids);
+      const trozos = (coleccion.features ?? []).filter((f) => ids.has(String(f?.id)));
+      coleccion = trozos.length > 0 ? { ...coleccion, features: trozos } : null;
+    }
     if (coleccion === null || coleccion === undefined) {
       mapa.destacarViaRecorrer?.(null);
       vista.mostrarRecorrer(textos.viasSinCargar);
+      notificar();
       return;
     }
-    const resultado = evaluarPosicion({ punto, precision }, [coleccion], municipios(), umbrales, zonas);
+    const medido = evaluarPosicion({ punto, precision }, [coleccion], municipios(), umbrales, zonas);
+    const resultado = elegida === null ? medido : { ...medido, deVia: true, nombre: medido.nombre ?? elegida.nombre };
     mapa.destacarViaRecorrer?.(resultado.id ?? null); // sin posición cercana, ninguna destacada
+    notificar(elegida === null ? (resultado.id ?? null) : null);
     const excluido = resultado.estado === "excluida";
     // El texto de exclusión no se repite mientras siga igual: la región `aria-live` no insiste.
     if (!(excluido && ultimoExcluido)) vista.mostrarRecorrer(mensajeRecorrer(resultado, textosMensaje));
@@ -306,6 +341,8 @@ export function crearRecorrido({ geolocalizacion, vias, planeamiento, municipios
     if (!activo) return;
     const { mensaje, seguir } = errorDe(error, textos);
     ultimoExcluido = false;
+    ultima = null; // sin posición fiable no se ofrece ni se vuelve a medir
+    if (activo) notificar();
     if (!seguir) {
       detener();
       vista.mostrarRecorrer(mensaje); // el mensaje se queda tras desactivar el modo
@@ -323,6 +360,7 @@ export function crearRecorrido({ geolocalizacion, vias, planeamiento, municipios
     activo = true;
     primera = true;
     vista.ponerRecorrer({ activo: true, disponible: true });
+    notificar();
     mapa.ponerEstiloRecorrer?.(config.capaViasId);
     sincronizarZonas();
     vista.mostrarRecorrer(mensajeRecorrer({ estado: "buscando" }, textosMensaje));
@@ -339,6 +377,7 @@ export function crearRecorrido({ geolocalizacion, vias, planeamiento, municipios
       coleccionZonas = null;
       zonas = null;
       vista.ponerRecorrer({ activo: false, disponible });
+      notificar();
       vista.mostrarRecorrer(textos.noDisponible);
       return;
     }
@@ -365,5 +404,11 @@ export function crearRecorrido({ geolocalizacion, vias, planeamiento, municipios
     iniciar,
     parar,
     estaActivo: () => activo,
+    // #1147: la vía elegida ha cambiado; se vuelve a medir la última posición.
+    reevaluar: () => {
+      if (!activo || ultima === null) return;
+      ultimoExcluido = false;
+      medir();
+    },
   };
 }
