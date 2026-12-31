@@ -1572,7 +1572,7 @@ export function crearControlador({
     if (ejes === null || ejesPendiente !== null) return;
     ejesPendiente = (async () => {
       try {
-        ejesPorVia = ejes.validar(await cargarJson(config.datos + config.fichaVia.rutaEjes));
+        ejesPorVia = ejes.validar(await cargarJson(config.datos + config.fichaVia.ficheroEjes));
       } catch {
         ejesPorVia = null;
       }

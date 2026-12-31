@@ -884,7 +884,7 @@ export const CONFIG = Object.freeze({
   fichaVia: Object.freeze({
     ruta: "vias.json",
     // #1150: eje aproximado; se pide solo al elegir una vía en Recorre.
-    rutaEjes: "ejes.json",
+    ficheroEjes: "ejes.json",
     metodo: "via_por_cd_vp@1",
     capaId: "vias_pecuarias",
     umbralContinuacion: 0.98,
