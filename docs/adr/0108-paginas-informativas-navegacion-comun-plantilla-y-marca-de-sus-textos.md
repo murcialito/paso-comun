@@ -89,3 +89,7 @@ El diseño está en `docs/diseno/paginas-informativas.md`.
 - **Cambiar el texto de una informativa** exige una marca nueva del fundador.
 - **Las historias de contenido de Divulgación** heredan la cabecera y el pie comunes: al pasar una
   página a `contenido` se copia la plantilla de una vecina.
+
+## Nota (2026-12-31, historia #1131)
+
+La sección «Divulgación» pasa a llamarse «Conoce» y vive en `site/conoce/`. Las URL antiguas de `site/divulgacion/` quedan como redirecciones estáticas (`meta refresh` 0, `canonical`, `noindex` y enlace visible; clase `REDIRECCIONES` del ADR 0182 §5), porque GitHub Pages no admite reglas de servidor; no van en el sitemap. La marca por huella cubre ahora también la portada (clave `conoce`). «Cómo leer el mapa» deja de ser página: es un desplegable junto a la leyenda del visor, sin marca propia (texto del visor). Las imágenes de la portada son locales, con `.procedencia.json`.
