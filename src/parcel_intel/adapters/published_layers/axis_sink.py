@@ -24,6 +24,7 @@ from parcel_intel.domain.livestock_trail import (
 )
 from parcel_intel.domain.livestock_trail_route import PublishedAxisFile, RouteSet
 from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE
+from parcel_intel.domain.provenance import Redistribution
 from parcel_intel.domain.published_axis import (
     NO_PUBLISHED_AXIS_REASONS,
     PUBLISHED_AXIS_FORMAT,
@@ -59,6 +60,14 @@ PROPERTY_KEYS = frozenset(
 SIDECAR_KEYS = frozenset(
     {
         "fuente",
+        "url",
+        "capa_idem",
+        "fecha_descarga",
+        "procedencias",
+        "licencia",
+        "atribucion",
+        "caracter",
+        "redistribucion",
         "capa",
         "metodo",
         "metodo_eje",
@@ -152,15 +161,15 @@ def _sidecar(routes: RouteSet) -> dict[str, object]:
     [url] = urls
     reasons = Counter(reason for _, reason in routes.axis_failures)
     return {
-        "fuente": {
-            "fuente": SOURCE,
-            "url": url,
-            "capa": IDEM_LAYER,
-            "licencia": LIVESTOCK_TRAIL_LICENSE,
-            "atribucion": LIVESTOCK_TRAIL_LICENSE,
-            "caracter": LIVESTOCK_TRAIL_CHARACTER,
-            "fecha_descarga": per_municipality,
-        },
+        "fuente": SOURCE,
+        "url": url,
+        "capa_idem": IDEM_LAYER,
+        "fecha_descarga": max(str(v["fecha_descarga"]) for v in per_municipality.values()),
+        "procedencias": per_municipality,
+        "licencia": LIVESTOCK_TRAIL_LICENSE,
+        "atribucion": LIVESTOCK_TRAIL_LICENSE,
+        "caracter": LIVESTOCK_TRAIL_CHARACTER,
+        "redistribucion": Redistribution.PUBLIC.value,
         "capa": LAYER_ID,
         "metodo": PUBLISHED_AXIS_METHOD,
         "metodo_eje": {

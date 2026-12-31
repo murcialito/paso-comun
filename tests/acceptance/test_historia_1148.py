@@ -245,14 +245,16 @@ def test_ca4_procedencia_y_aviso() -> None:
         assert frase in aviso
     pa.check_published_axis_texts()
     assert procedencia["textos"]["huella"] == pa.published_axis_text_hash()
-    fuente = procedencia["fuente"]
-    assert fuente["fuente"] == "idem" and fuente["capa"] == "Zonas:IDEM_MA_VIAS_PECUARIAS"
-    assert fuente["url"].startswith("https://")
-    assert fuente["licencia"] == "CC BY 4.0 Comunidad de Madrid"
-    assert fuente["caracter"] == "cartografía informativa, no deslinde"
-    assert fuente["fecha_descarga"] and all(
+    assert procedencia["fuente"] == "idem"
+    assert procedencia["capa_idem"] == "Zonas:IDEM_MA_VIAS_PECUARIAS"
+    assert procedencia["url"].startswith("https://")
+    assert procedencia["licencia"] == "CC BY 4.0 Comunidad de Madrid"
+    assert procedencia["redistribucion"] == "publicable"
+    assert procedencia["caracter"] == "cartografía informativa, no deslinde"
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", procedencia["fecha_descarga"])
+    assert procedencia["procedencias"] and all(
         re.fullmatch(r"\d{4}-\d{2}-\d{2}", v["fecha_descarga"])
-        for v in fuente["fecha_descarga"].values()
+        for v in procedencia["procedencias"].values()
     )
     assert procedencia["metodo"] == "eje_publicado@1"
     assert procedencia["metodo_eje"]["metodo"] == "eje_franja_voronoi@2"

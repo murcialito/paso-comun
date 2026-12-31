@@ -75,8 +75,10 @@ def test_formato_y_lista_blanca(tmp_path: Path) -> None:
         "sin_geometria": 0,
         "esqueleto_no_disponible": 0,
     }
-    assert sidecar["fuente"]["licencia"] == "CC BY 4.0 Comunidad de Madrid"
-    assert sidecar["fuente"]["fecha_descarga"] == {
+    assert sidecar["licencia"] == "CC BY 4.0 Comunidad de Madrid"
+    assert (sidecar["fuente"], sidecar["redistribucion"]) == ("idem", "publicable")
+    assert sidecar["fecha_descarga"] == "2026-11-26"
+    assert sidecar["procedencias"] == {
         "28043": {"url": "https://idem.example/wfs", "fecha_descarga": "2026-11-26"}
     }
     assert sidecar["metodo_eje"]["metodo"] == "eje_franja_voronoi@2"

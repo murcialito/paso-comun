@@ -1,52 +1,12 @@
 {
+ "atribucion": "CC BY 4.0 Comunidad de Madrid",
  "aviso": "Eje aproximado calculado por Paso Común a partir de la cartografía informativa de vías pecuarias de la Comunidad de Madrid (CC BY 4.0). No es un deslinde ni el trazado legal, y no hay hitos de kilómetro sobre el terreno. El km 0 está en el extremo oeste del elemento cartográfico, que no tiene por qué ser donde empieza el camino. Los huecos son tramos sin franja en la cartografía.",
  "capa": "ejes",
- "fuente": {
-  "atribucion": "CC BY 4.0 Comunidad de Madrid",
-  "capa": "Zonas:IDEM_MA_VIAS_PECUARIAS",
-  "caracter": "cartografía informativa, no deslinde",
-  "fecha_descarga": {
-   "28013": {
-    "fecha_descarga": "2026-12-01",
-    "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
-   },
-   "28040": {
-    "fecha_descarga": "2026-12-25",
-    "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
-   },
-   "28043": {
-    "fecha_descarga": "2026-11-27",
-    "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
-   },
-   "28052": {
-    "fecha_descarga": "2026-12-01",
-    "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
-   },
-   "28091": {
-    "fecha_descarga": "2026-12-25",
-    "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
-   },
-   "28147": {
-    "fecha_descarga": "2026-12-25",
-    "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
-   },
-   "28157": {
-    "fecha_descarga": "2026-12-01",
-    "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
-   },
-   "28170": {
-    "fecha_descarga": "2026-12-01",
-    "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
-   },
-   "28180": {
-    "fecha_descarga": "2026-12-01",
-    "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
-   }
-  },
-  "fuente": "idem",
-  "licencia": "CC BY 4.0 Comunidad de Madrid",
-  "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
- },
+ "capa_idem": "Zonas:IDEM_MA_VIAS_PECUARIAS",
+ "caracter": "cartografía informativa, no deslinde",
+ "fecha_descarga": "2026-12-25",
+ "fuente": "idem",
+ "licencia": "CC BY 4.0 Comunidad de Madrid",
  "metodo": "eje_publicado@1",
  "metodo_eje": {
   "densificado_m": 2.0,
@@ -55,6 +15,45 @@
   "origen": "calculado por publicar-vias desde el elemento completo de la IDEM de la caché (mismo cálculo que tramos-indicio)",
   "simplificado_m": 0.5
  },
+ "procedencias": {
+  "28013": {
+   "fecha_descarga": "2026-12-01",
+   "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
+  },
+  "28040": {
+   "fecha_descarga": "2026-12-25",
+   "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
+  },
+  "28043": {
+   "fecha_descarga": "2026-11-27",
+   "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
+  },
+  "28052": {
+   "fecha_descarga": "2026-12-01",
+   "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
+  },
+  "28091": {
+   "fecha_descarga": "2026-12-25",
+   "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
+  },
+  "28147": {
+   "fecha_descarga": "2026-12-25",
+   "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
+  },
+  "28157": {
+   "fecha_descarga": "2026-12-01",
+   "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
+  },
+  "28170": {
+   "fecha_descarga": "2026-12-01",
+   "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
+  },
+  "28180": {
+   "fecha_descarga": "2026-12-01",
+   "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
+  }
+ },
+ "redistribucion": "publicable",
  "sin_eje": {
   "anejo": 24,
   "bucle": 0,
@@ -75,5 +74,6 @@
   "sentido": "km 0 en el extremo oeste; si |ΔX| < 1.0 m, en el de menor Y; en un ramal, en el empalme",
   "simplificado_metodo": "Douglas-Peucker sobre el eje simplificado a 0.5 m",
   "simplificado_publicacion_m": 5.0
- }
+ },
+ "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
 }

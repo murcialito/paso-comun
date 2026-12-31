@@ -445,9 +445,15 @@ def test_ca6_reproducible_y_procedencia_con_las_ordenes(ambito: Ambito, tmp_path
 def test_ca7_no_cambia_indicios_ni_cita_la_formula_excluida(ambito: Ambito) -> None:
     """CA7. Dado el dato publicado, entonces ni la anchura ni el texto cambian `confianza`,
     `convergencia` ni los indicios; no hay referencia alguna a MITECO ni a su fórmula."""
-    # `publicar-vias` solo escribe `vias.json` y su procedencia: lo demás, byte a byte igual.
+    # `publicar-vias` solo escribe `vias.json` y su procedencia (y, desde #1148, `ejes.json` y
+    # la suya): lo demás, byte a byte igual.
     after = _snapshot(ambito.pub)
-    assert set(after) - set(ambito.before) == {"vias.json", "vias.json.procedencia.json"}
+    assert set(after) - set(ambito.before) == {
+        "vias.json",
+        "vias.json.procedencia.json",
+        "ejes.json",
+        "ejes.json.procedencia.json",
+    }
     assert {k: after[k] for k in ambito.before} == ambito.before
     for text in _all_strings(ambito.document) + _all_strings(ambito.sidecar):
         assert not FORMULA_RE.search(text), text
