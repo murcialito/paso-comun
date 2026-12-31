@@ -57,8 +57,9 @@ TEXTS: Final[Mapping[str, str]] = MappingProxyType(
             "dice ese documento y qué no se ha localizado."
         ),
         "destacada.vp-2801301": (
-            "Un cordel con dos nombres en la cartografía oficial. Su historia cuenta de dónde "
-            "viene «galiana» y qué actos de la vía constan en las fuentes."
+            "Un cordel con dos nombres en la cartografía oficial. Su historia cuenta que la ley "
+            "reconoce «galiana» como nombre de costumbre y qué actos de la vía constan en las "
+            "fuentes."
         ),
         "destacada.enlace": "Abrir su ficha en el mapa",
         "municipio.titulo": "Las vías de {municipio} · Divulgación · Paso Común",
@@ -105,7 +106,7 @@ TEXTS: Final[Mapping[str, str]] = MappingProxyType(
 )
 
 TRAIL_LISTING_TEXT_VALIDATION_HASH: Final = (
-    "1d48a26a768c886dbf13757324fcda35c0a9eef61acea7a6ad0623cc0b7929e1"
+    "82c448de28bb9f7a7207dd3f3630c8bd268e110dc8158add809a821ba75aa9ff"
 )
 """Huella vigente de `TEXTS`: la de la clave `vias` de `curated/paginas/validaciones.json`."""
 
