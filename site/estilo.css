@@ -650,6 +650,7 @@ body[data-modo="cuida"] #mapa .pc-fondo--mapa { opacity: 0.72; }
 .pc-cuida__titulo { margin: 0; font-size: var(--text-base); line-height: var(--leading-tight); }
 .pc-cuida__frase { margin: 0; font-size: var(--text-sm); color: var(--color-fg); }
 .pc-cuida__enlace { color: var(--color-accent); font-weight: var(--weight-bold); text-underline-offset: 0.2em; }
+.pc-cuida__como { align-self: flex-start; font-size: var(--text-sm); }
 .pc-cuida__recuento { margin: 0; font-size: var(--text-sm); font-weight: var(--weight-bold); line-height: var(--leading-tight); }
 .pc-cuida:not([data-estado="ok"]) .pc-cuida__recuento { font-weight: var(--weight-regular, 400); color: var(--color-muted); }
 .pc-cuida[data-estado="error"] .pc-cuida__recuento { color: var(--color-fg); }

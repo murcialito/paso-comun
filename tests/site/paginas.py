@@ -23,13 +23,14 @@ from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE
 from tests.site import divulgacion as dv
 
 # Páginas informativas: carpeta del sitio = valor de data-pc-pagina.
-PAGINAS: Final[tuple[str, ...]] = ("quienes-somos", "metodologia", "colabora", "contacto")
+PAGINAS: Final[tuple[str, ...]] = ("quienes-somos", "metodologia", "colabora", "contacto", "cuidar")
 FORMATO_MARCAS: Final = "validaciones_paginas@1"
 
 # Navegación común: (ruta desde la raíz del sitio, rótulo), en el orden del menú (#602).
 SECCIONES: Final[tuple[tuple[str, str], ...]] = (
     ("", "Mapa"),
     ("divulgacion/", "Divulgación"),
+    ("cuidar/", "Cuidar"),
     ("metodologia/", "Cómo funciona"),
     ("colabora/", "Colabora"),
     ("quienes-somos/", "Quiénes somos"),

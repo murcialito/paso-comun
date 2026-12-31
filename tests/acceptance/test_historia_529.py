@@ -21,6 +21,7 @@ RAIZ = Path(__file__).resolve().parents[2]
 SITE = RAIZ / "site"
 DIVULGACION = SITE / "divulgacion"
 PAGINA = DIVULGACION / "como-leer-el-mapa.html"
+CUIDAR = SITE / "cuidar" / "index.html"
 MARCAS = RAIZ / "curated" / "divulgacion" / "validaciones.json"
 CONFIG = SITE / "config.js"
 
@@ -34,25 +35,27 @@ LITERALES = (
 )
 
 
-def _texto() -> str:
-    pagina = dv.leer_pagina(PAGINA)
+def _texto(ruta: Path = PAGINA) -> str:
+    pagina = dv.leer_pagina(ruta)
     return "\n".join(e.split("|", 1)[1] for e in pagina.eventos if e.startswith("T|"))
 
 
 def test_ca1_contenido_de_la_pagina() -> None:
     """CA1. Dado un visitante cuando lee la página entonces encuentra qué es un indicio, qué es
     un tramo a verificar, qué significan la confianza y la convergencia de fuentes y qué es la
-    revisión humana (simple, doble y desempate), en lenguaje llano."""
+    revisión humana (simple, doble y desempate), en lenguaje llano.
+
+    Desde #1130 esas explicaciones viven en `cuidar/`, enlazada desde la página."""
     pagina = dv.leer_pagina(PAGINA)
     assert pagina.estado == "contenido"
     assert pagina.h1 == ("Cómo leer el mapa",)
-    texto = _texto()
+    assert 'href="../cuidar/"' in PAGINA.read_text(encoding="utf-8")
+    texto = _texto(CUIDAR)
     for esperado in (
-        "Un tramo por comprobar no es una acusación",
-        "Qué es un tramo revisado por una persona",
-        "La confianza",
-        "La convergencia de fuentes",
-        "La revisión humana",
+        "Qué es un tramo por comprobar",
+        "Qué es «revisado por una persona»",
+        "Qué significa la confianza",
+        "Las fuentes que coinciden",
         "Revisión simple",
         "Doble revisión",
         "Revisión con desempate",
@@ -64,12 +67,13 @@ def test_ca2_advertencias_verificacion_y_avisos() -> None:
     """CA2. Dada la página cuando se lee entonces explica que un indicio no es una acusación ni
     un dictamen, que la capa «Camino actual» no indica que un camino sea público (#490) y que el
     mapa puede equivocarse; incluye cómo verificar sobre el terreno y a quién avisar."""
-    texto = _texto()
+    texto = _texto(CUIDAR)
     assert "No es una acusación ni un dictamen" in texto
-    assert "Que un camino salga ahí no indica que sea público" in texto
-    assert "«Camino actual»" in texto
-    assert "El mapa puede equivocarse" in texto
-    assert "Cómo verificarlo sobre el terreno" in texto
+    mapa = _texto()
+    assert "Que un camino salga ahí no indica que sea público" in mapa
+    assert "«Camino actual»" in mapa
+    assert "El mapa puede equivocarse" in mapa
+    assert "Cómo mirarlo sobre el terreno" in texto
     assert "A quién avisar" in texto
 
 
@@ -79,7 +83,7 @@ def test_ca3_frases_literales_con_config_js() -> None:
     `config.js` o del dominio, y un test lo comprueba; las frases nuevas están marcadas como
     texto nuevo para la aprobación del fundador."""
     config = CONFIG.read_text(encoding="utf-8")
-    texto = _texto()
+    texto = _texto(CUIDAR)
     for frase in LITERALES:
         assert frase in config, "la constante aprobada ya no está en config.js"
         assert frase in texto, "la página no cita la frase aprobada"

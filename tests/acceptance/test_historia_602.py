@@ -255,25 +255,21 @@ def test_ca3_como_funciona() -> None:
 
 
 def test_ca4_colabora() -> None:
-    """CA4. Colabora explica las formas de ayudar (avisos ciudadanos, verificar sobre el terreno,
-    código y datos en GitHub, asociaciones y ayuntamientos), sin pagos a particulares (ADR 0056).
+    """CA4. Colabora explica las formas de ayudar (código y datos en GitHub, asociaciones y
+    ayuntamientos), sin pagos a particulares (ADR 0056).
 
-    Los avisos ciudadanos aún no existen: llevan «Próximamente». La revisión voluntaria se
-    menciona de forma genérica."""
+    Desde #1130 mirar un tramo y contarlo se explica en `cuidar/`, a la que enlaza. La revisión
+    voluntaria se menciona de forma genérica."""
     texto = _texto("colabora")
     html = (SITE / "colabora" / "index.html").read_text(encoding="utf-8")
     tarjetas = re.findall(r'<div class="pc-tarjeta">\s*<h3>([^<]+)</h3>', html)
     assert tarjetas == [
-        "Comprueba un tramo sobre el terreno",
-        "Envía un aviso sobre un tramo",
         "Aporta casos documentados",
         "Ayuda a revisar",
         "Código y datos",
         "Asociaciones y ayuntamientos",
     ]
-    aviso = html[html.index("Envía un aviso sobre un tramo") :]
-    aviso = aviso[: aviso.index("</li>")]
-    assert '<span class="pc-estado pc-estado--proximamente">Próximamente</span>' in aviso
+    assert "../cuidar/" in _enlaces("colabora")
     assert "https://github.com/murcialito/paso-comun" in _enlaces("colabora")
     # ADR 0056: la colaboración es altruista; no se habla de pagos porque no los hay
     # (fundador, 2026-12-05).

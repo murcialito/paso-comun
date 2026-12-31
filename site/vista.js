@@ -482,7 +482,9 @@ export function crearVista(documento, textos) {
     panel.replaceChildren(lista);
     const acc = crear("div", "pc-cuida__acciones");
     acc.replaceChildren(buscar, desplegar, orden, kit);
-    seccion.replaceChildren(titulo, frase, recuento, acc, panel);
+    const como = crear("a", "pc-cuida__enlace pc-cuida__como", t.comoCuidar);
+    como.setAttribute("href", t.comoCuidarRuta);
+    seccion.replaceChildren(titulo, frase, como, recuento, acc, panel);
     cuida = { seccion, recuento, buscar, desplegar, orden, kit, lista, panel };
   }
 
