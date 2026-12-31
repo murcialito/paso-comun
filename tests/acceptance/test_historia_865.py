@@ -209,23 +209,36 @@ def _ambito_con_tramos(base: Path) -> tuple[Ambito, Path, str]:
 def test_ca10_publicar_vias_anade_la_longitud_del_eje(tmp_path: Path) -> None:
     """CA10. Dado `publicar-vias` con el fichero interno de tramos-indicio, entonces cada vía lleva
     `longitud_eje_m` (2 decimales, o `null` si no tiene eje), sacada de ese fichero sin recalcular;
-    la lista blanca y la procedencia lo recogen."""
+    la lista blanca y la procedencia lo recogen.
+
+    Actualizado por #1148 (ADR 0184): `publicar-vias` calcula el eje con el mismo cálculo que
+    `tramos-indicio` y el fichero interno solo se compara. Uno que da otra longitud (aquí,
+    falseada) hace salir con 1 sin escribir nada; sin fichero, la longitud sale del cálculo
+    (con el esqueleto doble de los tests)."""
     ambito, tramos, via = _ambito_con_tramos(tmp_path)
     pub = tmp_path / "pub"
     shutil.copytree(ambito.pub, pub)
+    antes = (pub / "vias.json").read_bytes()
     code, out, err = _run(
         ["publicar-vias", "--cache", str(ambito.raw), "--publicado", str(pub)]
         + ["--salida", str(pub), "--tramos-indicio", str(tramos)]
     )
+    assert code == 1
+    assert "el eje calculado no coincide con el de tramos-indicio" in err
+    assert (pub / "vias.json").read_bytes() == antes
+    code, out, err = _run(
+        ["publicar-vias", "--cache", str(ambito.raw), "--publicado", str(pub)]
+        + ["--salida", str(pub), "--tramos-indicio", str(tmp_path / "no-existe")]
+    )
     assert code == 0, err
-    assert "longitud del eje: 1 de" in out
+    assert "eje publicado: " in out
     rutas = {v["id"]: v for v in _load(pub / "vias.json")["vias"]}
-    assert rutas[via]["longitud_eje_m"] == 4321.99
-    assert all(v["longitud_eje_m"] is None for i, v in rutas.items() if i != via)
-    assert all(set(v) == ROUTE_KEYS for v in rutas.values())
+    assert all(set(v) - {"ejes_secundarios"} == ROUTE_KEYS for v in rutas.values())
     assert "longitud_eje_m" in ROUTE_KEYS
+    assert any(v["longitud_eje_m"] is not None for v in rutas.values())
     sidecar = _load(pub / "vias.json.procedencia.json")
     assert sidecar["longitud_eje"]["metodo"].startswith("eje_franja")
+    assert sidecar["longitud_eje"]["fichero"] == "ejes.json"
     # Lo publicado en el sitio tiene la misma forma.
     vias = json.loads((SITE / "datos" / "vias.json").read_text(encoding="utf-8"))["vias"]
     for v in vias:

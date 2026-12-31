@@ -498,6 +498,8 @@ export function fichaVia(via, municipios, aviso, config, contextoRetirado = null
       : null,
     competencia: textos.competencia,
     continuacion: continua ? conNumero(textos.continuacion, Math.floor(parte * 100)) : null,
+    // #1156: con menos de una cuarta parte analizada, la ficha lo dice en vez de la continuación.
+    pocoAnalizada: avisoPocoAnalizada(via, config.fichaVia.pocoAnalizada),
     // Historia #730: lo que ya viene redactado en el dato (`contexto_retirado@1` o `@2`); `null` sin entrada.
     contextoRetirado,
     aviso,
@@ -871,6 +873,49 @@ export const CAPA_INDICIOS_RUTA = "discrepancias";
 // Selector: solo vías con eje calculado y algún municipio con datos, por nombre (con municipio,
 // tipo y km para distinguir las homónimas). `elegida`: null o la vía con su cinta y su estado
 // (`cargando`, `error`). `textos`: los de la tarjeta (`sinSituar` solo con la marca del fundador).
+// Historia #1156 (puro): parte del eje publicado (principal y secundarios) dentro de la zona
+// analizada, de `longitud_eje_m` y `fuera_ambito_km_m` (lo mismo que pinta la cinta), o `null` sin
+// eje o sin el dato. Los intervalos se recortan al eje y los no válidos se descartan.
+export function parteMirada(via) {
+  const largo = Number(via?.longitud_eje_m);
+  if (via?.longitud_eje_m === null || !Number.isFinite(largo) || largo <= 0 || !Array.isArray(via?.fuera_ambito_km_m)) return null;
+  const ejes = [{ largo, fuera: via.fuera_ambito_km_m }];
+  for (const e of Array.isArray(via.ejes_secundarios) ? via.ejes_secundarios : []) {
+    const l = Number(e?.longitud_eje_m);
+    if (Number.isFinite(l) && l > 0) ejes.push({ largo: l, fuera: Array.isArray(e.fuera_ambito_km_m) ? e.fuera_ambito_km_m : [] });
+  }
+  let total = 0;
+  let fuera = 0;
+  for (const eje of ejes) {
+    total += eje.largo;
+    let previo = 0;
+    for (const par of eje.fuera) {
+      if (!Array.isArray(par) || par.length !== 2 || !par.every((x) => typeof x === "number" && Number.isFinite(x))) continue;
+      const a = Math.max(par[0], previo, 0);
+      const b = Math.min(par[1], eje.largo);
+      if (b > a) {
+        fuera += b - a;
+        previo = b;
+      }
+    }
+  }
+  return Math.min(Math.max(1 - fuera / total, 0), 1);
+}
+
+// Historia #1156 (puro): aviso de una vía con menos de `textos.umbral` de su eje dentro de la zona
+// analizada (`parteMirada`), o `null`. Sin el texto, sin umbral o sin dato válido, `null`.
+// `conMarcas`: la vía tiene tramos por comprobar (o no se sabe, como en la ficha): no se dice «que
+// aquí no haya marcas».
+export function avisoPocoAnalizada(via, textos, { conMarcas = true } = {}) {
+  const parte = parteMirada(via);
+  const umbral = Number(textos?.umbral);
+  if (typeof textos?.aviso !== "string" || !Number.isFinite(umbral) || parte === null || parte >= umbral) return null;
+  const n = Math.floor(parte * 100);
+  const cuanto = n < 1 ? textos.parteMenos : String(textos.parte).replaceAll("{n}", String(n));
+  const plantilla = conMarcas && typeof textos.avisoConMarcas === "string" ? textos.avisoConMarcas : textos.aviso;
+  return plantilla.replaceAll("{parte}", cuanto);
+}
+
 export function modeloRuta({ vias, municipios, via, features, cargando, error, seleccion, textos, seguimiento, cercana }, cinta) {
   const nombres = new Map(municipios.map((m) => [m.ine, m.nombre]));
   const dondeDe = (v) => (Array.isArray(v.municipios) ? v.municipios : []).map((ine) => nombres.get(ine)).filter(Boolean);
@@ -893,6 +938,10 @@ export function modeloRuta({ vias, municipios, via, features, cargando, error, s
       // Sin la marca de los textos de los indicios sin situar no se dibuja una cinta que los
       // callaría (diría «sin indicios» en una vía que tiene indicios sin km).
       ocultarCinta: resultado.sinSituar.length > 0 && !textos?.sinSituar,
+      // #1156: casi sin analizar, no se dice «sin marcas» como si la vía estuviera bien.
+      pocoAnalizada: avisoPocoAnalizada(via, textos?.pocoAnalizada, {
+        conMarcas: resultado.sinSituar.length > 0 || [resultado, ...resultado.secundarios].some((e) => e.tramos.some((t) => t.tipo === "indicio")),
+      }),
     };
   }
   // #1147: estado del seguimiento (para «Seguir esta vía») y, sin vía elegida, la vía cercana.

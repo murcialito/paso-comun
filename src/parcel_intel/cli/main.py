@@ -250,6 +250,7 @@ from parcel_intel.adapters.published_layers import (
     JsonMeasurementReportReader,
     PublishedLayerError,
 )
+from parcel_intel.adapters.published_layers.axis_sink import JsonLivestockTrailAxisSink
 from parcel_intel.adapters.published_layers.inventory_sink import InventoryStatusJsonSink
 from parcel_intel.adapters.published_layers.projection import PyprojMetricProjection
 from parcel_intel.adapters.published_layers.revisable_writer import GeoJsonRevisableIndicioWriter
@@ -827,6 +828,12 @@ from parcel_intel.domain.planning_stretch import (
 from parcel_intel.domain.private_catalog import SOURCE_RE, PrivateCatalogError, SyncSummary
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.publication import NotRedistributableError
+from parcel_intel.domain.published_axis import (
+    NO_PUBLISHED_AXIS_REASONS,
+    PublishedAxisError,
+    RecordedAxes,
+    RouteAxisMismatchError,
+)
 from parcel_intel.domain.published_discrepancy import OmittedByLicense
 from parcel_intel.domain.published_layers import (
     PUBLISHABLE_LAYER_IDS,
@@ -859,7 +866,7 @@ from parcel_intel.domain.scope import (
 from parcel_intel.domain.sentinel_ndvi_signal import Campaign
 from parcel_intel.domain.sigpac_enclosure import MunicipalSigpacEnclosures, SigpacLayerBatch
 from parcel_intel.domain.street_directory import MunicipalStreetRoadLayer
-from parcel_intel.domain.strip_axis import SecondaryAxisSummary, StripAxis
+from parcel_intel.domain.strip_axis import StripAxis
 from parcel_intel.domain.strip_occupation import MunicipalOccupationReport
 from parcel_intel.domain.strip_package import queue_signals
 from parcel_intel.domain.strip_parcel_sources import StripSignalName
@@ -935,6 +942,7 @@ from parcel_intel.ports.private_data_publisher import PrivateDataPublisher
 from parcel_intel.ports.publication_pass import GitWorkspace, RepublicationLauncher
 from parcel_intel.ports.strip_fingerprint_source import StripFingerprintSource
 from parcel_intel.ports.strip_signal_source import StripSignalSource
+from parcel_intel.ports.strip_skeleton import StripSkeletonPort
 from parcel_intel.ports.width_signal import MunicipalLivestockTrailLayerPort
 
 _LAYER_CHOICES = ["dph_cauce", "via_pecuaria", "red_natura_plan"]
@@ -6758,6 +6766,13 @@ def _publicar_solicitud_inventario(args: argparse.Namespace) -> int:
     return 0
 
 
+def route_axis_skeleton() -> StripSkeletonPort:
+    """Esqueleto del eje de `publicar-vias` (#1148): el Voronoi de `ShapelyStripSkeleton`, el
+    mismo que `tramos-indicio`. Tarda minutos con el ámbito entero: los tests lo sustituyen por
+    un doble rápido (`tests/conftest.py`)."""
+    return ShapelyStripSkeleton()
+
+
 def publish_livestock_trail_routes(
     cache_dir: Path,
     published_dir: Path,
@@ -6767,22 +6782,22 @@ def publish_livestock_trail_routes(
     curated_dir: Path = Path("curated/vias_pecuarias"),
     normative_dir: Path = Path("curated/normativa"),
     stretches_dir: Path | None = None,
+    skeleton: StripSkeletonPort | None = None,
 ) -> int:
     """Composition root de `publicar-vias` (historia #404, ADR 0083). Siempre los 7
     municipios y siempre sin red: la caché cruda se lee con `offline=True`, fijo. Desde #469
     (ADR 0093) inyecta la anchura legal curada de `curated_dir` y desde #522 (ADR 0100) el
-    catálogo normativo de `normative_dir` para la divulgación del tipo. Desde #865, la longitud
-    del eje de cada vía (`longitud_eje_m`) sale de los ficheros internos de `tramos-indicio` en
-    `stretches_dir`; sin directorio, todas `null`."""
+    catálogo normativo de `normative_dir` para la divulgación del tipo. Desde #1148 (ADR 0184)
+    calcula el eje de cada vía (`ShapelyStripSkeleton`, o `skeleton` en los tests) y publica
+    `ejes.json`; los ficheros internos de `tramos-indicio` de `stretches_dir`, si los hay,
+    solo se comparan con lo calculado."""
     missing_axes: list[str] = []
-    secondary_axes: dict[str, tuple[SecondaryAxisSummary, ...]] = {}
     try:
-        axis_lengths = _route_axis_lengths(stretches_dir, missing_axes, secondary_axes)
+        recorded = _recorded_route_axes(stretches_dir, missing_axes)
     except IndicioStretchFileUnreadableError as error:
         print(
             f"ERROR {error.municipality_code}: el fichero interno de tramos-indicio no se puede "
-            "leer o da longitudes de eje distintas; vuelve a ejecutar tramos-indicio; "
-            "no se ha publicado nada",
+            "leer; vuelve a ejecutar tramos-indicio; no se ha publicado nada",
             file=sys.stderr,
         )
         return 1
@@ -6807,16 +6822,19 @@ def publish_livestock_trail_routes(
         return 1
     use_case = PublishLivestockTrailRoutesUseCase(
         published=PublishedTrailGeometrySource(published_dir),
-        sink=JsonLivestockTrailRouteSink(output_dir, axis_lengths, secondary_axes),
+        sink=JsonLivestockTrailRouteSink(output_dir),
         legal_widths=CuratedLegalWidthCatalog(curated_dir),
         legal_statuses=AssociateLegalStatusesUseCase(
             CuratedLegalStatusCatalog(curated_dir, curated_dir.parent / "bocm_historico"),
             CuratedLegalWidthCatalog(curated_dir),
         ),
         normative=CuratedNormativeCatalogFile(normative_dir),
+        skeleton=skeleton if skeleton is not None else route_axis_skeleton(),
+        axis_sink=JsonLivestockTrailAxisSink(output_dir),
+        recorded_axes=recorded,
     )
     try:
-        routes, published = use_case.execute(layers)
+        routes, published, axes_file = use_case.execute(layers)
     except RouteTypeTextError as error:
         print(
             f"ERROR: divulgación del tipo: {error.reason}; no se ha publicado nada",
@@ -6839,8 +6857,16 @@ def publish_livestock_trail_routes(
             file=sys.stderr,
         )
         return 1
+    except RouteAxisMismatchError as error:
+        print(
+            f"ERROR {error.municipality_code}: el eje calculado no coincide con el de "
+            "tramos-indicio; vuelve a ejecutar tramos-indicio; no se ha publicado nada",
+            file=sys.stderr,
+        )
+        return 1
     except (
         RouteBuildError,
+        PublishedAxisError,
         PublishedLayerFileError,
         PublishedLayerError,
         NotRedistributableError,
@@ -6850,46 +6876,52 @@ def publish_livestock_trail_routes(
         return 1
     for line in _route_summary(routes):
         print(line)
-    with_axis = sum(1 for r in routes.routes if axis_lengths.get(r.route_id) is not None)
-    with_secondary = sum(1 for r in routes.routes if secondary_axes.get(r.route_id))
-    print(
-        f"longitud del eje: {with_axis} de {len(routes.routes)} vías "
-        f"({with_secondary} con ejes secundarios); municipios sin fichero "
-        f"de tramos-indicio: {', '.join(missing_axes) or 'ninguno'}"
-    )
+    print(_axis_summary(routes, recorded, missing_axes))
     print(f"fichero: {output_dir / published.path} ({published.size_bytes} bytes)")
+    print(f"fichero: {output_dir / axes_file.path} ({axes_file.size_bytes} bytes)")
     return 0
 
 
-def _route_axis_lengths(
-    stretches_dir: Path | None,
-    missing: list[str],
-    secondary: dict[str, tuple[SecondaryAxisSummary, ...]] | None = None,
-) -> dict[str, float | None]:
-    """{vía: longitud del eje} de los 7 municipios (#865; con `secondary`, #906 rellena también
-    sus ejes secundarios). Una vía de dos municipios aparece en los dos ficheros con el mismo
-    eje: se toma una vez y se comprueba que coincide. Un municipio sin fichero va a `missing` y
-    el resumen lo dice (sus vías quedan con `null` si ningún otro fichero las trae): no es un
-    error, para no exigir `tramos-indicio` a quien solo publica."""
+def _axis_summary(
+    routes: RouteSet, recorded: Sequence[RecordedAxes], missing: Sequence[str]
+) -> str:
+    """Línea del eje publicado (CA1 de #1148): vías con eje, motivos sin eje y comprobación."""
+    with_secondary = sum(1 for r in routes.routes if r.secondary_axes)
+    with_gaps = sum(1 for a in routes.axes if any(line.gaps_km_m for line in a.lines))
+    reasons = Counter(reason for _, reason in routes.axis_failures)
+    checked = len({via for item in recorded for via, _ in item.lengths})
+    return (
+        f"eje publicado: {len(routes.axes)} de {len(routes.routes)} vías "
+        f"({with_secondary} con ejes secundarios, {with_gaps} con huecos); sin eje: "
+        + ", ".join(f"{reason}={reasons.get(reason, 0)}" for reason in NO_PUBLISHED_AXIS_REASONS)
+        + f"; comprobadas con tramos-indicio: {checked} "
+        f"(municipios sin fichero: {', '.join(missing) or 'ninguno'})"
+    )
+
+
+def _recorded_route_axes(stretches_dir: Path | None, missing: list[str]) -> list[RecordedAxes]:
+    """Lo que dicen de cada vía los ficheros internos de `tramos-indicio` de los 7 municipios
+    (#865, #906), solo para compararlo con el eje calculado (#1148). Un municipio sin fichero
+    va a `missing` y el resumen lo dice: no es un error, para no exigir `tramos-indicio` a
+    quien solo publica."""
     if stretches_dir is None:
-        return {}
+        return []
     reader = JsonRouteAxisLengthReader(stretches_dir)
-    lengths: dict[str, float | None] = {}
+    found: list[RecordedAxes] = []
     for code in AMBITO_HITO_INE:
-        found = reader.axis_lengths(code)
-        if found is None:
+        lengths = reader.axis_lengths(code)
+        if lengths is None:
             missing.append(code)
             continue
-        for route_id, value in found.items():
-            if route_id in lengths and lengths[route_id] != value:
-                raise IndicioStretchFileUnreadableError(code)
-            lengths[route_id] = value
-        if secondary is not None:
-            for route_id, axes in (reader.secondary_axes(code) or {}).items():
-                if route_id in secondary and secondary[route_id] != axes:
-                    raise IndicioStretchFileUnreadableError(code)
-                secondary[route_id] = axes
-    return lengths
+        secondary = reader.secondary_axes(code) or {}
+        found.append(
+            RecordedAxes(
+                municipality_code=code,
+                lengths=tuple(sorted(lengths.items())),
+                secondary=tuple(sorted(secondary.items())),
+            )
+        )
+    return found
 
 
 def _route_summary(routes: RouteSet) -> list[str]:

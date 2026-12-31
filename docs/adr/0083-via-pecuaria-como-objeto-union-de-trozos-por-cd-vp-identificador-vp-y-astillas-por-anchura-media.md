@@ -187,3 +187,7 @@ backoffice sobre un indicio retirado sale huérfana `indicio_retirado`. Orden de
 `vias-pecuarias-municipios --sin-red` → `discrepancias` → `tramos-indicio` →
 `imagenes-comparacion-indicios` → `publicar-discrepancias`. Unificar el criterio de `municipios`
 con la astilla relativa es una decisión aparte.
+
+## Enmienda (historia #1148, 2026-12-31)
+
+El eje de cada vía se publica en `site/datos/ejes.json` y `publicar-vias` lo calcula desde la caché de la IDEM con el mismo cálculo que `tramos-indicio`, cuyo fichero interno pasa a ser solo una comprobación: ver el [ADR 0184](0184-eje-aproximado-de-cada-via-pecuaria-publicado-en-ejes-json.md).

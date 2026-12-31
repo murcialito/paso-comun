@@ -17,7 +17,7 @@ import re
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from parcel_intel.domain.geometry import Geometry, polygon_area, ring_perimeter
 from parcel_intel.domain.legal_width import normalize_trail_name
@@ -32,6 +32,10 @@ from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.published_legal_status import LegalStatusNotes, PublishedLegalStatus
 from parcel_intel.domain.published_legal_width import PublishedLegalWidth
 from parcel_intel.domain.published_type_text import PublishedTypeText
+
+if TYPE_CHECKING:  # strip_axis y published_axis importan este módulo (#1148)
+    from parcel_intel.domain.published_axis import NoPublishedAxisReason, PublishedRouteAxis
+    from parcel_intel.domain.strip_axis import SecondaryAxisSummary
 
 ROUTE_METHOD = "via_por_cd_vp@1"
 ROUTE_ID_PREFIX = "vp-"
@@ -168,6 +172,10 @@ class LivestockTrailRoute:
     legal_width: PublishedLegalWidth | None = None  # la rellena el caso de uso (#469)
     legal_status: tuple[PublishedLegalStatus, ...] | None = None  # la rellena el caso de uso (#523)
     type_text: PublishedTypeText | None = None  # la rellena el caso de uso (#522)
+    axis_length_m: float | None = None  # eje principal; lo rellena el caso de uso (#1148)
+    secondary_axes: tuple["SecondaryAxisSummary", ...] = ()  # por número (#1148)
+    # #1156: por número de eje (0 = principal), los km (m) fuera de la zona analizada
+    out_of_scope_km_m: tuple[tuple[int, tuple[tuple[float, float], ...]], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -189,12 +197,24 @@ class RouteSet:
     municipalities_with_legal_status: tuple[str, ...] = ()  # con estado_juridico.json (#523)
     legal_status_notes: LegalStatusNotes | None = None  # bloque de procedencia (#523)
     type_text_source: NormativeCitation | None = None  # cita del art. 4 (#522), procedencia
+    axes: tuple["PublishedRouteAxis", ...] = ()  # ejes publicables por vía (#1148)
+    axis_failures: tuple[tuple[str, "NoPublishedAxisReason"], ...] = ()  # (vía, motivo)
 
 
 @dataclass(frozen=True)
 class PublishedRouteFile:
     path: str  # relativo a la salida: "vias.json"
     size_bytes: int
+
+
+@dataclass(frozen=True)
+class PublishedAxisFile:
+    """`ejes.json` escrito (historia #1148)."""
+
+    path: str  # relativo a la salida: "ejes.json"
+    size_bytes: int
+    axes: int  # vías con eje
+    lines: int  # líneas (principal y secundarias)
 
 
 def build_routes(layers: Sequence[MunicipalLivestockTrailLayer]) -> RouteSet:

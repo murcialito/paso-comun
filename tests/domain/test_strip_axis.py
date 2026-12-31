@@ -82,9 +82,10 @@ def test_chain_parts_encadena_por_extremos_y_mide_el_hueco() -> None:
     a: Line = ((X, Y), (X + 100, Y))
     b: Line = ((X + 300, Y), (X + 200, Y))  # al revés
     c: Line = ((X + 400, Y), (X + 500, Y))
-    [(line, gaps, members)] = sa.chain_parts([c, a, b])
+    [(line, gaps, members, ends)] = sa.chain_parts([c, a, b])
     assert line == ((X, Y), (X + 100, Y), (X + 200, Y), (X + 300, Y), (X + 400, Y), (X + 500, Y))
     assert gaps == (100.0, 100.0) and members == (0, 1, 2)
+    assert ends == (((X + 100, Y), (X + 200, Y)), ((X + 300, Y), (X + 400, Y)))
 
 
 def test_chain_parts_con_hueco_mayor_que_el_maximo_da_dos_grupos() -> None:
@@ -96,6 +97,42 @@ def test_chain_parts_con_hueco_mayor_que_el_maximo_da_dos_grupos() -> None:
     assert [g[2] for g in groups] == [(0,), (1, 2)]
     assert groups[0][:2] == (a, ())
     assert groups[1][1] == (100.0,)
+    assert groups[0][3] == () and groups[1][3] == (((X + 600, Y), (X + 700, Y)),)
+
+
+def test_simplify_indices_son_los_vertices_que_conserva_simplify() -> None:
+    line: Line = ((X, Y), (X + 1, Y + 0.2), (X + 2, Y - 0.2), (X + 3, Y), (X + 3, Y + 10))
+    assert sa.simplify_indices(line, 0.5) == (0, 3, 4)
+    assert sa.simplify_indices(line[:2], 0.5) == (0, 1)
+
+
+def test_strip_axis_da_los_huecos_como_intervalos_de_km_tambien_al_invertir() -> None:
+    # #1148: dos partes encadenadas de este a oeste; al orientar se invierte la línea.
+    ring_a = rect_ring(X + 300, Y - 10, X + 500, Y + 10)
+    ring_b = rect_ring(X, Y - 10, X + 200, Y + 10)
+    a = path_edges((X + 500, Y), (X + 300, Y))
+    b = path_edges((X + 200, Y), (X, Y))
+    axis = sa.strip_axis("vp-2804399", 420.0, [(ring_a, a), (ring_b, b)])
+    assert isinstance(axis, sa.StripAxis)
+    assert axis.line[0] == (X, Y) and axis.gaps_m == (100.0,)
+    assert axis.gap_intervals_m == ((200.0, 300.0),)
+
+
+def test_strip_axis_conserva_los_huecos_de_una_parte_separada() -> None:
+    # #1148: la parte separada (a más de 250 m) tiene dos partes encadenadas por 50 m.
+    rings_edges = [
+        (rect_ring(X, Y - 10, X + 1000, Y + 10), path_edges((X, Y), (X + 1000, Y))),
+        (rect_ring(X, Y + 990, X + 200, Y + 1010), path_edges((X, Y + 1000), (X + 200, Y + 1000))),
+        (
+            rect_ring(X + 250, Y + 990, X + 400, Y + 1010),
+            path_edges((X + 250, Y + 1000), (X + 400, Y + 1000)),
+        ),
+    ]
+    axis = sa.strip_axis("vp-2804399", 420.0, rings_edges)
+    assert isinstance(axis, sa.StripAxis)
+    assert axis.gap_intervals_m == () and axis.gaps_m == ()
+    [part] = axis.secondary
+    assert part.kind == "parte" and part.gap_intervals_m == ((200.0, 250.0),)
 
 
 def test_orient_pone_el_km_0_al_oeste_o_al_sur() -> None:

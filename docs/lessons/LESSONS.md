@@ -3423,3 +3423,22 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: `sitemap.xml`, `llms.txt`, el JSON-LD y las meta-descripciones de la portada ya no se editan a mano (deja sin efecto, para estos ficheros, la lección de #1083): se lanza `publicar-metadatos-sitio` tras `publicar-pagina-vias`, y en `index.html` solo se toca fuera del bloque `metadatos`. La marca (`curated/descubribilidad/validaciones.json`, clave `metadatos`) cubre los textos fijos de `domain/site_metadata.py`: cambiar uno exige cambiar también `SITE_METADATA_TEXT_VALIDATION_HASH`.
 - **Aplica a**: `site/index.html`, `site/llms.txt`, `site/sitemap.xml`, páginas nuevas y ampliaciones del ámbito (#961).
+
+## [2026-12-31] Historia #1148 — Eje aproximado publicado en `ejes.json`
+
+- **Lección**: el Voronoi de GEOS (`ShapelyStripSkeleton`) es casi todo el tiempo del eje: unos 5 s por anillo y unos 220 s de CPU para las 80 vías del ámbito. Un comando que lo calcula para todas las vías no se puede llamar tal cual en los tests de la tubería (`publicar-vias` aparece en una decena de historias). El composition root lo toma de una función (`route_axis_skeleton`) y `tests/conftest.py` la sustituye en sesión por un doble rápido y sintético (`tests/route_axis_support.py`); los tests que miran el eje inyectan el suyo.
+- **Aplica a**: cualquier comando de publicación que gane un cálculo geométrico pesado; tests de aceptación que recorren la tubería con `main([...])`.
+- **Lección**: cuando un dato publicado pasa de copiarse de un fichero interno a calcularse en la publicación, el fichero interno se queda como comprobación (igual a 0,01 m o error) y los tests de historias anteriores que falseaban ese fichero para fijar el valor publicado quedan obsoletos: se reescriben para el comportamiento nuevo (fichero falseado → sale con 1), sin borrarlos.
+- **Aplica a**: `test_historia_865.py` CA10, `test_historia_906.py` CA7 y futuras migraciones de datos internos a la publicación.
+
+## [2026-12-31] Historia #1156 — Vía casi sin analizar y escritura en dos fases de `publicar-vias`
+
+- **Lección**: «sin marcas» solo dice algo de lo que se ha mirado. Una vía con su eje publicado entero pero con `parte_en_ambito` muy baja (vp-2811001: 7,6 km con un 0,09 % dentro del ámbito) se leía como «el camino está bien». Por debajo de `RECORRE_POCO_ANALIZADA.umbral` (0,25 de su eje mirado, en el hueco entre el 8 % y el 48 % de las vías recorribles) Recorre y la ficha lo dicen con el porcentaje, y lo gris pasa a «sin marcas en la parte que hemos podido mirar». Al ampliar el ámbito (#961) conviene revisar el umbral contra la distribución nueva.
+- **Aplica a**: `site/controlador.js` (`avisoPocoAnalizada`), `site/vista-cinta.js`, `site/vista.js`; cualquier vista que resuma una vía entera con datos de una parte.
+- **Lección**: un comando que publica varios ficheros con sinks distintos no es «todo o nada» aunque cada sink lo sea: hay que preparar todos (serializar, validar y escribir temporales, `staged_files.stage`) antes de colocar ninguno, o el mensaje «no se ha publicado nada» miente cuando falla el segundo.
+- **Aplica a**: `publicar-vias` y cualquier comando con más de un sink (`StagedPublication` en `ports/`).
+- **Lección**: un aviso de cobertura no basta si el dibujo sigue diciendo lo contrario: la cinta pintaba en gris («sin marcas») también los km no analizados. Lo no mirado se publica como dato (`fuera_ambito_km_m` por eje) y se pinta distinto, con su clave; el texto del aviso cambia si la vía sí tiene marcas.
+- **Aplica a**: `site/cinta.js`, `site/vista-cinta.js`, `domain/axis_scope.py` y cualquier representación lineal de una vía.
+- **Lección**: un porcentaje del texto y un dibujo de la misma vía deben salir de la misma medida: `parte_en_ambito` (superficie) y la cinta (eje) diferían (vp-2816103: 13 % frente a 4 %). El aviso usa la del eje (`parteMirada`).
+- **Aplica a**: `site/controlador.js` y cualquier texto que resuma lo que pinta una vista.
+

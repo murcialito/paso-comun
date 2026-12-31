@@ -29,3 +29,7 @@ Los indicios publicados ya llevan su tramo sobre el eje de la vía (`properties.
 - **Calcular la longitud en el navegador** sumando los trozos de la vía: no coincide con el eje de los km publicados y obligaría a cargar todos los municipios.
 - **Dibujar la cinta con los indicios sin situar al final** o en una franja aparte: parecería que tienen posición.
 - **Un panel propio para la cinta**: rompe el patrón de modos (la tarjeta vive en el dock, como los ajustes) y tapa el mapa en el móvil.
+
+## Enmienda (historia #1148, 2026-12-31)
+
+El eje de cada vía se publica en `site/datos/ejes.json` y `publicar-vias` lo calcula desde la caché de la IDEM con el mismo cálculo que `tramos-indicio`, cuyo fichero interno pasa a ser solo una comprobación: ver el [ADR 0184](0184-eje-aproximado-de-cada-via-pecuaria-publicado-en-ejes-json.md).

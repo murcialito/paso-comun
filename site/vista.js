@@ -803,7 +803,10 @@ export function crearVista(documento, textos) {
       seccion.appendChild(lista);
       nodo.appendChild(seccion);
     }
-    if (via.continuacion !== null) {
+    // #1156: casi sin analizar, el aviso propio sustituye a la continuación.
+    if (typeof via.pocoAnalizada === "string") {
+      nodo.appendChild(parrafo("ficha-aviso ficha-via__poco", via.pocoAnalizada));
+    } else if (via.continuacion !== null) {
       nodo.appendChild(parrafo("ficha-aviso ficha-via__continuacion", via.continuacion));
     }
     nodo.appendChild(parrafo("ficha-texto ficha-via__competencia", via.competencia));

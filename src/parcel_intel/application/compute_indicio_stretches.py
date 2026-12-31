@@ -14,6 +14,7 @@ la caché cruda (lección de #127): el composition root los traduce a
 
 import unicodedata
 
+from parcel_intel.application.route_axes import element_axis
 from parcel_intel.domain.discrepancy_report import DiscrepancyRecord
 from parcel_intel.domain.indicio_pieces import indicio_pieces
 from parcel_intel.domain.indicio_stretches import (
@@ -34,19 +35,12 @@ from parcel_intel.domain.municipal_livestock_trails import (
 )
 from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.published_discrepancy import LIVESTOCK_TRAIL_SOURCE, is_publishable_indicio
-from parcel_intel.domain.strip_axis import (
-    AXIS_DENSIFY_STEP_M,
-    AxisFailure,
-    Segment,
-    StripAxis,
-    strip_axis,
-)
+from parcel_intel.domain.strip_axis import AxisFailure, StripAxis
 from parcel_intel.ports.discrepancy_report_source import DiscrepancyReportSource
 from parcel_intel.ports.errors import (
     DiscrepancyReportUnavailableError,
     InternalReportRequiredError,
     LayerMismatchError,
-    StripSkeletonUnavailableError,
 )
 from parcel_intel.ports.indicio_stretch_sink import IndicioStretchSink
 from parcel_intel.ports.strip_skeleton import StripSkeletonPort
@@ -92,13 +86,7 @@ class ComputeIndicioStretchesUseCase:
     def _element_axis(self, source: LivestockTrail) -> _ElementAxis:
         code = source.trail_code
         if code not in self._axes:
-            parts: list[tuple[tuple[tuple[float, float], ...], tuple[Segment, ...] | None]] = []
-            for ring in source.geometry.rings:
-                try:
-                    parts.append((ring, self._skeleton.skeleton(ring, AXIS_DENSIFY_STEP_M)))
-                except StripSkeletonUnavailableError:
-                    parts.append((ring, None))
-            axis = strip_axis(route_id(code), source.length_m, parts)
+            axis = element_axis(source, self._skeleton)
             self._axes[code] = _ElementAxis(axis, mean_width_m(source.geometry))
         return self._axes[code]
 
