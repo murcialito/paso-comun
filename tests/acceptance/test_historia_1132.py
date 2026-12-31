@@ -403,7 +403,7 @@ def test_ca7_lenguaje_escapado_y_marcas(tmp_path: Path, capsys: pytest.CaptureFi
         dv.problemas_validacion(SITE / "conoce", CURATED / "divulgacion" / "validaciones.json")
         == []
     )
-    assert ds.problemas_validacion(SITE, CURATED / "descubribilidad" / "validaciones.json") == []
+    assert ds.problemas_validacion(CURATED / "descubribilidad" / "validaciones.json") == []
     for texto in page.TEXTS.values():
         assert "Colmenar" not in texto
     assert "Comunidad de Madrid" not in page.TEXTS["lista.aviso"] + page.TEXTS["indice.entradilla"]

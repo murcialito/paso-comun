@@ -28,6 +28,6 @@
 ## Consecuencias
 
 - La tubería de publicación termina con `publicar-pagina-vias` tras `publicar-vias` y `publicar-relatos`. Si se olvida, la PR no pasa CI.
-- `sitemap.xml` lista `/vias/` y cada `/vias/<ine>/`: un municipio nuevo con vías exige añadir su línea (lo pide el test de cobertura del sitemap) hasta que #1134 genere los metadatos.
+- `sitemap.xml` lista `/vias/` y cada `/vias/<ine>/`: un municipio nuevo con vías exige añadir su línea (lo pide el test de cobertura del sitemap) hasta que #1134 genere los metadatos. **Enmienda (ADR 0183):** desde #1134 el sitemap lo genera `publicar-metadatos-sitio`; ya no se escribe ninguna línea a mano.
 - La cabecera, la navegación y el pie de `/vias/` son constantes del dominio. Un cambio del menú común (#1131) las cambia y regenera, y los tests de navegación común lo exigen.
 - El patrón (render puro, huella de la plantilla y test de sincronía) sirve para otras páginas o metadatos que salgan de los datos (#1134).

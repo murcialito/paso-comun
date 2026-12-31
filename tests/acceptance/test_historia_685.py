@@ -280,20 +280,20 @@ def _marcas(tmp_path: Path, calculadas: dict[str, str], quitar: str | None = Non
 
 def test_ca11_marca_ausente_o_distinta_se_senala_con_la_huella(tmp_path: Path) -> None:
     """Dado `curated/descubribilidad/validaciones.json` (formato
-    `validaciones_descubribilidad@1`), cuando falta la marca de `llms.txt` o del JSON-LD, o la
-    huella no coincide con el texto, entonces el test lo señala y da la huella calculada sin
+    `validaciones_descubribilidad@2`, historia #1134), cuando falta la marca de los metadatos, o
+    la huella no coincide con la plantilla, entonces el test lo señala y da la huella calculada sin
     repetir el texto. Con marcas calculadas por el propio test (nunca la real) pasa. La marca
     real queda sin escribir hasta el visto bueno del fundador en la PR."""
-    calculadas = de.huellas(SITE)
-    assert de.problemas_validacion(SITE, _marcas(tmp_path, calculadas)) == []
+    calculadas = de.huellas()
+    assert de.problemas_validacion(_marcas(tmp_path, calculadas)) == []
     for clave in de.CLAVES_MARCAS:
-        sin = de.problemas_validacion(SITE, _marcas(tmp_path, calculadas, quitar=clave))
+        sin = de.problemas_validacion(_marcas(tmp_path, calculadas, quitar=clave))
         assert len(sin) == 1 and calculadas[clave] in sin[0] and "falta la marca" in sin[0]
         otra = dict(calculadas, **{clave: "0" * 64})
-        distinta = de.problemas_validacion(SITE, _marcas(tmp_path, otra))
+        distinta = de.problemas_validacion(_marcas(tmp_path, otra))
         assert len(distinta) == 1 and calculadas[clave] in distinta[0]
     llms = (SITE / "llms.txt").read_text(encoding="utf-8")
-    texto_en_mensajes = " ".join(de.problemas_validacion(SITE, _marcas(tmp_path, {})))
+    texto_en_mensajes = " ".join(de.problemas_validacion(_marcas(tmp_path, {})))
     assert llms.splitlines()[2][:40] not in texto_en_mensajes
 
 
@@ -301,8 +301,8 @@ def test_ca11_marca_real_del_fundador() -> None:
     """CA11: la marca real del fundador (nunca escrita por el desarrollador) valida los textos.
     Mientras no exista el fichero, se omite dando las huellas que habrá que aprobar."""
     if not MARCAS.exists():
-        pytest.skip(f"marca del fundador pendiente; huellas calculadas: {de.huellas(SITE)}")
-    assert de.problemas_validacion(SITE, MARCAS) == []
+        pytest.skip(f"marca del fundador pendiente; huellas calculadas: {de.huellas()}")
+    assert de.problemas_validacion(MARCAS) == []
 
 
 def test_ca12_la_construccion_solo_añade_los_ficheros_de_la_historia(tmp_path: Path) -> None:
@@ -318,4 +318,4 @@ def test_ca12_la_construccion_solo_añade_los_ficheros_de_la_historia(tmp_path: 
     assert construidos - origen == {".nojekyll"}
     assert {"robots.txt", "sitemap.xml", "llms.txt"} <= construidos
     # Las huellas de las páginas aprobadas no cambian por el canonical: `head` no es artículo.
-    assert dv.SHA256.match(de.huella_llms(SITE))
+    assert dv.SHA256.match(de.huellas()["metadatos"])

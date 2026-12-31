@@ -68,9 +68,7 @@ def indicio_rejection_reason_text_fingerprint() -> str:
 
 
 def compute_indicio_rejection_reason_text_hash() -> str:
-    return hashlib.sha256(
-        indicio_rejection_reason_text_fingerprint().encode("utf-8")
-    ).hexdigest()
+    return hashlib.sha256(indicio_rejection_reason_text_fingerprint().encode("utf-8")).hexdigest()
 
 
 def indicio_rejection_reason_text_problems() -> tuple[str, ...]:
@@ -107,9 +105,7 @@ def check_indicio_rejection_reason_texts(
     if problems:
         raise IndicioRejectionReasonTextsError(problems[0])
     mark = (
-        INDICIO_REJECTION_REASON_TEXT_VALIDATION
-        if isinstance(validation, _Current)
-        else validation
+        INDICIO_REJECTION_REASON_TEXT_VALIDATION if isinstance(validation, _Current) else validation
     )
     if mark is None:
         raise IndicioRejectionReasonTextsError(
