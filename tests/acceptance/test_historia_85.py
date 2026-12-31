@@ -199,7 +199,7 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
     # los únicos enlaces relativos admitidos son las secciones del menú común del sitio, y cada
     # una debe existir en el sitio.
     secciones = {
-        "divulgacion/",
+        "conoce/",
         "cuidar/",  # #1130
         "metodologia/",
         "colabora/",
@@ -539,6 +539,8 @@ def test_ca8_construccion_sin_catastro_y_con_procedencia(tmp_path: Path) -> None
         if p.suffix in {".json", ".geojson", ".gml", ".xml", ".csv"}
         and (real / "datos") not in p.parents
         and p != real / "sitemap.xml"  # descriptor del sitio, eximido en la raíz (#685)
+        # #1131: la procedencia de una imagen de una página acompaña a su imagen.
+        and not p.name.endswith(".webp.procedencia.json")
     ]
     assert datos_fuera == []
 

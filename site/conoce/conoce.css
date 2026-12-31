@@ -29,14 +29,12 @@
 .pc-portada__lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: var(--space-4); margin: var(--space-5) 0; padding: 0; list-style: none; }
 .pc-portada__tarjeta { position: relative; display: flex; flex-direction: column; margin: 0; overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-lg); transition: border-color var(--dur-fast) var(--ease); }
 .pc-portada__tarjeta:hover { border-color: var(--color-accent); }
-.pc-portada__tarjeta:focus-within { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .pc-pagina .pc-portada__tarjeta figure { margin: 0; }
 .pc-pagina .pc-portada__tarjeta img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 0; }
 .pc-pagina .pc-portada__tarjeta figcaption { margin: 0; padding: var(--space-1) var(--space-4); font-size: var(--text-xs); border-bottom: 1px solid var(--color-line); }
 .pc-pagina .pc-portada__tarjeta h2 { order: 0; margin: var(--space-3) var(--space-4) var(--space-1); font-size: var(--text-lg); }
 .pc-portada__tarjeta h2 a { text-decoration: none; }
 .pc-portada__tarjeta h2 a::after { content: ""; position: absolute; inset: 0; }
-.pc-portada__tarjeta h2 a:focus-visible { outline: none; }
 .pc-pagina .pc-portada__tarjeta p { margin: 0 var(--space-4) var(--space-4); }
 
 /* Anterior y siguiente. */

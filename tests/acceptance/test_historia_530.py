@@ -26,7 +26,7 @@ pytestmark = pytest.mark.acceptance
 
 RAIZ = Path(__file__).resolve().parents[2]
 SITE = RAIZ / "site"
-DIVULGACION = SITE / "divulgacion"
+DIVULGACION = SITE / "conoce"
 REDIRECCION = DIVULGACION / "vias-de-la-comarca.html"
 VIAS_HTML = SITE / "vias"
 MARCAS = RAIZ / "curated" / "divulgacion" / "validaciones.json"
@@ -276,7 +276,7 @@ def test_ca7_marca_del_fundador_y_huella() -> None:
     # La redirección no es una página de contenido: no lleva marca (la huérfana se retiró).
     assert SLUG not in dv.leer_marcas(MARCAS)
     assert dv.problemas_validacion(DIVULGACION, MARCAS) == []
-    assert dv.problemas_redirecciones(DIVULGACION, SITE) == []
+    assert dv.problemas_redirecciones(SITE / "divulgacion", SITE) == []
     # «Las vías»: marca de sus textos fijos (ADR 0182 §4).
     marcas = dv.leer_marcas(MARCAS_PAGINAS, pg.FORMATO_MARCAS)
     assert marcas["vias"]["sha256"] == compute_text_hash()

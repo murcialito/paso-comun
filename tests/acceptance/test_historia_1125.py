@@ -257,12 +257,12 @@ def test_ca6_las_marcas_tienen_la_huella_nueva_y_referencia_a_1125() -> None:
 def test_ca7_las_paginas_no_usan_indicio_a_verificar_ni_candidato() -> None:
     """CA7. Dadas las páginas de `site/*/` y `site/llms.txt`, cuando se leen, entonces no
     contienen «indicio», «a verificar» ni «candidato», y se retira el párrafo de
-    `como-leer-el-mapa.html` que explica que «indicio» significa «por comprobar»."""
+    la ayuda «Cómo leer el mapa» que explica que «indicio» significa «por comprobar»."""
     pages = sorted(SITE.glob("*/*.html"))
     assert len(pages) >= 8
     for path in pages:
         bad = [t for t in html_texts(path) if VETADO_PAGINAS.search(t)]
         assert bad == [], path.name
     assert not VETADO_PAGINAS.search((SITE / "llms.txt").read_text(encoding="utf-8"))
-    leer = (SITE / "divulgacion" / "como-leer-el-mapa.html").read_text(encoding="utf-8")
+    leer = (SITE / "index.html").read_text(encoding="utf-8")  # ayuda de la leyenda (#1131)
     assert "quieren decir lo mismo" not in leer

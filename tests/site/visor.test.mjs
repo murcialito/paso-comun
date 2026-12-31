@@ -7604,7 +7604,7 @@ test("H524 CA4: sin `paginaHistoria` no hay enlace; con una ruta válida del sit
   const sin = fichaVista524(VIAS524.vias[0]);
   assert.equal(sin.modelo.paginaHistoria, null);
   assert.ok(!hijos(sin.nodo).some((n) => n.className === "ficha-enlace-interno"));
-  const ruta = "divulgacion/historia.html";
+  const ruta = "conoce/historia.html";
   assert.ok(rutaPropiaValida(ruta));
   assert.ok(existsSync(join(SITIO524, ruta)), "la página enlazada existe en site/");
   const con = fichaVista524(VIAS524.vias[0], { ...CONFIG, paginaHistoria: ruta });

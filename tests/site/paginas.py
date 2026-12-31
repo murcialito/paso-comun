@@ -151,11 +151,10 @@ def paginas_generadas(raiz_sitio: Path) -> list[Path]:
 
 
 def paginas_de_texto(raiz_sitio: Path) -> list[Path]:
-    """Todas las páginas con la cabecera común: Divulgación (sin las redirecciones), las
-    informativas y las generadas de «Las vías»."""
-    divulgacion = raiz_sitio / "divulgacion"
+    """Todas las páginas con la cabecera común: Conoce, las informativas y las generadas de
+    «Las vías»."""
     return [
-        *(p for p in sorted(divulgacion.glob("*.html")) if p.stem not in dv.REDIRECCIONES),
+        *sorted((raiz_sitio / "conoce").glob("*.html")),
         *(raiz_sitio / slug / "index.html" for slug in PAGINAS),
         *paginas_generadas(raiz_sitio),
     ]

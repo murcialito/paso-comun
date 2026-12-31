@@ -24,7 +24,7 @@ from tests.site import divulgacion as dv
 pytestmark = pytest.mark.acceptance
 
 RAIZ = Path(__file__).resolve().parents[2]
-DIVULGACION = RAIZ / "site" / "divulgacion"
+DIVULGACION = RAIZ / "site" / "conoce"
 PAGINA = DIVULGACION / "como-se-protegen.html"
 MARCAS = RAIZ / "curated" / "divulgacion" / "validaciones.json"
 SLUG = "como-se-protegen"
@@ -234,7 +234,7 @@ def test_ca6_cambiar_el_texto_invalida_la_marca(tmp_path: Path) -> None:
         f'"sha256": "{huella}"}}}}}}\n',
         encoding="utf-8",
     )
-    div = tmp_path / "divulgacion"
+    div = tmp_path / "conoce"
     shutil.copytree(DIVULGACION, div)
     problemas = dv.problemas_validacion(div, marcas)
     assert not any(p.startswith(f"{SLUG}:") for p in problemas)

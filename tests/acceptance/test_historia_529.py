@@ -1,7 +1,8 @@
 """Historia #529: página «Cómo leer el mapa» (indicios y tramos a verificar).
 
-Sin red ni navegador: lee `site/divulgacion/como-leer-el-mapa.html` con `tests/site/divulgacion.py`
-y compara las frases literales con `site/config.js`.
+Sin red ni navegador. Desde #1131 la página es la ayuda plegada de la leyenda del visor
+(`site/index.html`, `#ayuda-mapa`) y la URL antigua redirige a `cuidar/`, donde viven las
+explicaciones desde #1130. Las frases literales se comparan con `site/config.js`.
 """
 
 from __future__ import annotations
@@ -14,15 +15,15 @@ from pathlib import Path
 import pytest
 
 from tests.site import divulgacion as dv
+from tests.site import paginas as pg
 
 pytestmark = pytest.mark.acceptance
 
 RAIZ = Path(__file__).resolve().parents[2]
 SITE = RAIZ / "site"
-DIVULGACION = SITE / "divulgacion"
-PAGINA = DIVULGACION / "como-leer-el-mapa.html"
+CONOCE = SITE / "conoce"
 CUIDAR = SITE / "cuidar" / "index.html"
-MARCAS = RAIZ / "curated" / "divulgacion" / "validaciones.json"
+MARCAS = RAIZ / "curated" / "paginas" / "validaciones.json"
 CONFIG = SITE / "config.js"
 
 # Frases aprobadas del visor que la página cita tal cual (CA3).
@@ -35,22 +36,24 @@ LITERALES = (
 )
 
 
-def _texto(ruta: Path = PAGINA) -> str:
+def _texto(ruta: Path = CUIDAR) -> str:
     pagina = dv.leer_pagina(ruta)
     return "\n".join(e.split("|", 1)[1] for e in pagina.eventos if e.startswith("T|"))
 
 
-def test_ca1_contenido_de_la_pagina() -> None:
-    """CA1. Dado un visitante cuando lee la página entonces encuentra qué es un indicio, qué es
-    un tramo a verificar, qué significan la confianza y la convergencia de fuentes y qué es la
-    revisión humana (simple, doble y desempate), en lenguaje llano.
+def _ayuda() -> str:
+    html = (SITE / "index.html").read_text(encoding="utf-8")
+    ayuda = html.split('id="ayuda-mapa"', 1)[1].split("</details>")[0]
+    return " ".join(re.sub(r"<[^>]+>", " ", ayuda).split())
 
-    Desde #1130 esas explicaciones viven en `cuidar/`, enlazada desde la página."""
-    pagina = dv.leer_pagina(PAGINA)
-    assert pagina.estado == "contenido"
-    assert pagina.h1 == ("Cómo leer el mapa",)
-    assert 'href="../cuidar/"' in PAGINA.read_text(encoding="utf-8")
-    texto = _texto(CUIDAR)
+
+def test_ca1_contenido_de_la_pagina() -> None:
+    """CA1. Dado un visitante cuando busca qué es un indicio, un tramo a verificar, la confianza,
+    la convergencia y la revisión humana, lo encuentra en lenguaje llano en `cuidar/`, enlazada
+    desde la ayuda del visor."""
+    html = (SITE / "index.html").read_text(encoding="utf-8")
+    assert 'href="cuidar/"' in html.split('id="ayuda-mapa"', 1)[1].split("</details>")[0]
+    texto = _texto()
     for esperado in (
         "Qué es un tramo por comprobar",
         "Qué es «revisado por una persona»",
@@ -64,13 +67,13 @@ def test_ca1_contenido_de_la_pagina() -> None:
 
 
 def test_ca2_advertencias_verificacion_y_avisos() -> None:
-    """CA2. Dada la página cuando se lee entonces explica que un indicio no es una acusación ni
-    un dictamen, que la capa «Camino actual» no indica que un camino sea público (#490) y que el
-    mapa puede equivocarse; incluye cómo verificar sobre el terreno y a quién avisar."""
-    texto = _texto(CUIDAR)
+    """CA2. Explica que un indicio no es una acusación ni un dictamen, que «Camino actual» no
+    indica que un camino sea público (#490) y que el mapa puede equivocarse; incluye cómo
+    verificar sobre el terreno y a quién avisar."""
+    texto = _texto()
     assert "No es una acusación ni un dictamen" in texto
-    mapa = _texto()
-    assert "Que un camino salga ahí no indica que sea público" in mapa
+    mapa = _ayuda()
+    assert "no indica que sea público" in mapa
     assert "«Camino actual»" in mapa
     assert "El mapa puede equivocarse" in mapa
     assert "Cómo mirarlo sobre el terreno" in texto
@@ -78,51 +81,43 @@ def test_ca2_advertencias_verificacion_y_avisos() -> None:
 
 
 def test_ca3_frases_literales_con_config_js() -> None:
-    """CA3. Dadas las frases que coinciden con textos ya aprobados del visor (avisos,
-    definiciones de confianza) cuando se comparan entonces son literales con las constantes de
-    `config.js` o del dominio, y un test lo comprueba; las frases nuevas están marcadas como
-    texto nuevo para la aprobación del fundador."""
+    """CA3. Las frases que coinciden con textos ya aprobados del visor son literales con las
+    constantes de `config.js`, y las nuevas están aprobadas con la marca de la página."""
     config = CONFIG.read_text(encoding="utf-8")
-    texto = _texto(CUIDAR)
+    texto = _texto()
     for frase in LITERALES:
         assert frase in config, "la constante aprobada ya no está en config.js"
         assert frase in texto, "la página no cita la frase aprobada"
-    # Las frases nuevas se aprobaron en el comentario del fundador enlazado en la marca.
-    marcas = dv.leer_marcas(MARCAS)
-    assert "como-leer-el-mapa" in marcas
-    assert str(marcas["como-leer-el-mapa"]["comentario"]).startswith(
+    marcas = dv.leer_marcas(MARCAS, pg.FORMATO_MARCAS)
+    assert str(marcas["cuidar"]["comentario"]).startswith(
         "https://github.com/murcialito/paso-comun/"
     )
 
 
 def test_ca4_sin_propietarios_ni_ilegalidades_ni_referencias() -> None:
-    """CA4. Dado el texto cuando se revisa entonces no nombra propietarios ni fincas, no afirma
-    ninguna ilegalidad y no cita referencias catastrales."""
-    texto = _texto().lower()
+    """CA4. No nombra propietarios ni fincas, no afirma ninguna ilegalidad y no cita referencias
+    catastrales."""
+    texto = _ayuda().lower()
     assert not re.search(r"\b[0-9]{7}[a-z]{2}[0-9]{4}[a-z]\b", texto, re.IGNORECASE)
     for palabra in ("propietario de", "titular de", "ilegal", "delito", "usurpación", "invasión"):
         assert palabra not in texto, palabra
-    assert "no nombran a propietarios ni señalan fincas" in texto
-    pagina = dv.leer_pagina(PAGINA)
-    assert not [e for e in pagina.eventos if e.startswith("I|")]
+    assert "no da nombres de personas ni dice de quién es cada terreno" in texto
 
 
 def test_ca5_no_toca_el_visor() -> None:
-    """CA5. Dado el visor cuando se abre la ficha de un indicio entonces mantiene sus textos sin
-    cambios; esta historia no toca `site/index.html` ni `app.js` (el enlace desde la ficha es
-    otra historia, #521)."""
+    """CA5. El visor no enlaza la página retirada, que queda como redirección a `cuidar/`."""
     for nombre in ("index.html", "app.js"):
         assert "como-leer-el-mapa" not in (SITE / nombre).read_text(encoding="utf-8"), nombre
-    assert not dv.problemas_recursos(DIVULGACION, SITE)
+    assert dv.REDIRECCIONES["como-leer-el-mapa"] == "../cuidar/"
+    assert not dv.problemas_recursos(CONOCE, SITE)
 
 
 def test_ca6_marca_de_validacion_con_huella() -> None:
-    """CA6. Dada la página cuando se publica entonces lleva la marca de validación del
-    fundador con huella que coincide (CA4 de #525)."""
-    assert dv.problemas_validacion(DIVULGACION, MARCAS) == []
-    marca = dv.leer_marcas(MARCAS)["como-leer-el-mapa"]
-    assert marca["sha256"] == dv.huella(dv.leer_pagina(PAGINA))
-    assert not dv.problemas_navegacion(DIVULGACION)
+    """CA6. La página que recoge las explicaciones lleva su marca con huella que coincide."""
+    assert pg.problemas_validacion(SITE, MARCAS) == []
+    marca = dv.leer_marcas(MARCAS, pg.FORMATO_MARCAS)["cuidar"]
+    assert marca["sha256"] == dv.huella(dv.leer_pagina(CUIDAR))
+    assert not dv.problemas_navegacion(CONOCE)
 
 
 def test_ca7_lote_en_verde() -> None:

@@ -36,20 +36,18 @@ def _descripcion(ruta: Path) -> str:
 
 def test_ca1_como_leer_el_mapa_describe_el_visor() -> None:
     """CA1. Dada «Cómo leer el mapa», entonces describe las capas por defecto, el control «Estado
-    de los caminos», los colores y los nombres tal como quedan en #1108."""
-    texto = _texto(SITE / "divulgacion" / "como-leer-el-mapa.html")
+    de los caminos», los colores y los nombres tal como quedan en #1108. Desde #1131 es la ayuda
+    plegada de la leyenda del visor (`#ayuda-mapa`)."""
+    html = (SITE / "index.html").read_text(encoding="utf-8")
+    ayuda = html.split('id="ayuda-mapa"', 1)[1].split("</details>")[0]
+    texto = " ".join(re.sub(r"<[^>]+>", " ", ayuda).split())
     config = (SITE / "config.js").read_text(encoding="utf-8")
     modos = (SITE / "modos.js").read_text(encoding="utf-8")
-    for nombre in (
-        "Tramos por comprobar revisados por una persona",
-        "Tramos por comprobar",
-        "Recorre una vía",
-        "«Las vías»",  # #1132: antes «Las vías, una a una»
-    ):
+    for nombre in ("Tramos por comprobar", "Vías pecuarias", "Camino actual"):
         assert nombre in texto, nombre
     for nombre in ("Vías pecuarias", "Camino actual", "Estado de los caminos"):
-        assert f"«{nombre}»" in texto and nombre in config + modos, nombre
-    for rasgo in ("en azul", "color crema", "nace apagado", "en gris", "puntos", "raya y punto"):
+        assert nombre in texto and nombre in config + modos + html, nombre
+    for rasgo in ("azul", "color crema", "apagado al abrir", "en gris", "puntos", "raya y punto"):
         assert rasgo in texto, rasgo
 
 
@@ -78,7 +76,7 @@ def test_ca3_huellas_y_lenguaje() -> None:
     los textos antes y después; ninguna `BANNED_WORDS`, ni propietarios ni referencias
     catastrales."""
     assert (
-        dv.problemas_validacion(SITE / "divulgacion", CURATED / "divulgacion" / "validaciones.json")
+        dv.problemas_validacion(SITE / "conoce", CURATED / "divulgacion" / "validaciones.json")
         == []
     )
     assert pg.problemas_validacion(SITE, CURATED / "paginas" / "validaciones.json") == []
@@ -104,7 +102,7 @@ def test_ca3_la_revision_a_mano_no_se_atribuye_a_lo_automatico() -> None:
     for relativa in (
         "metodologia/index.html",
         "colabora/index.html",
-        "divulgacion/como-leer-el-mapa.html",
+        "index.html",
     ):
         texto = _texto(SITE / relativa)
         assert "salen de forma automática y no todos se han revisado" in texto, relativa
