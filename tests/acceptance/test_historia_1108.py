@@ -107,8 +107,9 @@ def test_ca4_portada(tmp_path: Path) -> None:
         r'<section class="pc-conoce" id="conoce"[^>]*>.*?</section>', html, re.DOTALL
     )
     assert conoce is not None
-    assert 'href="divulgacion/vias-de-la-comarca.html"' in conoce.group(0)
-    assert "Las vías, una a una" in conoce.group(0)
+    # #1132 (ADR 0182): «Las vías, una a una» pasa a «Las vías», en `/vias/`.
+    assert 'href="vias/"' in conoce.group(0)
+    assert ">Las vías</a>" in conoce.group(0)
     css = _texto("estilo.css")
     # En móvil el lema se pliega fuera de la primera pantalla.
     assert 'body[data-ambito="municipio"] .pc-lema' in css

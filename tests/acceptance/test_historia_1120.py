@@ -87,18 +87,31 @@ def test_ca3_las_vias_una_a_una() -> None:
     y que habrá más zonas; desaparecen «del piloto» y «primer hito». La lista de vías, sus
     datos y sus citas no cambian.
     """
-    pagina = _leer("divulgacion/vias-de-la-comarca.html")
-    assert "<title>Las vías, una a una · Divulgación · Paso Común</title>" in pagina
-    assert "<h1>Las vías, una a una</h1>" in pagina
-    for ruta in ("index.html", "divulgacion/index.html", "divulgacion/como-leer-el-mapa.html"):
+    # #1132 (ADR 0182) sustituye esta página por «Las vías» (`/vias/`, una página por municipio,
+    # generada desde los datos) y deja la URL antigua como redirección: la URL antigua sigue
+    # sirviendo y lleva a la nueva. El nombre pasa a «Las vías» en el título, en el <h1> y en
+    # todos los enlaces; la zona deja de ser un texto («entorno de Colmenar») y pasa a ser dato
+    # (los municipios con vías, que crecen con cada tanda).
+    redireccion = _leer("divulgacion/vias-de-la-comarca.html")
+    assert '<meta http-equiv="refresh" content="0; url=../vias/">' in redireccion
+    pagina = _leer("vias/index.html")
+    assert "<title>Las vías · Divulgación · Paso Común</title>" in pagina
+    assert "<h1>Las vías</h1>" in pagina
+    for ruta, enlace in (
+        ("index.html", 'href="vias/">Las vías</a>'),
+        ("divulgacion/index.html", 'href="../vias/">Las vías</a>'),
+        ("divulgacion/como-leer-el-mapa.html", 'href="../vias/"><span'),
+    ):
         texto = _leer(ruta)
-        assert "Las vías de la comarca" not in texto, ruta
-        assert "Las vías, una a una" in texto and "vias-de-la-comarca.html" in texto, ruta
-    assert "«Las vías, una a una»" in _leer("divulgacion/como-leer-el-mapa.html")
-    assert "Hoy recoge vías del entorno de Colmenar de Oreja; habrá más zonas." in pagina
+        assert "Las vías de la comarca" not in texto and "Las vías, una a una" not in texto, ruta
+        assert enlace in texto and "vias-de-la-comarca.html" not in texto, ruta
+    assert "«Las vías»" in _leer("divulgacion/como-leer-el-mapa.html")
     descripcion = re.search(r'name="description" content="([^"]*)"', pagina).group(1)  # type: ignore[union-attr]
-    assert "Colmenar de Oreja" in descripcion and "Habrá más zonas" in descripcion
-    assert "del piloto" not in pagina and "primer hito" not in pagina
+    for texto in (pagina, descripcion):
+        bajo = texto.lower()
+        assert "entorno de colmenar" not in bajo and "del piloto" not in bajo
+        assert "primer hito" not in bajo
+    assert "cada municipio" in descripcion
 
 
 def test_ca4_ambito_general() -> None:

@@ -3411,3 +3411,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Aplica a**: `site/controlador.js`, recuentos del visor.
 - **Lección**: en los tests Node el controlador se crea sin `ruta`, así que `enRuta()` es falso: lo que solo dependa de la pestaña se condiciona a `modoActual()`.
 - **Aplica a**: `site/controlador.js`, `tests/site/visor.test.mjs`.
+
+## [2026-12-31] Historia #1132 — «Las vías» por municipio, páginas generadas
+
+- **Lección**: una página HTML generada desde `site/datos/` se versiona y se ata a los datos con un test de sincronía que la regenera en memoria (`render()` sin escribir) y compara bytes; su marca de textos cubre solo las constantes del dominio, no el HTML, para que republicar datos no la invalide. La huella vigente se fija también en el dominio para que el comando no lea `curated/`.
+- **Aplica a**: páginas o metadatos que salgan de los datos publicados (#1134).
+- **Lección**: retirar una página de `divulgacion/` toca muchos comprobadores que recorren `*.html` de la sección (navegación, recursos, imágenes, marcas, sitemap, `head` y los bucles de #525): la redirección se declara una vez (`dv.REDIRECCIONES`) y cada uno la excluye o la comprueba con su forma fija; no basta con quitarla de `PAGINAS`.
+- **Aplica a**: `tests/site/divulgacion.py`, `tests/site/paginas.py`, `tests/site/descubribilidad.py`, `tests/acceptance/test_historia_525.py`.

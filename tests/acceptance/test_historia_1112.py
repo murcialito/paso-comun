@@ -11,15 +11,15 @@ from pathlib import Path
 
 import pytest
 
+from parcel_intel.domain.trail_listing_page import TEXTS, compute_text_hash
 from tests.marcas import assert_url_comentario
-from tests.site import divulgacion as dv
 from tests.site.nodo import assert_node_tests_pass
 
 pytestmark = pytest.mark.acceptance
 
 RAIZ = Path(__file__).resolve().parents[2]
-PAGINA = RAIZ / "site" / "divulgacion" / "vias-de-la-comarca.html"
-MARCAS = RAIZ / "curated" / "divulgacion" / "validaciones.json"
+PAGINA = RAIZ / "site" / "vias" / "index.html"  # #1132: antes divulgacion/vias-de-la-comarca.html
+MARCAS = RAIZ / "curated" / "paginas" / "validaciones.json"
 CAPTURAS = RAIZ / "docs" / "diseno" / "capturas" / "relatos-1112"
 
 
@@ -45,10 +45,12 @@ def test_ca3_enlace_en_la_divulgacion_con_marca_renovada() -> None:
     """CA3. Dada `site/divulgacion/vias-de-la-comarca.html`, entonces lleva un enlace «La historia
     de la red» a `../?relato=red`, con la marca de `curated/divulgacion/validaciones.json`
     renovada (huella nueva)."""
+    # #1132 (ADR 0182): el enlace pasa a «Las vías» (`/vias/`), cuya marca cubre sus textos fijos.
     assert '<a href="../?relato=red">La historia de la red</a>' in PAGINA.read_text("utf-8")
-    marca = json.loads(MARCAS.read_text("utf-8"))["paginas"]["vias-de-la-comarca"]
+    marca = json.loads(MARCAS.read_text("utf-8"))["paginas"]["vias"]
     assert_url_comentario(marca["comentario"])
-    assert marca["sha256"] == dv.huella(dv.leer_pagina(PAGINA))
+    assert marca["sha256"] == compute_text_hash()
+    assert "indice.red.enlace" in TEXTS and TEXTS["indice.red.enlace"] == "La historia de la red"
 
 
 def test_ca4_texto_hostil_con_textcontent_y_solo_https(tmp_path: Path) -> None:

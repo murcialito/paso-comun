@@ -210,7 +210,7 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
     invitacion = {
         "?modo=ruta": "index.html",
         "?relato=red": "index.html",  # #1122
-        "divulgacion/vias-de-la-comarca.html": None,
+        "vias/": "vias/index.html",  # #1132: «Las vías», antes divulgacion/vias-de-la-comarca.html
     }
     enlaces = [a.get("href") or "" for t, a in html.tags if t == "a"]
     for enlace in enlaces:

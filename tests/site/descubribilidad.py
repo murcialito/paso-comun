@@ -70,11 +70,13 @@ def _sha(texto: str) -> str:
 
 def paginas_html(raiz_sitio: Path) -> dict[str, str]:
     """Páginas HTML propias del sitio: ruta del sitemap (relativa, `''` para la portada, `/`
-    final en las carpetas) -> `loc` absoluto. Excluye `vendor/`."""
+    final en las carpetas) -> `loc` absoluto. Excluye `vendor/` y las redirecciones estáticas
+    (historia #1132, ADR 0182 §5): no van en el sitemap y su canonical es el del destino."""
     paginas: dict[str, str] = {}
+    redirecciones = {f"divulgacion/{slug}.html" for slug in dv.REDIRECCIONES}
     for ruta in sorted(raiz_sitio.rglob("*.html")):
         rel = ruta.relative_to(raiz_sitio)
-        if rel.parts[0] == "vendor":
+        if rel.parts[0] == "vendor" or rel.as_posix() in redirecciones:
             continue
         if rel.name == "index.html":
             carpeta = "/".join(rel.parts[:-1])

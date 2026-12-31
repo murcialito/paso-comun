@@ -34,7 +34,32 @@ PAGINAS: Final[tuple[str, ...]] = (
     "historia",
     "como-se-protegen",
     "como-leer-el-mapa",
-    "vias-de-la-comarca",
+)
+# Historia #1132 (ADR 0182 §5): URL retiradas que quedan como redirección estática, con su
+# destino relativo. No son páginas de contenido: no llevan artículo, marca ni navegación común.
+REDIRECCIONES: Final[dict[str, str]] = {"vias-de-la-comarca": "../vias/"}
+# Tras las páginas de PAGINAS, el índice y la secuencia anterior/siguiente siguen por páginas de
+# fuera de `divulgacion/` (historia #1132): su ruta relativa; el rótulo es el <h1> de la página.
+SECUENCIA_FUERA: Final[tuple[str, ...]] = ("../vias/",)
+DOMINIO: Final = "https://pasocomun.org/"
+PLANTILLA_REDIRECCION: Final = (
+    "<!doctype html>\n"
+    '<html lang="es">\n'
+    "<head>\n"
+    '<meta charset="utf-8">\n'
+    '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+    '<meta http-equiv="Content-Security-Policy" content="{csp}">\n'
+    '<meta http-equiv="refresh" content="0; url={destino}">\n'
+    "<title>{titulo} · Paso Común</title>\n"
+    '<link rel="canonical" href="{canonico}">\n'
+    '<meta name="robots" content="noindex">\n'
+    "</head>\n"
+    "<body>\n"
+    "<main>\n"
+    '<p><a href="{destino}">{titulo}</a></p>\n'
+    "</main>\n"
+    "</body>\n"
+    "</html>\n"
 )
 ESTADOS: Final = frozenset({"en-preparacion", "contenido"})
 EN_PREPARACION: Final = (
@@ -483,7 +508,11 @@ def problemas_validacion(raiz_divulgacion: Path, marcas: Path) -> list[str]:
                 f"{calculada})"
             )
     for ruta in sorted(raiz_divulgacion.glob("*.html")):
-        if ruta.stem not in PAGINAS and ruta.name != "index.html":
+        if (
+            ruta.stem not in PAGINAS
+            and ruta.stem not in REDIRECCIONES
+            and ruta.name != "index.html"
+        ):
             problemas.append(f"{_nombre(ruta.stem)}: página fuera de la lista PAGINAS")
     return problemas
 
@@ -532,7 +561,7 @@ def problemas_imagenes(raiz_divulgacion: Path) -> list[str]:
                 problemas.extend(faltan)
                 if contenido is not None and isinstance(contenido.get("atribucion"), str):
                     atribuciones[ruta.name] = _colapsar(str(contenido["atribucion"]))
-    for ruta in sorted(raiz_divulgacion.glob("*.html")):
+    for ruta in _paginas_html(raiz_divulgacion):
         nombre = _nombre(ruta.stem)
         try:
             doc = _analizar(ruta, "main" if ruta.name == "index.html" else "articulo")
@@ -597,42 +626,88 @@ def problemas_recursos(raiz_divulgacion: Path, raiz_sitio: Path) -> list[str]:
                 problemas.append(f"{hoja.name}: url() no relativa")
             elif _destino_local(hoja, ref, raiz_sitio) is None:
                 problemas.append(f"{hoja.name}: url() a un fichero que no existe")
-    for ruta in sorted(raiz_divulgacion.glob("*.html")):
-        nombre = _nombre(ruta.stem)
-        try:
-            doc = _analizar(ruta, "main" if ruta.name == "index.html" else "articulo")
-        except ValueError as exc:
-            problemas.append(f"{nombre}: {exc}")
+    for ruta in _paginas_html(raiz_divulgacion):
+        problemas.extend(problemas_recursos_pagina(ruta, _nombre(ruta.stem), raiz_sitio))
+    # Las redirecciones son de `divulgacion/` (la misma función revisa las carpetas de #602).
+    if raiz_divulgacion.resolve() == (raiz_sitio / "divulgacion").resolve():
+        problemas.extend(problemas_redirecciones(raiz_divulgacion, raiz_sitio))
+    return problemas
+
+
+def problemas_recursos_pagina(ruta: Path, nombre: str, raiz_sitio: Path) -> list[str]:
+    """Recursos de una página de texto: CSP fija, sin scripts ni estilos en línea, recursos y
+    enlaces relativos que existen en `raiz_sitio`. La usa también «Las vías» (#1132)."""
+    problemas: list[str] = []
+    try:
+        doc = _analizar(ruta, "main" if ruta.name == "index.html" else "articulo")
+    except ValueError as exc:
+        problemas.append(f"{nombre}: {exc}")
+        return problemas
+    if doc.csp != [CSP]:
+        problemas.append(f"{nombre}: falta la CSP fija del ADR 0106 o es distinta")
+    for tag, attrs in doc.etiquetas:
+        if tag in PROHIBIDOS:
+            problemas.append(f"{nombre}: <{tag}> no admitido")
+        for atributo in attrs:
+            if atributo == "style" or atributo.startswith("on"):
+                problemas.append(f"{nombre}: atributo {_nombre(atributo)}= no admitido")
+        if tag == "meta" and attrs.get("http-equiv", "").lower() in {"refresh", "set-cookie"}:
+            problemas.append(f"{nombre}: <meta http-equiv> no admitido")
+        refs = [attrs[a] for a in ATRIBUTOS_RECURSO if a in attrs]
+        # El canonical (#685) es metadato, no un recurso que se cargue: se acota a ese rel.
+        if tag == "link" and "href" in attrs and attrs.get("rel", "").lower() != "canonical":
+            refs.append(attrs["href"])
+        for valor in refs:
+            for ref in (p.strip().split(" ")[0] for p in valor.split(",")):
+                if ESQUEMA.match(ref) or ref.startswith(("/", "//")):
+                    problemas.append(f"{nombre}: <{tag}> con un recurso no relativo")
+                elif _destino_local(ruta, ref, raiz_sitio) is None:
+                    problemas.append(f"{nombre}: <{tag}> con un recurso que no existe")
+        if tag == "a" and "href" in attrs:
+            href = attrs["href"]
+            if ESQUEMA.match(href) or href.startswith("//"):
+                if not href.startswith("https://") and href != CORREO:
+                    problemas.append(f"{nombre}: enlace externo que no es https://")
+            elif href.startswith("/"):
+                problemas.append(f"{nombre}: enlace con ruta absoluta")
+            elif _destino_local(ruta, href, raiz_sitio) is None:
+                problemas.append(f"{nombre}: enlace a una ruta que no existe")
+    return problemas
+
+
+def _paginas_html(raiz_divulgacion: Path) -> list[Path]:
+    """Páginas HTML de la sección, sin las redirecciones (que tienen su propia comprobación)."""
+    return [p for p in sorted(raiz_divulgacion.glob("*.html")) if p.stem not in REDIRECCIONES]
+
+
+def redireccion_esperada(raiz_divulgacion: Path, destino: str, titulo: str) -> str:
+    """HTML exacto de una redirección estática (ADR 0182 §5) a `destino`."""
+    ruta = (raiz_divulgacion / destino).resolve()
+    relativa = ruta.relative_to(raiz_divulgacion.parent.resolve()).as_posix()
+    canonico = DOMINIO + relativa + ("/" if destino.endswith("/") else "")
+    return PLANTILLA_REDIRECCION.format(csp=CSP, destino=destino, titulo=titulo, canonico=canonico)
+
+
+def problemas_redirecciones(raiz_divulgacion: Path, raiz_sitio: Path) -> list[str]:
+    """Cada URL retirada es exactamente la plantilla de redirección: `meta refresh` inmediato al
+    destino, `canonical` absoluto al destino, `noindex`, la CSP fija y un único enlace visible
+    con el <h1> del destino. El destino debe existir en el sitio."""
+    problemas: list[str] = []
+    for slug, destino in REDIRECCIONES.items():
+        ruta = raiz_divulgacion / f"{slug}.html"
+        if not ruta.is_file():
+            problemas.append(f"{slug}: falta la redirección")
             continue
-        if doc.csp != [CSP]:
-            problemas.append(f"{nombre}: falta la CSP fija del ADR 0106 o es distinta")
-        for tag, attrs in doc.etiquetas:
-            if tag in PROHIBIDOS:
-                problemas.append(f"{nombre}: <{tag}> no admitido")
-            for atributo in attrs:
-                if atributo == "style" or atributo.startswith("on"):
-                    problemas.append(f"{nombre}: atributo {_nombre(atributo)}= no admitido")
-            if tag == "meta" and attrs.get("http-equiv", "").lower() in {"refresh", "set-cookie"}:
-                problemas.append(f"{nombre}: <meta http-equiv> no admitido")
-            refs = [attrs[a] for a in ATRIBUTOS_RECURSO if a in attrs]
-            # El canonical (#685) es metadato, no un recurso que se cargue: se acota a ese rel.
-            if tag == "link" and "href" in attrs and attrs.get("rel", "").lower() != "canonical":
-                refs.append(attrs["href"])
-            for valor in refs:
-                for ref in (p.strip().split(" ")[0] for p in valor.split(",")):
-                    if ESQUEMA.match(ref) or ref.startswith(("/", "//")):
-                        problemas.append(f"{nombre}: <{tag}> con un recurso no relativo")
-                    elif _destino_local(ruta, ref, raiz_sitio) is None:
-                        problemas.append(f"{nombre}: <{tag}> con un recurso que no existe")
-            if tag == "a" and "href" in attrs:
-                href = attrs["href"]
-                if ESQUEMA.match(href) or href.startswith("//"):
-                    if not href.startswith("https://") and href != CORREO:
-                        problemas.append(f"{nombre}: enlace externo que no es https://")
-                elif href.startswith("/"):
-                    problemas.append(f"{nombre}: enlace con ruta absoluta")
-                elif _destino_local(ruta, href, raiz_sitio) is None:
-                    problemas.append(f"{nombre}: enlace a una ruta que no existe")
+        fichero = _destino_local(ruta, destino, raiz_sitio)
+        if fichero is None:
+            problemas.append(f"{slug}: la redirección lleva a una ruta que no existe")
+            continue
+        doc = _analizar(fichero, "articulo")
+        titulo = doc.h1[0] if len(doc.h1) == 1 else ""
+        if ruta.read_text(encoding="utf-8") != redireccion_esperada(
+            raiz_divulgacion, destino, titulo
+        ):
+            problemas.append(f"{slug}: la redirección no tiene la forma fija")
     return problemas
 
 
@@ -656,6 +731,16 @@ def problemas_navegacion(raiz_divulgacion: Path) -> list[str]:
             problemas.append(f"{slug}: el artículo no lleva exactamente un <h1>")
         else:
             titulos[slug] = doc.h1[0]
+    # Secuencia de lectura: las páginas de PAGINAS y luego las de fuera (#1132), con su <h1>.
+    secuencia: list[tuple[str, str]] = [(f"{slug}.html", titulos.get(slug, "")) for slug in PAGINAS]
+    for href in SECUENCIA_FUERA:
+        fuera = _destino_local(raiz_divulgacion / "index.html", href, raiz_divulgacion.parent)
+        if fuera is None:
+            problemas.append(f"index: la página de la secuencia {href} no existe")
+            secuencia.append((href, ""))
+            continue
+        doc_fuera = _analizar(fuera, "articulo")
+        secuencia.append((href, doc_fuera.h1[0] if len(doc_fuera.h1) == 1 else ""))
     indice = raiz_divulgacion / "index.html"
     if not indice.is_file():
         problemas.append("index: falta el índice")
@@ -666,8 +751,8 @@ def problemas_navegacion(raiz_divulgacion: Path) -> list[str]:
             problemas.append(f"index: {exc}")
         else:
             esperado: list[tuple[str, ...]] = [("T", TITULO_INDICE)]
-            for slug in PAGINAS:
-                esperado += [("A", f"{slug}.html"), ("T", titulos.get(slug, ""))]
+            for href, titulo in secuencia:
+                esperado += [("A", href), ("T", titulo)]
             if doc.eventos != esperado:
                 problemas.append(
                     "index: el <main> no es el <h1> «Divulgación» y la lista de las cinco "
@@ -687,22 +772,23 @@ def problemas_navegacion(raiz_divulgacion: Path) -> list[str]:
             if not _tiene_enlace(pagina, href, texto):
                 problemas.append(f"{slug}: falta el enlace «{texto}»")
         for rel, vecino in (
-            ("prev", PAGINAS[i - 1] if i > 0 else None),
-            ("next", PAGINAS[i + 1] if i + 1 < len(PAGINAS) else None),
+            ("prev", secuencia[i - 1] if i > 0 else None),
+            ("next", secuencia[i + 1] if i + 1 < len(secuencia) else None),
         ):
             enlaces = [e for e in pagina.enlaces if rel in e.rel.split()]
             if vecino is None:
                 if enlaces:
                     problemas.append(f"{slug}: rel={rel} sobra")
                 continue
-            titulo = titulos.get(vecino)
+            href, titulo = vecino
+            nombre_vecino = href.removesuffix(".html")
             if (
                 len(enlaces) != 1
-                or enlaces[0].href != f"{vecino}.html"
-                or titulo is None
+                or enlaces[0].href != href
+                or not titulo
                 or not enlaces[0].texto.endswith(titulo)
             ):
-                problemas.append(f"{slug}: rel={rel} no lleva a {vecino} con su <h1>")
+                problemas.append(f"{slug}: rel={rel} no lleva a {nombre_vecino} con su <h1>")
     return problemas
 
 

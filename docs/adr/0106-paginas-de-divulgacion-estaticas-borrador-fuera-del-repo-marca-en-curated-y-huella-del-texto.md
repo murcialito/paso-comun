@@ -88,3 +88,4 @@ sin visto bueno llegue al sitio, además de la plantilla común y el enlace desd
   la licencia de los textos (hasta entonces el pie no declara ninguna).
 - La sección no se mide. Si algún día se quiere medir, hace falta otra decisión (ADR 0095).
 - Añadir una página es cambiar `PAGINAS`, el índice y la navegación de sus vecinas en el mismo commit.
+- Enmienda (ADR 0182, historia #1132): `vias-de-la-comarca` deja de ser una página de contenido y queda como redirección estática a `/vias/` («Las vías», generada desde los datos).

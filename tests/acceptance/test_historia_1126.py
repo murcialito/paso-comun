@@ -66,7 +66,8 @@ def test_ca2_conoce_con_su_tarjeta_y_cabecera_sin_invitaciones(tmp_path: Path) -
         r'<section class="pc-conoce" id="conoce"[^>]*>.*?</section>', html, re.DOTALL
     )
     assert tarjeta is not None
-    assert "Las vías, una a una" in tarjeta.group(0)
+    # #1132 (ADR 0182): «Las vías, una a una» pasa a «Las vías», en `/vias/`.
+    assert '<a class="pc-conoce__enlace" href="vias/">Las vías</a>' in tarjeta.group(0)
     assert 'id="historia-red" href="?relato=red"' in tarjeta.group(0)
     assert "pc-invitacion" not in html and "recorrer-una-via" not in html
     assert "Recorre una vía" not in _visible(html)

@@ -1,0 +1,17 @@
+{
+ "formato": "relatos@1",
+ "red": {
+  "titulo": "Red"
+ },
+ "vias": {
+  "vp-2804303": {
+   "titulo": "Vereda de la Mesa"
+  },
+  "vp-2801301": {
+   "titulo": "Cordel"
+  },
+  "vp-2805203-1": {
+   "titulo": "Vereda de la Blanca"
+  }
+ }
+}
