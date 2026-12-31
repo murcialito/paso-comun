@@ -134,7 +134,12 @@ def test_ca2_mismo_km_que_los_tramos_y_comprobacion_con_tramos_indicio(
     for route_id, previo in antes.items():
         if previo["longitud_eje_m"] is not None:
             assert ahora[route_id]["longitud_eje_m"] == previo["longitud_eje_m"], route_id
-            assert ahora[route_id].get("ejes_secundarios", []) == previo["ejes_secundarios"]
+            # #1156 añade `fuera_ambito_km_m` a cada eje secundario; el resto, igual.
+            sin_fuera = [
+                {k: v for k, v in e.items() if k != "fuera_ambito_km_m"}
+                for e in ahora[route_id].get("ejes_secundarios", [])
+            ]
+            assert sin_fuera == previo["ejes_secundarios"]
         elif ahora[route_id]["longitud_eje_m"] is not None:
             ganan += 1
     assert ganan > 0

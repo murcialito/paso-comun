@@ -47,7 +47,11 @@ def assert_published_axes(datos: Path = DATOS) -> None:
             for n in sorted(lines)
             if n != 0
         ]
-        assert secondary == via.get("ejes_secundarios", []), route_id
+        published = [
+            {k: v for k, v in e.items() if k != "fuera_ambito_km_m"}  # #1156
+            for e in via.get("ejes_secundarios", [])
+        ]
+        assert secondary == published, route_id
     for feature in ejes["features"]:
         _assert_line(feature)
 

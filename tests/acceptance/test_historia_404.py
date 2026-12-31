@@ -66,6 +66,7 @@ ROUTE_KEYS = {
     "estado_juridico",  # historia #523 (ADR 0103): clave aditiva; su contenido lo prueba #523
     "divulgacion_tipo",  # historia #522 (ADR 0100): clave aditiva; su contenido lo prueba #522
     "longitud_eje_m",  # historia #865: clave aditiva; su contenido lo prueba #865
+    "fuera_ambito_km_m",  # historia #1156: clave aditiva; su contenido lo prueba #1156
 }
 PIECE_KEYS = {"municipio", "id", "area_m2", "parte_del_tramo", "astilla", "procedencia"}
 PIECE_PROVENANCE_KEYS = {"fuente", "url", "fecha_descarga", "licencia"}
