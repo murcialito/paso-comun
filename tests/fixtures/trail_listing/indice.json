@@ -1,0 +1,20 @@
+{
+ "municipios": [
+  {
+   "ine": "28001",
+   "nombre": "Valdeprueba"
+  },
+  {
+   "ine": "28002",
+   "nombre": "Ábrego"
+  },
+  {
+   "ine": "28003",
+   "nombre": "Bustar"
+  },
+  {
+   "ine": "28004",
+   "nombre": "Zarza"
+  }
+ ]
+}

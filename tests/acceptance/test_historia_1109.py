@@ -20,8 +20,9 @@ pytestmark = pytest.mark.acceptance
 RAIZ = Path(__file__).resolve().parents[2]
 SITE = RAIZ / "site"
 CURATED = RAIZ / "curated"
-# «Las vías, una a una» queda fuera: la edita #1112.
-TODAS = [p for p in pg.paginas_de_texto(SITE) if p.name != "vias-de-la-comarca.html"]
+# Desde #1132 «Las vías una a una» es una redirección (fuera de `paginas_de_texto`) y «Las vías»
+# (`/vias/`, generada) entra como las demás.
+TODAS = pg.paginas_de_texto(SITE)
 
 
 def _texto(ruta: Path) -> str:
@@ -43,7 +44,7 @@ def test_ca1_como_leer_el_mapa_describe_el_visor() -> None:
         "Tramos por comprobar revisados por una persona",
         "Tramos por comprobar",
         "Recorre una vía",
-        "Las vías, una a una",
+        "«Las vías»",  # #1132: antes «Las vías, una a una»
     ):
         assert nombre in texto, nombre
     for nombre in ("Vías pecuarias", "Camino actual", "Estado de los caminos"):
