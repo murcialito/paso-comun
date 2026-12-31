@@ -633,6 +633,7 @@ export function crearMapa(contenedor, opciones) {
   function encuadrarRasgo(capaId, idRasgo) {
     const trazado = trazadoDe(capaId, idRasgo);
     if (!trazado) return;
+    miraOtraCosa();
     if (trazado.punto && typeof trazado.linea.getLatLng === "function") {
       mapa.setView(trazado.linea.getLatLng(), 17);
       return;
@@ -672,7 +673,10 @@ export function crearMapa(contenedor, opciones) {
     );
     viaResaltada = unidos;
     mapa.addLayer(unidos);
-    if (encuadrar) mapa.fitBounds(unidos.getBounds(), { ...opcionesEncuadre(), maxZoom: 17 });
+    if (encuadrar) {
+      miraOtraCosa();
+      mapa.fitBounds(unidos.getBounds(), { ...opcionesEncuadre(), maxZoom: 17 });
+    }
     return true;
   }
 
@@ -752,9 +756,9 @@ export function crearMapa(contenedor, opciones) {
     movidoAMano = false;
   }
 
-  // `lonlat` [lon, lat]; `precisionM` radio del círculo (o null); `centrar`: llevar la vista a la
-  // posición si queda fuera de lo visible y la persona no ha movido el mapa.
-  function ponerPosicion(lonlat, precisionM, centrar = false) {
+  // `lonlat` [lon, lat]; `precisionM` radio del círculo (o null). La vista sigue a la posición
+  // (historia #1150) mientras quede fuera de lo visible y nadie esté mirando otra cosa.
+  function ponerPosicion(lonlat, precisionM) {
     if (!Array.isArray(lonlat) || typeof L.circleMarker !== "function") return;
     const latlng = [lonlat[1], lonlat[0]];
     if (posicion === null) {
@@ -794,13 +798,41 @@ export function crearMapa(contenedor, opciones) {
         if (typeof precisionM === "number") posicion.circulo.setRadius(precisionM);
       }
     }
-    if (centrar && !movidoAMano && typeof mapa.getBounds === "function") {
+    if (!movidoAMano && typeof mapa.getBounds === "function") {
       // #1147: a la vista de verdad, no solo dentro del mapa: tampoco bajo los paneles.
       if (typeof mapa.panInside === "function") {
         const r = relleno();
         mapa.panInside(latlng, { paddingTopLeft: [r.izquierda + 24, r.arriba + 24], paddingBottomRight: [r.derecha + 24, r.abajo + 24] });
       } else if (!mapa.getBounds().contains(latlng)) mapa.panTo(latlng);
     }
+  }
+
+  // Quien mira otra cosa a propósito (un tramo, un extremo, la vía entera) no es devuelto a su posición.
+  function miraOtraCosa() {
+    if (posicion !== null) movidoAMano = true;
+  }
+
+  // --- extremo de una vía (historia #1150) ----------------------------------------------
+  // Un punto rotulado («km 0») en un extremo del trazado; el eje no se dibuja.
+  let extremo = null;
+  function quitarExtremo() {
+    if (extremo !== null && mapa.hasLayer(extremo)) mapa.removeLayer(extremo);
+    extremo = null;
+  }
+  function ponerExtremo(lonlat, rotulo) {
+    quitarExtremo();
+    if (typeof L.circleMarker !== "function") return;
+    const latlng = [lonlat[1], lonlat[0]];
+    const pane = "pc-puntos";
+    const elemento = mapa.getPane(pane) ?? mapa.createPane(pane);
+    elemento.style.zIndex = "640";
+    extremo = L.circleMarker(latlng, { pane, radius: 8, color: "#23211d", weight: 3, opacity: 1, fillColor: "#ffffff", fillOpacity: 1, interactive: false });
+    const nodo = L.DomUtil?.create?.("span", "pc-etiqueta-indicio__texto");
+    if (nodo) nodo.textContent = rotulo;
+    extremo.bindTooltip?.(nodo ?? escaparTexto(rotulo), { permanent: true, direction: "bottom", offset: [0, 8], className: "pc-etiqueta-extremo" });
+    extremo.addTo(mapa);
+    miraOtraCosa();
+    mapa.fitBounds?.(L.latLngBounds ? L.latLngBounds([latlng, latlng]) : [latlng, latlng], { ...opcionesEncuadre(), maxZoom: 16 });
   }
 
   const geometriaDe = (capaId, idRasgo) => trazadoDe(capaId, idRasgo)?.geometria ?? null;
@@ -941,6 +973,7 @@ export function crearMapa(contenedor, opciones) {
   }
 
   function encuadrar([oeste, sur, este, norte]) {
+    miraOtraCosa();
     mapa.fitBounds(
       [
         [sur, oeste],
@@ -1059,6 +1092,8 @@ export function crearMapa(contenedor, opciones) {
     cancelarPunto: salirDelModoPunto,
     ponerMarcaPunto,
     ponerPosicion,
+    ponerExtremo,
+    quitarExtremo,
     ponerPuntosTramos,
     quitarPosicion,
     ponerEstiloRecorrer,

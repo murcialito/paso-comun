@@ -220,16 +220,18 @@ function errorDe(error, textos) {
 //   vias()           colección GeoJSON de vías pecuarias ya cargada en el visor, o null si aún no
 //   planeamiento()   colección GeoJSON de planeamiento ya cargada, o null si no hay dato (#411, opcional)
 //   municipios()     municipios del índice, con `bbox`
-//   mapa             { ponerPosicion(lonlat, precisionM, centrar), quitarPosicion(),
+//   mapa             { ponerPosicion(lonlat, precisionM, primera), quitarPosicion(),
 //                      ponerEstiloRecorrer(capaId | null), destacarViaRecorrer(id | null),
 //                      ponerZonasRecorrer(zonas | null, recortar) } (los tres últimos son opcionales)
 //   vista            { ponerRecorrer({ activo, disponible }), mostrarRecorrer(texto) }
 //   config           CONFIG.recorrer
 //   viaElegida()     (#1147, opcional) `{ ids, nombre }` de la vía elegida (ids de sus trozos en la
 //                    colección) o null: con ella solo se miden esos trozos
+//   describirKm()    (#1150, opcional) `(punto, ejes, excluido)` -> `{titulo, falta, aviso}` o null;
+//                    la vista lo pinta con `vista.mostrarKm`. `viaElegida()` trae entonces `ejes`
 //   alCambiar()      (#1147, opcional) `{ activo, disponible, cercana }`, con `cercana` = id del trozo
 //                    de la vía cercana no excluida (solo sin vía elegida) o null
-export function crearRecorrido({ geolocalizacion, vias, planeamiento, municipios, mapa, vista, config, viaElegida, alCambiar }) {
+export function crearRecorrido({ geolocalizacion, vias, planeamiento, municipios, mapa, vista, config, viaElegida, alCambiar, describirKm }) {
   const { textos } = config;
   const umbrales = { cercaM: config.cercaM, margenAmbitoM: config.margenAmbitoM };
   const textosMensaje = { ...textos, excluida: config.exclusion?.texto ?? "", precisionBajaM: config.precisionBajaM };
@@ -294,6 +296,7 @@ export function crearRecorrido({ geolocalizacion, vias, planeamiento, municipios
     zonas = null;
     ultimoExcluido = false;
     ultima = null;
+    vista.mostrarKm?.(null);
     vista.ponerRecorrer({ activo: false, disponible });
     notificar();
   }
@@ -324,6 +327,7 @@ export function crearRecorrido({ geolocalizacion, vias, planeamiento, municipios
     if (coleccion === null || coleccion === undefined) {
       mapa.destacarViaRecorrer?.(null);
       vista.mostrarRecorrer(textos.viasSinCargar);
+      vista.mostrarKm?.(null);
       notificar();
       return;
     }
@@ -335,6 +339,15 @@ export function crearRecorrido({ geolocalizacion, vias, planeamiento, municipios
     // El texto de exclusión no se repite mientras siga igual: la región `aria-live` no insiste.
     if (!(excluido && ultimoExcluido)) vista.mostrarRecorrer(mensajeRecorrer(resultado, textosMensaje));
     ultimoExcluido = excluido;
+    vista.mostrarKm?.(kmDe(resultado, elegida, punto, precision));
+  }
+
+  // #1150: km solo con vía elegida con eje, dentro o cerca de ella y con precisión suficiente.
+  function kmDe(resultado, elegida, punto, precision) {
+    if (describirKm === undefined || !elegida?.ejes) return null;
+    if (resultado.estado !== "dentro" && resultado.estado !== "cerca") return null;
+    if (precision === null || precision > config.precisionBajaM) return null;
+    return describirKm(punto, elegida.ejes, (p) => enZonas(p, zonas));
   }
 
   function alError(error) {
@@ -342,6 +355,7 @@ export function crearRecorrido({ geolocalizacion, vias, planeamiento, municipios
     const { mensaje, seguir } = errorDe(error, textos);
     ultimoExcluido = false;
     ultima = null; // sin posición fiable no se ofrece ni se vuelve a medir
+    vista.mostrarKm?.(null);
     if (activo) notificar();
     if (!seguir) {
       detener();

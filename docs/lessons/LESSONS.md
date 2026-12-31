@@ -3442,3 +3442,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un porcentaje del texto y un dibujo de la misma vía deben salir de la misma medida: `parte_en_ambito` (superficie) y la cinta (eje) diferían (vp-2816103: 13 % frente a 4 %). El aviso usa la del eje (`parteMirada`).
 - **Aplica a**: `site/controlador.js` y cualquier texto que resuma lo que pinta una vista.
 
+
+## [2026-12-31] Historia #1150 — km y extremos de la vía en Recorre
+- En `datos/ejes.json`, `km` y `huecos` van en **metros** pese al nombre; `longitud_eje_m` también.
+- El dock móvil de Recorre casi no deja mapa a 375×667: cada bloque nuevo en la tarjeta se comprueba con captura, siguiendo y sin seguir, y con `relleno()` de `app.js` (un encuadre puede quedar bajo los botones o la atribución aunque el test pase).
+- `H409 CA4` mira hasta el primer `</div>` tras `.pc-recorrer__tarjeta`: un bloque nuevo dentro de la tarjeta no puede ser un `div`.
+  - **Aplica a**: visor, modo recorrer, capturas móviles.

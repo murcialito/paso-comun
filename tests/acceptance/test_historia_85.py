@@ -264,6 +264,7 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
     # Historia #369: app.js importa avisos.js (puro) y vista-avisos.js (formulario de avisos).
     assert importados == {
         "avisos.js",
+        "eje.js",  # historia #1150: km y extremos sobre el eje aproximado (puro, sin DOM ni red)
         "cinta.js",  # historia #865: cinta de tramos del modo Ruta (puro, sin DOM ni red)
         "cortina.js",  # historia #864: cortina del modo Historia (puro, sin DOM ni red)
         "borradores-avisos.js",  # historia #541: borrador del aviso en el dispositivo (puro)

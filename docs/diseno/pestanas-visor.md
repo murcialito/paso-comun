@@ -48,3 +48,8 @@ Se ven en las capturas de antes de la historia (portada, escritorio y móvil):
 
 ## Recorrer una vía (historia #1147)
 La barra lisa no decía nada. La tarjeta de Recorre muestra ahora la vía (tipo, municipios, longitud si hay eje), «Seguir esta vía», «Ver la ficha de la vía» y cómo ver los tramos. Sin vía elegida y con una cerca, ofrece «Recorrer esta vía». En móvil, mientras se sigue, el mensaje queda en una franja baja que se desplaza y se pliegan leyenda, ayuda y datos secundarios para que entre ambos quede mapa con la posición. Capturas en [`capturas/recorre-1147/`](capturas/recorre-1147/).
+
+## Km y extremos de la vía (historia #1150)
+Quien va por una vía pregunta dos cosas: dónde estoy y cuánto queda. La tarjeta de la vía gana «Extremos del trazado en la cartografía, sin hitos», dos botones gemelos («Noroeste · km 0», «Sureste · km 5,2») que llevan el mapa a cada punta y la marcan; son las puntas del elemento cartográfico, no necesariamente las del camino. Siguiendo la posición, bajo el mensaje aparece «Km aproximado 1,9 de 5,2», lo que falta hasta cada extremo y una línea que dice que es orientativo. El eje nunca se dibuja. Sin km lejos de la vía, en un hueco, en zona urbanizada o con precisión baja.
+
+En móvil, siguiendo, el mensaje encoge, los extremos pasan al final de la tarjeta (que se desplaza) y el fondo queda en «+N capas» para que el mapa con la posición siga a la vista. La posición se mantiene encuadrada mientras nadie esté mirando otra cosa. Capturas en [`capturas/recorre-1150/`](capturas/recorre-1150/).

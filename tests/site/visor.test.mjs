@@ -11222,8 +11222,16 @@ function cargador865() {
 const TEXTOS_RUTA_865 = Object.freeze({ ...CONFIG.textos.ruta, cargando: CONFIG.textos.cargando, error: CONFIG.textos.errorCapa, sinSituar: null, sinSituarUno: null, sinResultados: null });
 
 // #1108: el estado de los caminos nace apagado; salvo `encendido: false`, se enciende para ver la cinta.
-async function conRuta({ enlace = {}, textos = TEXTOS_RUTA_865, encendido = true } = {}) {
-  const { cargar, pedidas } = cargador865();
+async function conRuta({ enlace = {}, textos = TEXTOS_RUTA_865, encendido = true, ejes = false, ejesRotos = false } = {}) {
+  const { cargar: base, pedidas } = cargador865();
+  // #1150: `ejes.json` sintético, solo si el test lo pide.
+  const cargar = async (ruta) => {
+    if (!ruta.endsWith("ejes.json")) return base(ruta);
+    pedidas.push(ruta);
+    if (ejesRotos) throw new Error("404");
+    return EJES_1150;
+  };
+  const conEjes = ejes || ejesRotos;
   const mapa = crearMapaDoble();
   mapa.ponerPaleta = (p) => (mapa.r.paletas = [...(mapa.r.paletas ?? []), p]);
   mapa.ponerEtiquetas = (e) => (mapa.r.etiquetas = e);
@@ -11241,6 +11249,7 @@ async function conRuta({ enlace = {}, textos = TEXTOS_RUTA_865, encendido = true
   const ctl = crearControlador({
     mapa, cargarJson: cargar, vista, config, modos: modosDe(MODOS),
     ruta: { tramosDeCinta: cintaMod.tramosDeCinta, longitudKm: cintaMod.longitudKm, vista: ruta.vista, textos },
+    ejes: conEjes ? { validar: ejeMod.validarEjes, extremos: ejeMod.extremosDeVia, rotulo: (e) => ejeMod.rotuloDeExtremo(e, T1150) } : null,
     alCambiarEnlace: (e) => enlaces.push(e),
   });
   await ctl.iniciar(enlace);
@@ -13956,4 +13965,166 @@ test("H1156: con tramos por comprobar en la vía, el aviso no dice «que aquí n
   assert.ok(sin.endsWith("Que aquí no haya marcas no dice cómo está el camino."));
   // La ficha no mira los tramos: siempre la variante que vale en los dos casos.
   assert.ok(fichaVia(mirada1156(VIAS524.vias[0], 0.08), NOMBRES405, "x", CONFIG).pocoAnalizada.endsWith("Lo que no hemos mirado no dice cómo está el camino."));
+});
+
+// --- historia #1150: km en que estás y extremos de la vía en Recorre ----------------------------
+const ejeMod = await importar("eje.js");
+const T1150 = configMod.RECORRE_KM_TEXTOS;
+// Eje sintético este-oeste de 2000 m (con un hueco entre 1200 y 1300) y un ramal hacia el norte que
+// sale del km 0,5. km en metros, como `ejes.json`.
+const LON0_1150 = -3.42;
+const ejeSintetico = (n, tipo, puntos, km, huecos = []) => ({
+  type: "Feature",
+  geometry: { type: "LineString", coordinates: puntos },
+  properties: { via: VIA_EJE, n, tipo, sale_de: null, km_empalme_m: null, longitud_eje_m: km.at(-1), km, huecos },
+});
+const EJES_1150 = {
+  type: "FeatureCollection",
+  formato: "ejes@1",
+  features: [
+    ejeSintetico(1, "ramal", [[LON0_1150 + dLon(500), LAT0], [LON0_1150 + dLon(500), LAT0 + dLat(600)]], [0, 600]),
+    ejeSintetico(0, "principal", [[LON0_1150, LAT0], [LON0_1150 + dLon(2000), LAT0]], [0, 2000], [[1200, 1300]]),
+  ],
+};
+const ejesDe1150 = () => ejeMod.validarEjes(EJES_1150).get(VIA_EJE);
+const en = (este, norte = 0) => [LON0_1150 + dLon(este), LAT0 + dLat(norte)];
+const km1150 = (punto, opciones = {}) => ejeMod.kmDePosicion(punto, ejesDe1150(), { maxM: RC.cercaM, textos: T1150, ...opciones });
+
+const TEXTOS_1150 = Object.freeze({ ...TEXTOS_1147, km: T1150 });
+const cajaPlaneamiento1150 = feature411("p", "urbano", poligono411(caja(LON0_1150 - dLon(100), LAT0 - dLat(200), LON0_1150 + dLon(2100), LAT0 + dLat(200))));
+const franja1150 = { type: "Feature", id: "28043:9", properties: { nombre: "Vereda sintética" }, geometry: { type: "Polygon", coordinates: caja(LON0_1150, LAT0 - dLat(30), LON0_1150 + dLon(2000), LAT0 + dLat(30)) } };
+function seguimiento1150({ ejes = ejesDe1150(), planeamiento = undefined } = {}) {
+  const d = recorridoDoble();
+  const km = [];
+  d.vista.mostrarKm = (k) => km.push(k);
+  const r = crearRecorrido({
+    geolocalizacion: d.geo, vias: () => ({ type: "FeatureCollection", features: [franja1150] }), planeamiento,
+    municipios: () => MUNICIPIOS_R, mapa: d.mapa, vista: d.vista, config: RC_1147,
+    viaElegida: () => ({ ids: [franja1150.id], nombre: "Vereda sintética", ...(ejes ? { ejes } : {}) }),
+    describirKm: (punto, e, excluido) => ejeMod.kmDePosicion(punto, e, { maxM: RC.cercaM, textos: T1150, excluido }),
+  });
+  return { ...d, r, km };
+}
+
+test("H1150 CA1: la tarjeta da los dos extremos del trazado, por orientación y km, y lleva a ellos", async () => {
+  const extremos = ejeMod.extremosDeVia(ejesDe1150());
+  assert.deepEqual(extremos.map((e) => [e.rumbo, e.kmM]), [["o", 0], ["e", 2000]]);
+  assert.deepEqual(extremos.map((e) => ejeMod.rotuloDeExtremo(e, T1150)), [
+    { boton: "Oeste · km 0", marca: "km 0" },
+    { boton: "Este · km 2,0", marca: "km 2,0" },
+  ]);
+  const casi = ejeSintetico(0, "principal", [[LON0_1150, LAT0], [LON0_1150 + dLon(20), LAT0]], [0, 900]);
+  const sinRumbo = ejeMod.extremosDeVia(ejeMod.validarEjes({ ...EJES_1150, features: [casi] }).get(VIA_EJE));
+  assert.equal(ejeMod.rotuloDeExtremo(sinRumbo[1], T1150).boton, "Extremo · km 0,9");
+
+  const r = await conRuta({ ...enlaceVia(VIA_EJE), ejes: true });
+  assert.deepEqual(r.ultimo().extremos.map((e) => e.boton), ["Oeste · km 0", "Este · km 2,0"]);
+  const puestos = [];
+  r.mapa.ponerExtremo = (lonlat, texto) => puestos.push([lonlat, texto]);
+  assert.equal(r.ctl.irAExtremo(1), true);
+  assert.deepEqual(puestos, [[en(2000), "km 2,0"]]);
+  assert.equal(r.vista.anuncios.at(-1), "Este · km 2,0");
+
+  const { doc } = vistaRutaFalsa(TEXTOS_1150);
+  const pulsados = [];
+  const propia = crearVistaRuta({ documento: doc, raiz: doc.raiz, textos: TEXTOS_1150, logica: cintaMod, acciones: { alIrExtremo: (i) => pulsados.push(i) } });
+  propia.poner(r.ultimo());
+  assert.ok(textoDe(doc.raiz).includes(T1150.extremosTitulo));
+  assert.ok(textoDe(doc.raiz).includes(T1150.extremosAviso));
+  assert.match(T1150.extremosTitulo, /trazado en la cartografía, sin hitos/);
+  assert.match(textoDe(doc.raiz), / 5,0 km/, "la longitud de `vias.json`");
+  todos(doc.raiz, clase("pc-ruta__extremo")).at(-1).disparar("click");
+  assert.deepEqual(pulsados, [1]);
+});
+
+test("H1150 CA2: km aproximado X de Y y lo que falta a cada extremo, a 0,1 km y sumando", () => {
+  assert.deepEqual(km1150(en(640, 20)), {
+    titulo: "Km aproximado 0,6 de 2,0",
+    falta: "Faltan 0,6 km al extremo oeste y 1,4 km al este.",
+    aviso: T1150.orientativo,
+  });
+  const d = seguimiento1150();
+  d.r.iniciar();
+  d.geo.ok(posicion(...en(1500, 10)));
+  assert.equal(d.km.at(-1).titulo, "Km aproximado 1,5 de 2,0");
+  d.r.parar();
+  assert.equal(d.km.at(-1), null, "al dejar de seguir se quita");
+});
+
+test("H1150 CA3: sin km lejos, en hueco, en zona excluida o con poca precisión; el ramal dice el suyo", () => {
+  assert.equal(km1150(en(640, RC.cercaM + 30)), null, "lejos del eje");
+  assert.equal(km1150(en(1250)), null, "en un hueco del eje");
+  assert.equal(km1150(en(640), { excluido: () => true }), null, "punto excluido");
+  const ramal = km1150(en(505, 300));
+  assert.equal(ramal.titulo, "Estás en un ramal: km aproximado 0,3 de 0,6 del ramal");
+  assert.equal(ramal.falta, "Faltan 0,3 km hasta donde sale de la vía y 0,3 km hasta el final del ramal.");
+  assert.match(km1150(en(505, 2)).titulo, /^Km aproximado/, "en el empalme manda el principal");
+  const parte = ejeSintetico(1, "parte", [en(0, 800), en(1000, 800)], [0, 1000]);
+  const conParte = ejeMod.validarEjes({ ...EJES_1150, features: [EJES_1150.features[1], parte] }).get(VIA_EJE);
+  assert.equal(
+    ejeMod.kmDePosicion(en(400, 800), conParte, { maxM: 100, textos: T1150 }).titulo,
+    "Estás en una parte separada de la vía: km aproximado 0,4 de 1,0 de esa parte",
+  );
+
+  const d = seguimiento1150();
+  d.r.iniciar();
+  d.geo.ok(posicion(...en(640), RC.precisionBajaM + 1));
+  assert.equal(d.km.at(-1), null, "precisión peor que el umbral");
+  d.geo.ok(posicion(...en(640), null));
+  assert.equal(d.km.at(-1), null, "sin precisión declarada");
+  d.geo.ok(posicion(...en(640, 900)));
+  assert.equal(d.km.at(-1), null, "lejos de la franja");
+  d.geo.ok(posicion(...en(640)));
+  assert.ok(d.km.at(-1));
+  d.geo.error({ code: 2 });
+  assert.equal(d.km.at(-1), null);
+  const x = seguimiento1150({ planeamiento: () => planeamiento411(cajaPlaneamiento1150) });
+  x.mapa.ponerZonasRecorrer = () => {};
+  x.r.iniciar();
+  x.geo.ok(posicion(...en(640)));
+  assert.equal(x.km.at(-1), null, "zona excluida");
+});
+
+test("H1150 CA4: una vía sin eje sigue sin km ni extremos", async () => {
+  const r = await conRuta({ ...enlaceVia(VIA_SIN_EJE), ejes: true });
+  assert.deepEqual(r.ultimo().extremos, []);
+  assert.equal(r.ctl.viaParaSeguir().ejes, undefined);
+  assert.equal(r.ctl.irAExtremo(0), false);
+  const t = tarjeta1147(r.ultimo());
+  assert.equal(t.ver("pc-ruta__extremos").length, 0);
+  const d = seguimiento1150({ ejes: null });
+  d.r.iniciar();
+  d.geo.ok(posicion(...en(640)));
+  assert.equal(d.km.at(-1), null);
+});
+
+test("H1150 CA6: el eje se pide solo al elegir vía, una vez, y la posición no sale", async () => {
+  const sinVia = await conRuta({ enlace: { modo: "recorre", municipio: R_A.ine }, ejes: true });
+  assert.equal(sinVia.pedidas.filter((p) => p.endsWith("ejes.json")).length, 0);
+  await sinVia.ctl.elegirVia(VIA_EJE);
+  await sinVia.ctl.elegirVia(VIA_SIN_INDICIOS);
+  await esperar();
+  assert.equal(sinVia.pedidas.filter((p) => p.endsWith("ejes.json")).length, 1);
+  assert.equal(escribirEnlace(sinVia.enlaces.at(-1)).includes("km"), false);
+  // Si el fichero falla, todo sigue como sin eje.
+  const roto = await conRuta({ ...{ ...enlaceVia(VIA_EJE), ejes: true }, ejesRotos: true });
+  assert.deepEqual(roto.ultimo().extremos, []);
+  assert.equal(roto.ultimo().elegida.id, VIA_EJE);
+  assert.equal(/fetch|XMLHttpRequest|sendBeacon|localStorage|URL|import /.test(readFileSync(join(SITE_DIR, "eje.js"), "utf8")), false);
+});
+
+test("H1150: siguiendo, la posición se mantiene a la vista salvo que se esté mirando otra cosa", () => {
+  const { mapa, m: leaflet } = mapaReal();
+  const marca = () => ({ addTo() { return this; }, setLatLng() { return this; }, setRadius() { return this; } });
+  globalThis.L.circleMarker = marca;
+  globalThis.L.circle = marca;
+  const movimientos = [];
+  leaflet.panInside = (latlng) => movimientos.push(latlng);
+  leaflet.getBounds = () => ({ contains: () => false });
+  mapa.ponerPosicion([-3.4, 40.1], 10, true);
+  mapa.ponerPosicion([-3.3, 40.1], 10, false);
+  assert.equal(movimientos.length, 2);
+  mapa.ponerExtremo([-3.0, 40.1], "km 0");
+  mapa.ponerPosicion([-3.2, 40.1], 10, false);
+  assert.equal(movimientos.length, 2, "mirando un extremo no se le devuelve");
 });

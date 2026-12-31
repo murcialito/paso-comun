@@ -38,6 +38,7 @@ MODULOS = (
     "avisos.js",
     "borradores-avisos.js",  # historia #541: borrador del aviso en el dispositivo (puro)
     "cinta.js",  # historia #865: cinta de tramos del modo Ruta (pura)
+    "eje.js",  # historia #1150: km y extremos sobre el eje aproximado (puro)
     "config.js",
     "controlador.js",
     "cortina.js",  # historia #864: cortina del modo Historia (pura)

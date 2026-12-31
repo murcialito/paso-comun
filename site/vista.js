@@ -1648,6 +1648,18 @@ export function crearVista(documento, textos) {
     if (zona) zona.textContent = texto;
   }
 
+  // #1150: km aproximado bajo el mensaje. Solo se escribe lo que cambia: la región viva no insiste.
+  function mostrarKm(km) {
+    const bloque = documento.getElementById("recorrer-km");
+    if (!bloque) return;
+    for (const [id, texto] of [["recorrer-km-titulo", km?.titulo], ["recorrer-km-falta", km?.falta], ["recorrer-km-aviso", km?.aviso]]) {
+      const nodo = documento.getElementById(id);
+      if (nodo && nodo.textContent !== (texto ?? "")) nodo.textContent = texto ?? "";
+    }
+    if (km) bloque.removeAttribute("hidden");
+    else bloque.setAttribute("hidden", "");
+  }
+
   // --- aviso del modo recorrer (historia #410) -------------------------------------------
   // Todo el texto entra con `textContent`. El foco pasa al título al abrir y vuelve al control que
   // lo abrió al cerrar; Tab no sale del aviso mientras está abierto.
@@ -1699,6 +1711,7 @@ export function crearVista(documento, textos) {
     conectar,
     ponerRecorrer,
     mostrarRecorrer,
+    mostrarKm,
     mostrarAvisoRecorrer,
     ocultarAvisoRecorrer,
     teclaAvisoRecorrer,
