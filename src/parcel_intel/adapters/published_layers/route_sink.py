@@ -38,9 +38,7 @@ geometría del eje va aparte, en `ejes.json`. Las claves y la forma no cambian.
 """
 
 import math
-import os
 import re
-import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
@@ -54,6 +52,7 @@ from parcel_intel.adapters.published_layers.legal_status import (
     legal_status_document,
     legal_status_sidecar,
 )
+from parcel_intel.adapters.published_layers.staged_files import StagedFiles, stage
 from parcel_intel.domain.livestock_trail import (
     LIVESTOCK_TRAIL_CHARACTER,
     LIVESTOCK_TRAIL_LICENSE,
@@ -612,18 +611,12 @@ class JsonLivestockTrailRouteSink:
         self._root = root
 
     def publish(self, routes: RouteSet) -> PublishedRouteFile:
+        return self.prepare(routes).commit()
+
+    def prepare(self, routes: RouteSet) -> StagedFiles[PublishedRouteFile]:
+        """Serializa, valida y escribe los dos ficheros en temporales, sin colocarlos (#1156)."""
         text, sidecar = routes_to_texts(routes)
-        self._root.mkdir(parents=True, exist_ok=True)
-        temporaries: list[tuple[str, Path]] = []
-        try:
-            for content, name in ((text, FILENAME), (sidecar, FILENAME + PROVENANCE_SUFFIX)):
-                fd, tmp_name = tempfile.mkstemp(dir=self._root, suffix=".tmp")
-                temporaries.append((tmp_name, self._root / name))
-                with os.fdopen(fd, "wb") as tmp:
-                    tmp.write(content.encode("utf-8"))
-            for tmp_name, target in temporaries:
-                os.replace(tmp_name, target)
-        finally:
-            for tmp_name, _ in temporaries:
-                Path(tmp_name).unlink(missing_ok=True)
-        return PublishedRouteFile(path=FILENAME, size_bytes=len(text.encode("utf-8")))
+        summary = PublishedRouteFile(path=FILENAME, size_bytes=len(text.encode("utf-8")))
+        return stage(
+            self._root, ((text, FILENAME), (sidecar, FILENAME + PROVENANCE_SUFFIX)), summary
+        )

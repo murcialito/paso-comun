@@ -340,8 +340,20 @@ class PublishLivestockTrailRoutesUseCase:
             name=ROUTE_LAYER_NAME,
             items=tuple(piece for route in route_set.routes for piece in route.pieces),
         )
-        axis_file = self._axis_sink.publish(route_set)
-        return route_set, self._sink.publish(route_set), axis_file
+        # #1156: los cuatro ficheros se serializan, validan y escriben en temporales antes de
+        # colocar ninguno; si falla uno, se borran todos y lo publicado no cambia.
+        axes = self._axis_sink.prepare(route_set)
+        try:
+            routes = self._sink.prepare(route_set)
+        except BaseException:
+            axes.discard()
+            raise
+        try:
+            axis_file = axes.commit()
+        except BaseException:
+            routes.discard()
+            raise
+        return route_set, routes.commit(), axis_file
 
 
 def _cm(value: float) -> float:

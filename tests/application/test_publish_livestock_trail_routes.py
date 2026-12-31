@@ -118,15 +118,33 @@ class FakePublished:
         )
 
 
+class Staged[T]:
+    """`StagedPublication` de prueba: anota en `log` al colocar o descartar (#1156)."""
+
+    def __init__(self, result: T, log: list[str], name: str) -> None:
+        self.result = result
+        self.log = log
+        self.name = name
+
+    def commit(self) -> T:
+        self.log.append(self.name)
+        return self.result
+
+    def discard(self) -> None:
+        self.log.append(f"descartado {self.name}")
+
+
 class RecordingSink:
-    def __init__(self, log: list[str] | None = None) -> None:
+    def __init__(self, log: list[str] | None = None, fail: Exception | None = None) -> None:
         self.published: list[RouteSet] = []
         self.log = log if log is not None else []
+        self.fail = fail
 
-    def publish(self, routes: RouteSet) -> PublishedRouteFile:
+    def prepare(self, routes: RouteSet) -> Staged[PublishedRouteFile]:
+        if self.fail is not None:
+            raise self.fail
         self.published.append(routes)
-        self.log.append("vias")
-        return PublishedRouteFile(path="vias.json", size_bytes=1)
+        return Staged(PublishedRouteFile(path="vias.json", size_bytes=1), self.log, "vias")
 
 
 class RecordingAxisSink:
@@ -134,10 +152,10 @@ class RecordingAxisSink:
         self.published: list[RouteSet] = []
         self.log = log
 
-    def publish(self, routes: RouteSet) -> PublishedAxisFile:
+    def prepare(self, routes: RouteSet) -> Staged[PublishedAxisFile]:
         self.published.append(routes)
-        self.log.append("ejes")
-        return PublishedAxisFile(path="ejes.json", size_bytes=1, axes=len(routes.axes), lines=0)
+        result = PublishedAxisFile(path="ejes.json", size_bytes=1, axes=len(routes.axes), lines=0)
+        return Staged(result, self.log, "ejes")
 
 
 class MidlineSkeleton:
@@ -587,3 +605,14 @@ def test_si_tramos_indicio_da_otro_eje_falla_y_no_escribe(recorded: RecordedAxes
         use_case.execute(layers)
     assert info.value.municipality_code == "28043"
     assert sink.log == []
+
+
+def test_si_vias_json_no_se_puede_preparar_no_se_coloca_ejes_json() -> None:
+    """#1156: los dos sinks preparan antes de colocar nada; si falla `vias.json`, el eje
+    preparado se descarta y lo publicado no cambia."""
+    layers, published = _axis_layers()
+    use_case, sink = _use_case(FakePublished(published), skeleton=_skeleton())
+    sink.fail = OSError("disco lleno")
+    with pytest.raises(OSError, match="disco lleno"):
+        use_case.execute(layers)
+    assert sink.log == ["descartado ejes"]

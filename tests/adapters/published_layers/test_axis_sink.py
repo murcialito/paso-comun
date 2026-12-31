@@ -129,3 +129,22 @@ def test_una_referencia_catastral_no_sale(tmp_path: Path) -> None:
             _routes(PublishedRouteAxis("28043A01200034", (_line(0),)))
         )
     assert list(tmp_path.iterdir()) == []
+
+
+def test_preparar_no_toca_lo_publicado_hasta_colocar(tmp_path: Path) -> None:
+    """#1156: `prepare` deja temporales y no cambia `ejes.json`; `discard` los borra y `commit`
+    los coloca."""
+    (tmp_path / "ejes.json").write_text("antes", encoding="utf-8")
+    staged = sink.JsonLivestockTrailAxisSink(tmp_path).prepare(_routes())
+    assert (tmp_path / "ejes.json").read_text(encoding="utf-8") == "antes"
+    assert len(list(tmp_path.glob("*.tmp"))) == 2
+    staged.discard()
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["ejes.json"]
+    assert (tmp_path / "ejes.json").read_text(encoding="utf-8") == "antes"
+    published = sink.JsonLivestockTrailAxisSink(tmp_path).prepare(_routes()).commit()
+    assert published.path == "ejes.json"
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "ejes.json",
+        "ejes.json.procedencia.json",
+    ]
+    assert json.loads((tmp_path / "ejes.json").read_text(encoding="utf-8"))

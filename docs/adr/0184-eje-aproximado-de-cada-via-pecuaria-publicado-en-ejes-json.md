@@ -36,3 +36,8 @@ El eje de cada vía (`eje_franja_voronoi@2`, ADR 0091 y 0160) solo se calculaba 
 - **Publicar la línea de 0,5 m**: unos 205 KB sin aportar nada a un km orientativo redondeado a 0,1 km.
 - **km medido en el navegador sobre la línea simplificada**: descuadra la longitud y el km de los tramos.
 - **Huecos como `MultiLineString`**: rompe la continuidad del km, que cuenta los huecos (ADR 0091).
+
+## Enmienda (2026-12-31, historia #1156)
+
+- `publicar-vias` ya no escribe `ejes.json` antes que `vias.json`: los dos sinks exponen `prepare` (port `StagedPublication`) y el caso de uso prepara los cuatro ficheros antes de colocar ninguno.
+- El visor no dice «sin marcas» de una vía con menos de una cuarta parte de su recorrido dentro del ámbito analizado (`parte_en_ambito < 0,25`): Recorre y la ficha llevan un aviso con el porcentaje (`RECORRE_POCO_ANALIZADA`, marca renovada por la sesión de desarrollo por encargo del fundador).

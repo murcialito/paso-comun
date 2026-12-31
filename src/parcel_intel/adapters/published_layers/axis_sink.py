@@ -5,12 +5,11 @@ el `n` de `vias.json`), en EPSG:4326 con 6 decimales, con el km de cada vértice
 como intervalos de km. Compacto, determinista, sin fecha de generación y con lista blanca de
 claves en todos los niveles; ninguna cadena con forma de referencia catastral. Tope de peso
 `AXES_MAX_BYTES`: por encima no se escribe. Todo o nada: los dos ficheros se escriben en
-temporales antes de colocar ninguno con `os.replace`.
+temporales antes de colocar ninguno con `os.replace`; `prepare` deja ese paso hecho para que
+`publicar-vias` prepare también `vias.json` antes de colocar nada (#1156).
 """
 
 import math
-import os
-import tempfile
 from collections import Counter
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
@@ -18,6 +17,7 @@ from urllib.parse import urlsplit, urlunsplit
 from parcel_intel.adapters.published_layers.geojson_sink import dump_compact, dump_provenance
 from parcel_intel.adapters.published_layers.index import PROVENANCE_SUFFIX, PublishedLayerError
 from parcel_intel.adapters.published_layers.projection import to_lonlat
+from parcel_intel.adapters.published_layers.staged_files import StagedFiles, stage
 from parcel_intel.domain.livestock_trail import (
     LIVESTOCK_TRAIL_CHARACTER,
     LIVESTOCK_TRAIL_LICENSE,
@@ -244,28 +244,22 @@ class JsonLivestockTrailAxisSink:
         self._size_limit = size_limit_bytes
 
     def publish(self, routes: RouteSet) -> PublishedAxisFile:
+        return self.prepare(routes).commit()
+
+    def prepare(self, routes: RouteSet) -> StagedFiles[PublishedAxisFile]:
+        """Serializa, valida y escribe los dos ficheros en temporales, sin colocarlos (#1156)."""
         text, sidecar = axes_to_texts(routes)
         size = len(text.encode("utf-8"))
         if size > self._size_limit:
             raise PublishedLayerError(
                 f"{FILENAME}: {size} bytes, por encima del tope de {self._size_limit}"
             )
-        self._root.mkdir(parents=True, exist_ok=True)
-        temporaries: list[tuple[str, Path]] = []
-        try:
-            for content, name in ((text, FILENAME), (sidecar, FILENAME + PROVENANCE_SUFFIX)):
-                fd, tmp_name = tempfile.mkstemp(dir=self._root, suffix=".tmp")
-                temporaries.append((tmp_name, self._root / name))
-                with os.fdopen(fd, "wb") as tmp:
-                    tmp.write(content.encode("utf-8"))
-            for tmp_name, target in temporaries:
-                os.replace(tmp_name, target)
-        finally:
-            for tmp_name, _ in temporaries:
-                Path(tmp_name).unlink(missing_ok=True)
-        return PublishedAxisFile(
+        summary = PublishedAxisFile(
             path=FILENAME,
             size_bytes=size,
             axes=len(routes.axes),
             lines=sum(len(axis.lines) for axis in routes.axes),
+        )
+        return stage(
+            self._root, ((text, FILENAME), (sidecar, FILENAME + PROVENANCE_SUFFIX)), summary
         )

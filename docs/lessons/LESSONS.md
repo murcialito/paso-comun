@@ -3430,3 +3430,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Aplica a**: cualquier comando de publicación que gane un cálculo geométrico pesado; tests de aceptación que recorren la tubería con `main([...])`.
 - **Lección**: cuando un dato publicado pasa de copiarse de un fichero interno a calcularse en la publicación, el fichero interno se queda como comprobación (igual a 0,01 m o error) y los tests de historias anteriores que falseaban ese fichero para fijar el valor publicado quedan obsoletos: se reescriben para el comportamiento nuevo (fichero falseado → sale con 1), sin borrarlos.
 - **Aplica a**: `test_historia_865.py` CA10, `test_historia_906.py` CA7 y futuras migraciones de datos internos a la publicación.
+
+## [2026-12-31] Historia #1156 — Vía casi sin analizar y escritura en dos fases de `publicar-vias`
+
+- **Lección**: «sin marcas» solo dice algo de lo que se ha mirado. Una vía con su eje publicado entero pero con `parte_en_ambito` muy baja (vp-2811001: 7,6 km con un 0,09 % dentro del ámbito) se leía como «el camino está bien». Por debajo de `RECORRE_POCO_ANALIZADA.umbral` (0,25, en el hueco entre el 13 % y el 49 % de las vías recorribles) Recorre y la ficha lo dicen con el porcentaje, y lo gris pasa a «sin marcas en la parte que hemos podido mirar». Al ampliar el ámbito (#961) conviene revisar el umbral contra la distribución nueva.
+- **Aplica a**: `site/controlador.js` (`avisoPocoAnalizada`), `site/vista-cinta.js`, `site/vista.js`; cualquier vista que resuma una vía entera con datos de una parte.
+- **Lección**: un comando que publica varios ficheros con sinks distintos no es «todo o nada» aunque cada sink lo sea: hay que preparar todos (serializar, validar y escribir temporales, `staged_files.stage`) antes de colocar ninguno, o el mensaje «no se ha publicado nada» miente cuando falla el segundo.
+- **Aplica a**: `publicar-vias` y cualquier comando con más de un sink (`StagedPublication` en `ports/`).

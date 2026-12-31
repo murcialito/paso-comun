@@ -228,6 +228,8 @@ const textosRuta = Object.freeze({
   verFicha: RECORRE_VIA_TEXTOS.verFicha,
   cercana: RECORRE_VIA_TEXTOS.cercana,
   recorrerCercana: RECORRE_VIA_TEXTOS_VALIDACION === null ? null : RECORRE_VIA_TEXTOS.recorrerCercana,
+  // #1156: vía casi sin analizar (aviso, umbral y clave de la leyenda), solo con su marca.
+  pocoAnalizada: CONFIG.fichaVia.pocoAnalizada,
 });
 const raizRuta = document.getElementById("ruta");
 const vistaRuta = raizRuta

@@ -3,11 +3,12 @@
 from typing import Protocol
 
 from parcel_intel.domain.livestock_trail_route import PublishedRouteFile, RouteSet
+from parcel_intel.ports.staged_publication import StagedPublication
 
 
 class LivestockTrailRouteSink(Protocol):
     """Capacidad: escribir el fichero estático de vías y su procedencia."""
 
-    def publish(self, routes: RouteSet) -> PublishedRouteFile:
-        """Escribe vias.json y su .procedencia.json, los dos o ninguno."""
+    def prepare(self, routes: RouteSet) -> StagedPublication[PublishedRouteFile]:
+        """Deja los dos ficheros listos sin tocar lo publicado; los coloca `commit` (#1156)."""
         ...

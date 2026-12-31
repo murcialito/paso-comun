@@ -13819,3 +13819,63 @@ test("H1146 CA4: la frase completa solo si ningún tramo de la vía tiene estado
   assert.deepEqual(de([sinDatos]), [larga]);
   assert.deepEqual(de([sinDatos, otro]), ["Sin datos de estado jurídico", "Clasificada"]);
 });
+
+// --- historia #1156: una vía casi sin analizar no dice «sin marcas» como si estuviera bien -------
+const POCO_1156 = configMod.RECORRE_POCO_ANALIZADA;
+const TEXTOS_1156 = Object.freeze({ ...TEXTOS_1147, pocoAnalizada: POCO_1156 });
+
+test("unidad: H1156 avisoPocoAnalizada solo por debajo del umbral, con el % entero o «menos del 1 %»", () => {
+  const { avisoPocoAnalizada } = controladorMod;
+  const con = (parte) => avisoPocoAnalizada({ parte_en_ambito: parte }, POCO_1156);
+  assert.equal(POCO_1156.umbral, 0.25);
+  assert.ok(con(0.0009).includes("(menos del 1 % de su recorrido)"));
+  assert.ok(con(0).includes("menos del 1 %"));
+  assert.ok(con(0.1308).includes("(el 13 % de su recorrido)"));
+  assert.ok(con(0.2499).includes("el 24 %"));
+  for (const parte of [0.25, 0.4952, 1, null, undefined, -0.1, "x"]) assert.equal(con(parte), null, String(parte));
+  assert.equal(avisoPocoAnalizada({ parte_en_ambito: 0.01 }, null), null, "sin marca, sin aviso");
+  assert.ok(!con(0.05).includes("{"), "sin marcadores sueltos");
+});
+
+test("H1156: en Recorre, la vía casi sin analizar lleva el aviso y lo gris dice «en la parte que hemos podido mirar»", async () => {
+  const via = { ...VIAS_865.vias[0], parte_en_ambito: 0.0009 };
+  const args = { vias: new Map([[via.id, via]]), municipios: [R_A, R_B], via, features: [], cargando: false, error: false, seleccion: null, textos: TEXTOS_1156 };
+  const modelo = controladorMod.modeloRuta(args, cintaMod);
+  assert.match(modelo.elegida.pocoAnalizada, /menos del 1 %/);
+  const { doc } = vistaRutaFalsa(TEXTOS_1156);
+  const r = crearVistaRuta({ documento: doc, raiz: doc.raiz, textos: TEXTOS_1156, logica: cintaMod });
+  r.poner({ ...modelo, apagado: false, conRevisados: false });
+  const texto = textoDe(doc.raiz);
+  assert.ok(texto.includes(modelo.elegida.pocoAnalizada));
+  assert.ok(texto.includes(POCO_1156.sinMarcas));
+  assert.ok(!texto.includes(CONFIG.textos.ruta.sinIndicio), "no dice «sin marcas automáticas» como si estuviera bien");
+  // Con la vía analizada entera, como antes.
+  const entera = controladorMod.modeloRuta({ ...args, via: { ...via, parte_en_ambito: 1 } }, cintaMod);
+  assert.equal(entera.elegida.pocoAnalizada, null);
+  const otra = vistaRutaFalsa(TEXTOS_1156);
+  crearVistaRuta({ documento: otra.doc, raiz: otra.doc.raiz, textos: TEXTOS_1156, logica: cintaMod }).poner({ ...entera, apagado: false, conRevisados: false });
+  assert.ok(textoDe(otra.doc.raiz).includes(CONFIG.textos.ruta.sinIndicio));
+  assert.ok(!textoDe(otra.doc.raiz).includes(POCO_1156.sinMarcas));
+});
+
+test("H1156: la ficha de la vía casi sin analizar lleva el aviso en vez de la continuación", () => {
+  const base = VIAS524.vias[0];
+  const poco = fichaVia({ ...base, parte_en_ambito: 0.0467 }, NOMBRES405, "x", CONFIG);
+  assert.match(poco.pocoAnalizada, /el 4 %/);
+  const media = fichaVia({ ...base, parte_en_ambito: 0.5 }, NOMBRES405, "x", CONFIG);
+  assert.equal(media.pocoAnalizada, null);
+  assert.notEqual(media.continuacion, null);
+});
+
+test("H1156: con el vias.json publicado, vp-2811001 (0,09 % analizado) avisa de que apenas se ha mirado", async () => {
+  const vias = validarVias(JSON.parse(await readFile(join(DATOS, "vias.json"), "utf8")), CONFIG);
+  const indice = JSON.parse(await readFile(join(DATOS, "indice.json"), "utf8"));
+  const via = [...vias.porId.values()].find((v) => v.id === "vp-2811001");
+  const ficha = fichaVia(via, indice.municipios, vias.aviso, CONFIG);
+  assert.match(ficha.pocoAnalizada, /menos del 1 %/);
+  const modelo = controladorMod.modeloRuta(
+    { vias: vias.porId, municipios: indice.municipios, via, features: [], cargando: false, error: false, seleccion: null, textos: TEXTOS_1156 },
+    cintaMod,
+  );
+  assert.match(modelo.elegida.pocoAnalizada, /menos del 1 %/);
+});

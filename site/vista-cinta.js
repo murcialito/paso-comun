@@ -10,6 +10,7 @@
 
 export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} }) {
   const { cajaDeTramo, marcasKm, textoDeTramo, kmLegible, rotuloDeEje } = logica;
+  let textosCinta = textos; // #1156: los de la vía que se pinta
   let modelo = null;
   let firma = null;
   let opciones = []; // vías que casan con lo escrito
@@ -205,7 +206,7 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
     const dibujados = [];
     for (const tramo of eje.tramos) {
       const li = crear("li", `pc-cinta__tramo pc-cinta__tramo--${tramo.tipo === "indicio" ? "indicio" : "sin"}`);
-      const texto = textoDeTramo(tramo, textos);
+      const texto = textoDeTramo(tramo, textosCinta);
       let boton = null;
       if (tramo.tipo === "indicio") {
         boton = crear("button", "pc-cinta__boton");
@@ -258,7 +259,7 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
     ul.setAttribute("aria-hidden", "true"); // cada tramo ya lleva su texto en la lista
     const claves = [
       ["indicio", textos.indicio],
-      ["sin", textos.sinIndicio],
+      ["sin", textosCinta.sinIndicio],
     ].filter(([clase]) => conIndicios || clase === "sin");
     for (const [clase, texto] of claves) {
       const li = crear("li", "pc-cinta__clave");
@@ -330,6 +331,9 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
 
   function pintarVia() {
     const elegida = modelo?.elegida ?? null;
+    // #1156: casi sin analizar, lo gris es «sin marcas en la parte que hemos podido mirar».
+    const poco = typeof elegida?.pocoAnalizada === "string" && typeof textos.pocoAnalizada?.sinMarcas === "string";
+    textosCinta = poco ? { ...textos, sinIndicio: textos.pocoAnalizada.sinMarcas } : textos;
     cintas = [];
     botonFicha = null;
     if (elegida === null) {
@@ -356,6 +360,7 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
       nodos.push(crear("p", "pc-ruta__estado", textos.cargando));
     } else if (!elegida.ocultarCinta) {
       const secundarios = Array.isArray(elegida.secundarios) ? elegida.secundarios : [];
+      if (poco) nodos.push(crear("p", "pc-ruta__estado pc-ruta__poco", elegida.pocoAnalizada));
       nodos.push(nodoCinta({ longitudKm: elegida.longitudKm, tramos: elegida.tramos, empalmes: elegida.empalmes ?? [] }, elegida.nombre));
       for (const eje of secundarios) nodos.push(nodoEjeSecundario(eje));
       nodos.push(nodoLeyenda([elegida, ...secundarios].some((e) => e.tramos.some((t) => t.tipo === "indicio"))));
@@ -376,7 +381,7 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
       m.seguimiento?.activo === true,
       m.seguimiento?.disponible !== false,
       m.cercana,
-      m.elegida && [m.elegida.id, m.elegida.sinEje, m.elegida.cargando, m.elegida.error, m.elegida.ocultarCinta, m.elegida.tramos, m.elegida.sinSituar, m.elegida.empalmes, m.elegida.secundarios],
+      m.elegida && [m.elegida.id, m.elegida.sinEje, m.elegida.cargando, m.elegida.error, m.elegida.ocultarCinta, m.elegida.tramos, m.elegida.sinSituar, m.elegida.empalmes, m.elegida.secundarios, m.elegida.pocoAnalizada],
     ]);
 
   // `null` oculta la tarjeta (otro modo). Si nada ha cambiado no se repinta (el foco no se pierde).

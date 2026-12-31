@@ -384,7 +384,7 @@ uv run python -m parcel_intel.cli.main publicar-capas --capa nomenclator_ngbe --
 # `tramos-indicio` y `publicar-vias` en el MISMO equipo (los bytes del Voronoi pueden variar entre sistemas). Escribe además site/datos/ejes.json (`ejes@1`, una LineString
 # por eje en EPSG:4326 con `via, n, tipo, sale_de, km_empalme_m, longitud_eje_m, km` por vértice y `huecos` como intervalos de km; simplificado a 5 m, km sobre el eje de
 # 0,5 m) y su .procedencia.json (fuente, fechas de descarga, método, transformación, aviso con marca y recuento `sin_eje` por motivo); fuera de indice.json; tope de 300 KB
-# sin comprimir (por encima no escribe). Orden de escritura: ejes.json y después vias.json. El resumen cambia la línea del eje por `eje publicado: N de M vías (S con ejes
+# sin comprimir (por encima no escribe). Escritura en dos fases (#1156): los cuatro ficheros (ejes.json, vias.json y sus procedencias) se serializan, validan y escriben en temporales antes de colocar ninguno; si falla uno, no cambia nada publicado. El resumen cambia la línea del eje por `eje publicado: N de M vías (S con ejes
 # secundarios, H con huecos); sin eje: anejo=…, tipo_desconocido=…, bucle=…, sin_geometria=…, esqueleto_no_disponible=…; comprobadas con tramos-indicio: K (municipios sin
 # fichero: …)` y añade `fichero: …/ejes.json (<bytes> bytes)`. En los tests, `tests/conftest.py` sustituye `route_axis_skeleton` por un doble rápido. Después de
 # `publicar-vias`: `publicar-relatos` → `publicar-pagina-vias` → `publicar-metadatos-sitio`.

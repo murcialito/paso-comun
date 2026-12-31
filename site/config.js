@@ -123,6 +123,27 @@ export const RECORRE_VIA_TEXTOS_VALIDACION = Object.freeze({
   sha256: "0030ea766d9927a2754b8dc843563374d65ba85155b256bf8647acfe64856239",
 });
 
+// Historia #1156: una vía con menos de `umbral` de su recorrido dentro de la zona analizada
+// (`parte_en_ambito` de `vias.json`) no dice «sin marcas» como si estuviera bien: lo dice Recorre
+// (encima de la cinta y en su leyenda) y la ficha de la vía. 0,25: entre las vías que se pueden
+// recorrer hay un hueco entre el 13 % y el 49 % analizado; por debajo de una cuarta parte, casi
+// toda la vía queda sin mirar. `{parte}` = `parte` o `parteMenos` (con `{n}` = % entero). La marca
+// lleva el sha256 del JSON de `RECORRE_POCO_ANALIZADA` con claves ordenadas, sin espacios y sin
+// escapar lo no ASCII: cambiar un texto exige renovarla.
+export const RECORRE_POCO_ANALIZADA = Object.freeze({
+  aviso:
+    "Solo hemos podido mirar una parte pequeña de esta vía ({parte} de su recorrido): el resto queda fuera de la zona que analizamos. Que aquí no haya marcas no dice cómo está el camino.",
+  parte: "el {n} %",
+  parteMenos: "menos del 1 %",
+  sinMarcas: "Sin marcas en la parte que hemos podido mirar",
+  umbral: 0.25,
+});
+export const RECORRE_POCO_ANALIZADA_VALIDACION = Object.freeze({
+  fecha: "2026-12-31",
+  comentario: "encargo del fundador en la issue #1156",
+  sha256: "0eb984c5f8feac9ddd6db786fe1cf91e2231ce37feea4d696a3876e9ec6d71f5",
+});
+
 // Historia #906 (ADR 0160 §6 y §8): rótulos de las cintas de los ejes secundarios del modo Ruta
 // (`{n}` = número del eje, `{km}` = km del eje del que sale, con coma decimal). Copia literal de
 // `SECONDARY_RIBBON_BRANCH_TEMPLATE` y `SECONDARY_RIBBON_PART_TEMPLATE` (domain/published_stretches.py,
@@ -825,6 +846,8 @@ export const CONFIG = Object.freeze({
     metodo: "via_por_cd_vp@1",
     capaId: "vias_pecuarias",
     umbralContinuacion: 0.98,
+    // #1156: aviso de vía casi sin analizar, solo con su marca.
+    pocoAnalizada: RECORRE_POCO_ANALIZADA_VALIDACION === null ? null : RECORRE_POCO_ANALIZADA,
     validacion: "2026-12-31",
     textos: Object.freeze({
       competencia:
