@@ -94,7 +94,7 @@ def test_ca3_sitemap_cubre_las_paginas_del_sitio() -> None:
     compara con el sitemap, entonces cada página aparece una vez y cada `loc` se corresponde con
     un fichero existente (una carpeta con `index.html` se escribe terminada en `/`)."""
     assert de.problemas_cobertura_sitemap(SITE) == []
-    assert len(de.paginas_html(SITE)) == 11
+    assert len(de.paginas_html(SITE)) == 12  # #1130 añade `cuidar/`
 
 
 def test_ca3_falla_si_falta_una_pagina_o_sobra_una(tmp_path: Path) -> None:
@@ -194,11 +194,11 @@ def test_ca7_jsonld_rechaza_organization_y_licencia_distinta(tmp_path: Path) -> 
     assert problemas and any("WebSite" in p for p in problemas)
 
 
-def test_ca8_canonical_y_description_en_las_11_paginas() -> None:
-    """Dado cada página HTML de `site/` (las 11), cuando se lee su `<head>`, entonces tiene
+def test_ca8_canonical_y_description_en_todas_las_paginas() -> None:
+    """Dado cada página HTML de `site/` (12), al leer su `<head>`, entonces tiene
     exactamente un `link rel="canonical"` con la URL absoluta de su ruta (la misma que el
     sitemap) y una `meta description` no vacía y distinta de las demás."""
-    assert len(de.paginas_html(SITE)) == 11
+    assert len(de.paginas_html(SITE)) == 12  # #1130 añade `cuidar/`
     assert de.problemas_head(SITE) == []
 
 
