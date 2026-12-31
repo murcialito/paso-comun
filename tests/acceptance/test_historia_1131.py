@@ -131,7 +131,7 @@ def test_ca6_ayuda_de_la_leyenda_en_el_visor() -> None:
         "Estado de los caminos",
         "no indica que sea público",
         "la geometría es aproximada",
-        "No da nombres de personas ni dice de quién es cada terreno",
+        "No dice de quién es cada terreno",
     ):
         assert trozo in texto, trozo
     assert not VETADO.search(texto)

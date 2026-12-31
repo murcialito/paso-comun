@@ -540,7 +540,11 @@ def test_ca8_construccion_sin_catastro_y_con_procedencia(tmp_path: Path) -> None
         and (real / "datos") not in p.parents
         and p != real / "sitemap.xml"  # descriptor del sitio, eximido en la raíz (#685)
         # #1131: la procedencia de una imagen de una página acompaña a su imagen.
-        and not p.name.endswith(".webp.procedencia.json")
+        and not (
+            p.parent == real / "conoce" / "img"
+            and p.name.endswith(".webp.procedencia.json")
+            and p.with_name(p.name.removesuffix(".procedencia.json")).is_file()
+        )
     ]
     assert datos_fuera == []
 

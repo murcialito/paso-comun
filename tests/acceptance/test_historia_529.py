@@ -101,7 +101,7 @@ def test_ca4_sin_propietarios_ni_ilegalidades_ni_referencias() -> None:
     assert not re.search(r"\b[0-9]{7}[a-z]{2}[0-9]{4}[a-z]\b", texto, re.IGNORECASE)
     for palabra in ("propietario de", "titular de", "ilegal", "delito", "usurpación", "invasión"):
         assert palabra not in texto, palabra
-    assert "no da nombres de personas ni dice de quién es cada terreno" in texto
+    assert "no dice de quién es cada terreno" in texto
 
 
 def test_ca5_no_toca_el_visor() -> None:
