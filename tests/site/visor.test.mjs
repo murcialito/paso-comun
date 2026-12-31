@@ -11200,13 +11200,13 @@ const INDICE_865 = {
     capas: { vias_pecuarias: `vias_pecuarias/${m.ine}.geojson`, camino_actual: `camino_actual/${m.ine}.geojson`, discrepancias: `discrepancias/${m.ine}.geojson`, candidatos: `candidatos/${m.ine}.geojson` },
   })),
 };
-function cargador865() {
+function cargador865(vias = VIAS_865) {
   const pedidas = [];
   const cargar = async (ruta) => {
     const rel = ruta.replace(/^datos\//, "");
     pedidas.push(rel);
     if (rel === "indice.json") return INDICE_865;
-    if (rel === "vias.json") return VIAS_865;
+    if (rel === "vias.json") return vias;
     if (rel === "cobertura.geojson") return { type: "FeatureCollection", features: [] };
     if (rel.startsWith("kit/") || rel.startsWith("inventario")) throw new Error("HTTP 404");
     const ine = rel.match(/(\d{5})\.geojson$/)?.[1];
@@ -11222,16 +11222,16 @@ function cargador865() {
 const TEXTOS_RUTA_865 = Object.freeze({ ...CONFIG.textos.ruta, cargando: CONFIG.textos.cargando, error: CONFIG.textos.errorCapa, sinSituar: null, sinSituarUno: null, sinResultados: null });
 
 // #1108: el estado de los caminos nace apagado; salvo `encendido: false`, se enciende para ver la cinta.
-async function conRuta({ enlace = {}, textos = TEXTOS_RUTA_865, encendido = true, ejes = false, ejesRotos = false } = {}) {
-  const { cargar: base, pedidas } = cargador865();
+async function conRuta({ enlace = {}, textos = TEXTOS_RUTA_865, encendido = true, ejes = false, ejesRotos = false, ejesJson = null, contactos = false, vias = VIAS_865 } = {}) {
+  const { cargar: base, pedidas } = cargador865(vias);
   // #1150: `ejes.json` sintético, solo si el test lo pide.
   const cargar = async (ruta) => {
     if (!ruta.endsWith("ejes.json")) return base(ruta);
     pedidas.push(ruta);
     if (ejesRotos) throw new Error("404");
-    return EJES_1150;
+    return ejesJson ?? EJES_1150;
   };
-  const conEjes = ejes || ejesRotos;
+  const conEjes = ejes || ejesRotos || contactos;
   const mapa = crearMapaDoble();
   mapa.ponerPaleta = (p) => (mapa.r.paletas = [...(mapa.r.paletas ?? []), p]);
   mapa.ponerEtiquetas = (e) => (mapa.r.etiquetas = e);
@@ -11249,7 +11249,17 @@ async function conRuta({ enlace = {}, textos = TEXTOS_RUTA_865, encendido = true
   const ctl = crearControlador({
     mapa, cargarJson: cargar, vista, config, modos: modosDe(MODOS),
     ruta: { tramosDeCinta: cintaMod.tramosDeCinta, longitudKm: cintaMod.longitudKm, vista: ruta.vista, textos },
-    ejes: conEjes ? { validar: ejeMod.validarEjes, extremos: ejeMod.extremosDeVia, rotulo: (e) => ejeMod.rotuloDeExtremo(e, T1150) } : null,
+    ejes: conEjes
+      ? {
+          validar: ejeMod.validarEjes,
+          extremos: ejeMod.extremosDeVia,
+          rotulo: (e) => ejeMod.rotuloDeExtremo(e, T1150),
+          // #1151: solo si el test lo pide (con la marca de los textos).
+          contactos: contactos
+            ? { validar: ejeMod.validarContactos, punto: ejeMod.puntoEnKm, central: ejeMod.kmCentral, rotulo: (c, eje, nombre, fuera) => ejeMod.rotuloDeContacto(c, eje, nombre, fuera, configMod.RECORRE_CONTACTOS_TEXTOS) }
+            : null,
+        }
+      : null,
     alCambiarEnlace: (e) => enlaces.push(e),
   });
   await ctl.iniciar(enlace);
@@ -14158,4 +14168,170 @@ test("H1150: mirando otra cosa siguiendo se avisa, y volver a la posición la si
   leaflet.eventos.dragstart();
   mapa.quitarPosicion();
   assert.deepEqual(sueltas, [true, false, true, false]);
+});
+
+// --- historia #1151: con qué otras vías pecuarias se cruza o se junta -------------------------
+const T1151 = configMod.RECORRE_CONTACTOS_TEXTOS;
+const TEXTOS_1151 = Object.freeze({ ...TEXTOS_1150, contactos: T1151 });
+const ejeDe = (via, n, tipo, puntos, km, extra = {}) => {
+  const f = ejeSintetico(n, tipo, puntos, km);
+  return { ...f, properties: { ...f.properties, via, ...extra } };
+};
+const lado = (via, n, desde, hasta = desde) => ({ via, n, km: [desde, hasta] });
+// VIA_EJE: el eje de #1150 (principal este-oeste de 2000 m y ramal de 600 m). VIA_SIN_INDICIOS: un
+// principal norte-sur de 600 m que lo cruza en su km 640.
+const EJES_1151 = {
+  ...EJES_1150,
+  features: [...EJES_1150.features, ejeDe(VIA_SIN_INDICIOS, 0, "principal", [en(640, -300), en(640, 300)], [0, 600])],
+  contactos: [
+    { a: lado(VIA_EJE, 0, 640), b: lado(VIA_SIN_INDICIOS, 0, 300) },
+    { a: lado(VIA_EJE, 0, 1400, 1700), b: lado(VIA_SIN_INDICIOS, 0, 0, 300) },
+    { a: lado(VIA_EJE, 1, 300), b: lado(VIA_SIN_INDICIOS, 0, 100) },
+    { a: lado(VIA_EJE, 9, 1), b: lado(VIA_SIN_INDICIOS, 0, 1) }, // eje que no existe
+    { a: lado(VIA_EJE, 0, 1), b: lado(VIA_EJE, 1, 1) }, // la misma vía
+    { a: lado(VIA_EJE, 0, -1), b: lado(VIA_SIN_INDICIOS, 0, 1) }, // km negativo
+    { a: lado(VIA_EJE, 0, 1, 2500), b: lado(VIA_SIN_INDICIOS, 0, 1) }, // más allá del eje
+    { a: { via: VIA_EJE, n: 0 }, b: lado(VIA_SIN_INDICIOS, 0, 1) },
+  ],
+};
+const contactosDe1151 = () => ejeMod.validarContactos(EJES_1151, ejeMod.validarEjes(EJES_1151));
+const conContactos = (via, extra = {}) => conRuta({ ...enlaceVia(via), ejesJson: EJES_1151, contactos: true, ...extra });
+function tarjeta1151(modelo, acciones = {}) {
+  const { doc } = vistaRutaFalsa(TEXTOS_1151);
+  const r = crearVistaRuta({ documento: doc, raiz: doc.raiz, textos: TEXTOS_1151, logica: cintaMod, acciones });
+  r.poner(modelo);
+  return { doc, vista: r, ver: (c) => todos(doc.raiz, clase(c)), texto: () => textoDe(doc.raiz) };
+}
+
+test("H1151 CA4: validarContactos reparte cada contacto a sus dos vías, por km, y descarta lo que no vale", () => {
+  const porVia = contactosDe1151();
+  assert.deepEqual(porVia.get(VIA_EJE), [
+    { otra: VIA_SIN_INDICIOS, nOtra: 0, n: 1, desdeM: 300, hastaM: 300 },
+    { otra: VIA_SIN_INDICIOS, nOtra: 0, n: 0, desdeM: 640, hastaM: 640 },
+    { otra: VIA_SIN_INDICIOS, nOtra: 0, n: 0, desdeM: 1400, hastaM: 1700 },
+  ]);
+  assert.deepEqual(porVia.get(VIA_SIN_INDICIOS).map((c) => [c.desdeM, c.hastaM, c.nOtra]), [[0, 300, 0], [100, 100, 1], [300, 300, 0]]);
+  assert.equal(ejeMod.validarContactos({ ...EJES_1151, contactos: undefined }, ejeMod.validarEjes(EJES_1151)), null, "sin la clave");
+  assert.equal(ejeMod.validarContactos(EJES_1151, null), null);
+  assert.deepEqual([...ejeMod.validarContactos({ ...EJES_1151, contactos: [] }, ejeMod.validarEjes(EJES_1151)).keys()], []);
+});
+
+test("H1151 CA4: la vía elegida lista con qué vías se cruza o se junta, por km; ramal e intervalo lo dicen", async () => {
+  const r = await conContactos(VIA_EJE);
+  assert.deepEqual(r.ultimo().contactos.map((c) => c.texto), [
+    "Colada sintética Abierta · km aproximado 0,3 del ramal",
+    "Colada sintética Abierta · km aproximado 0,6",
+    "Colada sintética Abierta · del km aproximado 1,4 al 1,7",
+  ]);
+  const t = tarjeta1151(r.ultimo());
+  const [bloque] = t.ver("pc-ruta__contactos");
+  assert.equal(bloque.tagName, "details", "un desplegable nativo: se abre con Intro o Espacio");
+  assert.equal(t.ver("pc-ruta__contactos-titulo")[0].tagName, "summary");
+  assert.equal(t.ver("pc-ruta__contactos-titulo")[0].textContent, `${T1151.titulo} (3)`);
+  assert.equal(t.ver("pc-ruta__contacto").length, 3);
+  assert.ok(t.texto().includes(T1151.aviso));
+  // La otra vía dice el suyo, también sin geolocalización (no se ha seguido la posición).
+  const otra = await conContactos(VIA_SIN_INDICIOS);
+  assert.deepEqual(otra.ultimo().contactos.map((c) => c.texto), [
+    "Vereda sintética del Norte · del km aproximado 0,0 al 0,3",
+    "Vereda sintética del Norte · km aproximado 0,1",
+    "Vereda sintética del Norte · km aproximado 0,3",
+  ]);
+  const parte = ejeMod.validarEjes({ ...EJES_1150, features: [ejeSintetico(2, "parte", [en(0, 900), en(800, 900)], [0, 800])] }).get(VIA_EJE)[0];
+  assert.equal(ejeMod.rotuloDeContacto({ desdeM: 450, hastaM: 450 }, parte, "Otra", false, T1151).texto, "Otra · km aproximado 0,5 de una parte separada");
+  assert.equal(ejeMod.rotuloDeContacto({ desdeM: 0, hastaM: 450 }, parte, "Otra", false, T1151).texto, "Otra · del km aproximado 0,0 al 0,5 de una parte separada");
+});
+
+test("H1151 CA4: sin contactos lo dice en una línea; sin eje, sin la clave, con el fichero roto o sin marca no sale", async () => {
+  const sola = { ...EJES_1151, contactos: [] };
+  const r = await conContactos(VIA_EJE, { ejesJson: sola });
+  assert.deepEqual(r.ultimo().contactos, []);
+  const t = tarjeta1151(r.ultimo());
+  assert.equal(t.ver("pc-ruta__contactos-ninguno")[0].textContent, T1151.ninguno);
+  assert.equal(t.ver("pc-ruta__contacto").length, 0);
+  assert.equal((await conContactos(VIA_SIN_EJE)).ultimo().contactos, null, "sin eje");
+  const sinClave = await conContactos(VIA_EJE, { ejesJson: { ...EJES_1151, contactos: undefined } });
+  assert.equal(sinClave.ultimo().contactos, null, "sin la clave");
+  assert.equal(sinClave.ultimo().extremos.length, 2, "Recorre sigue como hoy");
+  const roto = await conContactos(VIA_EJE, { ejesRotos: true });
+  assert.equal(roto.ultimo().contactos, null);
+  const sinMarca = await conRuta({ ...enlaceVia(VIA_EJE), ejesJson: EJES_1151, ejes: true });
+  assert.equal(sinMarca.ultimo().contactos, null, "sin los textos con marca");
+  assert.equal(tarjeta1151(sinClave.ultimo()).ver("pc-ruta__contactos").length, 0);
+  // Sin textos con marca la vista no pinta el bloque aunque el modelo lo traiga.
+  const sinTextos = tarjeta1147(r.ultimo());
+  assert.equal(sinTextos.ver("pc-ruta__contactos").length, 0);
+});
+
+test("H1151 CA5: cada entrada centra el mapa en su km (marca puntual) o elige la otra vía; nada se dibuja", async () => {
+  const r = await conContactos(VIA_EJE);
+  const puestos = [];
+  r.mapa.ponerExtremo = (lonlat, texto) => puestos.push([lonlat, texto]);
+  assert.equal(r.ctl.irAContacto(1), true);
+  assert.equal(puestos.length, 1);
+  const [[lon, lat], marca] = puestos[0];
+  assert.ok(Math.abs(lon - en(640)[0]) < 1e-9 && Math.abs(lat - LAT0) < 1e-9, "en el km 640 del eje propio");
+  assert.equal(marca, "Colada sintética Abierta · km 0,6");
+  assert.equal(r.vista.anuncios.at(-1), "Colada sintética Abierta · km aproximado 0,6");
+  assert.equal(r.ctl.irAContacto(9), false);
+  // En un intervalo, el km central; en el ramal, sobre el ramal.
+  r.ctl.irAContacto(2);
+  assert.ok(Math.abs(puestos.at(-1)[0][0] - en(1550)[0]) < 1e-9);
+  r.ctl.irAContacto(0);
+  assert.ok(Math.abs(puestos.at(-1)[0][1] - en(500, 300)[1]) < 1e-9);
+  const pulsados = [];
+  const t = tarjeta1151(r.ultimo(), { alIrContacto: (i) => pulsados.push(["ver", i]), alElegirContacto: (i) => pulsados.push(["elegir", i]) });
+  t.ver("pc-ruta__contacto-ver")[1].disparar("click");
+  t.ver("pc-ruta__contacto-elegir")[2].disparar("click");
+  assert.deepEqual(pulsados, [["ver", 1], ["elegir", 2]]);
+  assert.equal(t.ver("pc-ruta__contacto-elegir")[0].textContent, "Elegir Colada sintética Abierta");
+  assert.equal(t.ver("pc-ruta__contacto-ver")[0].getAttribute("type"), "button");
+  assert.ok(t.ver("pc-ruta__contacto-ver")[0].getAttribute("aria-label").startsWith(`${T1151.verEnMapa}: `));
+  assert.equal(await r.ctl.elegirContacto(1), true);
+  assert.equal(r.ultimo().elegida.id, VIA_SIN_INDICIOS, "por el flujo de elección de siempre");
+  assert.equal(r.ultimo().contactos.length, 3);
+  // El mapa no conoce los contactos ni el eje: solo la marca puntual de siempre.
+  assert.equal(/contacto|ejes\.json|validarEjes/.test(readFileSync(join(SITE_DIR, "mapa.js"), "utf8")), false);
+  assert.equal(/LineString|polyline|geoJSON|fetch/.test(readFileSync(join(SITE_DIR, "eje.js"), "utf8")), false);
+});
+
+test("H1151 CA6: un contacto con su km fuera de la zona analizada se muestra y lo dice", async () => {
+  const vias = {
+    ...VIAS_865,
+    vias: VIAS_865.vias.map((v) =>
+      v.id === VIA_EJE ? { ...v, fuera_ambito_km_m: [[1500, 2000]], ejes_secundarios: [{ n: 1, tipo: "ramal", sale_de: 0, km_empalme_m: 500, longitud_eje_m: 600, fuera_ambito_km_m: [] }] } : v,
+    ),
+  };
+  const r = await conContactos(VIA_EJE, { vias });
+  assert.deepEqual(r.ultimo().contactos.map((c) => c.fuera), [null, null, T1151.fuera], "el central del intervalo (1550) cae fuera");
+  const t = tarjeta1151(r.ultimo());
+  assert.equal(t.ver("pc-ruta__contacto").length, 3);
+  assert.equal(t.ver("pc-ruta__contacto-fuera").length, 1);
+  assert.ok(t.ver("pc-ruta__contacto-fuera")[0].textContent.includes(T1151.fuera));
+});
+
+test("H1151 CA8: la lista va tras los extremos, es una lista de botones y no se rehace si nada cambia", async () => {
+  const r = await conContactos(VIA_EJE);
+  const t = tarjeta1151(r.ultimo());
+  const via = buscar(t.doc.raiz, clase("pc-ruta__via"));
+  const orden = via.children.map((n) => n.className);
+  assert.ok(orden.indexOf("pc-ruta__extremos") < orden.indexOf("pc-ruta__contactos"), "no tapa los extremos");
+  assert.equal(t.ver("pc-ruta__contactos-lista")[0].tagName, "ul");
+  const [bloque] = t.ver("pc-ruta__contactos");
+  bloque.open = true;
+  bloque.disparar("toggle");
+  t.vista.poner({ ...r.ultimo(), contactos: [...r.ultimo().contactos] });
+  assert.equal(t.ver("pc-ruta__contactos")[0], bloque, "misma firma: no se repinta");
+  t.vista.poner({ ...r.ultimo(), apagado: !r.ultimo().apagado });
+  assert.notEqual(t.ver("pc-ruta__contactos")[0].getAttribute("open"), null, "sigue abierto al repintar");
+});
+
+test("H1151: puntoEnKm interpola sobre el eje publicado y se queda en sus extremos", () => {
+  const [principal] = ejesDe1150();
+  assert.deepEqual(ejeMod.puntoEnKm(principal, 0), en(0));
+  assert.deepEqual(ejeMod.puntoEnKm(principal, -5), en(0));
+  assert.deepEqual(ejeMod.puntoEnKm(principal, 9999), en(2000));
+  const medio = ejeMod.puntoEnKm(principal, 1250); // en el hueco: sobre el segmento recto
+  assert.ok(Math.abs(medio[0] - en(1250)[0]) < 1e-9);
+  assert.equal(ejeMod.kmCentral({ desdeM: 100, hastaM: 300 }), 200);
 });

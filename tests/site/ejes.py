@@ -5,6 +5,10 @@ si y solo si tiene eje principal en `ejes.json`; las longitudes y los `ejes_secu
 coinciden; el último km de cada línea es su longitud (a 0,1 m); los km crecen y cada hueco cae
 dentro de su línea. Lo usan los tests de aceptación de #1148 y los de sus hermanas (#1150,
 #1151).
+
+Desde #1151 (ADR 0185), `assert_published_contacts`: cada lado de cada contacto apunta a una vía
+publicada con eje (ni anejo ni sin eje) y a una línea que existe, las dos vías son distintas y
+van en orden, no hay contactos repetidos y los km caen dentro de la longitud de su eje.
 """
 
 from __future__ import annotations
@@ -73,3 +77,44 @@ def _assert_line(feature: dict[str, Any]) -> None:
         assert props["huecos"] == [], where
     else:
         assert props["sale_de"] is None and props["km_empalme_m"] is None, where
+
+
+def assert_published_contacts(datos: Path = DATOS) -> int:
+    """Invariantes de `contactos` (#1151, CA3); devuelve cuántos hay."""
+    vias, ejes = load(datos)
+    routes = {via["id"]: via for via in vias["vias"]}
+    lengths = {
+        (f["properties"]["via"], f["properties"]["n"]): f["properties"]["longitud_eje_m"]
+        for f in ejes["features"]
+    }
+    contacts = ejes["contactos"]
+    assert isinstance(contacts, list)
+    seen: set[str] = set()
+    keys = []
+    for contact in contacts:
+        assert set(contact) == {"a", "b"}, contact
+        for side in (contact["a"], contact["b"]):
+            assert set(side) == {"via", "n", "km"}, side
+            via = routes.get(side["via"])
+            assert via is not None, side
+            assert via["longitud_eje_m"] is not None, side  # los anejos tampoco tienen eje
+            length = lengths.get((side["via"], side["n"]))
+            assert length is not None, side
+            start, end = side["km"]
+            assert 0.0 <= start <= end <= length, side
+        assert contact["a"]["via"] < contact["b"]["via"], contact
+        key = json.dumps(contact, sort_keys=True)
+        assert key not in seen, contact
+        seen.add(key)
+        keys.append(
+            (
+                contact["a"]["via"],
+                contact["b"]["via"],
+                contact["a"]["n"],
+                contact["a"]["km"][0],
+                contact["b"]["n"],
+                contact["b"]["km"][0],
+            )
+        )
+    assert keys == sorted(keys)
+    return len(contacts)

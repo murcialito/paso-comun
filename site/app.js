@@ -42,6 +42,8 @@ import {
   RECORRE_VIA_TEXTOS_VALIDACION,
   RECORRE_KM_TEXTOS,
   RECORRE_KM_TEXTOS_VALIDACION,
+  RECORRE_CONTACTOS_TEXTOS,
+  RECORRE_CONTACTOS_TEXTOS_VALIDACION,
   RECORRIDO_TEXTOS_VALIDACION,
   RUTA_PENDIENTES,
   RUTA_PENDIENTES_VALIDACION,
@@ -49,7 +51,16 @@ import {
   RUTA_EJES_SECUNDARIOS_VALIDACION,
 } from "./config.js";
 import * as cinta from "./cinta.js";
-import { extremosDeVia, kmDePosicion, rotuloDeExtremo, validarEjes } from "./eje.js";
+import {
+  extremosDeVia,
+  kmCentral,
+  kmDePosicion,
+  puntoEnKm,
+  rotuloDeContacto,
+  rotuloDeExtremo,
+  validarContactos,
+  validarEjes,
+} from "./eje.js";
 import { modeloCortina, posicionAClip, valorDeCortina } from "./cortina.js";
 import { crearControlador } from "./controlador.js";
 import { escribirEnlace, leerEnlace, normalizarEnlace } from "./enlace.js";
@@ -253,6 +264,8 @@ const textosRuta = Object.freeze({
   fuera: CONFIG.fichaVia.pocoAnalizada?.fuera ?? null,
   // #1150: extremos y km, solo con su marca.
   km: RECORRE_KM_TEXTOS_VALIDACION === null ? null : RECORRE_KM_TEXTOS,
+  // #1151: con qué otras vías se cruza o se junta, solo con su marca (y con la del km).
+  contactos: RECORRE_CONTACTOS_TEXTOS_VALIDACION === null || RECORRE_KM_TEXTOS_VALIDACION === null ? null : RECORRE_CONTACTOS_TEXTOS,
 });
 const raizRuta = document.getElementById("ruta");
 const vistaRuta = raizRuta
@@ -268,6 +281,8 @@ const vistaRuta = raizRuta
         alVerFichaVia: (origen) => controlador?.verFichaVia(origen),
         alRecorrerCercana: (id) => controlador?.elegirViaCercana(id).then((ok) => ok && vistaRuta.enfocarVia()),
         alIrExtremo: (i) => controlador?.irAExtremo(i),
+        alIrContacto: (i) => controlador?.irAContacto(i), // #1151
+        alElegirContacto: (i) => controlador?.elegirContacto(i),
       },
     })
   : null;
@@ -301,7 +316,21 @@ controlador = crearControlador({
   ejes:
     textosRuta.km === null
       ? null
-      : { validar: validarEjes, extremos: extremosDeVia, rotulo: (e) => rotuloDeExtremo(e, textosRuta.km) },
+      : {
+          validar: validarEjes,
+          extremos: extremosDeVia,
+          rotulo: (e) => rotuloDeExtremo(e, textosRuta.km),
+          // #1151: los contactos con otras vías van en el mismo fichero; sin su marca, no se miran.
+          contactos:
+            textosRuta.contactos === null
+              ? null
+              : {
+                  validar: validarContactos,
+                  punto: puntoEnKm,
+                  central: kmCentral,
+                  rotulo: (c, eje, nombre, fuera) => rotuloDeContacto(c, eje, nombre, fuera, textosRuta.contactos),
+                },
+        },
   mapa,
   recorridos,
   historia:

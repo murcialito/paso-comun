@@ -11,6 +11,7 @@ from parcel_intel.adapters.published_layers.index import PublishedLayerError
 from parcel_intel.domain import published_axis as pa
 from parcel_intel.domain.livestock_trail_route import RouteSet, build_routes
 from parcel_intel.domain.published_axis import PublishedAxisLine, PublishedRouteAxis
+from parcel_intel.domain.trail_contacts import ContactSide, ContactSummary, TrailContact
 from tests.domain.test_livestock_trail_route import WIDE, layer, piece
 
 X, Y = 460000.0, 4436000.0
@@ -148,3 +149,103 @@ def test_preparar_no_toca_lo_publicado_hasta_colocar(tmp_path: Path) -> None:
         "ejes.json.procedencia.json",
     ]
     assert json.loads((tmp_path / "ejes.json").read_text(encoding="utf-8"))
+
+
+# --- contactos entre vías (historia #1151, ADR 0185) ----------------------------------------
+
+
+def _with_contacts(*contacts: TrailContact) -> RouteSet:
+    routes = _routes(
+        PublishedRouteAxis("vp-2804301", (_line(0), _line(1))),
+        PublishedRouteAxis("vp-2804303", (_line(0),)),
+    )
+    return replace(
+        routes,
+        contacts=contacts,
+        contact_summary=ContactSummary(
+            pairs_checked=3, pairs_in_contact=1, contacts=len(contacts), discarded_points=2
+        ),
+    )
+
+
+def _contact(a_km: tuple[float, float], b_km: tuple[float, float], a_n: int = 0) -> TrailContact:
+    return TrailContact(ContactSide("vp-2804301", a_n, *a_km), ContactSide("vp-2804303", 0, *b_km))
+
+
+def test_sin_contactos_lista_vacia(tmp_path: Path) -> None:
+    published = sink.JsonLivestockTrailAxisSink(tmp_path).publish(_routes())
+    document = json.loads((tmp_path / "ejes.json").read_text(encoding="utf-8"))
+    assert document["contactos"] == [] and published.contacts == 0
+    sidecar = json.loads((tmp_path / "ejes.json.procedencia.json").read_text(encoding="utf-8"))
+    assert sidecar["contactos"]["contactos"] == 0
+    assert sidecar["contactos"]["parejas_comprobadas"] == 0
+
+
+def test_contactos_ordenados_con_lista_blanca_y_procedencia(tmp_path: Path) -> None:
+    routes = _with_contacts(
+        _contact((900.0, 900.0), (5.0, 5.0)), _contact((10.0, 300.0), (0.0, 290.0), a_n=1)
+    )
+    published = sink.JsonLivestockTrailAxisSink(tmp_path).publish(routes)
+    assert published.contacts == 2
+    document = json.loads((tmp_path / "ejes.json").read_text(encoding="utf-8"))
+    assert document["contactos"] == [
+        {
+            "a": {"via": "vp-2804301", "n": 0, "km": [900.0, 900.0]},
+            "b": {"via": "vp-2804303", "n": 0, "km": [5.0, 5.0]},
+        },
+        {
+            "a": {"via": "vp-2804301", "n": 1, "km": [10.0, 300.0]},
+            "b": {"via": "vp-2804303", "n": 0, "km": [0.0, 290.0]},
+        },
+    ]
+    for contact in document["contactos"]:
+        assert set(contact) == sink.CONTACT_KEYS
+        assert all(set(contact[s]) == sink.CONTACT_SIDE_KEYS for s in ("a", "b"))
+    block = json.loads((tmp_path / "ejes.json.procedencia.json").read_text(encoding="utf-8"))[
+        "contactos"
+    ]
+    assert set(block) == sink.CONTACT_SIDECAR_KEYS
+    assert block["metodo"] == "contacto_franjas@1"
+    assert (block["tolerancia_m"], block["muestreo_m"], block["agrupado_m"]) == (5.0, 2.0, 200.0)
+    assert (block["distancia_eje_max_m"], block["preferencia_principal_m"]) == (100.0, 5.0)
+    assert (block["parejas_comprobadas"], block["parejas_en_contacto"]) == (3, 1)
+    assert (block["contactos"], block["puntos_descartados"]) == (2, 2)
+    assert sink.axes_to_texts(routes) == sink.axes_to_texts(
+        replace(routes, contacts=tuple(reversed(routes.contacts)))
+    )
+
+
+@pytest.mark.parametrize(
+    "contact",
+    [
+        _contact((0.0, 0.0), (0.0, 0.0), a_n=7),  # eje que no existe
+        _contact((0.0, 1000.2), (0.0, 0.0)),  # más allá de la longitud
+        _contact((-0.1, 0.0), (0.0, 0.0)),
+        _contact((20.0, 10.0), (0.0, 0.0)),  # desde > hasta
+        TrailContact(
+            ContactSide("vp-2804303", 0, 1.0, 1.0), ContactSide("vp-2804301", 0, 1.0, 1.0)
+        ),
+        TrailContact(
+            ContactSide("vp-2804302", 0, 1.0, 1.0), ContactSide("vp-2804303", 0, 1.0, 1.0)
+        ),
+    ],
+)
+def test_contactos_no_validos_no_se_escriben(contact: TrailContact, tmp_path: Path) -> None:
+    with pytest.raises(PublishedLayerError):
+        sink.JsonLivestockTrailAxisSink(tmp_path).publish(_with_contacts(contact))
+    assert not (tmp_path / "ejes.json").exists()
+
+
+def test_contacto_repetido_no_se_escribe(tmp_path: Path) -> None:
+    contact = _contact((1.0, 1.0), (2.0, 2.0))
+    with pytest.raises(PublishedLayerError, match="repetido"):
+        sink.JsonLivestockTrailAxisSink(tmp_path).publish(_with_contacts(contact, contact))
+
+
+def test_el_tope_cuenta_los_contactos(tmp_path: Path) -> None:
+    routes = _with_contacts(*(_contact((float(k), float(k)), (0.0, 0.0)) for k in range(200)))
+    size = len(sink.axes_to_texts(routes)[0].encode("utf-8"))
+    without = len(sink.axes_to_texts(_routes())[0].encode("utf-8"))
+    with pytest.raises(PublishedLayerError, match="tope"):
+        sink.JsonLivestockTrailAxisSink(tmp_path, size_limit_bytes=size - 1).publish(routes)
+    assert size > without
