@@ -32,7 +32,7 @@ from parcel_intel.domain.public_card import BANNED_WORDS, TextValidation
 from tests.marcas import assert_referencia_aprobacion
 from tests.site.nodo import SITE, assert_node_tests_pass
 
-pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publicado")]
+pytestmark = pytest.mark.acceptance
 
 ROOT = Path(__file__).resolve().parents[2]
 CURATED = ROOT / "curated" / "inventario" / "estado.json"
@@ -54,7 +54,7 @@ def _write(tmp_path: Path, municipios: list[dict[str, object]]) -> Path:
     return path
 
 
-def _seven(**overrides: Mapping[str, object]) -> list[dict[str, object]]:
+def _ambito(**overrides: Mapping[str, object]) -> list[dict[str, object]]:
     return [
         {"ine": ine, "estado": "sin_localizar", "fecha": "2026-11-25", **overrides.get(ine, {})}
         for ine in HITO_MUNICIPALITY_CODES
@@ -72,8 +72,8 @@ def _assert_fails_without_writing(
 
 
 def test_ca1_publicar_inventario_escribe_fichero_y_procedencia(tmp_path: Path) -> None:
-    """CA1. Dado `curated/inventario/estado.json` con los 7 municipios del ámbito en
-    `sin_localizar` y fecha 2026-11-25, cuando se ejecuta `publicar-inventario --ambito`,
+    """CA1. Dado `curated/inventario/estado.json` con los municipios del ámbito en
+    `sin_localizar` con su fecha de búsqueda, cuando se ejecuta `publicar-inventario --ambito`,
     entonces se escribe `site/datos/inventario.json` (con su `.procedencia.json`: fuente, URL del
     fichero curado, fecha y licencia del dato propio, método y marca de los textos) con una
     entrada por municipio (`ine`, `nombre`, `estado`, `fecha`, `enlace` solo si `publicado`,
@@ -117,10 +117,10 @@ def test_ca2_publicado_exige_fecha_y_enlace_https(
         ),
     ]
     for override, reason in cases:
-        curated = _write(tmp_path, _seven(**{first: override}))
+        curated = _write(tmp_path, _ambito(**{first: override}))
         _assert_fails_without_writing(tmp_path, curated, capsys, f"municipio 1: {reason}")
     ok = _write(
-        tmp_path, _seven(**{first: {"estado": "publicado", "enlace": "https://example.org/i"}})
+        tmp_path, _ambito(**{first: {"estado": "publicado", "enlace": "https://example.org/i"}})
     )
     out = tmp_path / "ok"
     assert _run("--ambito", "--curated", str(ok), "--salida", str(out)) == 0
@@ -135,10 +135,10 @@ def test_ca3_solicitado_exige_fecha_y_no_admite_enlace(
     solicitud y no admite enlace."""
     first = HITO_MUNICIPALITY_CODES[0]
     with_link = _write(
-        tmp_path, _seven(**{first: {"estado": "solicitado", "enlace": "https://example.org"}})
+        tmp_path, _ambito(**{first: {"estado": "solicitado", "enlace": "https://example.org"}})
     )
     _assert_fails_without_writing(tmp_path, with_link, capsys, "municipio 1: enlace")
-    municipios = _seven(**{first: {"estado": "solicitado"}})
+    municipios = _ambito(**{first: {"estado": "solicitado"}})
     del municipios[0]["fecha"]
     _assert_fails_without_writing(
         tmp_path, _write(tmp_path, municipios), capsys, "municipio 1: falta fecha"
@@ -156,12 +156,12 @@ def test_ca4_rechazos_todo_o_nada_sin_repetir_valores(
     sale con 1). El motivo nombra campo y posición («municipio 3: estado») y cuenta las claves
     desconocidas sin nombrarlas; nunca repite un valor del fichero."""
     codes = HITO_MUNICIPALITY_CODES
-    bad_state = _seven(**{codes[2]: {"estado": "inexistente"}})
-    duplicated = _seven()
+    bad_state = _ambito(**{codes[2]: {"estado": "inexistente"}})
+    duplicated = _ambito()
     duplicated[1] = dict(duplicated[0])
-    outside = _seven()
+    outside = _ambito()
     outside[3]["ine"] = "28999"
-    ownership = _seven(**{codes[0]: {"titular": "Fulano", "referencia_catastral": "x"}})
+    ownership = _ambito(**{codes[0]: {"titular": "Fulano", "referencia_catastral": "x"}})
     cases = [
         (bad_state, "municipio 3: estado", "inexistente"),
         (duplicated, "municipio 2: ine repetido", None),
@@ -244,7 +244,7 @@ def test_ca7_el_indice_no_cambia(tmp_path: Path) -> None:
 def test_ca8_ambito_incompleto_falla(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """CA8. Dado un municipio del ámbito que falta en `estado.json`, cuando se publica, entonces
     falla (no se publica un inventario incompleto)."""
-    curated = _write(tmp_path, _seven()[1:])
+    curated = _write(tmp_path, _ambito()[1:])
     _assert_fails_without_writing(tmp_path, curated, capsys, "faltan municipios del ámbito")
 
 

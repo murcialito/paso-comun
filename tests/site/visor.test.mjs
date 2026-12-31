@@ -7592,11 +7592,11 @@ test("H524 CA3: cada estado jurídico con su texto y sus actos citados; sin dato
   assert.ok(textos.includes("Cita sin enlace"));
   assert.ok(!enlaces(nodo).some((a) => (a.getAttribute("href") ?? "").startsWith("javascript")));
   const sin = fichaVista524(VIAS524.vias[1]);
-  assert.ok(textosDe524(sin.nodo).includes("Sin datos de estado jurídico"));
-  // Presente pero vacío o sin forma: «Sin datos de estado jurídico», nunca omitido.
+  assert.ok(textosDe524(sin.nodo).includes("Sin datos de estado jurídico. Eso no significa que no exista una disposición: no la hemos localizado."));
+  // Presente pero vacío o sin forma: la frase de «sin datos», nunca omitido.
   for (const raro of [[], [null, 3, {}], "x"]) {
     const m = fichaVia({ ...VIAS524.vias[0], estado_juridico: raro }, NOMBRES405, "x", CONFIG);
-    assert.deepEqual(m.estadoJuridico, [{ texto: "Sin datos de estado jurídico", actos: [] }]);
+    assert.deepEqual(m.estadoJuridico, [{ texto: "Sin datos de estado jurídico. Eso no significa que no exista una disposición: no la hemos localizado.", actos: [] }]);
   }
 });
 
@@ -10270,7 +10270,7 @@ const { rotuloConConfianza } = controladorMod;
 const CAMINOS = MODOS.find((m) => m.id === "cuida");
 const LC = CONFIG.textos.leyendaConfianza;
 const norm866 = (t) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-const FRASE_CONFIANZA = "La confianza indica cuánta evidencia hay detrás de cada tramo por comprobar. No es un dictamen.";
+const FRASE_CONFIANZA = "La confianza dice cómo de clara es la diferencia entre las fuentes. No es un dictamen.";
 const CONV_FUENTES = {
   ...copia(CONV),
   filas: [
@@ -13808,4 +13808,14 @@ test("H1147 CA5: sin geolocalización o sin permiso, la tarjeta sigue entera y s
   assert.notEqual(t.ver("pc-ruta__seguir")[0].getAttribute("disabled"), null);
   assert.equal(t.ver("pc-ruta__ficha").length, 1);
   assert.equal(t.ver("pc-cinta").length >= 1, true);
+});
+
+test("H1146 CA4: la frase completa solo si ningún tramo de la vía tiene estado", () => {
+  const larga = CONFIG.fichaVia.textos.estadoSinDatos;
+  const sinDatos = { estado: "sin_datos", texto: "Sin datos de estado jurídico", actos: [] };
+  const otro = { estado: "clasificada", texto: "Clasificada", actos: [] };
+  const de = (estado_juridico) =>
+    fichaVia({ ...VIAS524.vias[0], estado_juridico }, NOMBRES405, "x", CONFIG).estadoJuridico.map((e) => e.texto);
+  assert.deepEqual(de([sinDatos]), [larga]);
+  assert.deepEqual(de([sinDatos, otro]), ["Sin datos de estado jurídico", "Clasificada"]);
 });

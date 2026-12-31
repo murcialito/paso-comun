@@ -134,10 +134,12 @@ def medir_ficha(
     return _medir(chrome, consulta, perfil, _ARNES, sustituir)
 
 
-def medir_botones_via(chrome: str, ine: str, trozo: str, perfil: Path) -> dict[str, float]:
+def medir_botones_via(
+    chrome: str, ine: str, trozo: str, perfil: Path, sustituir: dict[str, Path] | None = None
+) -> dict[str, float]:
     """Alto real, a 375 px, de los botones de la tarjeta de Conoce y de la ficha de una vía con
     su lista de tramos desplegada (#1129, CA8), y `desborde` horizontal."""
-    return _medir(chrome, f"municipio={ine}&tramo={trozo}", perfil, _ARNES_VIA, None)
+    return _medir(chrome, f"municipio={ine}&tramo={trozo}", perfil, _ARNES_VIA, sustituir)
 
 
 def _medir(
