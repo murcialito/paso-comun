@@ -1009,6 +1009,8 @@ export const CONFIG = Object.freeze({
       cargando: "Cargando…",
       kit: "Kit de campo",
       lista: "Tramos por comprobar de {municipio}",
+      comoCuidar: "Cómo cuidar los caminos",
+      comoCuidarRuta: "cuidar/",
     }),
     // Historia #1129: resumen del municipio (Conoce), tramos en la ficha de vía y ejemplo del
     // buscador de vías (huella en `MUNICIPIO_TEXTOS_VALIDACION`).
