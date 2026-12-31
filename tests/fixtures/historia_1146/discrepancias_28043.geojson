@@ -1,0 +1,1195 @@
+{
+ "features": [
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      -3.568347,
+      40.064765
+     ],
+     [
+      -3.568333,
+      40.064775
+     ],
+     [
+      -3.568048,
+      40.064949
+     ],
+     [
+      -3.567949,
+      40.064998
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "246f03b8342aee9e",
+   "properties": {
+    "aviso": "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es una marca automática, con la confianza indicada, que debe contrastarse con la administración competente.",
+    "aviso_omision": null,
+    "confianza": "media",
+    "convergencia": {
+     "aviso": "Esta tabla recoge qué fuentes muestran un trazado cerca de este tramo y de qué año. No dice quién tiene razón ni si el camino es público: eso solo lo puede decidir la administración competente. Cada fuente tiene su propia precisión y puede estar desactualizada.",
+     "criterio": "discrepancia_trazados v5",
+     "filas": [
+      {
+       "anio": "año no declarado",
+       "atribucion": [
+        "CC BY 4.0 Comunidad de Madrid. Cartografía informativa, no es un deslinde."
+       ],
+       "enlaces": [],
+       "fecha_consulta": "2026-11-27",
+       "fuente": "via_pecuaria_oficial",
+       "rotulo": "Vía pecuaria oficial",
+       "texto": "Aparece",
+       "tipo_evidencia": "trazado",
+       "valor": "aparece"
+      },
+      {
+       "anio": "2017–2026",
+       "atribucion": [
+        "Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional"
+       ],
+       "enlaces": [],
+       "fecha_consulta": "2026-11-27",
+       "fuente": "ign_red_transporte",
+       "rotulo": "Camino actual (IGN)",
+       "texto": "No aparece",
+       "tipo_evidencia": "trazado",
+       "valor": "no_aparece"
+      },
+      {
+       "anio": "año no declarado",
+       "atribucion": [
+        "Elaboración propia a partir de datos de la Dirección General del Catastro (licencia INSPIRE v1.0), consultados en la fecha indicada. No es un producto oficial del Catastro ni reproduce su dato original, carece de fehaciencia y puede haber cambiado desde la consulta."
+       ],
+       "enlaces": [],
+       "fecha_consulta": "2026-11-27",
+       "fuente": "catastro_vt",
+       "rotulo": "Catastro: vía de comunicación",
+       "texto": "No aparece",
+       "tipo_evidencia": "trazado",
+       "valor": "no_aparece"
+      },
+      {
+       "anio": null,
+       "atribucion": [],
+       "enlaces": [],
+       "fecha_consulta": null,
+       "fuente": "planimetria_historica",
+       "rotulo": "Planimetría del IGN",
+       "texto": "Sin cobertura",
+       "tipo_evidencia": "trazado",
+       "valor": "sin_cobertura"
+      },
+      {
+       "anio": null,
+       "atribucion": [],
+       "enlaces": [],
+       "fecha_consulta": null,
+       "fuente": "mtn50_historico",
+       "rotulo": "MTN50, primera edición (IGN)",
+       "texto": "Sin cobertura",
+       "tipo_evidencia": "trazado",
+       "valor": "sin_cobertura"
+      },
+      {
+       "anio": null,
+       "atribucion": [],
+       "enlaces": [],
+       "fecha_consulta": null,
+       "fuente": "minuta_mtn50_historica",
+       "rotulo": "Minuta del MTN50 (IGN)",
+       "texto": "Sin cobertura",
+       "tipo_evidencia": "trazado",
+       "valor": "sin_cobertura"
+      },
+      {
+       "anio": null,
+       "atribucion": [],
+       "enlaces": [],
+       "fecha_consulta": null,
+       "fuente": "plano_real_sitio_historico",
+       "rotulo": "Plano del Real Sitio de Aranjuez (Loup, 1810)",
+       "texto": "Sin cobertura",
+       "tipo_evidencia": "trazado",
+       "valor": "sin_cobertura"
+      },
+      {
+       "anio": null,
+       "atribucion": [],
+       "enlaces": [],
+       "fecha_consulta": null,
+       "fuente": "topografia_grabada_historica",
+       "rotulo": "Topografía del Real Sitio de Aranjuez (Aguirre, 1775)",
+       "texto": "Sin cobertura",
+       "tipo_evidencia": "trazado",
+       "valor": "sin_cobertura"
+      },
+      {
+       "anio": "1956–1957",
+       "atribucion": [
+        "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es"
+       ],
+       "enlaces": [
+        "https://www.ign.es/wms/pnoa-historico?bbox=451433%2C4435006%2C451657%2C4435230&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=AMS_1956-1957&request=GetMap&service=WMS&styles=&version=1.3.0&width=448",
+        "https://www.ign.es/wms/pnoa-historico?bbox=451909%2C4435149%2C452133%2C4435373&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=AMS_1956-1957&request=GetMap&service=WMS&styles=&version=1.3.0&width=448"
+       ],
+       "fecha_consulta": "2026-12-26",
+       "fuente": "ortofoto:1956-1957",
+       "rotulo": "Ortofoto 1956-1957",
+       "texto": "Imagen disponible",
+       "tipo_evidencia": "imagen",
+       "valor": "imagen_disponible"
+      },
+      {
+       "anio": "1975",
+       "atribucion": [
+        "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
+        "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos."
+       ],
+       "enlaces": [
+        "https://idem.comunidad.madrid/srvimagenes2/ogc/wms/visorcartografia2?bbox=451433%2C4435006%2C451657%2C4435230&crs=EPSG%3A25830&format=image%2Fpng&height=448&layers=fotosAereasHistoricas_1970-1979_orto-1975-ed50&request=GetMap&service=WMS&styles=&version=1.3.0&width=448",
+        "https://idem.comunidad.madrid/srvimagenes2/ogc/wms/visorcartografia2?bbox=451909%2C4435149%2C452133%2C4435373&crs=EPSG%3A25830&format=image%2Fpng&height=448&layers=fotosAereasHistoricas_1970-1979_orto-1975-ed50&request=GetMap&service=WMS&styles=&version=1.3.0&width=448"
+       ],
+       "fecha_consulta": "2026-12-26",
+       "fuente": "ortofoto:1975",
+       "rotulo": "Ortofoto 1975",
+       "texto": "Imagen disponible",
+       "tipo_evidencia": "imagen",
+       "valor": "imagen_disponible"
+      },
+      {
+       "anio": "1991",
+       "atribucion": [
+        "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
+        "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos."
+       ],
+       "enlaces": [
+        "https://idem.comunidad.madrid/srvimagenes2/ogc/wms/visorcartografia2?bbox=451433%2C4435006%2C451657%2C4435230&crs=EPSG%3A25830&format=image%2Fpng&height=448&layers=fotosAereasHistoricas_1990-1999_orto-1991-ed50&request=GetMap&service=WMS&styles=&version=1.3.0&width=448",
+        "https://idem.comunidad.madrid/srvimagenes2/ogc/wms/visorcartografia2?bbox=451909%2C4435149%2C452133%2C4435373&crs=EPSG%3A25830&format=image%2Fpng&height=448&layers=fotosAereasHistoricas_1990-1999_orto-1991-ed50&request=GetMap&service=WMS&styles=&version=1.3.0&width=448"
+       ],
+       "fecha_consulta": "2026-12-26",
+       "fuente": "ortofoto:1991",
+       "rotulo": "Ortofoto 1991",
+       "texto": "Imagen disponible",
+       "tipo_evidencia": "imagen",
+       "valor": "imagen_disponible"
+      },
+      {
+       "anio": "1997–2003",
+       "atribucion": [
+        "Obra derivada de Orto-SIGPAC 1997-2003 CC-BY 4.0 scne.es"
+       ],
+       "enlaces": [
+        "https://www.ign.es/wms/pnoa-historico?bbox=451433%2C4435006%2C451657%2C4435230&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=SIGPAC&request=GetMap&service=WMS&styles=&version=1.3.0&width=448",
+        "https://www.ign.es/wms/pnoa-historico?bbox=451909%2C4435149%2C452133%2C4435373&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=SIGPAC&request=GetMap&service=WMS&styles=&version=1.3.0&width=448"
+       ],
+       "fecha_consulta": "2026-12-26",
+       "fuente": "ortofoto:1997-2003",
+       "rotulo": "Ortofoto 1997-2003",
+       "texto": "Imagen disponible",
+       "tipo_evidencia": "imagen",
+       "valor": "imagen_disponible"
+      },
+      {
+       "anio": "2009",
+       "atribucion": [
+        "Obra derivada de PNOA 2009 CC-BY 4.0 scne.es"
+       ],
+       "enlaces": [
+        "https://www.ign.es/wms/pnoa-historico?bbox=451433%2C4435006%2C451657%2C4435230&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=PNOA2009&request=GetMap&service=WMS&styles=&version=1.3.0&width=448",
+        "https://www.ign.es/wms/pnoa-historico?bbox=451909%2C4435149%2C452133%2C4435373&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=PNOA2009&request=GetMap&service=WMS&styles=&version=1.3.0&width=448"
+       ],
+       "fecha_consulta": "2026-12-26",
+       "fuente": "ortofoto:2006-2011",
+       "rotulo": "Ortofoto 2006-2011",
+       "texto": "Imagen disponible",
+       "tipo_evidencia": "imagen",
+       "valor": "imagen_disponible"
+      },
+      {
+       "anio": "2017",
+       "atribucion": [
+        "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es"
+       ],
+       "enlaces": [
+        "https://www.ign.es/wms/pnoa-historico?bbox=451433%2C4435006%2C451657%2C4435230&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=PNOA2017&request=GetMap&service=WMS&styles=&version=1.3.0&width=448",
+        "https://www.ign.es/wms/pnoa-historico?bbox=451909%2C4435149%2C452133%2C4435373&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=PNOA2017&request=GetMap&service=WMS&styles=&version=1.3.0&width=448"
+       ],
+       "fecha_consulta": "2026-12-26",
+       "fuente": "ortofoto:2014-2020",
+       "rotulo": "Ortofoto 2014-2020",
+       "texto": "Imagen disponible",
+       "tipo_evidencia": "imagen",
+       "valor": "imagen_disponible"
+      },
+      {
+       "anio": "2023",
+       "atribucion": [
+        "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
+       ],
+       "enlaces": [
+        "https://www.ign.es/wms/pnoa-historico?bbox=451433%2C4435006%2C451657%2C4435230&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=PNOA2023&request=GetMap&service=WMS&styles=&version=1.3.0&width=448",
+        "https://www.ign.es/wms/pnoa-historico?bbox=451909%2C4435149%2C452133%2C4435373&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=PNOA2023&request=GetMap&service=WMS&styles=&version=1.3.0&width=448"
+       ],
+       "fecha_consulta": "2026-12-26",
+       "fuente": "ortofoto:reciente",
+       "rotulo": "Ortofoto reciente",
+       "texto": "Imagen disponible",
+       "tipo_evidencia": "imagen",
+       "valor": "imagen_disponible"
+      }
+     ],
+     "imagenes": null,
+     "metodo": "convergencia_fuentes v2",
+     "titulo": "Qué fuentes muestran este trazado"
+    },
+    "criterio": "discrepancia_trazados v5",
+    "descripcion_criterio": "Se compara el trazado de una fuente con los de la otra, a lo largo del tramo, con una tolerancia según la precisión de cada fuente.",
+    "estado_juridico": [
+     {
+      "actos": [
+       {
+        "cita": "Inventario de vías pecuarias de la Comunidad de Madrid, datos a mayo de 2026",
+        "fecha": "1935-09-30",
+        "tipo": "clasificacion",
+        "url": "https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/inventario_vp_mayo_2026.xlsx"
+       },
+       {
+        "cita": "Inventario de vías pecuarias de la Comunidad de Madrid, datos a mayo de 2026",
+        "fecha": "1944-10-05",
+        "tipo": "deslinde_aprobado",
+        "url": "https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/inventario_vp_mayo_2026.xlsx"
+       },
+       {
+        "cita": "BOCM de 31-07-2001, p. 49; el boletín solo anuncia el acto, ver el documento original",
+        "fecha": "2001-07-31",
+        "tipo": "amojonamiento",
+        "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2001/07/31/18000.PDF"
+       }
+      ],
+      "estado": "deslindada",
+      "texto": "Vía deslindada (5-10-1944, según el inventario de la Comunidad de Madrid; resolución no localizada)",
+      "via": "Vereda de Colmenar"
+     }
+    ],
+    "etiqueta": "Cobertura parcial entre fuentes",
+    "evidencia": [
+     {
+      "anio": null,
+      "atribucion": "CC BY 4.0 Comunidad de Madrid. Cartografía informativa, no es un deslinde.",
+      "fecha_descarga": "2026-11-27",
+      "fuente": "vías pecuarias (IDEM)",
+      "licencia": "CC BY 4.0 Comunidad de Madrid",
+      "origen": "idem",
+      "papel": "sujeto",
+      "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
+     },
+     {
+      "anio": null,
+      "atribucion": "Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional",
+      "fecha_descarga": "2026-11-27",
+      "fuente": "red de transporte del IGN",
+      "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
+      "origen": "ign-roadlink",
+      "papel": "contraparte",
+      "url": "https://api-features.idee.es/collections/roadlink/items?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27unpaved%27&limit=500"
+     }
+    ],
+    "ids_anteriores": [
+     "7f32623249f50c96",
+     "eaf23dd7fd2cc4cb",
+     "fd5feb918d868e75",
+     "c2eec28020744525",
+     "f96fb10a923333c7"
+    ],
+    "imagenes_comparacion": {
+     "aviso": "Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas que no se pueda pasar.",
+     "no_disponible": null,
+     "ventanas": [
+      {
+       "alto_px": 448,
+       "ancho_px": 448,
+       "imagenes": [
+        {
+         "atribucion": "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
+         "franja": "1956-1957",
+         "periodo": "1956-1957",
+         "resolucion_m": 0.5,
+         "texto_alternativo": "Ortofoto de 1956-1957 con el tramo por comprobar marcado",
+         "url": "https://www.ign.es/wms/pnoa-historico?bbox=451433%2C4435006%2C451657%2C4435230&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=AMS_1956-1957&request=GetMap&service=WMS&styles=&version=1.3.0&width=448"
+        },
+        {
+         "atribucion": "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es",
+         "franja": "reciente",
+         "periodo": "2023",
+         "resolucion_m": 0.25,
+         "texto_alternativo": "Ortofoto de 2023 con el tramo por comprobar marcado",
+         "url": "https://www.ign.es/wms/pnoa-historico?bbox=451433%2C4435006%2C451657%2C4435230&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=PNOA2023&request=GetMap&service=WMS&styles=&version=1.3.0&width=448"
+        }
+       ],
+       "omitidas": [],
+       "trazo_px": [
+        [
+         [
+          261.8,
+          201.8
+         ],
+         [
+          252.7,
+          205.0
+         ],
+         [
+          243.6,
+          208.2
+         ],
+         [
+          234.5,
+          211.3
+         ],
+         [
+          225.4,
+          214.5
+         ],
+         [
+          217.3,
+          220.6
+         ],
+         [
+          209.3,
+          227.0
+         ],
+         [
+          201.3,
+          233.5
+         ],
+         [
+          193.3,
+          239.7
+         ],
+         [
+          184.8,
+          244.5
+         ],
+         [
+          192.7,
+          240.1
+         ],
+         [
+          201.5,
+          236.6
+         ],
+         [
+          210.5,
+          233.5
+         ],
+         [
+          219.5,
+          230.4
+         ],
+         [
+          228.5,
+          227.2
+         ],
+         [
+          235.9,
+          222.2
+         ],
+         [
+          242.9,
+          216.5
+         ],
+         [
+          249.9,
+          210.9
+         ],
+         [
+          247.7,
+          212.4
+         ],
+         [
+          256.2,
+          207.6
+         ]
+        ],
+        [
+         [
+          1181.4,
+          -59.3
+         ],
+         [
+          1182.8,
+          -76.7
+         ],
+         [
+          1182.8,
+          -76.7
+         ],
+         [
+          1182.9,
+          -76.8
+         ],
+         [
+          1167.9,
+          -68.0
+         ],
+         [
+          1167.8,
+          -59.0
+         ],
+         [
+          1167.8,
+          -59.0
+         ],
+         [
+          1167.7,
+          -49.2
+         ]
+        ]
+       ]
+      }
+     ]
+    },
+    "indicio": "7f32623249f50c96",
+    "recorrido": [
+     {
+      "encuadre": "451433%2C4435006%2C451657%2C4435230",
+      "vuelos": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       13,
+       15
+      ]
+     }
+    ],
+    "revision": {
+     "estado": "revisado",
+     "texto": "Revisado por una persona."
+    },
+    "texto": "Por comprobar: red de transporte del IGN muestra el trazado de vías pecuarias (IDEM) en otra parte de la vía, pero no en el tramo marcado; conviene comprobarlo sobre el terreno.",
+    "tipo": "SOLAPE",
+    "tramo": {
+     "aviso": "Los km se miden sobre un eje calculado a partir de la vía pecuaria completa de la cartografía de la Comunidad de Madrid (IDEM), desde su extremo oeste. Son orientativos: no son un deslinde ni corresponden a hitos sobre el terreno.",
+     "estado": "con_eje",
+     "km_fin": 4.943,
+     "km_inicio": 4.9,
+     "longitud_m": 43,
+     "muy_corto": true,
+     "rotulo": "km 4,90–4,94 · Cobertura parcial entre fuentes · Colmenar de Oreja",
+     "via": "vp-2801308"
+    }
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      -3.56268,
+      40.066187
+     ],
+     [
+      -3.562591,
+      40.0663
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "d46acd2a8c95b99c",
+   "properties": {
+    "aviso": "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es una marca automática, con la confianza indicada, que debe contrastarse con la administración competente.",
+    "aviso_omision": null,
+    "confianza": "media",
+    "convergencia": {
+     "aviso": "Esta tabla recoge qué fuentes muestran un trazado cerca de este tramo y de qué año. No dice quién tiene razón ni si el camino es público: eso solo lo puede decidir la administración competente. Cada fuente tiene su propia precisión y puede estar desactualizada.",
+     "criterio": "discrepancia_trazados v5",
+     "filas": [
+      {
+       "anio": "año no declarado",
+       "atribucion": [
+        "CC BY 4.0 Comunidad de Madrid. Cartografía informativa, no es un deslinde."
+       ],
+       "enlaces": [],
+       "fecha_consulta": "2026-11-27",
+       "fuente": "via_pecuaria_oficial",
+       "rotulo": "Vía pecuaria oficial",
+       "texto": "Aparece",
+       "tipo_evidencia": "trazado",
+       "valor": "aparece"
+      },
+      {
+       "anio": "2017–2026",
+       "atribucion": [
+        "Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional"
+       ],
+       "enlaces": [],
+       "fecha_consulta": "2026-11-27",
+       "fuente": "ign_red_transporte",
+       "rotulo": "Camino actual (IGN)",
+       "texto": "No aparece",
+       "tipo_evidencia": "trazado",
+       "valor": "no_aparece"
+      },
+      {
+       "anio": "año no declarado",
+       "atribucion": [
+        "Elaboración propia a partir de datos de la Dirección General del Catastro (licencia INSPIRE v1.0), consultados en la fecha indicada. No es un producto oficial del Catastro ni reproduce su dato original, carece de fehaciencia y puede haber cambiado desde la consulta."
+       ],
+       "enlaces": [],
+       "fecha_consulta": "2026-11-27",
+       "fuente": "catastro_vt",
+       "rotulo": "Catastro: vía de comunicación",
+       "texto": "No aparece",
+       "tipo_evidencia": "trazado",
+       "valor": "no_aparece"
+      },
+      {
+       "anio": null,
+       "atribucion": [],
+       "enlaces": [],
+       "fecha_consulta": null,
+       "fuente": "planimetria_historica",
+       "rotulo": "Planimetría del IGN",
+       "texto": "Sin cobertura",
+       "tipo_evidencia": "trazado",
+       "valor": "sin_cobertura"
+      },
+      {
+       "anio": null,
+       "atribucion": [],
+       "enlaces": [],
+       "fecha_consulta": null,
+       "fuente": "mtn50_historico",
+       "rotulo": "MTN50, primera edición (IGN)",
+       "texto": "Sin cobertura",
+       "tipo_evidencia": "trazado",
+       "valor": "sin_cobertura"
+      },
+      {
+       "anio": null,
+       "atribucion": [],
+       "enlaces": [],
+       "fecha_consulta": null,
+       "fuente": "minuta_mtn50_historica",
+       "rotulo": "Minuta del MTN50 (IGN)",
+       "texto": "Sin cobertura",
+       "tipo_evidencia": "trazado",
+       "valor": "sin_cobertura"
+      },
+      {
+       "anio": null,
+       "atribucion": [],
+       "enlaces": [],
+       "fecha_consulta": null,
+       "fuente": "plano_real_sitio_historico",
+       "rotulo": "Plano del Real Sitio de Aranjuez (Loup, 1810)",
+       "texto": "Sin cobertura",
+       "tipo_evidencia": "trazado",
+       "valor": "sin_cobertura"
+      },
+      {
+       "anio": null,
+       "atribucion": [],
+       "enlaces": [],
+       "fecha_consulta": null,
+       "fuente": "topografia_grabada_historica",
+       "rotulo": "Topografía del Real Sitio de Aranjuez (Aguirre, 1775)",
+       "texto": "Sin cobertura",
+       "tipo_evidencia": "trazado",
+       "valor": "sin_cobertura"
+      },
+      {
+       "anio": "1956–1957",
+       "atribucion": [
+        "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es"
+       ],
+       "enlaces": [
+        "https://www.ign.es/wms/pnoa-historico?bbox=451433%2C4435006%2C451657%2C4435230&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=AMS_1956-1957&request=GetMap&service=WMS&styles=&version=1.3.0&width=448",
+        "https://www.ign.es/wms/pnoa-historico?bbox=451909%2C4435149%2C452133%2C4435373&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=AMS_1956-1957&request=GetMap&service=WMS&styles=&version=1.3.0&width=448"
+       ],
+       "fecha_consulta": "2026-12-26",
+       "fuente": "ortofoto:1956-1957",
+       "rotulo": "Ortofoto 1956-1957",
+       "texto": "Imagen disponible",
+       "tipo_evidencia": "imagen",
+       "valor": "imagen_disponible"
+      },
+      {
+       "anio": "1975",
+       "atribucion": [
+        "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
+        "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos."
+       ],
+       "enlaces": [
+        "https://idem.comunidad.madrid/srvimagenes2/ogc/wms/visorcartografia2?bbox=451433%2C4435006%2C451657%2C4435230&crs=EPSG%3A25830&format=image%2Fpng&height=448&layers=fotosAereasHistoricas_1970-1979_orto-1975-ed50&request=GetMap&service=WMS&styles=&version=1.3.0&width=448",
+        "https://idem.comunidad.madrid/srvimagenes2/ogc/wms/visorcartografia2?bbox=451909%2C4435149%2C452133%2C4435373&crs=EPSG%3A25830&format=image%2Fpng&height=448&layers=fotosAereasHistoricas_1970-1979_orto-1975-ed50&request=GetMap&service=WMS&styles=&version=1.3.0&width=448"
+       ],
+       "fecha_consulta": "2026-12-26",
+       "fuente": "ortofoto:1975",
+       "rotulo": "Ortofoto 1975",
+       "texto": "Imagen disponible",
+       "tipo_evidencia": "imagen",
+       "valor": "imagen_disponible"
+      },
+      {
+       "anio": "1991",
+       "atribucion": [
+        "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
+        "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos."
+       ],
+       "enlaces": [
+        "https://idem.comunidad.madrid/srvimagenes2/ogc/wms/visorcartografia2?bbox=451433%2C4435006%2C451657%2C4435230&crs=EPSG%3A25830&format=image%2Fpng&height=448&layers=fotosAereasHistoricas_1990-1999_orto-1991-ed50&request=GetMap&service=WMS&styles=&version=1.3.0&width=448",
+        "https://idem.comunidad.madrid/srvimagenes2/ogc/wms/visorcartografia2?bbox=451909%2C4435149%2C452133%2C4435373&crs=EPSG%3A25830&format=image%2Fpng&height=448&layers=fotosAereasHistoricas_1990-1999_orto-1991-ed50&request=GetMap&service=WMS&styles=&version=1.3.0&width=448"
+       ],
+       "fecha_consulta": "2026-12-26",
+       "fuente": "ortofoto:1991",
+       "rotulo": "Ortofoto 1991",
+       "texto": "Imagen disponible",
+       "tipo_evidencia": "imagen",
+       "valor": "imagen_disponible"
+      },
+      {
+       "anio": "1997–2003",
+       "atribucion": [
+        "Obra derivada de Orto-SIGPAC 1997-2003 CC-BY 4.0 scne.es"
+       ],
+       "enlaces": [
+        "https://www.ign.es/wms/pnoa-historico?bbox=451433%2C4435006%2C451657%2C4435230&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=SIGPAC&request=GetMap&service=WMS&styles=&version=1.3.0&width=448",
+        "https://www.ign.es/wms/pnoa-historico?bbox=451909%2C4435149%2C452133%2C4435373&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=SIGPAC&request=GetMap&service=WMS&styles=&version=1.3.0&width=448"
+       ],
+       "fecha_consulta": "2026-12-26",
+       "fuente": "ortofoto:1997-2003",
+       "rotulo": "Ortofoto 1997-2003",
+       "texto": "Imagen disponible",
+       "tipo_evidencia": "imagen",
+       "valor": "imagen_disponible"
+      },
+      {
+       "anio": "2009",
+       "atribucion": [
+        "Obra derivada de PNOA 2009 CC-BY 4.0 scne.es"
+       ],
+       "enlaces": [
+        "https://www.ign.es/wms/pnoa-historico?bbox=451433%2C4435006%2C451657%2C4435230&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=PNOA2009&request=GetMap&service=WMS&styles=&version=1.3.0&width=448",
+        "https://www.ign.es/wms/pnoa-historico?bbox=451909%2C4435149%2C452133%2C4435373&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=PNOA2009&request=GetMap&service=WMS&styles=&version=1.3.0&width=448"
+       ],
+       "fecha_consulta": "2026-12-26",
+       "fuente": "ortofoto:2006-2011",
+       "rotulo": "Ortofoto 2006-2011",
+       "texto": "Imagen disponible",
+       "tipo_evidencia": "imagen",
+       "valor": "imagen_disponible"
+      },
+      {
+       "anio": "2017",
+       "atribucion": [
+        "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es"
+       ],
+       "enlaces": [
+        "https://www.ign.es/wms/pnoa-historico?bbox=451433%2C4435006%2C451657%2C4435230&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=PNOA2017&request=GetMap&service=WMS&styles=&version=1.3.0&width=448",
+        "https://www.ign.es/wms/pnoa-historico?bbox=451909%2C4435149%2C452133%2C4435373&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=PNOA2017&request=GetMap&service=WMS&styles=&version=1.3.0&width=448"
+       ],
+       "fecha_consulta": "2026-12-26",
+       "fuente": "ortofoto:2014-2020",
+       "rotulo": "Ortofoto 2014-2020",
+       "texto": "Imagen disponible",
+       "tipo_evidencia": "imagen",
+       "valor": "imagen_disponible"
+      },
+      {
+       "anio": "2023",
+       "atribucion": [
+        "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
+       ],
+       "enlaces": [
+        "https://www.ign.es/wms/pnoa-historico?bbox=451433%2C4435006%2C451657%2C4435230&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=PNOA2023&request=GetMap&service=WMS&styles=&version=1.3.0&width=448",
+        "https://www.ign.es/wms/pnoa-historico?bbox=451909%2C4435149%2C452133%2C4435373&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=PNOA2023&request=GetMap&service=WMS&styles=&version=1.3.0&width=448"
+       ],
+       "fecha_consulta": "2026-12-26",
+       "fuente": "ortofoto:reciente",
+       "rotulo": "Ortofoto reciente",
+       "texto": "Imagen disponible",
+       "tipo_evidencia": "imagen",
+       "valor": "imagen_disponible"
+      }
+     ],
+     "imagenes": null,
+     "metodo": "convergencia_fuentes v2",
+     "titulo": "Qué fuentes muestran este trazado"
+    },
+    "criterio": "discrepancia_trazados v5",
+    "descripcion_criterio": "Se compara el trazado de una fuente con los de la otra, a lo largo del tramo, con una tolerancia según la precisión de cada fuente.",
+    "estado_juridico": [
+     {
+      "actos": [
+       {
+        "cita": "Inventario de vías pecuarias de la Comunidad de Madrid, datos a mayo de 2026",
+        "fecha": "1935-09-30",
+        "tipo": "clasificacion",
+        "url": "https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/inventario_vp_mayo_2026.xlsx"
+       },
+       {
+        "cita": "Inventario de vías pecuarias de la Comunidad de Madrid, datos a mayo de 2026",
+        "fecha": "1944-10-05",
+        "tipo": "deslinde_aprobado",
+        "url": "https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/inventario_vp_mayo_2026.xlsx"
+       },
+       {
+        "cita": "BOCM de 31-07-2001, p. 49; el boletín solo anuncia el acto, ver el documento original",
+        "fecha": "2001-07-31",
+        "tipo": "amojonamiento",
+        "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2001/07/31/18000.PDF"
+       }
+      ],
+      "estado": "deslindada",
+      "texto": "Vía deslindada (5-10-1944, según el inventario de la Comunidad de Madrid; resolución no localizada)",
+      "via": "Vereda de Colmenar"
+     }
+    ],
+    "etiqueta": "Cobertura parcial entre fuentes",
+    "evidencia": [
+     {
+      "anio": null,
+      "atribucion": "CC BY 4.0 Comunidad de Madrid. Cartografía informativa, no es un deslinde.",
+      "fecha_descarga": "2026-11-27",
+      "fuente": "vías pecuarias (IDEM)",
+      "licencia": "CC BY 4.0 Comunidad de Madrid",
+      "origen": "idem",
+      "papel": "sujeto",
+      "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
+     },
+     {
+      "anio": null,
+      "atribucion": "Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional",
+      "fecha_descarga": "2026-11-27",
+      "fuente": "red de transporte del IGN",
+      "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
+      "origen": "ign-roadlink",
+      "papel": "contraparte",
+      "url": "https://api-features.idee.es/collections/roadlink/items?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27unpaved%27&limit=500"
+     }
+    ],
+    "ids_anteriores": [
+     "7f32623249f50c96",
+     "eaf23dd7fd2cc4cb",
+     "fd5feb918d868e75",
+     "c2eec28020744525",
+     "f96fb10a923333c7"
+    ],
+    "imagenes_comparacion": {
+     "aviso": "Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas que no se pueda pasar.",
+     "no_disponible": null,
+     "ventanas": [
+      {
+       "alto_px": 448,
+       "ancho_px": 448,
+       "imagenes": [
+        {
+         "atribucion": "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
+         "franja": "1956-1957",
+         "periodo": "1956-1957",
+         "resolucion_m": 0.5,
+         "texto_alternativo": "Ortofoto de 1956-1957 con el tramo por comprobar marcado",
+         "url": "https://www.ign.es/wms/pnoa-historico?bbox=451909%2C4435149%2C452133%2C4435373&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=AMS_1956-1957&request=GetMap&service=WMS&styles=&version=1.3.0&width=448"
+        },
+        {
+         "atribucion": "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es",
+         "franja": "reciente",
+         "periodo": "2023",
+         "resolucion_m": 0.25,
+         "texto_alternativo": "Ortofoto de 2023 con el tramo por comprobar marcado",
+         "url": "https://www.ign.es/wms/pnoa-historico?bbox=451909%2C4435149%2C452133%2C4435373&crs=EPSG%3A25830&format=image%2Fjpeg&height=448&layers=PNOA2023&request=GetMap&service=WMS&styles=&version=1.3.0&width=448"
+        }
+       ],
+       "omitidas": [],
+       "trazo_px": [
+        [
+         [
+          -690.2,
+          487.8
+         ],
+         [
+          -699.3,
+          491.0
+         ],
+         [
+          -708.4,
+          494.2
+         ],
+         [
+          -717.5,
+          497.3
+         ],
+         [
+          -726.6,
+          500.5
+         ],
+         [
+          -734.7,
+          506.6
+         ],
+         [
+          -742.7,
+          513.0
+         ],
+         [
+          -750.7,
+          519.5
+         ],
+         [
+          -758.7,
+          525.7
+         ],
+         [
+          -767.2,
+          530.5
+         ],
+         [
+          -759.3,
+          526.1
+         ],
+         [
+          -750.5,
+          522.6
+         ],
+         [
+          -741.5,
+          519.5
+         ],
+         [
+          -732.5,
+          516.4
+         ],
+         [
+          -723.5,
+          513.2
+         ],
+         [
+          -716.1,
+          508.2
+         ],
+         [
+          -709.1,
+          502.5
+         ],
+         [
+          -702.1,
+          496.9
+         ],
+         [
+          -704.3,
+          498.4
+         ],
+         [
+          -695.8,
+          493.6
+         ]
+        ],
+        [
+         [
+          229.4,
+          226.7
+         ],
+         [
+          230.8,
+          209.3
+         ],
+         [
+          230.8,
+          209.3
+         ],
+         [
+          230.9,
+          209.2
+         ],
+         [
+          215.9,
+          218.0
+         ],
+         [
+          215.8,
+          227.0
+         ],
+         [
+          215.8,
+          227.0
+         ],
+         [
+          215.7,
+          236.8
+         ]
+        ]
+       ]
+      }
+     ]
+    },
+    "indicio": "7f32623249f50c96",
+    "recorrido": [
+     {
+      "encuadre": "451909%2C4435149%2C452133%2C4435373",
+      "vuelos": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       13,
+       15
+      ]
+     }
+    ],
+    "revision": {
+     "estado": "revisado",
+     "texto": "Revisado por una persona."
+    },
+    "texto": "Por comprobar: red de transporte del IGN muestra el trazado de vías pecuarias (IDEM) en otra parte de la vía, pero no en el tramo marcado; conviene comprobarlo sobre el terreno.",
+    "tipo": "SOLAPE",
+    "tramo": {
+     "aviso": "Los km se miden sobre un eje calculado a partir de la vía pecuaria completa de la cartografía de la Comunidad de Madrid (IDEM), desde su extremo oeste. Son orientativos: no son un deslinde ni corresponden a hitos sobre el terreno.",
+     "estado": "con_eje",
+     "km_fin": 5.433,
+     "km_inicio": 5.419,
+     "longitud_m": 14,
+     "muy_corto": true,
+     "rotulo": "km 5,42–5,43 · Cobertura parcial entre fuentes · Colmenar de Oreja",
+     "via": "vp-2801308"
+    }
+   },
+   "type": "Feature"
+  }
+ ],
+ "properties": {
+  "atribucion": [
+   "CC BY 4.0 Comunidad de Madrid. Cartografía informativa, no es un deslinde.",
+   "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos.",
+   "Comunidad de Madrid. Instituto de Estadística, Callejero de la Comunidad de Madrid (CC BY 4.0)",
+   "Elaboración propia a partir de datos de la Dirección General del Catastro (licencia INSPIRE v1.0), consultados en la fecha indicada. No es un producto oficial del Catastro ni reproduce su dato original, carece de fehaciencia y puede haber cambiado desde la consulta.",
+   "Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional",
+   "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
+   "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
+   "Obra derivada de Orto-OLISTAT 1997-1999 CC-BY 4.0 scne.es",
+   "Obra derivada de Orto-SIGPAC 1997-2003 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2006 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2009 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2011 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2012 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2014 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2015 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2018 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2020 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2021 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2024 CC-BY 4.0 scne.es"
+  ],
+  "aviso": "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es una marca automática, con la confianza indicada, que debe contrastarse con la administración competente.",
+  "capa": "discrepancias",
+  "comparacion": {
+   "no_disponible": "Imagen no disponible",
+   "politica": "imagenes_comparacion v2",
+   "seleccion": "ventana_antes_ahora v2",
+   "servidas_por": "Las imágenes de comparación las sirven el Instituto Geográfico Nacional y la Comunidad de Madrid al abrir la ficha; este sitio no aloja ninguna."
+  },
+  "contexto_retirado": {
+   "encabezado": "Partes de esta vía que no se señalan por comprobar: en este municipio, algunos trozos no se dibujan porque cruzan suelo urbano, urbanizable, edificado o reservado a infraestructuras. Qué comprobar en ellos:",
+   "formato": "contexto_retirado@2",
+   "vias": [
+    {
+     "textos": [
+      {
+       "motivo": "zona_edificada",
+       "texto": "La vía atraviesa una zona edificada; consultar a la Comunidad de Madrid si hay deslinde o modificación de trazado."
+      }
+     ],
+     "via": "vp-2804302"
+    },
+    {
+     "textos": [
+      {
+       "motivo": "parcelacion_catalogada",
+       "texto": "La vía cruza una zona que el planeamiento municipal clasifica como parcelación catalogada; se ve en la capa «Planeamiento». La comprobación es consultar a la Comunidad de Madrid si la vía pecuaria está deslindada o si se modificó su trazado."
+      },
+      {
+       "motivo": "suelo_urbano_o_urbanizable",
+       "texto": "La vía cruza suelo urbano o urbanizable según el planeamiento; consultar si el planeamiento aprobó una modificación de trazado."
+      }
+     ],
+     "via": "vp-2804303"
+    },
+    {
+     "textos": [
+      {
+       "motivo": "zona_edificada",
+       "texto": "La vía atraviesa una zona edificada; consultar a la Comunidad de Madrid si hay deslinde o modificación de trazado."
+      }
+     ],
+     "via": "vp-2804305"
+    },
+    {
+     "textos": [
+      {
+       "motivo": "zona_edificada",
+       "texto": "La vía atraviesa una zona edificada; consultar a la Comunidad de Madrid si hay deslinde o modificación de trazado."
+      }
+     ],
+     "via": "vp-2804306"
+    }
+   ]
+  },
+  "criterio": "discrepancia_trazados v5",
+  "formato": "indicios_por_tramo@1",
+  "municipio": "28043",
+  "nombre_municipio": "Colmenar de Oreja",
+  "procedencia": {
+   "fecha_descarga": "2026-12-26",
+   "fuente": "Paso Común, tramos por comprobar entre trazados",
+   "licencia": "CC BY 4.0",
+   "redistribucion": "publicable",
+   "url": "https://github.com/murcialito/paso-comun"
+  },
+  "recorrido": {
+   "politica": "imagenes_comparacion v3",
+   "vuelos": [
+    {
+     "atribucion": "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
+     "periodo": "1956-1957",
+     "plantilla_url": "https://www.ign.es/wms/pnoa-historico?bbox={encuadre}&crs=EPSG%3A25830&format=image%2Fjpeg&height={alto}&layers=AMS_1956-1957&request=GetMap&service=WMS&styles=&version=1.3.0&width={ancho}",
+     "resolucion_m": 0.5,
+     "texto_alternativo": "Ortofoto de 1956-1957 con el tramo por comprobar marcado"
+    },
+    {
+     "atribucion": "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
+     "aviso_fuente": "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos.",
+     "periodo": "1975",
+     "plantilla_url": "https://idem.comunidad.madrid/srvimagenes2/ogc/wms/visorcartografia2?bbox={encuadre}&crs=EPSG%3A25830&format=image%2Fpng&height={alto}&layers=fotosAereasHistoricas_1970-1979_orto-1975-ed50&request=GetMap&service=WMS&styles=&version=1.3.0&width={ancho}",
+     "resolucion_m": 0.5,
+     "texto_alternativo": "Ortofoto de 1975 con el tramo por comprobar marcado"
+    },
+    {
+     "atribucion": "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
+     "aviso_fuente": "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos.",
+     "periodo": "1991",
+     "plantilla_url": "https://idem.comunidad.madrid/srvimagenes2/ogc/wms/visorcartografia2?bbox={encuadre}&crs=EPSG%3A25830&format=image%2Fpng&height={alto}&layers=fotosAereasHistoricas_1990-1999_orto-1991-ed50&request=GetMap&service=WMS&styles=&version=1.3.0&width={ancho}",
+     "resolucion_m": 0.5,
+     "texto_alternativo": "Ortofoto de 1991 con el tramo por comprobar marcado"
+    },
+    {
+     "atribucion": "Obra derivada de Orto-OLISTAT 1997-1999 CC-BY 4.0 scne.es",
+     "periodo": "1997-1999",
+     "plantilla_url": "https://www.ign.es/wms/pnoa-historico?bbox={encuadre}&crs=EPSG%3A25830&format=image%2Fjpeg&height={alto}&layers=OLISTAT&request=GetMap&service=WMS&styles=&version=1.3.0&width={ancho}",
+     "resolucion_m": 1.0,
+     "texto_alternativo": "Ortofoto de 1997-1999 con el tramo por comprobar marcado"
+    },
+    {
+     "atribucion": "Obra derivada de Orto-SIGPAC 1997-2003 CC-BY 4.0 scne.es",
+     "periodo": "1997-2003",
+     "plantilla_url": "https://www.ign.es/wms/pnoa-historico?bbox={encuadre}&crs=EPSG%3A25830&format=image%2Fjpeg&height={alto}&layers=SIGPAC&request=GetMap&service=WMS&styles=&version=1.3.0&width={ancho}",
+     "resolucion_m": 0.5,
+     "texto_alternativo": "Ortofoto de 1997-2003 con el tramo por comprobar marcado"
+    },
+    {
+     "atribucion": "Obra derivada de PNOA 2006 CC-BY 4.0 scne.es",
+     "periodo": "2006",
+     "plantilla_url": "https://www.ign.es/wms/pnoa-historico?bbox={encuadre}&crs=EPSG%3A25830&format=image%2Fjpeg&height={alto}&layers=PNOA2006&request=GetMap&service=WMS&styles=&version=1.3.0&width={ancho}",
+     "resolucion_m": 0.5,
+     "texto_alternativo": "Ortofoto de 2006 con el tramo por comprobar marcado"
+    },
+    {
+     "atribucion": "Obra derivada de PNOA 2009 CC-BY 4.0 scne.es",
+     "periodo": "2009",
+     "plantilla_url": "https://www.ign.es/wms/pnoa-historico?bbox={encuadre}&crs=EPSG%3A25830&format=image%2Fjpeg&height={alto}&layers=PNOA2009&request=GetMap&service=WMS&styles=&version=1.3.0&width={ancho}",
+     "resolucion_m": 0.5,
+     "texto_alternativo": "Ortofoto de 2009 con el tramo por comprobar marcado"
+    },
+    {
+     "atribucion": "Obra derivada de PNOA 2011 CC-BY 4.0 scne.es",
+     "periodo": "2011",
+     "plantilla_url": "https://www.ign.es/wms/pnoa-historico?bbox={encuadre}&crs=EPSG%3A25830&format=image%2Fjpeg&height={alto}&layers=PNOA2011&request=GetMap&service=WMS&styles=&version=1.3.0&width={ancho}",
+     "resolucion_m": 0.25,
+     "texto_alternativo": "Ortofoto de 2011 con el tramo por comprobar marcado"
+    },
+    {
+     "atribucion": "Obra derivada de PNOA 2012 CC-BY 4.0 scne.es",
+     "periodo": "2012",
+     "plantilla_url": "https://www.ign.es/wms/pnoa-historico?bbox={encuadre}&crs=EPSG%3A25830&format=image%2Fjpeg&height={alto}&layers=PNOA2012&request=GetMap&service=WMS&styles=&version=1.3.0&width={ancho}",
+     "resolucion_m": 0.5,
+     "texto_alternativo": "Ortofoto de 2012 con el tramo por comprobar marcado"
+    },
+    {
+     "atribucion": "Obra derivada de PNOA 2014 CC-BY 4.0 scne.es",
+     "periodo": "2014",
+     "plantilla_url": "https://www.ign.es/wms/pnoa-historico?bbox={encuadre}&crs=EPSG%3A25830&format=image%2Fjpeg&height={alto}&layers=PNOA2014&request=GetMap&service=WMS&styles=&version=1.3.0&width={ancho}",
+     "resolucion_m": 0.25,
+     "texto_alternativo": "Ortofoto de 2014 con el tramo por comprobar marcado"
+    },
+    {
+     "atribucion": "Obra derivada de PNOA 2015 CC-BY 4.0 scne.es",
+     "periodo": "2015",
+     "plantilla_url": "https://www.ign.es/wms/pnoa-historico?bbox={encuadre}&crs=EPSG%3A25830&format=image%2Fjpeg&height={alto}&layers=PNOA2015&request=GetMap&service=WMS&styles=&version=1.3.0&width={ancho}",
+     "resolucion_m": 0.5,
+     "texto_alternativo": "Ortofoto de 2015 con el tramo por comprobar marcado"
+    },
+    {
+     "atribucion": "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es",
+     "periodo": "2017",
+     "plantilla_url": "https://www.ign.es/wms/pnoa-historico?bbox={encuadre}&crs=EPSG%3A25830&format=image%2Fjpeg&height={alto}&layers=PNOA2017&request=GetMap&service=WMS&styles=&version=1.3.0&width={ancho}",
+     "resolucion_m": 0.25,
+     "texto_alternativo": "Ortofoto de 2017 con el tramo por comprobar marcado"
+    },
+    {
+     "atribucion": "Obra derivada de PNOA 2018 CC-BY 4.0 scne.es",
+     "periodo": "2018",
+     "plantilla_url": "https://www.ign.es/wms/pnoa-historico?bbox={encuadre}&crs=EPSG%3A25830&format=image%2Fjpeg&height={alto}&layers=PNOA2018&request=GetMap&service=WMS&styles=&version=1.3.0&width={ancho}",
+     "resolucion_m": 0.25,
+     "texto_alternativo": "Ortofoto de 2018 con el tramo por comprobar marcado"
+    },
+    {
+     "atribucion": "Obra derivada de PNOA 2020 CC-BY 4.0 scne.es",
+     "periodo": "2020",
+     "plantilla_url": "https://www.ign.es/wms/pnoa-historico?bbox={encuadre}&crs=EPSG%3A25830&format=image%2Fjpeg&height={alto}&layers=PNOA2020&request=GetMap&service=WMS&styles=&version=1.3.0&width={ancho}",
+     "resolucion_m": 0.25,
+     "texto_alternativo": "Ortofoto de 2020 con el tramo por comprobar marcado"
+    },
+    {
+     "atribucion": "Obra derivada de PNOA 2021 CC-BY 4.0 scne.es",
+     "periodo": "2021",
+     "plantilla_url": "https://www.ign.es/wms/pnoa-historico?bbox={encuadre}&crs=EPSG%3A25830&format=image%2Fjpeg&height={alto}&layers=PNOA2021&request=GetMap&service=WMS&styles=&version=1.3.0&width={ancho}",
+     "resolucion_m": 0.25,
+     "texto_alternativo": "Ortofoto de 2021 con el tramo por comprobar marcado"
+    },
+    {
+     "atribucion": "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es",
+     "periodo": "2023",
+     "plantilla_url": "https://www.ign.es/wms/pnoa-historico?bbox={encuadre}&crs=EPSG%3A25830&format=image%2Fjpeg&height={alto}&layers=PNOA2023&request=GetMap&service=WMS&styles=&version=1.3.0&width={ancho}",
+     "resolucion_m": 0.25,
+     "texto_alternativo": "Ortofoto de 2023 con el tramo por comprobar marcado"
+    },
+    {
+     "atribucion": "Obra derivada de PNOA 2024 CC-BY 4.0 scne.es",
+     "periodo": "2024",
+     "plantilla_url": "https://www.ign.es/wms/pnoa-historico?bbox={encuadre}&crs=EPSG%3A25830&format=image%2Fjpeg&height={alto}&layers=PNOA2024&request=GetMap&service=WMS&styles=&version=1.3.0&width={ancho}",
+     "resolucion_m": 0.25,
+     "texto_alternativo": "Ortofoto de 2024 con el tramo por comprobar marcado"
+    }
+   ]
+  }
+ },
+ "type": "FeatureCollection"
+}

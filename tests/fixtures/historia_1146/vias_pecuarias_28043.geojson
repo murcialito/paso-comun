@@ -1,0 +1,202 @@
+{
+ "features": [
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       -3.566668,
+       40.065315
+      ],
+      [
+       -3.567099,
+       40.065216
+      ],
+      [
+       -3.567467,
+       40.065117
+      ],
+      [
+       -3.567624,
+       40.065051
+      ],
+      [
+       -3.568423,
+       40.064832
+      ],
+      [
+       -3.568098,
+       40.065037
+      ],
+      [
+       -3.567547,
+       40.065274
+      ],
+      [
+       -3.566735,
+       40.065476
+      ],
+      [
+       -3.566556,
+       40.0655
+      ],
+      [
+       -3.566157,
+       40.065553
+      ],
+      [
+       -3.565428,
+       40.0656
+      ],
+      [
+       -3.56468,
+       40.065633
+      ],
+      [
+       -3.564401,
+       40.065672
+      ],
+      [
+       -3.563916,
+       40.065806
+      ],
+      [
+       -3.563345,
+       40.066003
+      ],
+      [
+       -3.563196,
+       40.066062
+      ],
+      [
+       -3.56311,
+       40.066097
+      ],
+      [
+       -3.562583,
+       40.066308
+      ],
+      [
+       -3.562583,
+       40.066308
+      ],
+      [
+       -3.562583,
+       40.066227
+      ],
+      [
+       -3.562584,
+       40.066138
+      ],
+      [
+       -3.562652,
+       40.066117
+      ],
+      [
+       -3.563129,
+       40.065934
+      ],
+      [
+       -3.563428,
+       40.065829
+      ],
+      [
+       -3.563807,
+       40.065686
+      ],
+      [
+       -3.564036,
+       40.06561
+      ],
+      [
+       -3.564229,
+       40.065556
+      ],
+      [
+       -3.564392,
+       40.065554
+      ],
+      [
+       -3.56454,
+       40.065545
+      ],
+      [
+       -3.564657,
+       40.065514
+      ],
+      [
+       -3.564865,
+       40.065487
+      ],
+      [
+       -3.565053,
+       40.06547
+      ],
+      [
+       -3.565457,
+       40.065452
+      ],
+      [
+       -3.565724,
+       40.065444
+      ],
+      [
+       -3.565962,
+       40.065438
+      ],
+      [
+       -3.566166,
+       40.065434
+      ],
+      [
+       -3.566389,
+       40.065387
+      ],
+      [
+       -3.566595,
+       40.065333
+      ],
+      [
+       -3.566653,
+       40.065317
+      ],
+      [
+       -3.566668,
+       40.065315
+      ]
+     ]
+    ],
+    "type": "Polygon"
+   },
+   "id": "2801308",
+   "properties": {
+    "fecha_dato": null,
+    "nombre": "Vereda de Colmenar",
+    "procedencia": {
+     "fecha_descarga": "2026-11-27",
+     "fuente": "idem",
+     "licencia": "CC BY 4.0 Comunidad de Madrid",
+     "redistribucion": "publicable",
+     "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
+    },
+    "tipo": "Vereda"
+   },
+   "type": "Feature"
+  }
+ ],
+ "properties": {
+  "atribucion": "CC BY 4.0 Comunidad de Madrid",
+  "aviso": "cartografía informativa, no deslinde",
+  "capa": "vias_pecuarias",
+  "municipio": "28043",
+  "nombre_municipio": "Colmenar de Oreja",
+  "procedencia": {
+   "fecha_descarga": "2026-11-27",
+   "fuente": "idem",
+   "licencia": "CC BY 4.0 Comunidad de Madrid",
+   "redistribucion": "publicable",
+   "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
+  }
+ },
+ "type": "FeatureCollection"
+}
