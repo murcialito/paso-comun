@@ -729,11 +729,15 @@ export function crearVista(documento, textos) {
     if (via.tipo !== null) nodo.appendChild(parrafo("ficha-capa", via.tipo));
     nodo.appendChild(parrafo("ficha-texto ficha-via__recorre", via.recorre));
     if (via.longitud !== null) nodo.appendChild(parrafo("ficha-texto ficha-via__longitud", via.longitud));
-    // Historia #1112: atajo a «Su historia», que va al final; oculto hasta que haya relato.
-    atajoHistoria = crear("button", "pc-boton pc-ficha__historia");
-    atajoHistoria.setAttribute("type", "button");
-    atajoHistoria.setAttribute("hidden", "");
-    nodo.appendChild(atajoHistoria);
+    // Historia #1129: tras los datos básicos, la línea de tramos y «Su historia»; ambas vacías y
+    // ocultas hasta que el controlador tiene sus datos.
+    huecoTramos = crear("div", "pc-via-tramos");
+    huecoTramos.setAttribute("hidden", "");
+    nodo.appendChild(huecoTramos);
+    huecoHistoria = crear("div", "pc-relato-seccion");
+    huecoHistoria.setAttribute("role", "region");
+    huecoHistoria.setAttribute("hidden", "");
+    nodo.appendChild(huecoHistoria);
     // Historia #524: tipo de vía con su fuente, anchura legal con las órdenes citadas y estado
     // jurídico con sus actos. Todo texto sale ya redactado del modelo; aquí solo se pinta.
     const titulos = via.titulos ?? {};
@@ -1330,10 +1334,9 @@ export function crearVista(documento, textos) {
     return nodo;
   }
 
-  // Hueco de «Su historia» al final de la ficha de la vía y su atajo arriba; los dos ocultos hasta
-  // que haya relato.
+  // Huecos de la ficha de la vía: la línea de tramos y «Su historia», ocultos hasta tener datos.
+  let huecoTramos = null;
   let huecoHistoria = null;
-  let atajoHistoria = null;
   let nombreVia = null;
   function ponerHistoriaVia(relato) {
     if (huecoHistoria === null || relato === null || relato === undefined) return;
@@ -1346,13 +1349,88 @@ export function crearVista(documento, textos) {
     const propio = repiteNombre(relato.titulo, nombreVia) ? null : crear("h4", "pc-relato__titulo", relato.titulo);
     huecoHistoria.replaceChildren(titulo, ...(propio ? [propio] : []), nodoRelato(relato, propio ? "h5" : "h4"));
     huecoHistoria.removeAttribute("hidden");
-    atajoHistoria.textContent = textos.seccion;
-    atajoHistoria.removeAttribute("hidden");
-    atajoHistoria.onclick = () => {
-      ampliarFicha(true);
-      titulo.scrollIntoView?.({ block: "start" });
-      titulo.focus?.({ preventScroll: true });
-    };
+  }
+
+  // Historia #1129: «Esta vía tiene N tramos por comprobar» con «Verlos», que despliega la lista.
+  function ponerTramosVia(modelo) {
+    if (huecoTramos === null) return;
+    if (modelo.error !== undefined) {
+      huecoTramos.replaceChildren(parrafo("ficha-nota", modelo.error));
+      huecoTramos.removeAttribute("hidden");
+      return;
+    }
+    const panel = crear("div", "pc-via-tramos__panel");
+    panel.setAttribute("id", "ficha-via-tramos");
+    panel.setAttribute("hidden", "");
+    const lista = crear("ol", "pc-cuida__lista");
+    lista.setAttribute("aria-label", modelo.lista);
+    for (const f of modelo.filas) {
+      const item = crear("li", "pc-cuida__item");
+      const boton = botonDe("pc-cuida__fila", undefined, () => acciones.alAbrirTramoVia?.(f.ine, f.id));
+      const meta = crear("span", "pc-cuida__meta");
+      meta.appendChild(crear("span", "pc-cuida__confianza", f.confianzaTexto));
+      if (f.municipio !== undefined) meta.appendChild(crear("span", "pc-cuida__municipio", f.municipio));
+      if (f.longitud !== null) meta.appendChild(crear("span", "pc-cuida__longitud", f.longitud));
+      if (f.revisado) meta.appendChild(crear("span", "pc-cuida__revisado", textos.cuida.revisado));
+      boton.appendChild(crear("span", "pc-cuida__nombre", f.nombre));
+      boton.appendChild(meta);
+      item.appendChild(boton);
+      lista.appendChild(item);
+    }
+    panel.appendChild(lista);
+    if (modelo.revisados !== null) {
+      panel.appendChild(parrafo("ficha-nota pc-via-tramos__revisados", modelo.revisados));
+      panel.appendChild(botonDe("pc-boton pc-boton--texto pc-via-tramos__cuida", modelo.verEnCuida, () => acciones.alVerCuida?.()));
+    }
+    const boton = botonDe("pc-boton pc-via-tramos__boton", modelo.verlos, () => {
+      const abrir = boton.getAttribute("aria-expanded") !== "true";
+      boton.setAttribute("aria-expanded", String(abrir));
+      boton.textContent = abrir ? modelo.ocultarlos : modelo.verlos;
+      if (abrir) {
+        panel.removeAttribute("hidden");
+        ampliarFicha(true);
+      } else panel.setAttribute("hidden", "");
+    });
+    boton.setAttribute("aria-expanded", "false");
+    boton.setAttribute("aria-controls", "ficha-via-tramos");
+    const cabecera = crear("div", "pc-via-tramos__cabecera");
+    cabecera.appendChild(parrafo("pc-via-tramos__texto", modelo.texto));
+    cabecera.appendChild(boton);
+    huecoTramos.replaceChildren(cabecera, panel);
+    huecoTramos.removeAttribute("hidden");
+  }
+
+  // Historia #1129: resumen del municipio en la tarjeta de Conoce. `null` lo vacía. Solo se rehace
+  // si cambia, para no perder el foco del botón de los tramos.
+  let firmaResumen = null;
+  function ponerResumenMunicipio(modelo) {
+    const caja = documento.getElementById("conoce-resumen");
+    if (!caja) return;
+    const firma = JSON.stringify(modelo);
+    if (firma === firmaResumen) return;
+    firmaResumen = firma;
+    if (modelo === null) {
+      caja.setAttribute("hidden", "");
+      caja.replaceChildren();
+      return;
+    }
+    const titulo = crear("h2", "pc-resumen__titulo", modelo.titulo);
+    const hijos = [titulo];
+    if (modelo.cargando !== undefined) hijos.push(parrafo("pc-resumen__nota", modelo.cargando));
+    else {
+      if (modelo.sinVias !== null) hijos.push(parrafo("pc-resumen__nota", modelo.sinVias));
+      if (modelo.lineas.length > 0) {
+        const lista = crear("ul", "pc-resumen__cifras");
+        for (const linea of modelo.lineas) lista.appendChild(crear("li", "pc-resumen__cifra", linea));
+        hijos.push(lista);
+      }
+      if (modelo.error !== null) hijos.push(parrafo("pc-resumen__nota", modelo.error));
+      if (modelo.tramos !== null) {
+        hijos.push(botonDe("pc-boton pc-resumen__tramos", modelo.tramos, () => acciones.alVerCuida?.()));
+      }
+    }
+    caja.replaceChildren(...hijos);
+    caja.removeAttribute("hidden");
   }
 
   // Historia #1122: botón de la cabecera a «La historia de la red». `rotulo` null lo oculta.
@@ -1383,8 +1461,8 @@ export function crearVista(documento, textos) {
     zonaPendiente = null;
     origenFicha = modelo.origen ?? null;
     botonRecorrido = null;
+    huecoTramos = null;
     huecoHistoria = null;
-    atajoHistoria = null;
     const panel = porId("ficha");
     porId("ficha-tipo").textContent = modelo.nombreCapa;
     let titulo;
@@ -1428,10 +1506,6 @@ export function crearVista(documento, textos) {
     else cuerpo.appendChild(nodoGpx(modelo.tipo === "via"));
     if (modelo.tipo === "via") {
       nombreVia = titulo;
-      huecoHistoria = crear("div", "pc-relato-seccion");
-      huecoHistoria.setAttribute("role", "region");
-      huecoHistoria.setAttribute("hidden", "");
-      cuerpo.appendChild(huecoHistoria);
       ponerHistoriaVia(modelo.via.historia);
     }
     porId("ficha-cuerpo").replaceChildren(cuerpo);
@@ -1649,6 +1723,8 @@ export function crearVista(documento, textos) {
     nodoFichaIndicio,
     abrirFicha,
     ponerHistoriaVia,
+    ponerTramosVia,
+    ponerResumenMunicipio,
     ponerGpx,
     ponerGpxVia,
     cerrarFicha,

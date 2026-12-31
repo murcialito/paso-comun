@@ -288,7 +288,7 @@ function documentoFalso() {
   const elementos = {};
   const capas = ["vias_pecuarias", "camino_actual", "montes_utilidad_publica", "servidumbre_cauces", "planeamiento", "nomenclator_ngbe", "discrepancias", "discrepancias_informativas", "candidatos"];
   for (const id of [
-    "mensaje", "aviso-base", "resumen-candidatos", "kit-campo", "kit-cuerpo", "ambito-inventario",
+    "mensaje", "aviso-base", "resumen-candidatos", "kit-campo", "kit-cuerpo", "ambito-inventario", "conoce-resumen",
     // Historia #185: buscador, ámbito, ficha en panel, hoja móvil y aviso flotante.
     "buscar", "sugerencias", "ambito-nombre", "ambito-resumen", "ver-espana", "plegar",
     "ficha", "ficha-tipo", "ficha-titulo", "ficha-cuerpo", "ficha-ampliar", "aviso-flotante",
@@ -9493,8 +9493,7 @@ test("H238 CA6: al elegir un municipio con entrada se muestra título, texto y, 
   assert.equal(enlaces223(nodo).length, 1);
   await ctl.elegirMunicipio(B.ine);
   await soltar238();
-  assert.equal(vista.inventario.entrada.enlace, null);
-  assert.equal(enlaces223(pintar238(vista.inventario.entrada, vista.inventario.cabecera)).length, 0);
+  assert.equal(vista.inventario, null, "#1129: lo no localizado ya no se muestra en el visor");
   await ctl.elegirMunicipio(C.ine);
   await soltar238();
   assert.equal(vista.inventario, null, "municipio sin entrada: sin sección");
@@ -9513,8 +9512,7 @@ test("H249 CA6: la ficha del inventario enlaza el modelo de solicitud solo si es
   await apagado.ctl.elegirMunicipio(B.ine);
   await soltar238();
   assert.equal(CONFIG.solicitudInventario.publicado, false);
-  const sinEnlace = apagado.vista.inventarios.at(-1);
-  assert.equal(enlaces223(pintar238(sinEnlace.entrada, sinEnlace.cabecera)).length, 0);
+  assert.equal(apagado.vista.inventarios.at(-1), null, "#1129: sin inventario publicado ni modelo, sin sección");
   // Encendido: un solo enlace relativo, sin target externo.
   const encendido = CONFIG_HEREDADA && { ...CONFIG_HEREDADA, solicitudInventario: { publicado: true, ...solicitud } };
   const recibidas = [];
@@ -12670,9 +12668,10 @@ test("H1108 ZOOM: mapa.js repinta al cambiar el zoom y la zona de toque no adelg
     }
     assert.ok(textos.indexOf("Lo que consta.") < textos.indexOf("Lo que se cuenta."), "documentado antes que tradición");
     assert.ok(!textos.some((t) => t.includes("uso interno")), "la licencia literal del BOCM no se pinta");
-    const atajo = hijos(nodo).find((n) => n.className.includes("pc-ficha__historia"));
-    assert.equal(atajo.textContent, "Su historia");
-    assert.ok(!("hidden" in atajo.atributos), "con relato, el atajo se ve");
+    // #1129: sin botón de atajo; «Su historia» va tras los datos básicos.
+    assert.ok(!hijos(nodo).some((n) => n.className.includes("pc-ficha__historia")));
+    assert.ok(textos.indexOf("Su historia") < textos.indexOf("Ver la vía entera") || textos.indexOf("Ver la vía entera") < 0);
+    assert.ok(textos.indexOf("Su historia") < textos.indexOf(CONFIG.fichaVia.textos.competencia));
   });
 
   test("H1112 CA1: sin relato, sin fichero o con otro formato no aparece nada ni ningún mensaje", async () => {
@@ -13502,4 +13501,166 @@ test("H1135 CA3: la ortofoto y el fondo «Mapa» no saltan niveles y cambiar de 
   assert.ok(m.hasLayer(capa));
   mapa.ponerFondo("mapa");
   assert.ok(!m.hasLayer(capa));
+});
+
+// --- Historia #1129: resumen del municipio, tramos en la ficha de vía y encuadre de Recorre ------
+
+const T1129 = CONFIG.textos.municipio;
+const trozo1129 = (municipio, parte, astilla = false) => ({ municipio, id: "x", parte_del_tramo: parte, astilla });
+const vias1129 = () =>
+  new Map([
+    ["vp-1", { id: "vp-1", longitud_idem_m: 10000, trozos: [trozo1129("28001", 0.5), trozo1129("28001", 0.2), trozo1129("28002", 0.3)] }],
+    ["vp-2", { id: "vp-2", longitud_idem_m: 4000, trozos: [trozo1129("28001", 1)] }],
+    ["vp-3", { id: "vp-3", longitud_idem_m: 9000, trozos: [trozo1129("28001", 0.1, true)] }],
+  ]);
+const tramo1129 = (id, via, extra = {}) => ({
+  type: "Feature", id,
+  geometry: { type: "LineString", coordinates: [[-3.5, 40], [-3.501, 40.001]] },
+  properties: {
+    confianza: "media", etiqueta: "Cobertura parcial entre fuentes",
+    tramo: { estado: "con_eje", via, km_inicio: 1, km_fin: 2, longitud_m: 1000, muy_corto: false, rotulo: "km 1,0–2,0 · x", aviso: "a" },
+    ...extra,
+  },
+});
+
+test("H1129 CA1: vías con trozo no astilla, km por parte del tramo y relatos de esas vías", () => {
+  const r = controladorMod.resumenMunicipio({ ine: "28001", vias: vias1129(), relatos: new Map([["vp-1", {}], ["vp-3", {}]]) });
+  assert.equal(r.vias, 2);
+  assert.ok(Math.abs(r.km - 11) < 1e-9);
+  assert.equal(r.relatos, 1);
+  assert.equal(controladorMod.resumenMunicipio({ ine: "28009", vias: vias1129() }).vias, 0);
+});
+
+test("H1129 CA4: los tramos de una vía salen de sus municipios, sin repetidos ni informativos ni de otras vías", () => {
+  const informativo = tramo1129("i", "vp-1", { informativo: CONFIG.textos.informativos ? {} : undefined });
+  const filas = controladorMod.tramosDeVia(
+    "vp-1",
+    [{ ine: "28002", features: [tramo1129("a", "vp-1"), tramo1129("b", "vp-2")] }, { ine: "28001", features: [tramo1129("a", "vp-1"), tramo1129("c", "vp-1", { confianza: "alta" })] }],
+    CONFIG,
+  );
+  assert.deepEqual(filas.map((f) => [f.ine, f.id, f.nombre]), [["28001", "c", "km 1–2"], ["28002", "a", "km 1–2"]]);
+});
+
+const datos1129 = async (ruta) => JSON.parse(await readFile(join(DATOS, ruta.replace(/^datos\//, "")), "utf8"));
+async function visor1129({ enlace = {}, fallar = () => false, cargar = datos1129 } = {}) {
+  const mapa = crearMapaDoble();
+  const vista = crearVistaDoble();
+  Object.assign(vista, {
+    ponerModos: () => {}, ponerModoActivo: () => {}, ponerAjustes: () => {}, ponerMas: () => {}, ponerLeyenda: () => {},
+    anunciar: () => {}, ponerCapaDisponible: () => {}, ponerResumenMunicipio: (m) => (vista.resumen = m),
+    ponerTramosVia: (m) => (vista.tramosVia = m), ponerCuida: (m) => (vista.cuida = m),
+  });
+  let enCurso = 0;
+  const cargarJson = async (ruta) => {
+    if (fallar(ruta)) throw new Error("HTTP 404");
+    enCurso++;
+    try {
+      return await cargar(ruta);
+    } finally {
+      enCurso--;
+    }
+  };
+  const ctl = crearControlador({ mapa, cargarJson, vista, config: CONFIG, modos: modosDe() });
+  await ctl.iniciar(enlace);
+  // Hasta que no quede ninguna lectura pendiente durante varias vueltas (en CI el disco va lento).
+  const asentar = async () => {
+    for (let quietas = 0; quietas < 20; quietas = enCurso === 0 ? quietas + 1 : 0) await new Promise((ok) => setTimeout(ok, 1));
+  };
+  await asentar();
+  return { ctl, mapa, vista, asentar };
+}
+const INE1129 = "28043";
+
+test("H1129 CA1: en Conoce el resumen del municipio lleva vías, km, relatos y el recuento de Cuida", async () => {
+  const d = await visor1129({ enlace: { municipio: INE1129 } });
+  const r = d.vista.resumen;
+  assert.equal(r.titulo, "En Colmenar de Oreja");
+  assert.match(r.lineas[0], /^\d+ vías pecuarias$/);
+  assert.match(r.lineas[1], /^unos \d+ km$/);
+  assert.match(r.lineas[2], /^\d+ relatos?$/);
+  assert.equal(r.error, null);
+  // CA2: el mismo número que Cuida, sin encender la capa ni dibujar nada.
+  assert.equal(d.ctl.estado.capas.discrepancias.visible, false);
+  assert.equal(d.ctl.estado.capas.candidatos.visible, false);
+  assert.ok(!d.mapa.r.mostradas.some((m) => m.includes?.("discrepancias") && m.includes?.(true)));
+  d.ctl.verCuida();
+  await d.asentar();
+  assert.equal(d.ctl.estado.modo, "cuida");
+  assert.equal(d.vista.resumen, null);
+  assert.equal(r.tramos, `${d.vista.cuida.n} tramos por comprobar`);
+});
+
+test("H1129 CA3: sin vías se dice y se omiten km y relatos; con un fichero caído no hay recuento parcial", async () => {
+  const sinVias = await visor1129({
+    enlace: { municipio: INE1129 },
+    cargar: async (ruta) => (ruta.endsWith("vias.json") ? { ...(await datos1129(ruta)), vias: [] } : datos1129(ruta)),
+  });
+  assert.equal(sinVias.vista.resumen.sinVias, "En la cartografía que usamos no figuran vías pecuarias aquí.");
+  assert.deepEqual(sinVias.vista.resumen.lineas, []);
+  const caido = await visor1129({ enlace: { municipio: INE1129 }, fallar: (r) => r.includes(`discrepancias/${INE1129}`) });
+  assert.equal(caido.vista.resumen.tramos, null);
+  assert.match(caido.vista.resumen.error, /No se pudieron cargar/);
+  const sinFichero = await visor1129({ enlace: { municipio: INE1129 }, fallar: (r) => r.endsWith("vias.json") });
+  assert.deepEqual(sinFichero.vista.resumen.lineas, []);
+  assert.match(sinFichero.vista.resumen.error, /No se pudieron cargar/);
+  const sinTramos = await visor1129({
+    enlace: { municipio: INE1129 },
+    cargar: async (ruta) => (/discrepancias\/|candidatos\//.test(ruta) ? { ...(await datos1129(ruta)), features: [] } : datos1129(ruta)),
+  });
+  assert.equal(sinTramos.vista.resumen.tramos, null);
+  assert.equal(sinTramos.vista.resumen.error, null);
+});
+
+test("H1129 CA4: la ficha de una vía cuenta sus tramos, remite a Cuida para los revisados y cada fila abre el suyo", async () => {
+  const d = await visor1129({ enlace: { municipio: INE1129, tramo: "2801301" } });
+  const m = d.vista.tramosVia;
+  assert.match(m.texto, /^Esta vía tiene \d+ tramos por comprobar$/);
+  assert.equal(m.filas.length, Number(m.texto.match(/\d+/)[0]));
+  assert.match(m.revisados, /^Colmenar de Oreja tiene además \d+ tramos revisados por una persona, sin vía asignada\.$/);
+  for (const f of m.filas) assert.equal(f.municipio !== undefined, f.ine !== INE1129, "solo la fila de otro municipio lo lleva");
+  assert.ok(m.filas.some((f) => f.municipio === "Aranjuez"));
+  d.ctl.abrirTramoDeVia(m.filas[0].ine, m.filas[0].id);
+  await d.asentar();
+  assert.equal(d.vista.ficha.tipo, "indicio");
+  assert.equal(d.vista.ficha.id, m.filas[0].id);
+});
+
+test("H1129 CA4: sin tramos no aparece nada; la lista se despliega con aria-expanded", async () => {
+  const d = await visor1129({
+    enlace: { municipio: INE1129, tramo: "2801301" },
+    cargar: async (ruta) => (ruta.includes("discrepancias/") ? { ...(await datos1129(ruta)), features: [] } : datos1129(ruta)),
+  });
+  assert.equal(d.vista.tramosVia, undefined);
+  const doc = documentoFalso();
+  const abiertos = [];
+  const vista = crearVista(doc, CONFIG.textos);
+  vista.conectar?.({ alAbrirTramoVia: (ine, id) => abiertos.push([ine, id]) });
+  const ficha = { tipo: "via", nombreCapa: "Vía pecuaria", ficha: fichaDe(VIAS, { nombre: "X" }), atribucion: VIAS.atribucion, via: { id: "vp-1", nombre: "X", recorre: "Recorre: X.", longitud: null, anchura: "a", ordenes: [], estadoJuridico: null, tipoVia: null, competencia: "c", continuacion: null, contextoRetirado: null, historia: null, paginaHistoria: null, aviso: "av", boton: "b", tipo: null } };
+  vista.abrirFicha(ficha);
+  vista.ponerTramosVia({ texto: "Esta vía tiene 1 tramo por comprobar", verlos: T1129.verlos, ocultarlos: T1129.ocultarlos, lista: T1129.viaLista, verEnCuida: T1129.verEnCuida, revisados: null, filas: [{ ine: "28001", id: "a", nombre: "km 1–2", confianzaTexto: "Confianza media", longitud: "1 km", revisado: false }] });
+  const todos = hijos(doc.elementos["ficha-cuerpo"].children[0]);
+  const boton = todos.find((n) => n.className.includes("pc-via-tramos__boton"));
+  const panel = todos.find((n) => n.className === "pc-via-tramos__panel");
+  assert.equal(boton.getAttribute("aria-expanded"), "false");
+  assert.equal(panel.getAttribute("hidden"), "");
+  boton.oyentes.click();
+  assert.equal(boton.getAttribute("aria-expanded"), "true");
+  assert.equal(panel.getAttribute("hidden"), null);
+  assert.equal(boton.textContent, "Ocultarlos");
+  todos.find((n) => n.className === "pc-cuida__fila").oyentes.click();
+  assert.deepEqual(abiertos, [["28001", "a"]]);
+});
+
+test("H1129 CA6: entrar en Recorre desde España encuadra los municipios con datos; con municipio no mueve el mapa", async () => {
+  const d = await visor1129();
+  const cajas = (await datos1129("datos/indice.json")).municipios.map((m) => m.bbox);
+  const union = [Math.min(...cajas.map((b) => b[0])), Math.min(...cajas.map((b) => b[1])), Math.max(...cajas.map((b) => b[2])), Math.max(...cajas.map((b) => b[3]))];
+  d.ctl.elegirModo("recorre");
+  assert.deepEqual(d.mapa.r.encuadres.at(-1), union);
+  const conMunicipio = await visor1129({ enlace: { municipio: INE1129 } });
+  const antes = conMunicipio.mapa.r.encuadres.length;
+  conMunicipio.ctl.elegirModo("recorre");
+  assert.equal(conMunicipio.mapa.r.encuadres.length, antes);
+  const deEnlace = await visor1129({ enlace: { modo: "recorre" } });
+  assert.deepEqual(deEnlace.mapa.r.encuadres.at(-1), union);
 });

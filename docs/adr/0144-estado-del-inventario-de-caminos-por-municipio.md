@@ -23,3 +23,6 @@ Las asociaciones necesitan saber, antes de dirigirse a un ayuntamiento, si hay u
 - Textos: aprobados tal cual los propuso el arquitecto en la issue. La marca `INVENTORY_TEXT_VALIDATION` lleva la fecha 2026-12-15, la URL de la PR de la historia y la huella de esos textos exactos.
 - Callejero de la Comunidad: opción A, no se mezcla con esta sección. Algo del callejero por municipio sería otra historia.
 - Estado: los 7 municipios del piloto en `sin_localizar` con fecha 2026-11-25 (búsqueda de `REGISTRY.md`), publicado ya. El recorrido del BOCM 1983–2008 no encontró aprobaciones de inventario en los 7; si el BOCM posterior encuentra algo, se cambia por PR.
+
+## Enmienda (2026-12-31, historia #1129)
+El visor solo muestra el bloque para un municipio con inventario `publicado` (o con modelo de solicitud publicado). El resultado «sin localizar» se cuenta, con su fecha, en la sección «Inventario de caminos» de `site/metodologia/`; un test la compara con `inventario.json` (punto 5).

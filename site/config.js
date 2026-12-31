@@ -38,6 +38,14 @@ export const RELATOS_TEXTOS_VALIDACION = Object.freeze({
   sha256: "147c19aa0cc35578c0ecfcf19a20f73efe6b50820a88874ae45389fe3c184535",
 });
 
+// Historia #1129: marca de validación de `CONFIG.textos.municipio` (huella de su JSON con las
+// claves ordenadas). Aprobación permanente del fundador; la renueva quien cambia un texto.
+export const MUNICIPIO_TEXTOS_VALIDACION = Object.freeze({
+  fecha: "2026-12-31",
+  comentario: "https://github.com/murcialito/paso-comun/issues/1129#issuecomment-8237941140",
+  sha256: "132cb64a76a5c42ce5490867cf89b0ed38dca9fb1307a36d193ee1880f725a02",
+});
+
 // Historia #460: marca de validación del fundador de `CONFIG.tramos.textos` (aprobados el 2026-12-02
 // en la issue). Cambiar un texto sin renovar la huella hace fallar el test de CA8.
 export const TRAMOS_TEXTOS_VALIDACION = Object.freeze({
@@ -1001,6 +1009,32 @@ export const CONFIG = Object.freeze({
       cargando: "Cargando…",
       kit: "Kit de campo",
       lista: "Tramos por comprobar de {municipio}",
+    }),
+    // Historia #1129: resumen del municipio (Conoce), tramos en la ficha de vía y ejemplo del
+    // buscador de vías (huella en `MUNICIPIO_TEXTOS_VALIDACION`).
+    municipio: Object.freeze({
+      resumen: "En {municipio}",
+      viaUna: "1 vía pecuaria",
+      vias: "{n} vías pecuarias",
+      km: "unos {n} km",
+      kmMenos: "menos de 1 km",
+      relatoUno: "1 relato",
+      relatos: "{n} relatos",
+      tramoUno: "1 tramo por comprobar",
+      tramos: "{n} tramos por comprobar",
+      sinVias: "En la cartografía que usamos no figuran vías pecuarias aquí.",
+      cargando: "Cargando…",
+      error: "No se pudieron cargar todos los datos de {municipio}. Recarga la página para volver a intentarlo.",
+      viaTramoUno: "Esta vía tiene 1 tramo por comprobar",
+      viaTramos: "Esta vía tiene {n} tramos por comprobar",
+      verlos: "Verlos",
+      ocultarlos: "Ocultarlos",
+      viaLista: "Tramos por comprobar de esta vía",
+      viaRevisadoUno: "{municipio} tiene además 1 tramo revisado por una persona, sin vía asignada.",
+      viaRevisados: "{municipio} tiene además {n} tramos revisados por una persona, sin vía asignada.",
+      verEnCuida: "Ver en Cuida",
+      viaError: "No se pudieron cargar los tramos de esta vía.",
+      ejemploVia: "Por ejemplo, Galiana",
     }),
     anioNoDeclarado: "año no declarado",
     // Historia #178: rótulos del visor para las imágenes de comparación. Los demás textos

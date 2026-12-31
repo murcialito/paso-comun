@@ -3404,3 +3404,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Aplica a**: `site/vista.js`.
 - **Lección**: el `documentoFalso()` de `visor.test.mjs` tiene la lista de ids escrita a mano: un id nuevo de `index.html` hay que añadirlo ahí o la vista lo ignora en silencio. Y los tests de la sección de tramos viven dentro de un bloque `{ … }`: `abrir460` no se ve fuera.
 - **Aplica a**: `tests/site/visor.test.mjs`.
+
+## [2026-12-31] Historia #1129 — Resumen del municipio y tramos en la ficha de vía
+
+- **Lección**: contar datos de una capa apagada se hace pidiéndolos sin mostrarlos, limitado al municipio elegido (`quiereCapaZona` más una condición por municipio en `cargarZona`); así los vecinos no se descargan y el mapa no cambia. El controlador tiene que volver a pedirlos también al entrar en la pestaña, no solo al elegir municipio.
+- **Aplica a**: `site/controlador.js`, recuentos del visor.
+- **Lección**: en los tests Node el controlador se crea sin `ruta`, así que `enRuta()` es falso: lo que solo dependa de la pestaña se condiciona a `modoActual()`.
+- **Aplica a**: `site/controlador.js`, `tests/site/visor.test.mjs`.

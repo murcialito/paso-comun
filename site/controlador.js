@@ -1136,6 +1136,47 @@ export function modeloCuida({ candidatos = [], discrepancias = [], nombreVia = (
   return { n, m, recuento: `${textos.porComprobar.replaceAll("{n}", String(n))} · ${revisados}`, filas };
 }
 
+// Historia #1129 (puro): vías pecuarias de un municipio según `vias.json` (las que tienen algún
+// trozo suyo que no es astilla), sus km (suma por vía de `longitud_idem_m` × `parte_del_tramo` de
+// esos trozos) y cuántas de ellas tienen relato.
+export function resumenMunicipio({ ine, vias, relatos = null }) {
+  let numero = 0;
+  let metros = 0;
+  let conRelato = 0;
+  for (const [id, via] of vias) {
+    const propios = (via.trozos ?? []).filter((t) => t?.municipio === ine && t.astilla !== true);
+    if (propios.length === 0) continue;
+    numero += 1;
+    const largo = Number(via.longitud_idem_m);
+    for (const t of propios) {
+      const parte = Number(t.parte_del_tramo);
+      if (Number.isFinite(largo) && Number.isFinite(parte)) metros += largo * parte;
+    }
+    if (relatos?.has(id)) conRelato += 1;
+  }
+  return { vias: numero, km: metros / 1000, relatos: conRelato };
+}
+
+// Historia #1129 (puro): tramos por comprobar de una vía entre los ficheros de indicios de sus
+// municipios (`[{ ine, features }]`, el primero manda ante un id repetido en la linde), sin
+// informativos. Orden y datos de cada fila, los de la lista de Cuida (`modeloCuida`).
+export function tramosDeVia(viaId, porMunicipio, config) {
+  const vistos = new Map();
+  for (const { ine, features } of porMunicipio) {
+    for (const f of features) {
+      if (f?.properties?.tramo?.via !== viaId || f.id === undefined || f.id === null || vistos.has(String(f.id))) continue;
+      vistos.set(String(f.id), { idMapa: `${ine}:${f.id}`, feature: f });
+    }
+  }
+  const lista = [...vistos.values()];
+  const propiedades = new Map(lista.map((x) => [x.idMapa, x.feature.properties]));
+  return modeloCuida({ discrepancias: lista, config }).filas.map((fila) => {
+    const [ine, ...resto] = fila.idMapa.split(":");
+    const tramo = fichaTramo(propiedades.get(fila.idMapa));
+    return { ...fila, ine, id: resto.join(":"), nombre: tramo?.estado === "con_eje" ? rotuloCorto(tramo) : fila.nombre };
+  });
+}
+
 export function crearControlador({
   mapa,
   cargarJson,
@@ -1248,6 +1289,8 @@ export function crearControlador({
     !soloEncendidas || estado.capas[capa.id].visible || derivadasDe(capa).some((d) => estado.capas[d.id].visible) ||
     // #864: su tabla `recorrido`. #1108: y para abrir el tramo de un enlace, aunque nazcan apagados.
     (capa.id === CAPA_INDICIOS_RUTA && (rutaConVia() || enComparacion() || estado.tramoPendiente || enCuida()));
+  // Historia #1129: la tarjeta de Conoce cuenta los tramos del municipio elegido (solo ese).
+  const enResumen = () => config.textos.municipio !== undefined && modoActual()?.enlaces === true;
   // #1127: la lista de Cuida no depende de los interruptores, así que sus indicios se piden siempre.
   const enCuida = () => modoActual()?.tramos === true;
   const claveZona = (capaId, ine) => `${capaId}|${ine}`;
@@ -1353,6 +1396,13 @@ export function crearControlador({
     refrescarModo();
     refrescarRuta(); // #865: tarjeta de Recorre (o nada en las demás); #1127: y la de Cuida
     refrescarHistoria(); // #864: sin comparación abierta, la tarjeta y la cortina se ocultan
+    // #1129: al entrar en Recorre desde España, sin vía ni municipio, los municipios con datos.
+    if (cambia && modo.cinta === true && estado.actual === null && estado.via === null) verHito();
+    // #1129: el recuento de Conoce necesita los indicios del municipio aunque aún no se hayan pedido.
+    if (cambia && enResumen() && estado.actual !== null) {
+      const encuadre = mapa.encuadreActual?.() ?? estado.municipios.find((m) => m.ine === estado.actual)?.bbox;
+      if (encuadre) cargarZona(encuadre);
+    }
     if (cambia) vista.anunciar?.(config.textos.modoActivo.replaceAll("{nombre}", modo.nombre));
     if (!forzar) avisarEnlace();
     if (viaDelIndicio !== null) {
@@ -1426,6 +1476,8 @@ export function crearControlador({
     if (estado.actual !== ine) return; // otra elección más reciente manda
     const entrada = inventario?.entradas.get(ine) ?? null;
     const solicitud = config.solicitudInventario?.publicado ? config.solicitudInventario : null;
+    // #1129: lo no localizado se cuenta en metodologia/; aquí solo si hay algo que enlazar.
+    if (entrada?.estado !== "publicado" && solicitud === null) return;
     vista.ponerInventario?.(entrada, inventario?.cabecera, solicitud);
   }
 
@@ -1475,6 +1527,7 @@ export function crearControlador({
     estado.relatoRed = false;
     vista.abrirFicha(modelo);
     if (modelo.tipo === "via" && estado.relatos === null) completarHistoria(modelo.via.id);
+    if (modelo.tipo === "via") completarTramosDeVia(modelo.via.id);
   }
 
   // `?relato=red`: el panel «La historia de la red», en el contenedor de la ficha. Sin relato o sin
@@ -1815,7 +1868,106 @@ export function crearControlador({
     return { ...base, ...modelo, estado: "ok" };
   }
 
+  // Historia #1129: resumen del municipio en la tarjeta de Conoce. Sin municipio o en otra pestaña
+  // no hay nada; los relatos se piden aquí la primera vez.
+  function modeloDeResumen() {
+    const textos = config.textos.municipio;
+    const municipio = estado.municipios.find((m) => m.ine === estado.actual);
+    if (!enResumen() || !municipio) return null;
+    const base = { ine: municipio.ine, municipio: municipio.nombre, titulo: textos.resumen.replaceAll("{municipio}", municipio.nombre) };
+    if (config.relatos?.validacion && estado.relatos === null) {
+      cargarRelatos().then(() => vista.ponerResumenMunicipio?.(modeloDeResumen()));
+    }
+    const tramos = modeloDeCuida();
+    const relatosListos = !config.relatos?.validacion || estado.relatos !== null;
+    if (estado.vias === null || !relatosListos || tramos.estado === "cargando") return { ...base, cargando: textos.cargando };
+    const uno = (n, singular, plural) => (n === 1 ? singular : plural.replaceAll("{n}", String(n)));
+    const lineas = [];
+    let error = estado.vias === false || tramos.estado === "error";
+    let sinVias = null;
+    if (estado.vias) {
+      const r = resumenMunicipio({ ine: municipio.ine, vias: estado.vias.porId, relatos: estado.relatos ? estado.relatos.porVia : null });
+      if (r.vias === 0) sinVias = textos.sinVias;
+      else {
+        lineas.push(uno(r.vias, textos.viaUna, textos.vias));
+        lineas.push(r.km < 0.5 ? textos.kmMenos : textos.km.replaceAll("{n}", String(Math.round(r.km))));
+        if (r.relatos > 0) lineas.push(uno(r.relatos, textos.relatoUno, textos.relatos));
+      }
+    }
+    return {
+      ...base,
+      lineas,
+      sinVias,
+      tramos: tramos.estado === "ok" ? uno(tramos.n, textos.tramoUno, textos.tramos) : null,
+      error: error ? textos.error.replaceAll("{municipio}", municipio.nombre) : null,
+    };
+  }
+
+  // Historia #1129: «Esta vía tiene N tramos por comprobar». Los indicios de sus municipios salen de
+  // lo ya cargado y, si falta alguno, de su fichero (una vez por municipio).
+  const indiciosDeVia = new Map(); // ine -> promesa de features
+  function indiciosDe(municipio) {
+    const cargados = estado.zonaCargada.get(claveZona(CAPA_INDICIOS_RUTA, municipio.ine));
+    if (cargados !== undefined) return Promise.resolve(cargados);
+    if (!indiciosDeVia.has(municipio.ine)) {
+      const capa = capaPorId(CAPA_INDICIOS_RUTA);
+      const promesa = cargarCapa(capa, municipio.capas[CAPA_INDICIOS_RUTA]).then(({ json }) => json.features);
+      promesa.catch(() => indiciosDeVia.delete(municipio.ine)); // lo que falló se vuelve a pedir
+      indiciosDeVia.set(municipio.ine, promesa);
+    }
+    return indiciosDeVia.get(municipio.ine);
+  }
+
+  async function completarTramosDeVia(viaId) {
+    const textos = config.textos.municipio;
+    if (textos === undefined || capaPorId(CAPA_INDICIOS_RUTA) === undefined) return;
+    const seleccion = estado.seleccion;
+    await viasPendiente;
+    const via = estado.vias ? estado.vias.porId.get(viaId) : undefined;
+    if (!via) return;
+    const municipios = estado.municipios
+      .filter((m) => (via.municipios ?? []).includes(m.ine) && CAPA_INDICIOS_RUTA in m.capas)
+      .sort((a, b) => (b.ine === estado.actual) - (a.ine === estado.actual));
+    let porMunicipio;
+    try {
+      porMunicipio = await Promise.all(municipios.map(async (m) => ({ ine: m.ine, features: await indiciosDe(m) })));
+    } catch {
+      if (estado.seleccion === seleccion) vista.ponerTramosVia?.({ error: textos.viaError });
+      return;
+    }
+    if (estado.seleccion !== seleccion) return;
+    const filas = tramosDeVia(viaId, porMunicipio, config);
+    if (filas.length === 0) return;
+    const actual = estado.municipios.find((m) => m.ine === estado.actual);
+    const revisados = estado.capasMunicipioListas === estado.actual
+      ? (estado.datos.candidatos?.features ?? []).filter((f) => informativoIndicio(f?.properties, config) === null).length
+      : 0;
+    const uno = (n, singular, plural) => (n === 1 ? singular : plural).replaceAll("{n}", String(n)).replaceAll("{municipio}", actual?.nombre ?? "");
+    vista.ponerTramosVia?.({
+      texto: uno(filas.length, textos.viaTramoUno, textos.viaTramos),
+      verlos: textos.verlos,
+      ocultarlos: textos.ocultarlos,
+      lista: textos.viaLista,
+      // La fila que lleva a otro municipio lo dice (su tramo cambia el municipio elegido).
+      filas: filas.map((f) =>
+        f.ine === estado.actual ? f : { ...f, municipio: municipios.find((m) => m.ine === f.ine)?.nombre },
+      ),
+      revisados: revisados > 0 ? uno(revisados, textos.viaRevisadoUno, textos.viaRevisados) : null,
+      verEnCuida: textos.verEnCuida,
+    });
+  }
+
+  // La fila de la ficha de vía: como en la lista de Cuida; si su municipio no está dibujado, se
+  // elige y se abre el tramo al cargar.
+  function abrirTramoDeVia(ine, id) {
+    if (abrirTramoDeCapa(CAPA_INDICIOS_RUTA, `${ine}:${id}`)) return;
+    elegirMunicipio(ine, { tramo: id });
+  }
+
+  const verCuida = () => elegirModo("cuida");
+
   function refrescarCuida() {
+    vista.ponerResumenMunicipio?.(modeloDeResumen());
     if (!config.textos.cuida) return;
     if (!enCuida()) {
       vista.ponerCuida?.(null);
@@ -2521,7 +2673,8 @@ export function crearControlador({
       for (const capa of capasZona) {
         // Una capa derivada (#825) no se pide: llega con el fichero de su fuente.
         if (capa.datosDe !== undefined || !(capa.id in municipio.capas)) continue;
-        if (!quiereCapaZona(capa)) continue; // #878: apagada, no se descarga
+        // #878: apagada, no se descarga. #1129: salvo los indicios del elegido, para su recuento.
+        if (!quiereCapaZona(capa) && !(capa.id === CAPA_INDICIOS_RUTA && ine === elegido.ine && enResumen())) continue;
         const clave = claveZona(capa.id, ine);
         if (estado.zonaCargada.has(clave) || estado.zonaEnCurso.has(clave)) continue;
         if (estado.zonaFallida.has(clave) && previos.has(ine)) continue; // sigue en pantalla
@@ -2863,6 +3016,7 @@ export function crearControlador({
       await elegirMunicipio(municipio, opciones);
     } else {
       verEspana();
+      if (modoActual()?.cinta === true) verHito(); // #1129: enlace a Recorre sin municipio
     }
     refrescarRuta();
   }
@@ -2942,6 +3096,8 @@ export function crearControlador({
     abrirIndicioDeRuta, // #865
     abrirTramoDeCapa, // #1127
     invertirOrdenCuida,
+    verCuida,
+    abrirTramoDeVia,
     elegirTramo,
     acercarSeleccion,
     buscar,
