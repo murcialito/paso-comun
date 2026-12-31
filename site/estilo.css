@@ -697,6 +697,13 @@ body[data-modo="cuida"] .pc-leyenda__confianza-frase { display: none; }
   body[data-panel="abierto"] .pc-cuida__panel { display: none; }
   body[data-modo="cuida"][data-panel="abierto"] .pc-dock { flex: none; max-height: 40vh; }
 }
+/* #1151: en Recorre, con la lista de contactos abierta la tarjeta de la vía puede pasar del alto de
+   la ventana: en escritorio el dock se desplaza, como en Cuida, con las pestañas fijas arriba. */
+@media (min-width: 900px) {
+  body[data-modo="recorre"] .pc-dock { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  body[data-modo="recorre"] .pc-dock > * { flex: none; }
+  body[data-modo="recorre"] .pc-modos { position: sticky; top: 0; z-index: 1; background: var(--color-surface); }
+}
 
 /* Ventanas bajas (historia #1128): la leyenda se pliega tras su botón, encima de la tarjeta, para
    que siga a mano sin empujar la lista. */
@@ -778,7 +785,7 @@ body[data-ruta="via"] .pc-ruta__entrada { font-weight: var(--weight-bold); }
 .pc-ruta__contacto-texto { margin: 0; line-height: var(--leading-tight); font-variant-numeric: tabular-nums; }
 .pc-ruta__contacto-fuera { font-size: var(--text-xs); }
 .pc-ruta__contacto-acciones { margin: 0; display: flex; flex-wrap: wrap; gap: 0 var(--space-2); }
-.pc-ruta__contacto-acciones .pc-boton { min-height: var(--tap); padding: 0; font-size: var(--text-xs); }
+.pc-ruta__contacto-acciones .pc-boton { min-height: var(--tap); padding: 0; font-size: var(--text-xs); text-align: left; justify-content: flex-start; }
 .pc-ruta__contactos-aviso { margin: var(--space-1) 0 0; font-size: var(--text-xs); line-height: var(--leading-tight); }
 .pc-etiqueta-extremo { font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
 .pc-ruta__cercana { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }

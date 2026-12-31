@@ -3448,3 +3448,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - El dock móvil de Recorre casi no deja mapa a 375×667: cada bloque nuevo en la tarjeta se comprueba con captura, siguiendo y sin seguir, y con `relleno()` de `app.js` (un encuadre puede quedar bajo los botones o la atribución aunque el test pase).
 - `H409 CA4` mira hasta el primer `</div>` tras `.pc-recorrer__tarjeta`: un bloque nuevo dentro de la tarjeta no puede ser un `div`.
   - **Aplica a**: visor, modo recorrer, capturas móviles.
+
+## [2027-01-01] Historia #1151 — Contactos entre vías pecuarias en `ejes.json`
+
+- **Lección**: agrupar puntos «a menos de X m de eje» por pareja de líneas (`n`) repite un mismo cruce cuando la vía tiene ramales cortos que salen del empalme: en el ámbito, cuatro ramales de 40-50 m daban cuatro entradas a 120 m entre sí. La distancia entre líneas de una misma vía se mide por los empalmes (el ramal empieza en su `km_empalme_m` sobre `sale_de`) y el lado del contacto se expresa en la línea común más profunda del grupo. Las partes separadas no se juntan con nada.
+- **Aplica a**: `domain/trail_contacts.py` y cualquier cálculo que agrupe posiciones sobre los ejes de una vía con ramales.
+- **Lección**: al redondear a 0,1 m un km acotado a la longitud del eje (que va a 0,01 m), el redondeo puede pasar de la longitud (12 638,16 → 12 638,2) y el sink lo rechaza. Se redondea hacia abajo cuando pasa.
+- **Aplica a**: cualquier km publicado que se compare con `longitud_eje_m`.
+- **Lección**: en escritorio el dock de Recorre no se desplazaba: un bloque largo de la tarjeta de la vía quedaba fuera del panel sin forma de verlo. Desde #1151 se desplaza como el de Cuida, con las pestañas fijas. Un bloque desplegable que se repinta conserva su estado leyendo `open` del elemento anterior, no de su evento `toggle` (llega tarde si el repintado es síncrono).
+- **Aplica a**: `site/estilo.css` (Recorre en escritorio), `site/vista-cinta.js` y cualquier `details` dentro de una vista que se repinta.

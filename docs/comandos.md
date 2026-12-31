@@ -388,6 +388,13 @@ uv run python -m parcel_intel.cli.main publicar-capas --capa nomenclator_ngbe --
 # secundarios, H con huecos); sin eje: anejo=…, tipo_desconocido=…, bucle=…, sin_geometria=…, esqueleto_no_disponible=…; comprobadas con tramos-indicio: K (municipios sin
 # fichero: …)` y añade `fichero: …/ejes.json (<bytes> bytes)`. En los tests, `tests/conftest.py` sustituye `route_axis_skeleton` por un doble rápido. Después de
 # `publicar-vias`: `publicar-relatos` → `publicar-pagina-vias` → `publicar-metadatos-sitio`.
+# Contactos entre vías (historia #1151, ADR 0185): tras el eje, `publicar-vias` calcula en Python puro (sin GEOS, 1,4 s para el ámbito) dónde se tocan las franjas completas de la IDEM
+# de dos vías con eje (solapadas o a 5 m o menos; anejos y vías sin eje fuera) y escribe en ejes.json la clave `contactos`: una entrada por contacto con sus dos lados
+# `{"a": {"via", "n", "km": [desde, hasta]}, "b": {…}}` (`a.via < b.via`, km en metros sobre la línea publicada de cada vía, 0,1 m; intervalo si ocupa más de 200 m de eje, si no el km
+# central; puntos agrupados a 200 m de eje en las dos vías, por los empalmes si van en ramales). Las `features` no cambian. La procedencia gana el bloque `contactos` (método
+# `contacto_franjas@1`, tolerancias y recuentos: parejas comprobadas, parejas en contacto, contactos y puntos descartados por quedar a más de 100 m de todo eje de su vía).
+# El resumen añade `contactos entre vías: N (M parejas; puntos descartados: D)`. Un contacto que apunte a un eje que no está en el fichero, desordenado, repetido o con km fuera
+# de su eje no se escribe (sale con 1).
 uv run python -m parcel_intel.cli.main publicar-vias [--cache data/raw] [--publicado site/datos] [--salida site/datos] [--curated-vias curated/vias_pecuarias] [--curated-normativa curated/normativa] [--tramos-indicio data/derived/tramos_indicio/interno]
 
 # Publicar la cobertura del visor (historia #185, ADR 0051): contornos de los municipios con datos en site/datos/cobertura.geojson

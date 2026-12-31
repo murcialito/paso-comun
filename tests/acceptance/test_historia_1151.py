@@ -88,7 +88,8 @@ def test_ca1_contacto_entre_franjas_a_5_m_o_menos(tmp_path: Path) -> None:
     assert CONTACT_TOLERANCE_M == 5.0
     x = _one([_h("vp-a", 0, 1000, 10), _v("vp-b", -500, 500, 10, 500)])
     assert (x.a.route_id, x.b.route_id) == ("vp-a", "vp-b")
-    assert (_km(x.a), _km(x.b)) == (pytest.approx(500, abs=0.5), pytest.approx(500, abs=0.5))
+    assert _km(x.a) == pytest.approx(500, abs=0.5)
+    assert _km(x.b) == pytest.approx(500, abs=0.5)
     t = _one([_h("vp-a", 0, 1000, 37.5), _v("vp-b", 37.5, 1037.5, 10, 500)])  # 75 m y 20 m
     assert _km(t.a) == pytest.approx(500, abs=0.5) and _km(t.b) <= 5
     ends = _one([_h("vp-a", 0, 1000, 10), _h("vp-b", 1004.9, 2000, 10)])

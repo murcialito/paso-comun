@@ -345,15 +345,19 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
 
   // #1151: con qué otras vías se cruza o se junta, por km. Un desplegable (no un `div`: lección de
   // #1150) para no quitar mapa en el móvil; cada entrada centra el mapa en el punto o elige la otra vía.
-  let contactosAbiertos = false;
+  // Al repintar se conserva si estaba abierto (se lee del desplegable anterior, no de su evento).
+  let bloqueContactos = null;
   function nodoContactos(contactos) {
     const t = textos.contactos;
+    const abierto = bloqueContactos?.open === true;
+    bloqueContactos = null;
     if (contactos.length === 0) return crear("p", "pc-ruta__contactos pc-ruta__contactos-ninguno", t.ninguno);
     const bloque = crear("details", "pc-ruta__contactos");
-    if (contactosAbiertos) bloque.setAttribute("open", "");
-    bloque.addEventListener("toggle", () => {
-      contactosAbiertos = bloque.open === true;
-    });
+    if (abierto) {
+      bloque.setAttribute("open", "");
+      bloque.open = true;
+    }
+    bloqueContactos = bloque;
     bloque.appendChild(crear("summary", "pc-ruta__contactos-titulo", `${t.titulo} (${contactos.length})`));
     const lista = crear("ul", "pc-ruta__contactos-lista");
     contactos.forEach((c, i) => {
@@ -463,7 +467,7 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
     documento.body?.setAttribute?.("data-ruta", nuevo.elegida ? "via" : "selector");
     if (cambiaVia) {
       raiz.removeAttribute("data-extremo");
-      contactosAbiertos = false;
+      bloqueContactos = null;
     }
     if (cambiaVia && documento.activeElement !== entrada) entrada.value = nuevo.elegida?.nombre ?? "";
     if (nueva === firma) {

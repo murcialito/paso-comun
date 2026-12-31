@@ -194,9 +194,10 @@ export function puntoEnKm(eje, kmM) {
 export function rotuloDeContacto(contacto, eje, nombreOtra, fuera, textos) {
   const intervalo = contacto.hastaM > contacto.desdeM;
   const sufijo = eje?.tipo === "ramal" ? "Ramal" : eje?.tipo === "parte" ? "Parte" : "";
-  const x = legible(kmUno(kmCentral(contacto)));
   const plantilla = intervalo ? textos[`intervalo${sufijo}`] : textos[`km${sufijo}`];
-  const valores = { nombre: nombreOtra, x, a: legible(kmUno(contacto.desdeM)), b: legible(kmUno(contacto.hastaM)) };
+  // Como en los extremos, «0» al principio y el resto con un decimal y coma.
+  const corto = (m) => (kmUno(m) === 0 ? "0" : legible(kmUno(m)));
+  const valores = { nombre: nombreOtra, x: corto(kmCentral(contacto)), a: corto(contacto.desdeM), b: corto(contacto.hastaM) };
   return {
     texto: rellenar(plantilla, valores),
     marca: rellenar(textos.marca, valores),

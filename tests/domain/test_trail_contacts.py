@@ -170,7 +170,9 @@ def test_ramal_casi_tan_cerca_como_el_principal_cuenta_en_el_principal() -> None
     axis = ramal_axis("vp-a")
     assert project_on_axis((503, 6), axis)[0] == 0  # ramal a 3 m, principal a 6 m
     number, distance, km = project_on_axis((503, 20), axis)  # ramal a 3 m, principal a 20 m
-    assert (number, distance, km) == (1, pytest.approx(3), pytest.approx(20))
+    assert number == 1
+    assert distance == pytest.approx(3)
+    assert km == pytest.approx(20)
 
 
 def test_contacto_en_un_ramal_lejos_del_principal() -> None:

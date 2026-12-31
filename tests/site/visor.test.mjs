@@ -14233,13 +14233,13 @@ test("H1151 CA4: la vía elegida lista con qué vías se cruza o se junta, por k
   // La otra vía dice el suyo, también sin geolocalización (no se ha seguido la posición).
   const otra = await conContactos(VIA_SIN_INDICIOS);
   assert.deepEqual(otra.ultimo().contactos.map((c) => c.texto), [
-    "Vereda sintética del Norte · del km aproximado 0,0 al 0,3",
+    "Vereda sintética del Norte · del km aproximado 0 al 0,3",
     "Vereda sintética del Norte · km aproximado 0,1",
     "Vereda sintética del Norte · km aproximado 0,3",
   ]);
   const parte = ejeMod.validarEjes({ ...EJES_1150, features: [ejeSintetico(2, "parte", [en(0, 900), en(800, 900)], [0, 800])] }).get(VIA_EJE)[0];
   assert.equal(ejeMod.rotuloDeContacto({ desdeM: 450, hastaM: 450 }, parte, "Otra", false, T1151).texto, "Otra · km aproximado 0,5 de una parte separada");
-  assert.equal(ejeMod.rotuloDeContacto({ desdeM: 0, hastaM: 450 }, parte, "Otra", false, T1151).texto, "Otra · del km aproximado 0,0 al 0,5 de una parte separada");
+  assert.equal(ejeMod.rotuloDeContacto({ desdeM: 0, hastaM: 450 }, parte, "Otra", false, T1151).texto, "Otra · del km aproximado 0 al 0,5 de una parte separada");
 });
 
 test("H1151 CA4: sin contactos lo dice en una línea; sin eje, sin la clave, con el fichero roto o sin marca no sale", async () => {
@@ -14319,7 +14319,6 @@ test("H1151 CA8: la lista va tras los extremos, es una lista de botones y no se 
   assert.equal(t.ver("pc-ruta__contactos-lista")[0].tagName, "ul");
   const [bloque] = t.ver("pc-ruta__contactos");
   bloque.open = true;
-  bloque.disparar("toggle");
   t.vista.poner({ ...r.ultimo(), contactos: [...r.ultimo().contactos] });
   assert.equal(t.ver("pc-ruta__contactos")[0], bloque, "misma firma: no se repinta");
   t.vista.poner({ ...r.ultimo(), apagado: !r.ultimo().apagado });
