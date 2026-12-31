@@ -195,7 +195,6 @@ export function intervaloKm(kmInicio, kmFin) {
 
 // Texto de cada tramo para el lector de pantalla y el título: «km 2,1–2,8: indicio a verificar».
 export function textoDeTramo(tramo, textos) {
-  if (tramo.tipo === "apagado") return `km ${intervaloKm(tramo.kmInicio, tramo.kmFin)}`; // #1108: control apagado
   const que = tramo.tipo === "indicio" ? textos.indicio : textos.sinIndicio;
   return `km ${intervaloKm(tramo.kmInicio, tramo.kmFin)}: ${que.charAt(0).toLowerCase()}${que.slice(1)}`;
 }

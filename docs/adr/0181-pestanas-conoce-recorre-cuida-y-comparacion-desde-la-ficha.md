@@ -36,3 +36,10 @@ El visor tenía tres modos (Caminos, Ruta, Historia), tres botones de invitació
 
 ## Enmienda (2026-12-31, historia #1129)
 La tarjeta de Conoce lleva además el resumen del municipio elegido (vías, km, relatos y tramos por comprobar). Para contar, pide los indicios de ese municipio aunque su capa esté apagada, sin mostrarla.
+
+## Enmienda (2026-12-31, historia #1147)
+Recorre sirve sin tramos por comprobar a la vista. Sustituye a la barra lisa de #1108.
+- Con «Estado de los caminos» apagado no hay cinta: tipo, municipios, longitud del eje si la hay, «Seguir esta vía», «Ver la ficha de la vía» y una línea que dice cómo ver los tramos. Encendido, la cinta va debajo, como antes.
+- El seguimiento (`recorrer.js`) recibe la vía elegida y mide solo sus trozos. Sin vía elegida devuelve la cercana, nunca de una zona excluida, y la tarjeta la ofrece; no se elige sola.
+- El controlador sabe si se sigue y qué vía está cerca, pero no la posición. La última posición se guarda solo en memoria, para volver a medir al cambiar de vía, y se olvida al dejar de seguir.
+- Fuera: km en que se está, extremos, sentido y cruces (necesitan publicar la geometría del eje).
