@@ -1028,6 +1028,7 @@ PUBLISHING_COMMANDS: frozenset[str] = frozenset(
         "publicar-inventario",
         "publicar-relatos",
         "publicar-pagina-vias",
+        "publicar-metadatos-sitio",
         "publicar-solicitud-inventario",
         "publicar-discrepancias",
         "publicar-kit-campo",
