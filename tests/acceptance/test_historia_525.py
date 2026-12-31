@@ -23,11 +23,11 @@ pytestmark = pytest.mark.acceptance
 
 RAIZ = Path(__file__).resolve().parents[2]
 SITE = RAIZ / "site"
-DIVULGACION = SITE / "divulgacion"
+DIVULGACION = SITE / "conoce"
 MARCAS = RAIZ / "curated" / "divulgacion" / "validaciones.json"
 INDEX = SITE / "index.html"
 ESTILO = SITE / "estilo.css"
-HOJA = DIVULGACION / "divulgacion.css"
+HOJA = DIVULGACION / "conoce.css"
 # Plantilla común de las páginas de texto desde #602 (ADR 0108): cuerpo, cabecera, pie y foco.
 PLANTILLA = SITE / "css" / "paginas.css"
 TOKENS = SITE / "css" / "tokens.css"
@@ -47,11 +47,13 @@ def _sitio(tmp_path: Path) -> Path:
     return destino
 
 
-def _div(tmp_path: Path) -> Path:
-    """Copia de `divulgacion/` con todas las páginas «En preparación»: las pruebas sintéticas
-    parten de ahí aunque una historia de contenido (p. ej. #529) ya haya publicado la suya."""
-    div = _sitio(tmp_path) / "divulgacion"
+def _div(tmp_path: Path, portada: bool = True) -> Path:
+    """Copia de `conoce/` (historia #1131) con las páginas «En preparación»: las pruebas
+    sintéticas parten de ahí aunque las historias de contenido ya hayan publicado las suyas."""
+    div = _sitio(tmp_path) / "conoce"
     for ruta in div.glob("*.html"):
+        if ruta.name == "index.html" and not portada:
+            continue
         texto = ruta.read_text(encoding="utf-8")
         if 'data-pc-estado="contenido"' not in texto:
             continue
@@ -166,57 +168,56 @@ def _tokens(valor: str) -> list[str]:
 
 
 def test_ca1_indice_y_navegacion_comun(tmp_path: Path) -> None:
-    """CA1. Dado el sitio publicado cuando se abre `divulgacion/` entonces hay un índice con las
-    cinco páginas (que-es-una-via-pecuaria, historia, como-se-protegen, como-leer-el-mapa,
-    vias-de-la-comarca) y una navegación común (anterior, siguiente, índice, volver al visor) en
+    """CA1. Dado el sitio publicado cuando se abre `conoce/` (historia #1131, antes
+    `divulgacion/`) entonces hay una portada con sus cuatro tarjetas y una
+    navegación común (anterior, siguiente, índice, volver al visor) en
     todas ellas."""
     assert dv.problemas_navegacion(DIVULGACION) == []
     assert (DIVULGACION / "index.html").is_file()
     for slug in dv.PAGINAS:
         assert (DIVULGACION / f"{slug}.html").is_file(), slug
 
-    div = _div(tmp_path)
+    div = _div(tmp_path, portada=False)
     _reemplazar(
         div / "historia.html",
         'rel="next" href="como-se-protegen.html"',
-        'rel="next" href="como-leer-el-mapa.html"',
+        'rel="next" href="que-es-una-via-pecuaria.html"',
     )
     problemas = dv.problemas_navegacion(div)
     assert any(p.startswith("historia: rel=next") for p in problemas), problemas
 
-    div = _div(tmp_path / "b")
+    div = _div(tmp_path / "b", portada=False)
     _reemplazar(
-        div / "index.html", '<li><a href="historia.html">', '<li><a href="como-se-protegen.html">'
+        div / "index.html", 'href="que-es-una-via-pecuaria.html"', 'href="historia.html"'
     )
     assert any(p.startswith("index:") for p in dv.problemas_navegacion(div))
 
     # Desde #602 el índice se alcanza con el enlace «Divulgación» de la navegación común del
     # sitio (cabecera, menú móvil y pie), no con un enlace «Índice» propio: se quitan los tres.
-    div = _div(tmp_path / "c")
-    ruta = div / "como-leer-el-mapa.html"
+    div = _div(tmp_path / "c", portada=False)
+    ruta = div / "como-se-protegen.html"
     texto = ruta.read_text(encoding="utf-8")
-    assert texto.count('href="../divulgacion/"') == 3
-    ruta.write_text(texto.replace('href="../divulgacion/"', 'href="../"'), encoding="utf-8")
-    assert "como-leer-el-mapa: falta el enlace «Divulgación»" in dv.problemas_navegacion(div)
+    assert texto.count('href="../conoce/"') == 3
+    ruta.write_text(texto.replace('href="../conoce/"', 'href="../"'), encoding="utf-8")
+    assert "como-se-protegen: falta el enlace «Conoce»" in dv.problemas_navegacion(div)
 
-    div = _div(tmp_path / "d")
+    div = _div(tmp_path / "d", portada=False)
     _reemplazar(
         div / "que-es-una-via-pecuaria.html",
         "<h1>Qué es una vía pecuaria</h1>",
         "<h1>Otro título</h1>",
     )
     problemas = dv.problemas_navegacion(div)
-    assert any(p.startswith("index:") for p in problemas)
-    assert any(p.startswith("historia: rel=prev") for p in problemas)
+    assert any(p.startswith("historia: rel=prev") for p in problemas), problemas
 
     # #1132: la secuencia sigue fuera de la sección, en «Las vías» (`../vias/`, con su <h1>).
     assert dv.SECUENCIA_FUERA == ("../vias/",)
-    div = _div(tmp_path / "e")
+    div = _div(tmp_path / "e", portada=False)
     _reemplazar(
-        div / "como-leer-el-mapa.html", 'rel="next" href="../vias/"', 'rel="next" href="../"'
+        div / "como-se-protegen.html", 'rel="next" href="../vias/"', 'rel="next" href="../"'
     )
     problemas = dv.problemas_navegacion(div)
-    assert "como-leer-el-mapa: rel=next no lleva a ../vias/ con su <h1>" in problemas, problemas
+    assert "como-se-protegen: rel=next no lleva a ../vias/ con su <h1>" in problemas, problemas
 
 
 # --- CA2 -------------------------------------------------------------------------------------
@@ -255,12 +256,12 @@ def test_ca3_enlace_divulgacion_en_la_cabecera_del_visor() -> None:
     assert cabecera is not None
     menu = re.search(
         r'<details class="pc-menu" id="menu">.*?<ul class="pc-menu__lista">\s*'
-        r'<li><a class="pc-menu__enlace" href="divulgacion/">Divulgación</a></li>',
+        r'<li><a class="pc-menu__enlace" href="conoce/">Conoce</a></li>',
         cabecera.group(1),
         re.DOTALL,
     )
-    assert menu is not None, "falta el enlace «Divulgación» en el menú de la cabecera"
-    assert (SITE / "divulgacion" / "index.html").is_file()
+    assert menu is not None, "falta el enlace «Conoce» en el menú de la cabecera"
+    assert (SITE / "conoce" / "index.html").is_file()
     css = ESTILO.read_text(encoding="utf-8")
     for selector in (".pc-menu__enlace", ".pc-menu__boton"):
         regla = _regla(css, selector)
@@ -317,7 +318,7 @@ def test_ca5_tokens_movil_temas_contraste_y_teclado() -> None:
     son legibles en móvil y en modo claro y oscuro, y cumplen contraste WCAG AA y navegación por
     teclado."""
     # Desde #602 la plantilla (cuerpo, cabecera, pie, foco, saltar) vive en css/paginas.css,
-    # común a Divulgación y a las páginas informativas; divulgacion.css queda con lo propio de la
+    # común a Divulgación y a las páginas informativas; conoce.css queda con lo propio de la
     # sección. Se comprueban las dos hojas juntas, con los selectores nuevos.
     css = _sin_comentarios(
         PLANTILLA.read_text(encoding="utf-8") + "\n" + HOJA.read_text(encoding="utf-8")
@@ -365,7 +366,7 @@ def test_ca5_tokens_movil_temas_contraste_y_teclado() -> None:
         assert '<html lang="es">' in html
         assert '<link rel="stylesheet" href="../css/tokens.css">' in html, ruta.name
         assert html.index("../css/tokens.css") < html.index('href="../css/paginas.css"')
-        assert html.index('href="../css/paginas.css"') < html.index('href="divulgacion.css"')
+        assert html.index('href="../css/paginas.css"') < html.index('href="conoce.css"')
         viewport = re.search(r'<meta name="viewport" content="([^"]+)">', html)
         assert viewport is not None and viewport.group(1) == "width=device-width, initial-scale=1"
         assert '<a class="pc-saltar" href="#contenido">Saltar al contenido</a>' in html
@@ -689,7 +690,7 @@ def test_ca11_huella_sensible_al_texto_y_estable_al_marcado(tmp_path: Path) -> N
     assert dv.forma_canonica(original).splitlines() == [
         f"TITULO|{original.titulo}",
         f"DESCRIPCION|{original.descripcion}",
-        "T|Historia de las vías pecuarias",
+        "T|Fuentes de la historia",
         "T|Un apartado",
         "T|Un texto con énfasis y una",
         "A|https://www.boe.es/buscar/act.php?id=BOE-A-1995-7595",
@@ -720,7 +721,7 @@ def test_ca11_huella_sensible_al_texto_y_estable_al_marcado(tmp_path: Path) -> N
         "caracter": texto.replace("Un texto", "Un textos"),
         "href": texto.replace("BOE-A-1995-7595", "BOE-A-1995-7596"),
         "alt": texto.replace('alt="Mapa de prueba"', 'alt="Mapa de pruebas"'),
-        "titulo": texto.replace("<title>Historia", "<title>Historias"),
+        "titulo": texto.replace("<title>Fuentes", "<title>Fuente"),
         # Texto final fuera de un bloque (tras la última figura): también cuenta en la huella.
         "div-final": texto.replace("</figure>", "</figure><div>Coda</div>"),
         "texto-suelto-final": texto.replace("</figure>", "</figure>Coda"),
@@ -779,12 +780,12 @@ def test_ca12_csp_sin_scripts_ni_estilos_en_linea(tmp_path: Path) -> None:
             "historia: falta la CSP fija del ADR 0106 o es distinta",
         ),
         "hoja-externa": (
-            'href="divulgacion.css"',
+            'href="conoce.css"',
             'href="https://cdn.example.org/a.css"',
             "historia: <link> con un recurso no relativo",
         ),
         "hoja-inexistente": (
-            'href="divulgacion.css"',
+            'href="conoce.css"',
             'href="otra.css"',
             "historia: <link> con un recurso que no existe",
         ),
@@ -807,20 +808,20 @@ def test_ca12_csp_sin_scripts_ni_estilos_en_linea(tmp_path: Path) -> None:
     }
     for nombre, (viejo, nuevo, esperado) in casos.items():
         sitio = _sitio(tmp_path / nombre)
-        _reemplazar(sitio / "divulgacion" / "historia.html", viejo, nuevo)
-        problemas = dv.problemas_recursos(sitio / "divulgacion", sitio)
+        _reemplazar(sitio / "conoce" / "historia.html", viejo, nuevo)
+        problemas = dv.problemas_recursos(sitio / "conoce", sitio)
         assert esperado in problemas, (nombre, problemas)
 
     sitio = _sitio(tmp_path / "js")
-    (sitio / "divulgacion" / "extra.js").write_text("", encoding="utf-8")
+    (sitio / "conoce" / "extra.js").write_text("", encoding="utf-8")
     assert "extra.js: tipo de fichero no admitido" in dv.problemas_recursos(
-        sitio / "divulgacion", sitio
+        sitio / "conoce", sitio
     )
     sitio = _sitio(tmp_path / "url-css")
-    hoja = sitio / "divulgacion" / "divulgacion.css"
+    hoja = sitio / "conoce" / "conoce.css"
     hoja.write_text(
         hoja.read_text(encoding="utf-8") + "\nb { background: url(https://x.org/a.png); }"
     )
-    assert "divulgacion.css: url() no relativa" in dv.problemas_recursos(
-        sitio / "divulgacion", sitio
+    assert "conoce.css: url() no relativa" in dv.problemas_recursos(
+        sitio / "conoce", sitio
     )

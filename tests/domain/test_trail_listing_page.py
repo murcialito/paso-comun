@@ -70,10 +70,10 @@ def test_paginas_deterministas_con_datos_escapados() -> None:
         assert '<article data-pc-pagina="vias" data-pc-estado="contenido">' in html
     indice = pages["index.html"]
     assert '<a href="28001/">Valle</a> · 2 vías' in indice
-    assert 'rel="prev" href="../divulgacion/como-leer-el-mapa.html"' in indice
+    assert 'rel="prev" href="../conoce/como-se-protegen.html"' in indice
     assert 'rel="prev"' not in municipio
-    assert 'href="../divulgacion/" aria-current="true">Divulgación' in indice
-    assert 'href="../../divulgacion/" aria-current="true">Divulgación' in municipio
+    assert 'href="../conoce/" aria-current="true">Conoce' in indice
+    assert 'href="../../conoce/" aria-current="true">Conoce' in municipio
 
 
 def test_recuento_y_union_de_nombres() -> None:

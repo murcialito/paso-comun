@@ -1473,6 +1473,14 @@ export function crearVista(documento, textos) {
       titulo = modelo.historia.titulo;
       cuerpo = crear("div", "ficha ficha-relato");
       cuerpo.appendChild(nodoRelato(modelo.historia, "h3"));
+      // Historia #1131: las citas completas, en su página.
+      if (modelo.enlaceFuentes) {
+        const mas = parrafo("pc-relato__mas", "");
+        const enlace = crear("a", "", modelo.enlaceFuentes.rotulo);
+        enlace.setAttribute("href", modelo.enlaceFuentes.ruta);
+        mas.appendChild(enlace);
+        cuerpo.appendChild(mas);
+      }
     } else if (modelo.tipo === "via") {
       titulo = modelo.via.nombre ?? modelo.ficha.nombre ?? modelo.ficha.titulo;
       cuerpo = nodoFichaVia(modelo.via, modelo.ficha, modelo.atribucion);

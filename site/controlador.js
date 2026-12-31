@@ -1536,7 +1536,8 @@ export function crearControlador({
 
   function pintarRelatoRed(modelo, extra = {}) {
     estado.relatoRed = true;
-    vista.abrirFicha({ tipo: "relato", nombreCapa: config.relatos.textos.panel, historia: modelo, ...extra });
+    const enlaceFuentes = config.relatos.enlaceFuentes ?? null;
+    vista.abrirFicha({ tipo: "relato", nombreCapa: config.relatos.textos.panel, historia: modelo, enlaceFuentes, ...extra });
     avisarEnlace();
   }
 

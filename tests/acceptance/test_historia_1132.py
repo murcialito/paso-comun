@@ -325,8 +325,9 @@ def test_ca6_redireccion_y_enlaces_a_vias(tmp_path: Path) -> None:
     destino existente. La tarjeta de Conoce del visor, el índice de Divulgación, el «Siguiente»
     de «Cómo leer el mapa», `sitemap.xml` (con `/vias/` y sin la redirección), `llms.txt` y los
     enlaces internos apuntan a `/vias/`."""
-    divulgacion = SITE / "divulgacion"
-    assert dv.REDIRECCIONES == {"vias-de-la-comarca": "../vias/"}
+    divulgacion = SITE / "divulgacion"  # #1131: en `divulgacion/` solo quedan redirecciones
+    conoce = SITE / "conoce"
+    assert dv.REDIRECCIONES["vias-de-la-comarca"] == "../vias/"
     assert "vias-de-la-comarca" not in dv.PAGINAS
     redireccion = (divulgacion / "vias-de-la-comarca.html").read_text("utf-8")
     assert '<meta http-equiv="refresh" content="0; url=../vias/">' in redireccion
@@ -334,7 +335,7 @@ def test_ca6_redireccion_y_enlaces_a_vias(tmp_path: Path) -> None:
     assert '<meta name="robots" content="noindex">' in redireccion
     assert vias.hrefs(redireccion) == ["../vias/"]
     assert dv.problemas_redirecciones(divulgacion, SITE) == []
-    assert dv.problemas_recursos(divulgacion, SITE) == []
+    assert dv.problemas_recursos(conoce, SITE) == []
 
     # Negativos: destino que no existe y algo de más en la página.
     sitio = tmp_path / "site"
@@ -351,14 +352,12 @@ def test_ca6_redireccion_y_enlaces_a_vias(tmp_path: Path) -> None:
 
     visor = (SITE / "index.html").read_text("utf-8")
     assert '<a class="pc-conoce__enlace" href="vias/">Las vías</a>' in visor
-    assert '<li><a href="../vias/">Las vías</a></li>' in (divulgacion / "index.html").read_text(
-        "utf-8"
-    )
-    leer = (divulgacion / "como-leer-el-mapa.html").read_text("utf-8")
+    assert '<a href="../vias/">Conoce una vía</a>' in (conoce / "index.html").read_text("utf-8")
+    leer = (conoce / "como-se-protegen.html").read_text("utf-8")
     assert 'rel="next" href="../vias/"' in leer
     indice_vias = (SALIDA / "index.html").read_text("utf-8")
-    assert 'rel="prev" href="../divulgacion/como-leer-el-mapa.html"' in indice_vias
-    assert dv.problemas_navegacion(divulgacion) == []
+    assert 'rel="prev" href="../conoce/como-se-protegen.html"' in indice_vias
+    assert dv.problemas_navegacion(conoce) == []
     locs = ds.leer_sitemap(SITE / "sitemap.xml")
     assert "https://pasocomun.org/vias/" in locs
     assert not any("vias-de-la-comarca" in loc for loc in locs)
@@ -401,7 +400,7 @@ def test_ca7_lenguaje_escapado_y_marcas(tmp_path: Path, capsys: pytest.CaptureFi
     divulgacion = json.loads((CURATED / "divulgacion" / "validaciones.json").read_text("utf-8"))
     assert "vias-de-la-comarca" not in divulgacion["paginas"]
     assert (
-        dv.problemas_validacion(SITE / "divulgacion", CURATED / "divulgacion" / "validaciones.json")
+        dv.problemas_validacion(SITE / "conoce", CURATED / "divulgacion" / "validaciones.json")
         == []
     )
     assert ds.problemas_validacion(SITE, CURATED / "descubribilidad" / "validaciones.json") == []
@@ -420,13 +419,13 @@ def test_ca7_lenguaje_escapado_y_marcas(tmp_path: Path, capsys: pytest.CaptureFi
 def test_ca8_comprobaciones_comunes_y_via_de_dos_municipios(tmp_path: Path) -> None:
     """CA8. Las páginas generadas pasan las mismas comprobaciones que las demás páginas de texto
     (CSP fija del ADR 0106, sin `<script>` ni `style=` ni `on*=`, recursos relativos que existen,
-    navegación común con «Divulgación» marcada con `aria-current="true"`, cabecera y pie idénticos
+    navegación común con «Conoce» marcada con `aria-current="true"`, cabecera y pie idénticos
     a los de las vecinas). Caso no trivial: una vía de dos municipios (p. ej. la Vereda de la
     Blanca. Tramo 1º, trozo `2805203,1` en Aranjuez y en Chinchón) sale en las dos páginas y en
     cada una enlaza con el municipio de esa página."""
     generadas = pg.paginas_generadas(SITE)
     assert len(generadas) >= 2
-    vecina = (SITE / "divulgacion" / "como-leer-el-mapa.html").read_text("utf-8")
+    vecina = (SITE / "conoce" / "como-se-protegen.html").read_text("utf-8")
     for ruta in generadas:
         nombre = ruta.relative_to(SITE).as_posix()
         assert dv.problemas_recursos_pagina(ruta, nombre, SITE) == [], nombre
@@ -470,6 +469,6 @@ def test_ca9_tests_antiguos_ajustados_sin_relajar() -> None:
     for dato in ("BOPM-19130531-p3", "problemas_sincronia", "paginas_generadas", "codigo_via"):
         assert dato in antiguo, dato
     # Las comprobaciones comunes, en verde con la página nueva y la redirección.
-    assert dv.problemas_navegacion(SITE / "divulgacion") == []
-    assert dv.problemas_imagenes(SITE / "divulgacion") == []
+    assert dv.problemas_navegacion(SITE / "conoce") == []
+    assert dv.problemas_imagenes(SITE / "conoce") == []
     assert pg.problemas_recursos(SITE) == []

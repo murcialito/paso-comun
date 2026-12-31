@@ -29,17 +29,36 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Final
 
+# Historia #1131: las páginas viven en `site/conoce/`. «Cómo leer el mapa» pasó a la ayuda de la
+# leyenda del visor y a `cuidar/`.
 PAGINAS: Final[tuple[str, ...]] = (
     "que-es-una-via-pecuaria",
     "historia",
     "como-se-protegen",
-    "como-leer-el-mapa",
 )
-# Historia #1132 (ADR 0182 §5): URL retiradas que quedan como redirección estática, con su
-# destino relativo. No son páginas de contenido: no llevan artículo, marca ni navegación común.
-REDIRECCIONES: Final[dict[str, str]] = {"vias-de-la-comarca": "../vias/"}
+# La portada también lleva marca de validación: su artículo es `data-pc-pagina="conoce"`.
+PORTADA: Final = "conoce"
+# Las cuatro tarjetas de la portada, en orden: (destino, <h2>).
+TARJETAS: Final[tuple[tuple[str, str], ...]] = (
+    ("../?relato=red", "La historia de la red"),
+    ("../vias/", "Conoce una vía"),
+    ("que-es-una-via-pecuaria.html", "Qué es una vía pecuaria"),
+    ("como-se-protegen.html", "Cómo se protegen"),
+)
+# Historias #1132 (ADR 0182 §5) y #1131: URL retiradas de `site/divulgacion/` que quedan como
+# redirección estática, con su destino relativo. No son páginas de contenido: no llevan artículo,
+# marca ni navegación común, y no van en el sitemap.
+CARPETA_REDIRECCIONES: Final = "divulgacion"
+REDIRECCIONES: Final[dict[str, str]] = {
+    "index": "../conoce/",
+    "que-es-una-via-pecuaria": "../conoce/que-es-una-via-pecuaria.html",
+    "historia": "../conoce/historia.html",
+    "como-se-protegen": "../conoce/como-se-protegen.html",
+    "como-leer-el-mapa": "../cuidar/",
+    "vias-de-la-comarca": "../vias/",
+}
 # Tras las páginas de PAGINAS, el índice y la secuencia anterior/siguiente siguen por páginas de
-# fuera de `divulgacion/` (historia #1132): su ruta relativa; el rótulo es el <h1> de la página.
+# fuera de `conoce/` (historia #1132): su ruta relativa; el rótulo es el <h1> de la página.
 SECUENCIA_FUERA: Final[tuple[str, ...]] = ("../vias/",)
 DOMINIO: Final = "https://pasocomun.org/"
 PLANTILLA_REDIRECCION: Final = (
@@ -82,11 +101,11 @@ CAMPOS_PROCEDENCIA_IMAGEN: Final = (
     "redistribucion",
 )
 SUFIJO_PROCEDENCIA: Final = ".procedencia.json"
-TITULO_INDICE: Final = "Divulgación"
+TITULO_INDICE: Final = "Conoce"
 # Historia #602 (ADR 0108): la cabecera propia «Volver al mapa · Índice» pasó a ser la navegación
-# común del sitio; volver al mapa es «Mapa» y el índice es «Divulgación».
+# común del sitio; volver al mapa es «Mapa» y el índice es «Conoce» (#1131).
 VOLVER: Final = ("../", "Mapa")
-INDICE: Final = ("../divulgacion/", "Divulgación")
+INDICE: Final = ("../conoce/", "Conoce")
 # Único enlace que no es https:// admitido: el correo del proyecto, en el pie común (#602).
 CORREO: Final = "mailto:contacto@pasocomun.org"
 
@@ -113,6 +132,9 @@ BLOQUES: Final = frozenset(
         "th",
         "td",
         "section",
+        "aside",
+        "details",
+        "summary",
         "br",
     }
 )
@@ -470,11 +492,14 @@ def problemas_validacion(raiz_divulgacion: Path, marcas: Path) -> list[str]:
     except ValueError as exc:
         return [f"{marcas.name}: {exc}"]
     for slug, marca in todas.items():
-        if slug not in PAGINAS:
+        if slug not in (*PAGINAS, PORTADA):
             problemas.append(f"{_nombre(slug)}: marca de una página que no existe")
         problemas.extend(problemas_marca(slug, marca))
-    for slug in PAGINAS:
-        ruta = raiz_divulgacion / f"{slug}.html"
+    for slug, fichero_pagina in (
+        (PORTADA, "index.html"),
+        *((s, f"{s}.html") for s in PAGINAS),
+    ):
+        ruta = raiz_divulgacion / fichero_pagina
         if not ruta.is_file():
             problemas.append(f"{slug}: falta la página")
             continue
@@ -508,11 +533,7 @@ def problemas_validacion(raiz_divulgacion: Path, marcas: Path) -> list[str]:
                 f"{calculada})"
             )
     for ruta in sorted(raiz_divulgacion.glob("*.html")):
-        if (
-            ruta.stem not in PAGINAS
-            and ruta.stem not in REDIRECCIONES
-            and ruta.name != "index.html"
-        ):
+        if ruta.stem not in PAGINAS and ruta.name != "index.html":
             problemas.append(f"{_nombre(ruta.stem)}: página fuera de la lista PAGINAS")
     return problemas
 
@@ -628,9 +649,12 @@ def problemas_recursos(raiz_divulgacion: Path, raiz_sitio: Path) -> list[str]:
                 problemas.append(f"{hoja.name}: url() a un fichero que no existe")
     for ruta in _paginas_html(raiz_divulgacion):
         problemas.extend(problemas_recursos_pagina(ruta, _nombre(ruta.stem), raiz_sitio))
-    # Las redirecciones son de `divulgacion/` (la misma función revisa las carpetas de #602).
-    if raiz_divulgacion.resolve() == (raiz_sitio / "divulgacion").resolve():
-        problemas.extend(problemas_redirecciones(raiz_divulgacion, raiz_sitio))
+    # Las redirecciones de `divulgacion/` se revisan al revisar `conoce/` (la misma función
+    # revisa además las carpetas de las páginas informativas, #602).
+    if raiz_divulgacion.resolve() == (raiz_sitio / "conoce").resolve():
+        problemas.extend(
+            problemas_redirecciones(raiz_sitio / CARPETA_REDIRECCIONES, raiz_sitio)
+        )
     return problemas
 
 
@@ -676,8 +700,8 @@ def problemas_recursos_pagina(ruta: Path, nombre: str, raiz_sitio: Path) -> list
 
 
 def _paginas_html(raiz_divulgacion: Path) -> list[Path]:
-    """Páginas HTML de la sección, sin las redirecciones (que tienen su propia comprobación)."""
-    return [p for p in sorted(raiz_divulgacion.glob("*.html")) if p.stem not in REDIRECCIONES]
+    """Páginas HTML de la sección."""
+    return sorted(raiz_divulgacion.glob("*.html"))
 
 
 def redireccion_esperada(raiz_divulgacion: Path, destino: str, titulo: str) -> str:
@@ -693,6 +717,9 @@ def problemas_redirecciones(raiz_divulgacion: Path, raiz_sitio: Path) -> list[st
     destino, `canonical` absoluto al destino, `noindex`, la CSP fija y un único enlace visible
     con el <h1> del destino. El destino debe existir en el sitio."""
     problemas: list[str] = []
+    for otro in sorted(raiz_divulgacion.rglob("*")):
+        if otro.suffix != ".html" or otro.stem not in REDIRECCIONES:
+            problemas.append(f"{_nombre(otro.stem)}: en la carpeta solo hay redirecciones")
     for slug, destino in REDIRECCIONES.items():
         ruta = raiz_divulgacion / f"{slug}.html"
         if not ruta.is_file():
@@ -712,7 +739,7 @@ def problemas_redirecciones(raiz_divulgacion: Path, raiz_sitio: Path) -> list[st
 
 
 def problemas_navegacion(raiz_divulgacion: Path) -> list[str]:
-    """CA1: índice con las cinco páginas en orden y navegación común en todas."""
+    """CA1-CA2: portada con sus cuatro tarjetas y navegación común en las páginas."""
     problemas: list[str] = []
     titulos: dict[str, str] = {}
     paginas: dict[str, _Documento] = {}
@@ -743,27 +770,31 @@ def problemas_navegacion(raiz_divulgacion: Path) -> list[str]:
         secuencia.append((href, doc_fuera.h1[0] if len(doc_fuera.h1) == 1 else ""))
     indice = raiz_divulgacion / "index.html"
     if not indice.is_file():
-        problemas.append("index: falta el índice")
+        problemas.append("index: falta la portada")
     else:
         try:
             doc = _analizar(indice, "main")
         except ValueError as exc:
             problemas.append(f"index: {exc}")
         else:
-            esperado: list[tuple[str, ...]] = [("T", TITULO_INDICE)]
-            for href, titulo in secuencia:
-                esperado += [("A", href), ("T", titulo)]
-            if doc.eventos != esperado:
+            if doc.h1 != [TITULO_INDICE]:
+                problemas.append("index: el <h1> no es «Conoce»")
+            obtenidas = [
+                (e.href, e.texto) for e in doc.enlaces if (e.href, e.texto) in set(TARJETAS)
+            ]
+            if obtenidas != list(TARJETAS) or len(doc.imagenes) != len(TARJETAS):
                 problemas.append(
-                    "index: el <main> no es el <h1> «Divulgación» y la lista de las cinco "
-                    "páginas, en el orden de PAGINAS y con el <h1> de cada una"
+                    "index: la portada no tiene las cuatro tarjetas, en orden y con su imagen"
                 )
-            if not any(t == "ol" for t, _ in doc.etiquetas):
-                problemas.append("index: la lista de páginas no es un <ol>")
+            if len({i.src for i in doc.imagenes}) != len(doc.imagenes):
+                problemas.append("index: dos tarjetas comparten imagen")
+            for href, _ in doc_enlaces_locales(doc):
+                if _destino_local(indice, href, raiz_divulgacion.parent) is None:
+                    problemas.append("index: enlace a una ruta que no existe")
             if not _tiene_enlace(doc, *VOLVER):
                 problemas.append("index: falta el enlace «Volver al mapa»")
             if any(e.rel in {"prev", "next"} for e in doc.enlaces):
-                problemas.append("index: el índice no lleva anterior ni siguiente")
+                problemas.append("index: la portada no lleva anterior ni siguiente")
     for i, slug in enumerate(PAGINAS):
         pagina = paginas.get(slug)
         if pagina is None:
@@ -790,6 +821,10 @@ def problemas_navegacion(raiz_divulgacion: Path) -> list[str]:
             ):
                 problemas.append(f"{slug}: rel={rel} no lleva a {nombre_vecino} con su <h1>")
     return problemas
+
+
+def doc_enlaces_locales(doc: _Documento) -> list[tuple[str, str]]:
+    return [(e.href, e.texto) for e in doc.enlaces if not ESQUEMA.match(e.href)]
 
 
 def _tiene_enlace(doc: _Documento, href: str, texto: str) -> bool:

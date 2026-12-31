@@ -800,6 +800,8 @@ export const CONFIG = Object.freeze({
       }),
     }),
     validacion: RELATOS_TEXTOS_VALIDACION,
+    // Historia #1131: el panel de la red enlaza a las citas completas, en `conoce/historia.html`.
+    enlaceFuentes: Object.freeze({ rotulo: "Fuentes de la historia", ruta: "conoce/historia.html" }),
   }),
 
   fichaVia: Object.freeze({

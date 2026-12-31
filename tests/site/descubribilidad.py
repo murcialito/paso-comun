@@ -73,7 +73,7 @@ def paginas_html(raiz_sitio: Path) -> dict[str, str]:
     final en las carpetas) -> `loc` absoluto. Excluye `vendor/` y las redirecciones estáticas
     (historia #1132, ADR 0182 §5): no van en el sitemap y su canonical es el del destino."""
     paginas: dict[str, str] = {}
-    redirecciones = {f"divulgacion/{slug}.html" for slug in dv.REDIRECCIONES}
+    redirecciones = {f"{dv.CARPETA_REDIRECCIONES}/{slug}.html" for slug in dv.REDIRECCIONES}
     for ruta in sorted(raiz_sitio.rglob("*.html")):
         rel = ruta.relative_to(raiz_sitio)
         if rel.parts[0] == "vendor" or rel.as_posix() in redirecciones:
@@ -385,7 +385,7 @@ def problemas_llms_contenido(raiz_sitio: Path, raiz_repo: Path) -> list[str]:
         if licencia in texto and licencia not in notice:
             problemas.append("llms.txt: cita una licencia que NOTICE no recoge")
     for destino in (
-        "https://pasocomun.org/divulgacion/",
+        "https://pasocomun.org/conoce/",
         "https://pasocomun.org/metodologia/",
         REPOSITORIO,
     ):

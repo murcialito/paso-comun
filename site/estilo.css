@@ -614,6 +614,19 @@ body[data-ficha="abierta"] .leaflet-container .leaflet-right .leaflet-control-at
 .pc-ajuste-fondo__opcion { min-height: var(--tap); min-width: var(--tap); padding: 0 var(--space-3); font: inherit; font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-muted); background: transparent; border: 0; border-radius: var(--radius-pill); cursor: pointer; }
 .pc-ajuste-fondo__opcion[aria-pressed="true"] { color: var(--color-fg); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-muted); }
 .pc-ajuste-fondo__opcion:focus-visible { outline-offset: -3px; }
+.pc-relato__mas { margin: var(--space-4) 0 0; }
+.pc-relato__mas a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: var(--weight-bold); }
+/* Historia #1131: ayuda «Cómo leer el mapa», plegada bajo la leyenda. */
+.pc-ayuda { font-size: var(--text-sm); }
+.pc-ayuda__boton { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); font-weight: var(--weight-bold); color: var(--color-accent); cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: 0.2em; }
+.pc-ayuda__boton::-webkit-details-marker { display: none; }
+.pc-ayuda__boton::after { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); }
+.pc-ayuda[open] .pc-ayuda__boton::after { transform: rotate(45deg); }
+.pc-ayuda__cuerpo { max-height: min(45vh, 24rem); overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--space-3) var(--space-2); background: var(--color-surface-2); border: 1px solid var(--color-line); border-radius: var(--radius-md); color: var(--color-fg); }
+.pc-ayuda__titulo { margin: var(--space-3) 0 var(--space-1); font-size: var(--text-sm); }
+.pc-ayuda__cuerpo ul { margin: 0; padding-left: var(--space-4); }
+.pc-ayuda__cuerpo li { margin-bottom: var(--space-1); line-height: var(--leading-tight); }
+.pc-ayuda__cuerpo a { display: inline-flex; align-items: center; min-height: var(--tap); }
 .pc-leyenda { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); line-height: var(--leading-tight); color: var(--color-fg); }
 .pc-leyenda__item { display: inline-flex; align-items: center; gap: var(--space-1); }
 .pc-leyenda .pc-muestra { width: 28px; flex: none; }
@@ -997,7 +1010,9 @@ body[data-recorrido="abierto"] .pc-cortina { display: none; }
   .pc-cuida[data-lista="cerrada"] .pc-cuida__panel { display: none; }
   .pc-cuida__lista { max-height: 30vh; }
   .pc-cuida__frase { line-height: var(--leading-tight); }
-  .pc-dock:has(.pc-cuida[data-lista="abierta"]:not([hidden])) :is(.pc-leyenda, .pc-ajustes) { display: none; }
+  .pc-dock:has(.pc-cuida[data-lista="abierta"]:not([hidden])) :is(.pc-leyenda, .pc-ayuda, .pc-ajustes) { display: none; }
+  .pc-ayuda { margin-block: calc(-1 * var(--space-2)) 0; padding: 0 var(--space-1); }
+  .pc-ayuda__cuerpo { max-height: 34vh; }
   /* Con la ficha abierta la tarjeta no asoma sobre ella (el mapa se acerca al tramo); `visibility`
      conserva el orden y el desplazamiento de la lista. La atribución va en el pie de la ficha. */
   body[data-modo="cuida"][data-ficha="abierta"] :is(.pc-dock, .leaflet-bottom) { visibility: hidden; }

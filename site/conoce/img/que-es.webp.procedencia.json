@@ -1,0 +1,9 @@
+{
+  "fuente": "IGN/CNIG, WMS PNOA máxima actualidad (capa OI.OrthoimageCoverage)",
+  "url": "https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES=&SRS=EPSG%3A25830&BBOX=463554%2C4438450%2C465154%2C4439350&WIDTH=800&HEIGHT=450&FORMAT=image%2Fjpeg",
+  "fecha_descarga": "2026-12-31",
+  "licencia": "CC BY 4.0 (Orden FOM/2807/2015)",
+  "atribucion": "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es",
+  "redistribucion": "publicable",
+  "transformacion": "recorte de 800x450 px recodificado a WebP"
+}

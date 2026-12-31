@@ -102,8 +102,8 @@ def test_ca4_enlaces() -> None:
         "../?modo=cuida",
         "../contacto/",
         "../metodologia/",
-        "../divulgacion/como-se-protegen.html",
-        "../divulgacion/historia.html",
+        "../conoce/como-se-protegen.html",
+        "../conoce/historia.html",
     ):
         assert f'href="{destino}"' in html, destino
     assert '<a href="../contacto/">¿Has pasado por aquí? Cuéntanos cómo está</a>' in html
@@ -112,10 +112,10 @@ def test_ca4_enlaces() -> None:
 
 def test_ca5_menu_y_tarjeta_del_visor() -> None:
     """CA5. El menú de todas las páginas y del visor incluye «Cuidar» justo después de
-    «Divulgación», y la tarjeta de Cuida del visor lleva un enlace «Cómo cuidar los caminos» a
+    «Conoce», y la tarjeta de Cuida del visor lleva un enlace «Cómo cuidar los caminos» a
     `cuidar/`."""
     rotulos = [t for _, t in pg.SECCIONES]
-    assert rotulos[rotulos.index("Divulgación") + 1] == "Cuidar"
+    assert rotulos[rotulos.index("Conoce") + 1] == "Cuidar"
     assert pg.problemas_navegacion(SITE) == []
     config = _html("config.js")
     assert 'comoCuidar: "Cómo cuidar los caminos"' in config
@@ -144,23 +144,23 @@ def test_ca6_colabora_enlaza_a_cuidar() -> None:
 
 
 def test_ca7_como_leer_sin_duplicados() -> None:
-    """CA7. `como-leer-el-mapa.html` conserva leyenda, «lo que ves al abrirlo» y «lo que el mapa
-    no dice», y sustituye los apartados trasladados por un enlace a `/cuidar/`. No quedan textos
+    """CA7. «Cómo leer el mapa» (desde #1131, la ayuda de la leyenda del visor) conserva las capas
+    y «lo que el mapa no dice», y remite a `cuidar/` para lo trasladado. No quedan textos
     duplicados entre las dos."""
-    html = _html("divulgacion/como-leer-el-mapa.html")
-    for queda in ("Lo que ves al abrirlo", "El estado de los caminos", "Lo que el mapa no dice"):
-        assert f"<h2>{queda}</h2>" in html
+    ayuda = _html("index.html").split('id="ayuda-mapa"', 1)[1].split("</details>")[0]
+    for queda in ("Qué enseña cada capa", "Lo que el mapa no dice"):
+        assert f'<h2 class="pc-ayuda__titulo">{queda}</h2>' in ayuda
     for fuera in ("La confianza", "La revisión humana", "A quién avisar", "verificarlo"):
-        assert fuera not in html.split("<main", 1)[1].split("</main>")[0], fuera
-    assert 'href="../cuidar/"' in html
+        assert fuera not in ayuda, fuera
+    assert 'href="cuidar/"' in ayuda
 
-    def bloques(ruta: str) -> set[str]:
-        articulo = _html(ruta).split("<article", 1)[1].split("</article>")[0]
-        trozos = re.findall(r"<(?:p|li)\b[^>]*>(.*?)</(?:p|li)>", articulo, re.S)
+    def bloques(fragmento: str) -> set[str]:
+        trozos = re.findall(r"<(?:p|li)\b[^>]*>(.*?)</(?:p|li)>", fragmento, re.S)
         limpios = (re.sub(r"<[^>]+>", "", t) for t in trozos)
         return {f for t in limpios for f in re.split(r"(?<=\.)\s+", t) if len(f) > 30}
 
-    assert not bloques("cuidar/index.html") & bloques("divulgacion/como-leer-el-mapa.html")
+    cuidar = _html("cuidar/index.html").split("<article", 1)[1].split("</article>")[0]
+    assert not bloques(cuidar) & bloques(ayuda)
 
 
 def test_ca8_lenguaje_y_marcas() -> None:
@@ -173,7 +173,7 @@ def test_ca8_lenguaje_y_marcas() -> None:
     assert not CADASTRAL_REFERENCE_RE.search(texto)
     assert pg.problemas_validacion(SITE, CURATED / "paginas" / "validaciones.json") == []
     assert (
-        dv.problemas_validacion(SITE / "divulgacion", CURATED / "divulgacion" / "validaciones.json")
+        dv.problemas_validacion(SITE / "conoce", CURATED / "divulgacion" / "validaciones.json")
         == []
     )
     assert de.problemas_validacion(SITE, CURATED / "descubribilidad" / "validaciones.json") == []

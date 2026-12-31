@@ -26,7 +26,7 @@ pytestmark = pytest.mark.acceptance
 
 RAIZ = Path(__file__).resolve().parents[2]
 SITE = RAIZ / "site"
-DIVULGACION = SITE / "divulgacion"
+DIVULGACION = SITE / "conoce"
 PAGINA = DIVULGACION / "que-es-una-via-pecuaria.html"
 MARCAS = RAIZ / "curated" / "divulgacion" / "validaciones.json"
 URL_LEY = "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241"
@@ -171,7 +171,7 @@ def test_ca5_marca_del_fundador_y_huella() -> None:
 
 def test_ca5_sin_marca_o_con_el_texto_cambiado_falla(tmp_path: Path) -> None:
     """CA5 (negativo). Sin la marca o con otra huella, la barrera de #525 falla."""
-    div = tmp_path / "divulgacion"
+    div = tmp_path / "conoce"
     shutil.copytree(DIVULGACION, div)
     sin_marca = tmp_path / "vacio.json"
     problemas = dv.problemas_validacion(div, sin_marca)

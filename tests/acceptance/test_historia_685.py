@@ -98,7 +98,7 @@ def test_ca3_sitemap_cubre_las_paginas_del_sitio() -> None:
     # sitemap) y añade «Las vías» (`vias/` y una página por municipio, generadas).
     paginas = de.paginas_html(SITE)
     vias = sorted(p for p in paginas if p.startswith("vias/"))
-    assert len(paginas) - len(vias) == 11
+    assert len(paginas) - len(vias) == 10  # #1131: sin «Cómo leer el mapa»
     assert vias == ["vias/"] + [
         f"vias/{p.parent.name}/" for p in sorted((SITE / "vias").glob("*/index.html"))
     ]
@@ -209,7 +209,7 @@ def test_ca8_canonical_y_description_en_todas_las_paginas() -> None:
     # sitemap) y añade «Las vías» (`vias/` y una página por municipio, generadas).
     paginas = de.paginas_html(SITE)
     vias = sorted(p for p in paginas if p.startswith("vias/"))
-    assert len(paginas) - len(vias) == 11
+    assert len(paginas) - len(vias) == 10  # #1131: sin «Cómo leer el mapa»
     assert vias == ["vias/"] + [
         f"vias/{p.parent.name}/" for p in sorted((SITE / "vias").glob("*/index.html"))
     ]

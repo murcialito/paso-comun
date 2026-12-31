@@ -135,12 +135,12 @@ def test_ca1_navegacion_comun_en_todo_el_sitio(tmp_path: Path) -> None:
 
     sitio = _sitio(tmp_path / "pie")
     _reemplazar(
-        sitio / "divulgacion" / "historia.html",
+        sitio / "conoce" / "historia.html",
         " · Asociación Paso Común (en constitución)",
         "",
     )
     problemas = pg.problemas_navegacion(sitio)
-    assert "divulgacion/historia.html: el pie no empieza por el texto común" in problemas
+    assert "conoce/historia.html: el pie no empieza por el texto común" in problemas
 
     sitio = _sitio(tmp_path / "visor")
     _reemplazar(

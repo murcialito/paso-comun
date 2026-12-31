@@ -16,7 +16,7 @@ pytestmark = pytest.mark.acceptance
 
 RAIZ = Path(__file__).resolve().parents[2]
 SITE = RAIZ / "site"
-DIVULGACION = SITE / "divulgacion"
+DIVULGACION = SITE / "conoce"
 CURATED = RAIZ / "curated"
 ZONA = ("piloto", "comarca", "colmenar", "comunidad de madrid", "primer hito")
 
@@ -95,17 +95,17 @@ def test_ca3_las_vias_una_a_una() -> None:
     redireccion = _leer("divulgacion/vias-de-la-comarca.html")
     assert '<meta http-equiv="refresh" content="0; url=../vias/">' in redireccion
     pagina = _leer("vias/index.html")
-    assert "<title>Las vías · Divulgación · Paso Común</title>" in pagina
+    assert "<title>Las vías · Conoce · Paso Común</title>" in pagina
     assert "<h1>Las vías</h1>" in pagina
+    # #1131: «Cómo leer el mapa» ya no es página; la portada llama a su tarjeta «Conoce una vía».
     for ruta, enlace in (
         ("index.html", 'href="vias/">Las vías</a>'),
-        ("divulgacion/index.html", 'href="../vias/">Las vías</a>'),
-        ("divulgacion/como-leer-el-mapa.html", 'href="../vias/"><span'),
+        ("conoce/index.html", 'href="../vias/">Conoce una vía</a>'),
+        ("conoce/como-se-protegen.html", 'href="../vias/"><span'),
     ):
         texto = _leer(ruta)
         assert "Las vías de la comarca" not in texto and "Las vías, una a una" not in texto, ruta
         assert enlace in texto and "vias-de-la-comarca.html" not in texto, ruta
-    assert "«Las vías»" in _leer("divulgacion/como-leer-el-mapa.html")
     descripcion = re.search(r'name="description" content="([^"]*)"', pagina).group(1)  # type: ignore[union-attr]
     for texto in (pagina, descripcion):
         bajo = texto.lower()
@@ -136,7 +136,7 @@ def test_ca5_de_lo_general_a_lo_particular() -> None:
     competente en vías pecuarias; en Madrid, la Comunidad). Las citas literales de artículos
     no se alteran.
     """
-    protegen = _leer("divulgacion/como-se-protegen.html")
+    protegen = _leer("conoce/como-se-protegen.html")
     assert protegen.index("Ley 3/1995") < protegen.index("Ley 8/1998")
     assert "Las comunidades autónomas pueden tener su propia norma" in protegen
     ayuntamientos = protegen.split("para los Ayuntamientos:")[1]
@@ -145,7 +145,7 @@ def test_ca5_de_lo_general_a_lo_particular() -> None:
     aviso = cuidar.split('<h2 id="a-quien-avisar">')[1]
     assert aviso.index("ayuntamiento") < aviso.index("administración competente")
     assert aviso.index("administración competente") < aviso.index("En la Comunidad de Madrid")
-    que_es = _leer("divulgacion/que-es-una-via-pecuaria.html")
+    que_es = _leer("conoce/que-es-una-via-pecuaria.html")
     assert "en Madrid lo recoge también la Ley 8/1998, art. 3" in que_es
     red = json.loads((CURATED / "relatos/red.json").read_text(encoding="utf-8"))
     dominio = next(f["texto"] for f in red["fragmentos"] if "inalienables" in f["texto"])

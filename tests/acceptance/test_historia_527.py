@@ -17,7 +17,7 @@ from tests.site import divulgacion as dv
 pytestmark = pytest.mark.acceptance
 
 RAIZ = Path(__file__).resolve().parents[2]
-DIVULGACION = RAIZ / "site" / "divulgacion"
+DIVULGACION = RAIZ / "site" / "conoce"
 PAGINA = DIVULGACION / "historia.html"
 MARCAS = RAIZ / "curated" / "divulgacion" / "validaciones.json"
 SLUG = "historia"
