@@ -127,11 +127,8 @@ def _check_keys(document: dict[str, object]) -> None:
 
 
 def _provenances(routes: RouteSet) -> dict[str, dict[str, object]]:
-    with_axis = {axis.route_id for axis in routes.axes}
     found: dict[str, set[tuple[str, str]]] = {}
     for route in routes.routes:
-        if route.route_id not in with_axis:
-            continue
         for piece in route.pieces:
             found.setdefault(piece.municipality_code, set()).add(
                 (_base_url(piece.provenance.url), piece.provenance.retrieved_at.isoformat())

@@ -6766,6 +6766,13 @@ def _publicar_solicitud_inventario(args: argparse.Namespace) -> int:
     return 0
 
 
+def route_axis_skeleton() -> StripSkeletonPort:
+    """Esqueleto del eje de `publicar-vias` (#1148): el Voronoi de `ShapelyStripSkeleton`, el
+    mismo que `tramos-indicio`. Tarda minutos con el ámbito entero: los tests lo sustituyen por
+    un doble rápido (`tests/conftest.py`)."""
+    return ShapelyStripSkeleton()
+
+
 def publish_livestock_trail_routes(
     cache_dir: Path,
     published_dir: Path,
@@ -6822,7 +6829,7 @@ def publish_livestock_trail_routes(
             CuratedLegalWidthCatalog(curated_dir),
         ),
         normative=CuratedNormativeCatalogFile(normative_dir),
-        skeleton=skeleton if skeleton is not None else ShapelyStripSkeleton(),
+        skeleton=skeleton if skeleton is not None else route_axis_skeleton(),
         axis_sink=JsonLivestockTrailAxisSink(output_dir),
         recorded_axes=recorded,
     )

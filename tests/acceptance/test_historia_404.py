@@ -420,9 +420,15 @@ def test_ca3_los_enlaces_y_los_ficheros_actuales_no_cambian(ambito: Ambito) -> N
     for municipio, identifier, _ in published:
         assert occurrences[(municipio, identifier)] == 1, (municipio, identifier)
     assert sum(occurrences.values()) == len(published)
-    # Solo se añaden los dos ficheros; todo lo anterior queda byte a byte igual.
+    # Solo se añaden los dos ficheros (y, desde #1148, `ejes.json` y su procedencia); todo lo
+    # anterior queda byte a byte igual.
     after = _snapshot(ambito.pub)
-    assert set(after) - set(ambito.before) == {"vias.json", "vias.json.procedencia.json"}
+    assert set(after) - set(ambito.before) == {
+        "vias.json",
+        "vias.json.procedencia.json",
+        "ejes.json",
+        "ejes.json.procedencia.json",
+    }
     assert {k: after[k] for k in ambito.before} == ambito.before
     assert "indice.json" in ambito.before
     # El comando escribe solo en --salida: no hay ningún destino por defecto en site/.
@@ -481,7 +487,8 @@ def test_ca5_contenido(ambito: Ambito) -> None:
     assert document["aviso"] == "cartografía informativa, no deslinde"
     assert document["atribucion"] == "CC BY 4.0 Comunidad de Madrid"
     for via in document["vias"]:
-        assert set(via) == ROUTE_KEYS, via["id"]
+        # #906/#1148: `ejes_secundarios` solo en las vías que los tienen.
+        assert set(via) - {"ejes_secundarios"} == ROUTE_KEYS, via["id"]
         assert via["id"] == "vp-" + via["codigo_via"].replace(",", "-")
         assert 0 <= via["parte_en_ambito"] <= 1
         for trozo in via["trozos"]:
@@ -683,7 +690,12 @@ def test_ca8_reproducible_y_sin_red(ambito: Ambito, tmp_path: Path) -> None:
         assert code == 0
         outputs.append(_snapshot(out))
     assert outputs[0] == outputs[1]
-    assert set(outputs[0]) == {"vias.json", "vias.json.procedencia.json"}
+    assert set(outputs[0]) == {
+        "vias.json",
+        "vias.json.procedencia.json",
+        "ejes.json",
+        "ejes.json.procedencia.json",
+    }
     assert outputs[0]["vias.json"] == (ambito.pub / "vias.json").read_bytes()
     # Sin --sin-red: la opción no existe.
     with pytest.raises(SystemExit) as exit_info:

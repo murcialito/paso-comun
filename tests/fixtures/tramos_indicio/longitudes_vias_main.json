@@ -1,0 +1,587 @@
+{
+ "vp-2801301": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 7008.52
+ },
+ "vp-2801302": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 1184.82
+ },
+ "vp-2801303": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 2022.88
+ },
+ "vp-2801304": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 254.39
+ },
+ "vp-2801305": {
+  "ejes_secundarios": [
+   {
+    "km_empalme_m": 13572.78,
+    "longitud_eje_m": 48.97,
+    "n": 1,
+    "sale_de": 0,
+    "tipo": "ramal"
+   },
+   {
+    "km_empalme_m": 13573.51,
+    "longitud_eje_m": 50.76,
+    "n": 2,
+    "sale_de": 0,
+    "tipo": "ramal"
+   },
+   {
+    "km_empalme_m": null,
+    "longitud_eje_m": 9208.96,
+    "n": 3,
+    "sale_de": null,
+    "tipo": "parte"
+   },
+   {
+    "km_empalme_m": 4.75,
+    "longitud_eje_m": 43.4,
+    "n": 4,
+    "sale_de": 1,
+    "tipo": "ramal"
+   },
+   {
+    "km_empalme_m": 2.77,
+    "longitud_eje_m": 44.41,
+    "n": 5,
+    "sale_de": 2,
+    "tipo": "ramal"
+   }
+  ],
+  "longitud_eje_m": 18351.52
+ },
+ "vp-2801306": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 5052.28
+ },
+ "vp-2801307": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 3038.34
+ },
+ "vp-2801308": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 5433.23
+ },
+ "vp-2801309": {
+  "ejes_secundarios": [
+   {
+    "km_empalme_m": null,
+    "longitud_eje_m": 2973.61,
+    "n": 1,
+    "sale_de": null,
+    "tipo": "parte"
+   },
+   {
+    "km_empalme_m": null,
+    "longitud_eje_m": 2470.59,
+    "n": 2,
+    "sale_de": null,
+    "tipo": "parte"
+   }
+  ],
+  "longitud_eje_m": 3049.52
+ },
+ "vp-280130A": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-280130B": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-280130C": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-280130D": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-280130E": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-280130F": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2801310": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 3455.29
+ },
+ "vp-2801311": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 1789.91
+ },
+ "vp-2801312": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 3087.22
+ },
+ "vp-2801313": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 2335.62
+ },
+ "vp-2801407": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2804001": {
+  "ejes_secundarios": [
+   {
+    "km_empalme_m": 2623.66,
+    "longitud_eje_m": 419.18,
+    "n": 1,
+    "sale_de": 0,
+    "tipo": "ramal"
+   }
+  ],
+  "longitud_eje_m": 8766.76
+ },
+ "vp-2804002": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 7271.79
+ },
+ "vp-2804003": {
+  "ejes_secundarios": [
+   {
+    "km_empalme_m": null,
+    "longitud_eje_m": 619.12,
+    "n": 1,
+    "sale_de": null,
+    "tipo": "parte"
+   }
+  ],
+  "longitud_eje_m": 2472.15
+ },
+ "vp-2804004": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 2105.98
+ },
+ "vp-2804005": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 1951.72
+ },
+ "vp-2804006": {
+  "ejes_secundarios": [
+   {
+    "km_empalme_m": 1354.68,
+    "longitud_eje_m": 49.74,
+    "n": 1,
+    "sale_de": 0,
+    "tipo": "ramal"
+   },
+   {
+    "km_empalme_m": 1360.55,
+    "longitud_eje_m": 59.57,
+    "n": 2,
+    "sale_de": 0,
+    "tipo": "ramal"
+   }
+  ],
+  "longitud_eje_m": 1457.87
+ },
+ "vp-2804007": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 4251.51
+ },
+ "vp-2804008": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 3385.49
+ },
+ "vp-2804009": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 1877.66
+ },
+ "vp-280400A": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-280400B": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-280400D": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2804301": {
+  "ejes_secundarios": [
+   {
+    "km_empalme_m": 1820.41,
+    "longitud_eje_m": 52.06,
+    "n": 1,
+    "sale_de": 0,
+    "tipo": "ramal"
+   }
+  ],
+  "longitud_eje_m": 5160.82
+ },
+ "vp-2804302": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 17207.65
+ },
+ "vp-2804303": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 9682.91
+ },
+ "vp-2804304": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 4920.63
+ },
+ "vp-2804305": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 1850.47
+ },
+ "vp-2804306": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 2477.69
+ },
+ "vp-2804307": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 2373.52
+ },
+ "vp-2804308": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 615.97
+ },
+ "vp-2804309": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 2100.83
+ },
+ "vp-280430A": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-280430B": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-280430C": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-280430D": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-280430E": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2804310": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 3899.34
+ },
+ "vp-2805201-1": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 3350.85
+ },
+ "vp-2805201-2": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 4093.18
+ },
+ "vp-2805202": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 7186.5
+ },
+ "vp-2805203-1": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2805203-2": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2805204": {
+  "ejes_secundarios": [
+   {
+    "km_empalme_m": null,
+    "longitud_eje_m": 3086.4,
+    "n": 1,
+    "sale_de": null,
+    "tipo": "parte"
+   },
+   {
+    "km_empalme_m": 2966.71,
+    "longitud_eje_m": 45.76,
+    "n": 2,
+    "sale_de": 1,
+    "tipo": "ramal"
+   }
+  ],
+  "longitud_eje_m": 3737.39
+ },
+ "vp-2805205": {
+  "ejes_secundarios": [
+   {
+    "km_empalme_m": null,
+    "longitud_eje_m": 524.18,
+    "n": 1,
+    "sale_de": null,
+    "tipo": "parte"
+   }
+  ],
+  "longitud_eje_m": 7487.94
+ },
+ "vp-2805206": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 4147.06
+ },
+ "vp-2805207": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 4174.69
+ },
+ "vp-2805208": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2805209": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 1501.84
+ },
+ "vp-280520A": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-280520B": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-280520C": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-280520D": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2805210": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2806002": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2809101": {
+  "ejes_secundarios": [
+   {
+    "km_empalme_m": null,
+    "longitud_eje_m": 202.73,
+    "n": 1,
+    "sale_de": null,
+    "tipo": "parte"
+   }
+  ],
+  "longitud_eje_m": 12638.16
+ },
+ "vp-2809102": {
+  "ejes_secundarios": [
+   {
+    "km_empalme_m": null,
+    "longitud_eje_m": 2107.78,
+    "n": 1,
+    "sale_de": null,
+    "tipo": "parte"
+   }
+  ],
+  "longitud_eje_m": 2220.32
+ },
+ "vp-2809103": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 2235.5
+ },
+ "vp-2809104": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 4320.37
+ },
+ "vp-2809105": {
+  "ejes_secundarios": [
+   {
+    "km_empalme_m": 4059.08,
+    "longitud_eje_m": 426.15,
+    "n": 1,
+    "sale_de": 0,
+    "tipo": "ramal"
+   }
+  ],
+  "longitud_eje_m": 5079.69
+ },
+ "vp-2809106": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 1725.76
+ },
+ "vp-2809107": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2809108": {
+  "ejes_secundarios": [
+   {
+    "km_empalme_m": 3124.5,
+    "longitud_eje_m": 18.06,
+    "n": 1,
+    "sale_de": 0,
+    "tipo": "ramal"
+   }
+  ],
+  "longitud_eje_m": 3148.58
+ },
+ "vp-2809109": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 6520.86
+ },
+ "vp-280910A": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-280910B": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-280910C": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2811001": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2811002": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 1250.95
+ },
+ "vp-2811003": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2811010": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2813201": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2813203": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 436.08
+ },
+ "vp-2814601": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2814701": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 5804.73
+ },
+ "vp-2814702": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 490.77
+ },
+ "vp-2814703": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 429.01
+ },
+ "vp-2814704": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 280.48
+ },
+ "vp-2814705": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2814706": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 180.98
+ },
+ "vp-281470A": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-281470B": {
+  "ejes_secundarios": [
+   {
+    "km_empalme_m": null,
+    "longitud_eje_m": 552.32,
+    "n": 1,
+    "sale_de": null,
+    "tipo": "parte"
+   }
+  ],
+  "longitud_eje_m": 1724.19
+ },
+ "vp-281470C": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-281470D": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-281470E": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2816103": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2816107": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 6218.74
+ },
+ "vp-2816108": {
+  "ejes_secundarios": [
+   {
+    "km_empalme_m": 6184.25,
+    "longitud_eje_m": 667.23,
+    "n": 1,
+    "sale_de": 0,
+    "tipo": "ramal"
+   }
+  ],
+  "longitud_eje_m": 11428.31
+ },
+ "vp-2817001": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2817002": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 152.24
+ },
+ "vp-2817301": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2818001": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 4760.78
+ },
+ "vp-2818002": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": 4161.24
+ },
+ "vp-2818003-1": {
+  "ejes_secundarios": [],
+  "longitud_eje_m": null
+ },
+ "vp-2818003-2": {
+  "ejes_secundarios": [
+   {
+    "km_empalme_m": 1524.9,
+    "longitud_eje_m": 67.61,
+    "n": 1,
+    "sale_de": 0,
+    "tipo": "ramal"
+   }
+  ],
+  "longitud_eje_m": 3942.03
+ }
+}

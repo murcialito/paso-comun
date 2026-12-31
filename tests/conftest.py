@@ -191,6 +191,20 @@ def _serie_sintetica_en_publicar_discrepancias() -> Iterator[None]:
     patch.undo()
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _eje_rapido_en_publicar_vias() -> Iterator[None]:
+    """`publicar-vias` calcula el eje de cada vía con el Voronoi real (#1148, ADR 0184), que
+    tarda minutos con las fixtures de los 7 municipios. En los tests, un doble **sintético**
+    (`tests/route_axis_support.py`); los que prueban el eje inyectan el suyo."""
+    from parcel_intel.cli import main
+    from tests.route_axis_support import BoundingBoxSkeleton
+
+    patch = pytest.MonkeyPatch()
+    patch.setattr(main, "route_axis_skeleton", BoundingBoxSkeleton)
+    yield
+    patch.undo()
+
+
 _CURATED_DEL_REPO = (Path(__file__).resolve().parent.parent / "curated").resolve()
 
 

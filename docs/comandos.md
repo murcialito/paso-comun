@@ -377,6 +377,17 @@ uv run python -m parcel_intel.cli.main publicar-capas --capa nomenclator_ngbe --
 # un fichero ilegible, de otro `metodo_eje` o con dos longitudes distintas para una vía sale con 1 y no escribe. El .procedencia.json gana `longitud_eje` {metodo, origen}.
 # Orden: `tramos-indicio` → `publicar-vias`. Los tests que llaman al comando pasan un --tramos-indicio inexistente para no leer data/.
 # Desde #906 (ADR 0160 §12) una vía con ejes secundarios (ramales y partes separadas del fichero interno `@4`) lleva además `ejes_secundarios: [{n, tipo, sale_de, km_empalme_m, longitud_eje_m}]` (por número, 2 decimales, sin recalcular); las demás vías no cambian de bytes. `longitud_eje_m` sigue siendo la del eje principal. El resumen añade cuántas vías tienen ejes secundarios.
+# Eje publicado (historia #1148, ADR 0184; enmienda lo anterior de #865 y #906): `publicar-vias` calcula el eje de cada vía no anejo desde el elemento completo de la IDEM de la
+# caché, con el mismo `element_axis` que `tramos-indicio` (Voronoi de GEOS: unos 220 s de CPU para las 80 vías del ámbito, 7 min con `nice -n 19`), tenga o no indicios.
+# `longitud_eje_m` y `ejes_secundarios` salen de ese cálculo; el fichero interno de --tramos-indicio solo se compara (a 0,01 m): si da para una vía otra longitud u otros
+# ejes secundarios, `ERROR <ine>: el eje calculado no coincide con el de tramos-indicio; vuelve a ejecutar tramos-indicio; no se ha publicado nada` (sale con 1). Ejecuta
+# `tramos-indicio` y `publicar-vias` en el MISMO equipo (los bytes del Voronoi pueden variar entre sistemas). Escribe además site/datos/ejes.json (`ejes@1`, una LineString
+# por eje en EPSG:4326 con `via, n, tipo, sale_de, km_empalme_m, longitud_eje_m, km` por vértice y `huecos` como intervalos de km; simplificado a 5 m, km sobre el eje de
+# 0,5 m) y su .procedencia.json (fuente, fechas de descarga, método, transformación, aviso con marca y recuento `sin_eje` por motivo); fuera de indice.json; tope de 300 KB
+# sin comprimir (por encima no escribe). Orden de escritura: ejes.json y después vias.json. El resumen cambia la línea del eje por `eje publicado: N de M vías (S con ejes
+# secundarios, H con huecos); sin eje: anejo=…, tipo_desconocido=…, bucle=…, sin_geometria=…, esqueleto_no_disponible=…; comprobadas con tramos-indicio: K (municipios sin
+# fichero: …)` y añade `fichero: …/ejes.json (<bytes> bytes)`. En los tests, `tests/conftest.py` sustituye `route_axis_skeleton` por un doble rápido. Después de
+# `publicar-vias`: `publicar-relatos` → `publicar-pagina-vias` → `publicar-metadatos-sitio`.
 uv run python -m parcel_intel.cli.main publicar-vias [--cache data/raw] [--publicado site/datos] [--salida site/datos] [--curated-vias curated/vias_pecuarias] [--curated-normativa curated/normativa] [--tramos-indicio data/derived/tramos_indicio/interno]
 
 # Publicar la cobertura del visor (historia #185, ADR 0051): contornos de los municipios con datos en site/datos/cobertura.geojson

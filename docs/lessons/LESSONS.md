@@ -3423,3 +3423,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: `sitemap.xml`, `llms.txt`, el JSON-LD y las meta-descripciones de la portada ya no se editan a mano (deja sin efecto, para estos ficheros, la lección de #1083): se lanza `publicar-metadatos-sitio` tras `publicar-pagina-vias`, y en `index.html` solo se toca fuera del bloque `metadatos`. La marca (`curated/descubribilidad/validaciones.json`, clave `metadatos`) cubre los textos fijos de `domain/site_metadata.py`: cambiar uno exige cambiar también `SITE_METADATA_TEXT_VALIDATION_HASH`.
 - **Aplica a**: `site/index.html`, `site/llms.txt`, `site/sitemap.xml`, páginas nuevas y ampliaciones del ámbito (#961).
+
+## [2026-12-31] Historia #1148 — Eje aproximado publicado en `ejes.json`
+
+- **Lección**: el Voronoi de GEOS (`ShapelyStripSkeleton`) es casi todo el tiempo del eje: unos 5 s por anillo y unos 220 s de CPU para las 80 vías del ámbito. Un comando que lo calcula para todas las vías no se puede llamar tal cual en los tests de la tubería (`publicar-vias` aparece en una decena de historias). El composition root lo toma de una función (`route_axis_skeleton`) y `tests/conftest.py` la sustituye en sesión por un doble rápido y sintético (`tests/route_axis_support.py`); los tests que miran el eje inyectan el suyo.
+- **Aplica a**: cualquier comando de publicación que gane un cálculo geométrico pesado; tests de aceptación que recorren la tubería con `main([...])`.
+- **Lección**: cuando un dato publicado pasa de copiarse de un fichero interno a calcularse en la publicación, el fichero interno se queda como comprobación (igual a 0,01 m o error) y los tests de historias anteriores que falseaban ese fichero para fijar el valor publicado quedan obsoletos: se reescriben para el comportamiento nuevo (fichero falseado → sale con 1), sin borrarlos.
+- **Aplica a**: `test_historia_865.py` CA10, `test_historia_906.py` CA7 y futuras migraciones de datos internos a la publicación.

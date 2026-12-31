@@ -248,8 +248,9 @@
  "fuente": "idem",
  "licencia": "CC BY 4.0 Comunidad de Madrid",
  "longitud_eje": {
+  "fichero": "ejes.json",
   "metodo": "eje_franja_voronoi@2",
-  "origen": "tramos-indicio (ADR 0091): longitud del eje calculado de la vía completa"
+  "origen": "calculado por publicar-vias desde la caché de la IDEM (mismo cálculo que tramos-indicio)"
  },
  "metodo": "via_por_cd_vp@1",
  "procedencia_limites": {

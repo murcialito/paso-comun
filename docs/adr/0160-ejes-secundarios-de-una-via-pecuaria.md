@@ -99,3 +99,7 @@ El cálculo del eje de cada elemento tarda menos de 1 s en un portátil. En el e
 - **No publicar como tramo estas vías**: deja el caso del fundador sin resolver.
 - **Subir a `tramos_indicio@5`**: un método más para algo que nunca se publicaría solo (mismo razonamiento que el ADR 0151 §5).
 - **Partir los registros de trozos retirados y cruces por eje**: daría varios registros por trozo y contaría dos veces sus metros; el trozo que cruza un empalme es raro y el recorte, que sí va por eje, no depende del registro.
+
+## Enmienda (historia #1148, 2026-12-31)
+
+El eje de cada vía se publica en `site/datos/ejes.json` y `publicar-vias` lo calcula desde la caché de la IDEM con el mismo cálculo que `tramos-indicio`, cuyo fichero interno pasa a ser solo una comprobación: ver el [ADR 0184](0184-eje-aproximado-de-cada-via-pecuaria-publicado-en-ejes-json.md).

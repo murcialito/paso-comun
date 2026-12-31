@@ -168,3 +168,7 @@ Alternativas descartadas.
 Consecuencias. Algunos tramos dibujados siguen cruzando un poco el límite. Las revisiones sobre un indicio que deja de publicarse salen huérfanas `indicio_retirado` (mecanismo existente). Un indicio retirado así no cuenta como retirado por #416.
 
 ## Enmienda 2026-12-21 (historia #843): ver ADR 0149
+
+## Enmienda (historia #1148, 2026-12-31)
+
+El eje de cada vía se publica en `site/datos/ejes.json` y `publicar-vias` lo calcula desde la caché de la IDEM con el mismo cálculo que `tramos-indicio`, cuyo fichero interno pasa a ser solo una comprobación: ver el [ADR 0184](0184-eje-aproximado-de-cada-via-pecuaria-publicado-en-ejes-json.md).

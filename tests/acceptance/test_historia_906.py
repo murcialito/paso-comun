@@ -41,48 +41,50 @@ EJES = [
 ]
 
 
-def _publicar(base: Path, con_ejes: bool) -> tuple[dict[str, Any], str, str]:
+def _publicar(base: Path, con_ejes: bool) -> tuple[int, str, Path]:
     ambito, tramos, via = _ambito_con_tramos(base)
+    fichero = tramos / "28043.json"
     if con_ejes:
-        fichero = tramos / "28043.json"
         doc: dict[str, Any] = json.loads(fichero.read_text(encoding="utf-8"))
         doc["ejes"][0]["ejes_secundarios"] = EJES
         fichero.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    else:
+        fichero.unlink()
     pub = base / "pub"
     shutil.copytree(ambito.pub, pub)
-    code, out, err = _run(
+    code, _, err = _run(
         ["publicar-vias", "--cache", str(ambito.raw), "--publicado", str(pub)]
         + ["--salida", str(pub), "--tramos-indicio", str(tramos)]
     )
-    assert code == 0, err
-    texto = (pub / "vias.json").read_text(encoding="utf-8")
-    return _load(pub / "vias.json"), texto, via
+    return code, err, pub
 
 
 def test_ca7_publicar_vias_anade_ejes_secundarios(tmp_path: Path) -> None:
     """CA7. Dado `publicar-vias --tramos-indicio` con ejes secundarios en el fichero interno,
     entonces la vía que los tiene lleva `ejes_secundarios` por número (2 decimales, tal cual del
     fichero), `longitud_eje_m` sigue siendo la del principal y las demás vías (sin ejes
-    secundarios) salen con los mismos bytes que antes."""
-    sin, texto_sin, via = _publicar(tmp_path / "sin", con_ejes=False)
-    con, texto_con, via_con = _publicar(tmp_path / "con", con_ejes=True)
-    assert via == via_con
-    rutas_con = {v["id"]: v for v in con["vias"]}
-    rutas_sin = {v["id"]: v for v in sin["vias"]}
-    assert rutas_con[via]["ejes_secundarios"] == [
-        {"n": 1, "tipo": "ramal", "sale_de": 0, "km_empalme_m": 2100.46, "longitud_eje_m": 800.0},
-        {"n": 2, "tipo": "parte", "sale_de": None, "km_empalme_m": None, "longitud_eje_m": 400.0},
-        {"n": 3, "tipo": "ramal", "sale_de": 1, "km_empalme_m": 300.0, "longitud_eje_m": 150.12},
-    ]
-    assert all(set(a) == SECONDARY_AXIS_KEYS for a in rutas_con[via]["ejes_secundarios"])
-    assert rutas_con[via]["longitud_eje_m"] == rutas_sin[via]["longitud_eje_m"] == 4321.99
-    for ident, ruta in rutas_con.items():
-        if ident != via:
-            assert ruta == rutas_sin[ident] and set(ruta) == ROUTE_KEYS
-    # Sin ejes secundarios en el fichero interno, la clave no existe en ninguna vía.
-    assert all(set(v) == ROUTE_KEYS for v in sin["vias"])
-    assert "ejes_secundarios" not in texto_sin
-    assert texto_con.count("ejes_secundarios") == 1
+    secundarios) salen con los mismos bytes que antes.
+
+    Actualizado por #1148 (ADR 0184): los ejes secundarios salen del cálculo de `publicar-vias`
+    (el de `tramos-indicio`); el fichero interno solo se compara, y uno que da otros ejes
+    secundarios (aquí, falseados) hace salir con 1 sin escribir nada."""
+    code, err, _ = _publicar(tmp_path / "con", con_ejes=True)
+    assert code == 1
+    assert "el eje calculado no coincide con el de tramos-indicio" in err
+    code, err, pub = _publicar(tmp_path / "sin", con_ejes=False)
+    assert code == 0, err
+    texto = (pub / "vias.json").read_text(encoding="utf-8")
+    rutas = {v["id"]: v for v in _load(pub / "vias.json")["vias"]}
+    con = [v for v in rutas.values() if "ejes_secundarios" in v]
+    assert con, "el esqueleto doble deja partes separadas en alguna vía"
+    for ruta in con:
+        assert ruta["longitud_eje_m"] is not None
+        ejes = ruta["ejes_secundarios"]
+        assert [a["n"] for a in ejes] == list(range(1, len(ejes) + 1))
+        assert all(set(a) == SECONDARY_AXIS_KEYS for a in ejes)
+        assert all(round(a["longitud_eje_m"], 2) == a["longitud_eje_m"] for a in ejes)
+    assert all(set(v) == ROUTE_KEYS for v in rutas.values() if v not in con)
+    assert texto.count("ejes_secundarios") == len(con)
 
 
 def test_ca10_cintas_de_los_ejes_secundarios(tmp_path: Path) -> None:
