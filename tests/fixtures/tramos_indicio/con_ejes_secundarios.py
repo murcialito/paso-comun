@@ -19,6 +19,7 @@ import json
 from pathlib import Path
 
 from parcel_intel.adapters.indicio_stretch_files.json_writer import report_to_json_text
+from parcel_intel.domain.discrepancy_report import DiscrepancyRecord
 from parcel_intel.domain.geometry import Line, Ring
 from parcel_intel.domain.indicio_stretches import MunicipalIndicioStretchReport
 from parcel_intel.domain.strip_axis import AxisFailure, StripAxis
@@ -53,7 +54,7 @@ def _id(n: int) -> str:
     return f"{n:016x}"
 
 
-def scenario() -> tuple[FixedSkeleton, syn.FakeLayers, tuple[syn.DiscrepancyRecord, ...]]:
+def scenario() -> tuple[FixedSkeleton, syn.FakeLayers, tuple[DiscrepancyRecord, ...]]:
     x, y = X, Y
     skeleton = FixedSkeleton()
     # Vía 2804396: Y con ramal desde (x+600, y) hacia el norte, y otra parte tras 60 m.

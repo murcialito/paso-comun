@@ -27,8 +27,9 @@ from parcel_intel.domain.livestock_trail_route import build_routes
 from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE
 from parcel_intel.domain.strip_axis import Segment, StripAxis
 from parcel_intel.ports.errors import StripSkeletonUnavailableError
-from tests.acceptance.test_historia_404 import Ambito, NoNetwork, _load, _snapshot
+from tests.acceptance.test_historia_404 import Ambito, _load, _snapshot
 from tests.fixtures.tramos_indicio import con_ejes_secundarios as oracle
+from tests.municipal_layer_fixtures import NoNetwork
 from tests.route_axis_support import BoundingBoxSkeleton
 from tests.site import ejes as site_axes
 from tests.site import vias as site_vias
@@ -140,7 +141,7 @@ def test_ca2_mismo_km_que_los_tramos_y_comprobacion_con_tramos_indicio(
     # Mismo cálculo: `tramos-indicio` y `publicar-vias` comparten `element_axis`.
     import parcel_intel.application.compute_indicio_stretches as stretches
 
-    assert stretches.element_axis is element_axis
+    assert vars(stretches)["element_axis"] is element_axis
     # Fichero interno que casa: publica. Uno que no casa: sale con 1 sin escribir nada.
     out = tmp_path / "pub"
     code, _, err = _publish(ambito, out, BoundingBoxSkeleton())
