@@ -1369,6 +1369,7 @@ export function crearVista(documento, textos) {
       const boton = botonDe("pc-cuida__fila", undefined, () => acciones.alAbrirTramoVia?.(f.ine, f.id));
       const meta = crear("span", "pc-cuida__meta");
       meta.appendChild(crear("span", "pc-cuida__confianza", f.confianzaTexto));
+      if (f.municipio !== undefined) meta.appendChild(crear("span", "pc-cuida__municipio", f.municipio));
       if (f.longitud !== null) meta.appendChild(crear("span", "pc-cuida__longitud", f.longitud));
       if (f.revisado) meta.appendChild(crear("span", "pc-cuida__revisado", textos.cuida.revisado));
       boton.appendChild(crear("span", "pc-cuida__nombre", f.nombre));

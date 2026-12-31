@@ -84,7 +84,8 @@ a { color: var(--color-accent); }
 .pc-via-tramos__panel[hidden] { display: none; }
 .pc-via-tramos__panel .pc-cuida__lista { max-height: 16rem; }
 .pc-via-tramos__revisados { margin: 0; }
-.pc-via-tramos__cuida { align-self: flex-start; min-height: var(--tap); }
+/* Dos clases: tiene que ganar al `min-height: 0` de `.pc-boton--texto`, que va después. */
+.pc-via-tramos .pc-via-tramos__cuida { align-self: flex-start; min-height: var(--tap); }
 .pc-ficha__invitacion { margin: var(--space-3) 0 0; }
 .pc-ficha__invitacion .pc-boton { min-height: var(--tap); display: inline-flex; align-items: center; text-align: left; }
 /* Menú del sitio (historia #602, ADR 0108): sustituye al enlace «Divulgación» de #525. Es un

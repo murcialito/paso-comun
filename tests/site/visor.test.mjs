@@ -13580,6 +13580,8 @@ test("H1129 CA4: la ficha de una vía cuenta sus tramos, remite a Cuida para los
   assert.match(m.texto, /^Esta vía tiene \d+ tramos por comprobar$/);
   assert.equal(m.filas.length, Number(m.texto.match(/\d+/)[0]));
   assert.match(m.revisados, /^Colmenar de Oreja tiene además \d+ tramos revisados por una persona, sin vía asignada\.$/);
+  for (const f of m.filas) assert.equal(f.municipio !== undefined, f.ine !== INE1129, "solo la fila de otro municipio lo lleva");
+  assert.ok(m.filas.some((f) => f.municipio === "Aranjuez"));
   d.ctl.abrirTramoDeVia(m.filas[0].ine, m.filas[0].id);
   await d.asentar();
   assert.equal(d.vista.ficha.tipo, "indicio");

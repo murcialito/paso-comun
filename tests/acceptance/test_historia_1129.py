@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -14,6 +15,7 @@ from parcel_intel.domain.public_card import BANNED_WORDS
 from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE
 from tests.marcas import assert_marca
 from tests.site import paginas
+from tests.site.encaje import buscar_chrome, medir_botones_via
 from tests.site.nodo import SITE, copiar_visor, run_node_tests
 
 pytestmark = pytest.mark.acceptance
@@ -29,6 +31,26 @@ def _node(workdir: Path, ca: int) -> None:
 
 def _texto(ruta: str) -> str:
     return (SITE / ruta).read_text(encoding="utf-8")
+
+
+def _via_con_tramos_y_revisados() -> tuple[str, str]:
+    """Municipio y trozo de una vía publicada con tramos en un municipio que además tiene tramos
+    revisados: la ficha que lleva todos los botones nuevos."""
+    for via in json.loads(_texto("datos/vias.json"))["vias"]:
+        for trozo in via["trozos"]:
+            ine = trozo["municipio"]
+            capas = ("discrepancias", "candidatos")
+            ficheros = [SITE / f"datos/{capa}/{ine}.geojson" for capa in capas]
+            if trozo["astilla"] or not all(f.is_file() for f in ficheros):
+                continue
+            indicios, revisados = (
+                json.loads(f.read_text(encoding="utf-8"))["features"] for f in ficheros
+            )
+            if revisados and any(
+                (x["properties"].get("tramo") or {}).get("via") == via["id"] for x in indicios
+            ):
+                return ine, trozo["id"]
+    raise AssertionError("ninguna vía publicada con tramos y revisados")
 
 
 def test_ca1_resumen(tmp_path: Path) -> None:
@@ -139,11 +161,15 @@ def test_ca8_textos_y_movil(tmp_path: Path) -> None:
         assert not CADASTRAL_REFERENCE_RE.search(cadena), cadena
     huella = json.dumps(textos, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     assert_marca(marca, hashlib.sha256(huella.encode()).hexdigest())
-    # El ancho y el alto reales se midieron en Chrome a 375 px (PR); aquí, las reglas que los fijan.
-    css = _texto("estilo.css")
-    for regla in ("pc-resumen__tramos", "pc-via-tramos__boton", "pc-via-tramos__cuida"):
-        assert re.search(rf"\.{regla} \{{[^}}]*min-height: var\(--tap\)", css), regla
-    assert re.search(r"\.pc-resumen \{[^}]*flex-wrap: wrap;[^}]*min-width: 0", css)
+    # Ancho y alto reales, medidos en Chrome a 375 px: cuenta lo que gana en la cascada.
+    chrome = buscar_chrome()
+    if chrome is None:
+        assert not os.environ.get("CI"), "en CI hace falta Chrome para medir los botones"
+        pytest.skip("sin Chrome: define CHROME para medir los botones")
+    medida = medir_botones_via(chrome, *_via_con_tramos_y_revisados(), tmp_path / "perfil")
+    assert medida["ancho"] == 375 and medida["desborde"] <= 0, medida
+    botones = {nombre: alto for nombre, alto in medida.items() if nombre.startswith(".")}
+    assert len(botones) == 4 and all(alto >= 44 for alto in botones.values()), botones
 
 
 def test_ca9_medida_de_ficha_con_datos_fijos() -> None:

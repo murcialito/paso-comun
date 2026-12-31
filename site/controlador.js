@@ -1948,7 +1948,10 @@ export function crearControlador({
       verlos: textos.verlos,
       ocultarlos: textos.ocultarlos,
       lista: textos.viaLista,
-      filas,
+      // La fila que lleva a otro municipio lo dice (su tramo cambia el municipio elegido).
+      filas: filas.map((f) =>
+        f.ine === estado.actual ? f : { ...f, municipio: municipios.find((m) => m.ine === f.ine)?.nombre },
+      ),
       revisados: revisados > 0 ? uno(revisados, textos.viaRevisadoUno, textos.viaRevisados) : null,
       verEnCuida: textos.verEnCuida,
     });
