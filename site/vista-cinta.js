@@ -336,10 +336,10 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
     const fila = crear("div", "pc-ruta__extremos-botones");
     extremos.forEach((e, i) => fila.appendChild(boton("pc-ruta__extremo", e.boton, () => {
       raiz.setAttribute("data-extremo", ""); // móvil: se recoge la ayuda para que se vea el extremo
+      cuerpo.scrollTop = 0;
       acciones.alIrExtremo?.(i);
     })));
     bloque.appendChild(fila);
-    bloque.appendChild(crear("p", "pc-ruta__extremos-aviso", textos.km.extremosAviso));
     return bloque;
   }
 

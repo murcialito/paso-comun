@@ -3141,6 +3141,7 @@ export function crearControlador({
       const conocida = estado.vias ? estado.vias.porId.get(via) : undefined;
       if (conocida && conMunicipio && (conocida.municipios ?? []).includes(municipio)) {
         estado.via = conocida.id; // así la zona del municipio ya pide los de la vía
+        cargarEjes(); // #1150: esta rama no pasa por `elegirVia`
         await elegirMunicipio(municipio, opciones);
         if (estado.via === conocida.id) {
           refrescarRuta();

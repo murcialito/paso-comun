@@ -131,8 +131,7 @@ export const RECORRE_VIA_TEXTOS_VALIDACION = Object.freeze({
 export const RECORRE_KM_TEXTOS = Object.freeze({
   extremo: "{orientacion} · km {km}",
   extremoSinRumbo: "Extremo · km {km}",
-  extremosTitulo: "Extremos del trazado en la cartografía, sin hitos",
-  extremosAviso: "Pueden no coincidir con donde empieza o acaba el camino.",
+  extremosTitulo: "Extremos del trazado en la cartografía, no siempre los del camino; sin hitos",
   falta: "Faltan {a} km al extremo {inicio} y {b} km al {fin}.",
   faltaRamal: "Faltan {a} km hasta donde sale de la vía y {b} km hasta el final del ramal.",
   faltaSinRumbo: "Faltan {a} km hasta el km 0 y {b} km hasta el km {y}.",
@@ -141,6 +140,7 @@ export const RECORRE_KM_TEXTOS = Object.freeze({
   kmRamal: "Estás en un ramal: km aproximado {x} de {y} del ramal",
   marca: "km {km}",
   orientativo: "Km orientativo, calculado sobre cartografía informativa; sin hitos.",
+  volver: "Volver a mi posición",
   rumbos: Object.freeze({
     e: "este",
     n: "norte",
@@ -155,7 +155,7 @@ export const RECORRE_KM_TEXTOS = Object.freeze({
 export const RECORRE_KM_TEXTOS_VALIDACION = Object.freeze({
   fecha: "2026-12-31",
   comentario: "encargo del fundador en la historia #1150",
-  sha256: "742a535d393f8af25893bc35f146d14e561e97378bd9bf0d7d50c8c171d433fc",
+  sha256: "dc81b38ef821065c4e5d440856f7d657f3f742773c7e0468763d2874a9099f5c",
 });
 
 // Historia #1156: una vía con menos de `umbral` de su eje dentro de la zona analizada (medido

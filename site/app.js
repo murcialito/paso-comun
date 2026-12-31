@@ -166,6 +166,11 @@ const mapa = crearMapa(document.getElementById("mapa"), {
   alFallarTesela: () => controlador?.falloTesela(),
   alPulsarFondo: () => controlador?.cerrarFicha(),
   alTerminarMovimiento: () => controlador?.alTerminarMovimiento(),
+  // #1150: mirando otra cosa siguiendo, el botón para volver.
+  alSoltarPosicion: (suelta) => {
+    const boton = document.getElementById("recorrer-volver");
+    if (boton) boton.hidden = !suelta || RECORRE_KM_TEXTOS_VALIDACION === null;
+  },
   tema: temaActual(),
   relleno,
   animar: !sinMovimiento,
@@ -582,6 +587,22 @@ document.getElementById("recorrer-aviso-entendido").addEventListener("click", ()
 document.getElementById("recorrer-aviso-cerrar").addEventListener("click", () => avisoRecorrer.cerrar());
 document.getElementById("recorrer-aviso-enlace").addEventListener("click", () => avisoRecorrer.enviarAviso());
 document.getElementById("recorrer-aviso").addEventListener("keydown", (evento) => vista.teclaAvisoRecorrer(evento));
+
+// #1150: «Volver a mi posición»; el botón se oculta, así que el foco pasa a «Dejar de seguir».
+const volver = document.getElementById("recorrer-volver");
+if (RECORRE_KM_TEXTOS_VALIDACION !== null) volver.textContent = RECORRE_KM_TEXTOS.volver;
+volver.addEventListener("click", () => {
+  mapa.volverAPosicion();
+  document.getElementById("recorrer").focus({ preventScroll: true });
+});
+// La tarjeta de posición queda por encima de la atribución (CC BY: se ve entera).
+function medirAtribucion() {
+  const caja = document.querySelector(".leaflet-control-attribution")?.getBoundingClientRect();
+  if (caja) document.documentElement.style.setProperty("--atribucion-alto", `${Math.ceil(globalThis.innerHeight - caja.top)}px`);
+}
+const atribucion = document.querySelector(".leaflet-control-attribution");
+if (globalThis.ResizeObserver && atribucion) new ResizeObserver(medirAtribucion).observe(atribucion);
+globalThis.addEventListener?.("resize", medirAtribucion);
 
 // --- avisos con foto (historia #369) -----------------------------------------------------
 // Solo con `AVISOS_ABIERTOS`: con el interruptor apagado no se crea el formulario, no se pinta el

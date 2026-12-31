@@ -14030,8 +14030,7 @@ test("H1150 CA1: la tarjeta da los dos extremos del trazado, por orientación y 
   const propia = crearVistaRuta({ documento: doc, raiz: doc.raiz, textos: TEXTOS_1150, logica: cintaMod, acciones: { alIrExtremo: (i) => pulsados.push(i) } });
   propia.poner(r.ultimo());
   assert.ok(textoDe(doc.raiz).includes(T1150.extremosTitulo));
-  assert.ok(textoDe(doc.raiz).includes(T1150.extremosAviso));
-  assert.match(T1150.extremosTitulo, /trazado en la cartografía, sin hitos/);
+  assert.match(T1150.extremosTitulo, /trazado en la cartografía, no siempre los del camino; sin hitos/);
   assert.match(textoDe(doc.raiz), / 5,0 km/, "la longitud de `vias.json`");
   todos(doc.raiz, clase("pc-ruta__extremo")).at(-1).disparar("click");
   assert.deepEqual(pulsados, [1]);
@@ -14127,4 +14126,36 @@ test("H1150: siguiendo, la posición se mantiene a la vista salvo que se esté m
   mapa.ponerExtremo([-3.0, 40.1], "km 0");
   mapa.ponerPosicion([-3.2, 40.1], 10, false);
   assert.equal(movimientos.length, 2, "mirando un extremo no se le devuelve");
+});
+
+test("H1150 CA1: con enlace de municipio y vía también se pide el eje y salen los extremos", async () => {
+  const r = await conRuta({ enlace: leerEnlace(`?municipio=${R_A.ine}&modo=recorre&via=${VIA_EJE}`), ejes: true });
+  await esperar();
+  assert.equal(r.pedidas.filter((p) => p.endsWith("ejes.json")).length, 1);
+  assert.equal(r.ultimo().extremos.length, 2);
+  assert.equal(r.ctl.viaParaSeguir().ejes.length, 2);
+});
+
+test("H1150: mirando otra cosa siguiendo se avisa, y volver a la posición la sigue de nuevo", () => {
+  const sueltas = [];
+  const { mapa, m: leaflet } = mapaReal({ alSoltarPosicion: (s) => sueltas.push(s) });
+  const marca = () => ({ addTo() { return this; }, setLatLng() { return this; }, setRadius() { return this; } });
+  globalThis.L.circleMarker = marca;
+  globalThis.L.circle = marca;
+  const movimientos = [];
+  leaflet.panInside = (latlng) => movimientos.push(latlng);
+  leaflet.getBounds = () => ({ contains: () => false });
+  mapa.ponerExtremo([-3.0, 40.1], "km 0");
+  assert.deepEqual(sueltas, [], "sin seguir no hay a qué volver");
+  mapa.ponerPosicion([-3.4, 40.1], 10);
+  mapa.ponerExtremo([-3.0, 40.1], "km 0");
+  mapa.ponerPosicion([-3.3, 40.1], 10);
+  assert.equal(movimientos.length, 1);
+  mapa.volverAPosicion();
+  assert.deepEqual(movimientos.at(-1), [40.1, -3.3]);
+  mapa.ponerPosicion([-3.2, 40.1], 10);
+  assert.equal(movimientos.length, 3);
+  leaflet.eventos.dragstart();
+  mapa.quitarPosicion();
+  assert.deepEqual(sueltas, [true, false, true, false]);
 });
