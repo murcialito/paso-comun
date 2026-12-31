@@ -19,10 +19,18 @@ ADR 0103) y la divulgación de su tipo (historia #522, ADR 0100).
    y comprueba la cita del art. 4 (líneas literales y cifras); por vía, el texto de su clase
    (`sin_dato` si el tipo es ausente o desconocido, sin fallar). Cualquier fallo es
    `RouteTypeTextError` con el campo y el motivo.
-7. Puerta de redistribución (`PublishableLayer`, ADR 0028).
-8. Solo entonces escribe. Antes de ese punto no se escribe nada.
+7. Ejes (historia #1148, ADR 0184): por vía, `anejo` o `tipo_desconocido` según
+   `LIVESTOCK_TRAIL_TYPE_ROLE`; si no, `element_axis` del elemento completo de la IDEM (el
+   mismo cálculo que `tramos-indicio`). Rellena `axis_length_m`, `secondary_axes` y los ejes
+   publicables. Si hay ficheros internos de `tramos-indicio` (`recorded_axes`), cada vía que
+   traigan debe dar la misma longitud y los mismos ejes secundarios a 0,01 m; si no,
+   `RouteAxisMismatchError`.
+8. Puerta de redistribución (`PublishableLayer`, ADR 0028).
+9. Solo entonces escribe: primero `ejes.json`, después `vias.json`. Antes de ese punto no se
+   escribe nada.
 """
 
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import replace
 
@@ -30,15 +38,21 @@ from parcel_intel.application.associate_legal_statuses import (
     AssociateLegalStatusesUseCase,
     MunicipalLegalStatusFailure,
 )
+from parcel_intel.application.route_axes import element_axis
 from parcel_intel.domain.legal_status import TrailLegalStatus
 from parcel_intel.domain.legal_width import (
     InvalidLegalWidthError,
     LegalWidthCatalog,
     match_idem_section,
 )
-from parcel_intel.domain.livestock_trail import UnknownLivestockTrailTypeError
+from parcel_intel.domain.livestock_trail import (
+    LIVESTOCK_TRAIL_TYPE_ROLE,
+    LivestockTrail,
+    UnknownLivestockTrailTypeError,
+)
 from parcel_intel.domain.livestock_trail_route import (
     LivestockTrailRoute,
+    PublishedAxisFile,
     PublishedRouteFile,
     RouteConsistencyError,
     RouteLegalStatusError,
@@ -51,6 +65,16 @@ from parcel_intel.domain.livestock_trail_route import (
 from parcel_intel.domain.municipal_livestock_trails import MunicipalLivestockTrailLayer
 from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES
 from parcel_intel.domain.publication import PublishableLayer
+from parcel_intel.domain.published_axis import (
+    NoPublishedAxisReason,
+    PublishedRouteAxis,
+    RecordedAxes,
+    RouteAxisMismatchError,
+    check_published_axis_texts,
+    no_axis_reason,
+    published_axis,
+    secondary_summaries,
+)
 from parcel_intel.domain.published_legal_status import (
     LegalStatusNotPublishableError,
     check_published_legal_status_texts,
@@ -71,11 +95,14 @@ from parcel_intel.domain.published_type_text import (
     published_type_text,
     type_text_citation,
 )
+from parcel_intel.domain.strip_axis import AxisFailure, SecondaryAxisSummary
 from parcel_intel.ports.errors import LegalWidthCatalogFileError, NormativeCatalogFileError
 from parcel_intel.ports.legal_width_catalog import LegalWidthCatalogPort
+from parcel_intel.ports.livestock_trail_axis_sink import LivestockTrailAxisSink
 from parcel_intel.ports.livestock_trail_route_sink import LivestockTrailRouteSink
 from parcel_intel.ports.normative_catalog_source import NormativeCatalogSource
 from parcel_intel.ports.published_trail_layers import PublishedTrailLayerSource
+from parcel_intel.ports.strip_skeleton import StripSkeletonPort
 
 ROUTE_LAYER_NAME = "vias"
 
@@ -96,12 +123,67 @@ class PublishLivestockTrailRoutesUseCase:
         legal_widths: LegalWidthCatalogPort,
         legal_statuses: AssociateLegalStatusesUseCase,
         normative: NormativeCatalogSource,
+        skeleton: StripSkeletonPort,
+        axis_sink: LivestockTrailAxisSink,
+        recorded_axes: Sequence[RecordedAxes] = (),
     ) -> None:
         self._published = published
         self._sink = sink
         self._legal_widths = legal_widths
         self._legal_statuses = legal_statuses
         self._normative = normative
+        self._skeleton = skeleton
+        self._axis_sink = axis_sink
+        self._recorded_axes = tuple(recorded_axes)
+
+    def _with_axes(
+        self, route_set: RouteSet, layers: Sequence[MunicipalLivestockTrailLayer]
+    ) -> RouteSet:
+        sources: dict[str, LivestockTrail] = {}
+        for layer in layers:
+            for piece in layer.trails:
+                sources.setdefault(piece.source.trail_code, piece.source)
+        routes: list[LivestockTrailRoute] = []
+        axes: list[PublishedRouteAxis] = []
+        failures: list[tuple[str, NoPublishedAxisReason]] = []
+        for route in route_set.routes:
+            trail_type = unicodedata.normalize("NFC", route.trail_type.strip())
+            role = LIVESTOCK_TRAIL_TYPE_ROLE.get(trail_type)
+            if role is None or role == "anejo":
+                failures.append((route.route_id, "anejo" if role else "tipo_desconocido"))
+                routes.append(route)
+                continue
+            axis = element_axis(sources[route.trail_code], self._skeleton)
+            if isinstance(axis, AxisFailure):
+                failures.append((route.route_id, no_axis_reason(axis)))
+                routes.append(route)
+                continue
+            routes.append(
+                replace(
+                    route, axis_length_m=axis.length_m, secondary_axes=secondary_summaries(axis)
+                )
+            )
+            axes.append(published_axis(axis))
+        with_axes = replace(
+            route_set, routes=tuple(routes), axes=tuple(axes), axis_failures=tuple(failures)
+        )
+        self._check_recorded(with_axes)
+        return with_axes
+
+    def _check_recorded(self, route_set: RouteSet) -> None:
+        """CA2 de #1148: lo calculado, a 0,01 m, frente a los ficheros de `tramos-indicio`."""
+        by_id = {route.route_id: route for route in route_set.routes}
+        for recorded in self._recorded_axes:
+            secondary = dict(recorded.secondary)
+            for via, length in recorded.lengths:
+                route = by_id.get(via)
+                if route is None:
+                    raise RouteAxisMismatchError(recorded.municipality_code)
+                computed = route.axis_length_m
+                if (None if computed is None else _cm(computed)) != length or _rounded(
+                    route.secondary_axes
+                ) != _rounded(secondary.get(via, ())):
+                    raise RouteAxisMismatchError(recorded.municipality_code)
 
     def _with_legal_statuses(self, route_set: RouteSet) -> RouteSet:
         try:
@@ -246,14 +328,36 @@ class PublishLivestockTrailRoutesUseCase:
 
     def execute(
         self, layers: Sequence[MunicipalLivestockTrailLayer]
-    ) -> tuple[RouteSet, PublishedRouteFile]:
+    ) -> tuple[RouteSet, PublishedRouteFile, PublishedAxisFile]:
         route_set = build_routes(layers)
         self._check_published(route_set)
         route_set = self._with_legal_widths(route_set)
         route_set = self._with_legal_statuses(route_set)
         route_set = self._with_type_texts(route_set)
+        check_published_axis_texts()
+        route_set = self._with_axes(route_set, layers)
         PublishableLayer[RoutePiece](
             name=ROUTE_LAYER_NAME,
             items=tuple(piece for route in route_set.routes for piece in route.pieces),
         )
-        return route_set, self._sink.publish(route_set)
+        axis_file = self._axis_sink.publish(route_set)
+        return route_set, self._sink.publish(route_set), axis_file
+
+
+def _cm(value: float) -> float:
+    return round(value, 2) + 0.0
+
+
+def _rounded(
+    axes: Sequence[SecondaryAxisSummary],
+) -> tuple[tuple[int, str, int | None, float | None, float], ...]:
+    return tuple(
+        (
+            a.number,
+            a.kind,
+            a.parent,
+            None if a.junction_km_m is None else _cm(a.junction_km_m),
+            _cm(a.length_m),
+        )
+        for a in axes
+    )

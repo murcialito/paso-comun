@@ -31,13 +31,17 @@ además `ejes_secundarios: [{n, tipo, sale_de, km_empalme_m, longitud_eje_m}]`, 
 cual del fichero interno y sin recalcular. La clave solo existe en esas vías: el resto no cambia
 de bytes.
 `longitud_eje_m` sigue siendo la del eje principal.
+
+Desde #1148 (ADR 0184) los dos datos salen de cada `LivestockTrailRoute` (`axis_length_m` y
+`secondary_axes`), que rellena `publicar-vias` con el mismo cálculo que `tramos-indicio`; la
+geometría del eje va aparte, en `ejes.json`. Las claves y la forma no cambian.
 """
 
 import math
 import os
 import re
 import tempfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
@@ -87,7 +91,10 @@ from parcel_intel.domain.published_type_text import (
 )
 from parcel_intel.domain.strip_axis import AXIS_METHOD, SecondaryAxisSummary
 
-AXIS_ORIGIN = "tramos-indicio (ADR 0091): longitud del eje calculado de la vía completa"
+AXIS_ORIGIN = (
+    "calculado por publicar-vias desde la caché de la IDEM (mismo cálculo que tramos-indicio)"
+)
+AXIS_FILE = "ejes.json"
 FILENAME = "vias.json"
 LAYER_ID = "vias"
 SOURCE = "idem"
@@ -239,8 +246,7 @@ def _type_text(route: LivestockTrailRoute) -> dict[str, object]:
     }
 
 
-def _axis_length(route_id: str, axis_lengths: Mapping[str, float | None]) -> float | None:
-    value = axis_lengths.get(route_id)
+def _axis_length(route_id: str, value: float | None) -> float | None:
     if value is None:
         return None
     if isinstance(value, bool) or not isinstance(value, int | float) or not 0 < value < 1e6:
@@ -297,30 +303,25 @@ def _secondary_axes(
     return result
 
 
-def _route(
-    route: LivestockTrailRoute,
-    axis_lengths: Mapping[str, float | None],
-    secondary_axes: Mapping[str, Sequence[SecondaryAxisSummary]],
-) -> dict[str, object]:
-    document = _route_base(route, axis_lengths)
-    axes = secondary_axes.get(route.route_id)
-    if axes:
+def _route(route: LivestockTrailRoute) -> dict[str, object]:
+    document = _route_base(route)
+    if route.secondary_axes:
         document[SECONDARY_AXES_KEY] = _secondary_axes(
-            route.route_id, axes, _axis_length(route.route_id, axis_lengths)
+            route.route_id,
+            route.secondary_axes,
+            _axis_length(route.route_id, route.axis_length_m),
         )
     return document
 
 
-def _route_base(
-    route: LivestockTrailRoute, axis_lengths: Mapping[str, float | None]
-) -> dict[str, object]:
+def _route_base(route: LivestockTrailRoute) -> dict[str, object]:
     return {
         "id": route.route_id,
         "codigo_via": route.trail_code,
         "nombre": route.name,
         "tipo": route.trail_type,
         "longitud_idem_m": round(route.idem_length_m, 2),
-        "longitud_eje_m": _axis_length(route.route_id, axis_lengths),
+        "longitud_eje_m": _axis_length(route.route_id, route.axis_length_m),
         "parte_en_ambito": round(route.share_in_scope, 4),
         "municipios": list(route.municipalities),
         "trozos": [_piece(piece) for piece in route.pieces],
@@ -578,28 +579,21 @@ def _sidecar(routes: RouteSet) -> dict[str, object]:
         "anchura_legal": _legal_width_sidecar(routes),
         "estado_juridico": _legal_status_sidecar(routes),
         "divulgacion_tipo": _type_text_sidecar(routes),
-        # #865: de dónde sale `longitud_eje_m` (el eje de ADR 0091, sin recalcular).
-        "longitud_eje": {"metodo": AXIS_METHOD, "origen": AXIS_ORIGIN},
+        # #865 y #1148: de dónde sale `longitud_eje_m` y dónde está la geometría del eje.
+        "longitud_eje": {"metodo": AXIS_METHOD, "origen": AXIS_ORIGIN, "fichero": AXIS_FILE},
     }
 
 
-def routes_to_texts(
-    routes: RouteSet,
-    axis_lengths: Mapping[str, float | None] | None = None,
-    secondary_axes: Mapping[str, Sequence[SecondaryAxisSummary]] | None = None,
-) -> tuple[str, str]:
-    """(`vias.json`, `vias.json.procedencia.json`) serializados, sin escribir nada.
-    `axis_lengths`: {id de vía: longitud del eje en m o `None`} (#865); una vía ausente, `null`.
-    `secondary_axes`: {id de vía: ejes secundarios} (#906); una vía ausente, sin la clave."""
-    lengths: Mapping[str, float | None] = axis_lengths or {}
-    secondary: Mapping[str, Sequence[SecondaryAxisSummary]] = secondary_axes or {}
+def routes_to_texts(routes: RouteSet) -> tuple[str, str]:
+    """(`vias.json`, `vias.json.procedencia.json`) serializados, sin escribir nada. La
+    longitud del eje y los ejes secundarios salen de cada vía (#1148)."""
     document: dict[str, object] = {
         "metodo": routes.method,
         "criterio_astilla": _criterion(routes),
         "aviso": LIVESTOCK_TRAIL_CHARACTER,
         "atribucion": ATTRIBUTION,
         "municipios_ambito": list(routes.municipality_codes),
-        "vias": [_route(route, lengths, secondary) for route in routes.routes],
+        "vias": [_route(route) for route in routes.routes],
     }
     _check_keys(document, routes)
     sidecar = _sidecar(routes)
@@ -614,18 +608,11 @@ def routes_to_texts(
 class JsonLivestockTrailRouteSink:
     """Implementa `LivestockTrailRouteSink` sobre `root` (normalmente `site/datos`)."""
 
-    def __init__(
-        self,
-        root: Path,
-        axis_lengths: Mapping[str, float | None] | None = None,
-        secondary_axes: Mapping[str, Sequence[SecondaryAxisSummary]] | None = None,
-    ) -> None:
+    def __init__(self, root: Path) -> None:
         self._root = root
-        self._axis_lengths = axis_lengths
-        self._secondary_axes = secondary_axes
 
     def publish(self, routes: RouteSet) -> PublishedRouteFile:
-        text, sidecar = routes_to_texts(routes, self._axis_lengths, self._secondary_axes)
+        text, sidecar = routes_to_texts(routes)
         self._root.mkdir(parents=True, exist_ok=True)
         temporaries: list[tuple[str, Path]] = []
         try:

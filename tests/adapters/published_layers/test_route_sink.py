@@ -277,25 +277,33 @@ def test_sin_la_cita_del_catalogo_falla(tmp_path: Path) -> None:
     assert list(tmp_path.iterdir()) == []
 
 
+def _with_axis(length: float | None, axes: tuple[SecondaryAxisSummary, ...] = ()) -> RouteSet:
+    """#1148: la longitud del eje y los ejes secundarios van en la vía."""
+    routes = _routes()
+    [route] = routes.routes
+    return replace(routes, routes=(replace(route, axis_length_m=length, secondary_axes=axes),))
+
+
 def test_longitud_del_eje_por_via_o_null(tmp_path: Path) -> None:
-    """Historia #865: `longitud_eje_m` sale del mapa del composition root (2 decimales); una vía
-    sin entrada o con `None`, `null`. Nunca es `longitud_idem_m`."""
+    """Historia #865: `longitud_eje_m` sale de la vía (2 decimales, #1148); `None`, `null`.
+    Nunca es `longitud_idem_m`."""
     sin_eje = json.loads(routes_to_texts(_routes())[0])["vias"][0]
     assert sin_eje["longitud_eje_m"] is None
-    con_eje = json.loads(routes_to_texts(_routes(), {"vp-2805203-2": 617.256})[0])["vias"][0]
+    con_eje = json.loads(routes_to_texts(_with_axis(617.256))[0])["vias"][0]
     assert con_eje["longitud_eje_m"] == 617.26
     assert con_eje["longitud_idem_m"] == 1234.5
-    nula = json.loads(routes_to_texts(_routes(), {"vp-2805203-2": None})[0])["vias"][0]
-    assert nula["longitud_eje_m"] is None
-    JsonLivestockTrailRouteSink(tmp_path, {"vp-2805203-2": 617.256}).publish(_routes())
+    JsonLivestockTrailRouteSink(tmp_path).publish(_with_axis(617.256))
     document = json.loads((tmp_path / "vias.json").read_text(encoding="utf-8"))
     assert document["vias"][0]["longitud_eje_m"] == 617.26
+    sidecar = json.loads((tmp_path / "vias.json.procedencia.json").read_text(encoding="utf-8"))
+    assert sidecar["longitud_eje"]["fichero"] == "ejes.json"
+    assert "publicar-vias" in sidecar["longitud_eje"]["origen"]
 
 
 @pytest.mark.parametrize("valor", [0.0, -3.0, float("nan"), float("inf"), True])
 def test_longitud_del_eje_no_valida_falla(valor: float) -> None:
     with pytest.raises(PublishedLayerError, match="longitud del eje"):
-        routes_to_texts(_routes(), {"vp-2805203-2": valor})
+        routes_to_texts(_with_axis(valor))
 
 
 def _axes() -> tuple[SecondaryAxisSummary, ...]:
@@ -308,13 +316,11 @@ def _axes() -> tuple[SecondaryAxisSummary, ...]:
 
 
 def test_ejes_secundarios_solo_en_las_vias_que_los_tienen(tmp_path: Path) -> None:
-    """Historia #906 (CA7): `ejes_secundarios` por número, tal cual del fichero (2 decimales);
-    `longitud_eje_m` sigue siendo la del principal; sin ellos, los mismos bytes que antes."""
-    lengths = {"vp-2805203-2": 7000.0}
-    sin = routes_to_texts(_routes(), lengths)
-    assert routes_to_texts(_routes(), lengths, {}) == sin
-    assert routes_to_texts(_routes(), lengths, {"vp-otra": _axes()}) == sin
-    document = json.loads(routes_to_texts(_routes(), lengths, {"vp-2805203-2": _axes()})[0])
+    """Historia #906 (CA7): `ejes_secundarios` por número (2 decimales); `longitud_eje_m`
+    sigue siendo la del principal; sin ellos, sin la clave."""
+    sin = json.loads(routes_to_texts(_with_axis(7000.0))[0])
+    assert "ejes_secundarios" not in sin["vias"][0]
+    document = json.loads(routes_to_texts(_with_axis(7000.0, _axes()))[0])
     (via,) = document["vias"]
     assert via["longitud_eje_m"] == 7000.0
     assert via["ejes_secundarios"] == [
@@ -322,7 +328,7 @@ def test_ejes_secundarios_solo_en_las_vias_que_los_tienen(tmp_path: Path) -> Non
         {"n": 2, "tipo": "parte", "sale_de": None, "km_empalme_m": None, "longitud_eje_m": 400.0},
         {"n": 3, "tipo": "ramal", "sale_de": 1, "km_empalme_m": 300.0, "longitud_eje_m": 150.12},
     ]
-    JsonLivestockTrailRouteSink(tmp_path, lengths, {"vp-2805203-2": _axes()}).publish(_routes())
+    JsonLivestockTrailRouteSink(tmp_path).publish(_with_axis(7000.0, _axes()))
     escrito = json.loads((tmp_path / "vias.json").read_text(encoding="utf-8"))
     assert escrito["vias"][0]["ejes_secundarios"] == via["ejes_secundarios"]
 
@@ -342,9 +348,9 @@ def test_ejes_secundarios_solo_en_las_vias_que_los_tienen(tmp_path: Path) -> Non
 )
 def test_ejes_secundarios_no_validos_fallan(ejes: tuple[SecondaryAxisSummary, ...]) -> None:
     with pytest.raises(PublishedLayerError, match="ejes secundarios"):
-        routes_to_texts(_routes(), {"vp-2805203-2": 7000.0}, {"vp-2805203-2": ejes})
+        routes_to_texts(_with_axis(7000.0, ejes))
 
 
 def test_ejes_secundarios_sin_eje_principal_fallan() -> None:
     with pytest.raises(PublishedLayerError, match="sin eje principal"):
-        routes_to_texts(_routes(), {}, {"vp-2805203-2": _axes()})
+        routes_to_texts(_with_axis(None, _axes()))

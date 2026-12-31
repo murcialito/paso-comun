@@ -62,6 +62,7 @@ class SecondaryAxis:
     junction_km_m: float | None  # km del empalme sobre el padre, 0,01 m; None en "parte"
     line: Line  # EPSG:25830, km 0 en line[0] (el empalme o el extremo oeste), simplificada
     length_m: float
+    gap_intervals_m: tuple[tuple[float, float], ...] = ()  # #1148: solo "parte" encadenada
 
 
 @dataclass(frozen=True)
@@ -87,6 +88,7 @@ class StripAxis:
     gaps_m: tuple[float, ...]  # huecos de encadenado, en orden de km
     idem_length_m: float  # NM_LONG, para el diagnóstico
     secondary: tuple[SecondaryAxis, ...] = ()  # por número
+    gap_intervals_m: tuple[tuple[float, float], ...] = ()  # #1148: (km desde, km hasta)
 
 
 @dataclass(frozen=True)
@@ -348,16 +350,20 @@ def part_path(edges: Sequence[Segment], mean_width: float) -> Line | AxisDetail 
     return found[0].main
 
 
+GapEnds = tuple[tuple[Point, Point], ...]
+"""Extremos de cada hueco de encadenado (#1148), en el orden de la línea encadenada."""
+
+
 def chain_parts(
     paths: Sequence[Line],
-) -> tuple[tuple[Line, tuple[float, ...], tuple[int, ...]], ...]:
+) -> tuple[tuple[Line, tuple[float, ...], tuple[int, ...], GapEnds], ...]:
     """Encadena los caminos de varias partes por sus extremos (Kruskal por distancia, cada
     extremo una vez). El hueco es un segmento recto. Los enlaces de más de
     `AXIS_PART_MAX_GAP_M` no se hacen: cada grupo de partes encadenables es una línea
     (ADR 0160 §2). Devuelve, por el índice menor de cada grupo, (línea, huecos, índices de
-    sus caminos)."""
+    sus caminos, extremos de cada hueco)."""
     if len(paths) == 1:
-        return ((paths[0], (), (0,)),)
+        return ((paths[0], (), (0,), ()),)
     ends = {
         (i, side): (path[0] if side == 0 else path[-1])
         for i, path in enumerate(paths)
@@ -391,10 +397,10 @@ def chain_parts(
     members: dict[int, list[int]] = {}
     for i in range(len(paths)):
         members.setdefault(find(i), []).append(i)
-    groups: list[tuple[Line, tuple[float, ...], tuple[int, ...]]] = []
+    groups: list[tuple[Line, tuple[float, ...], tuple[int, ...], GapEnds]] = []
     for indices in sorted(members.values()):
         if len(indices) == 1:
-            groups.append((paths[indices[0]], (), (indices[0],)))
+            groups.append((paths[indices[0]], (), (indices[0],), ()))
             continue
         free = sorted(
             (e for e in ends if e[0] in indices and e not in used), key=lambda e: (ends[e], e)
@@ -402,17 +408,19 @@ def chain_parts(
         end = free[0]
         points: list[Point] = []
         gaps: list[float] = []
+        gap_ends: list[tuple[Point, Point]] = []
         while True:
             index, side = end
             path = paths[index] if side == 0 else tuple(reversed(paths[index]))
             if points:
                 gaps.append(math.dist(points[-1], path[0]))
+                gap_ends.append((points[-1], path[0]))
             points.extend(path)
             other_end = (index, 1 - side)
             if other_end not in links:
                 break
             end = links[other_end]
-        groups.append((tuple(points), tuple(gaps), tuple(indices)))
+        groups.append((tuple(points), tuple(gaps), tuple(indices), tuple(gap_ends)))
     return tuple(groups)
 
 
@@ -440,6 +448,13 @@ def simplify(line: Line, tolerance_m: float) -> Line:
     tramo, el punto más alejado (empate: el primero) si pasa de la tolerancia."""
     if len(line) <= 2:
         return line
+    return tuple(line[i] for i in simplify_indices(line, tolerance_m))
+
+
+def simplify_indices(line: Line, tolerance_m: float) -> tuple[int, ...]:
+    """Índices de los vértices que conserva `simplify` (#1148), ascendentes."""
+    if len(line) <= 2:
+        return tuple(range(len(line)))
     keep = [False] * len(line)
     keep[0] = keep[-1] = True
     stack = [(0, len(line) - 1)]
@@ -454,7 +469,7 @@ def simplify(line: Line, tolerance_m: float) -> Line:
             keep[best_index] = True
             stack.append((first, best_index))
             stack.append((best_index, last))
-    return tuple(p for p, kept in zip(line, keep, strict=True) if kept)
+    return tuple(i for i, kept in enumerate(keep) if kept)
 
 
 def _project_m(line: Line, point: Point) -> float:
@@ -474,6 +489,17 @@ def _project_m(line: Line, point: Point) -> float:
     return best[1]
 
 
+def gap_intervals(line: Line, ends: GapEnds) -> tuple[tuple[float, float], ...]:
+    """Huecos de encadenado como intervalos de km sobre la línea final (#1148): los dos
+    extremos de cada hueco proyectados sobre `line`, a 0,01 m, de menor a mayor."""
+    found: list[tuple[float, float]] = []
+    for a, b in ends:
+        first = round(_project_m(line, a), _KM_DECIMALS) + 0.0
+        second = round(_project_m(line, b), _KM_DECIMALS) + 0.0
+        found.append((min(first, second), max(first, second)))
+    return tuple(found)
+
+
 @dataclass
 class _Node:
     """Eje en construcción: su línea final y sus hijos (ramales y, en el principal, partes)."""
@@ -481,6 +507,7 @@ class _Node:
     kind: SecondaryAxisKind | None  # None = principal
     line: Line
     junction_km_m: float | None = None
+    gap_intervals_m: tuple[tuple[float, float], ...] = ()
     children: list["_Node"] = field(default_factory=list)
 
 
@@ -524,6 +551,7 @@ def _number(principal: _Node) -> tuple[SecondaryAxis, ...]:
                     junction_km_m=child.junction_km_m,
                     line=child.line,
                     length_m=line_length(child.line),
+                    gap_intervals_m=child.gap_intervals_m,
                 )
             )
             queue.append((child, child_number))
@@ -562,24 +590,25 @@ def strip_axis(
         trees.extend(found)
     if not trees:
         return AxisFailure(route_id, "esqueleto_no_disponible" if unavailable else "sin_geometria")
-    groups: list[tuple[Line, tuple[float, ...], tuple[int, ...]]] = []
-    for line, gaps, members in chain_parts([t.main for t in trees]):
+    groups: list[tuple[Line, tuple[float, ...], tuple[int, ...], GapEnds]] = []
+    for line, gaps, members, ends in chain_parts([t.main for t in trees]):
         oriented = orient(line)
         if oriented is not line:
             gaps = tuple(reversed(gaps))
-        groups.append((simplify(oriented, AXIS_SIMPLIFY_M), gaps, members))
+            ends = tuple((b, a) for a, b in reversed(ends))
+        groups.append((simplify(oriented, AXIS_SIMPLIFY_M), gaps, members, ends))
     principal_index = min(
         range(len(groups)), key=lambda i: (-line_length(groups[i][0]), groups[i][0][0])
     )
-    final, gaps, _ = groups[principal_index]
-    principal = _Node(None, final)
+    final, gaps, _, ends = groups[principal_index]
+    principal = _Node(None, final, gap_intervals_m=gap_intervals(final, ends))
     group_nodes: dict[int, _Node] = {principal_index: principal}
-    for index, (line, _, _) in enumerate(groups):
+    for index, (line, _, _, group_ends) in enumerate(groups):
         if index != principal_index:
-            node = _Node("parte", line)
+            node = _Node("parte", line, gap_intervals_m=gap_intervals(line, group_ends))
             principal.children.append(node)
             group_nodes[index] = node
-    for index, (_, _, members) in enumerate(groups):
+    for index, (_, _, members, _) in enumerate(groups):
         for member in members:
             _attach_branches(trees[member], group_nodes[index])
     return StripAxis(
@@ -591,4 +620,5 @@ def strip_axis(
         gaps_m=gaps,
         idem_length_m=idem_length_m,
         secondary=_number(principal),
+        gap_intervals_m=principal.gap_intervals_m,
     )

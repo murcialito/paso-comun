@@ -13,6 +13,7 @@ from parcel_intel.application.publish_livestock_trail_routes import (
 from parcel_intel.domain import published_legal_status as pls
 from parcel_intel.domain import published_legal_width as plw
 from parcel_intel.domain import published_type_text as ptt
+from parcel_intel.domain.geometry import Ring
 from parcel_intel.domain.inventory_connections import ConnectionLayerElement, ConnectionLayerId
 from parcel_intel.domain.legal_status import (
     BOCM_LICENSE,
@@ -26,6 +27,7 @@ from parcel_intel.domain.legal_status import (
 )
 from parcel_intel.domain.legal_width import LegalWidth, LegalWidthCatalog
 from parcel_intel.domain.livestock_trail_route import (
+    PublishedAxisFile,
     PublishedRouteFile,
     RouteConsistencyError,
     RouteLegalStatusError,
@@ -33,17 +35,21 @@ from parcel_intel.domain.livestock_trail_route import (
     RouteSet,
     RouteTypeTextError,
 )
+from parcel_intel.domain.municipal_livestock_trails import MunicipalLivestockTrailLayer
 from parcel_intel.domain.normative_citation import NormativeCatalog
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.publication import NotRedistributableError
+from parcel_intel.domain.published_axis import RecordedAxes, RouteAxisMismatchError
+from parcel_intel.domain.strip_axis import SecondaryAxisSummary, Segment
 from parcel_intel.ports.errors import (
     LegalStatusCatalogFileError,
     LegalWidthCatalogFileError,
     NormativeCatalogFileError,
+    StripSkeletonUnavailableError,
 )
 from parcel_intel.ports.published_trail_layers import PublishedLayerFileError
 from tests.domain.test_legal_width import catalog, via
-from tests.domain.test_livestock_trail_route import PROVENANCE, WIDE, layer, piece
+from tests.domain.test_livestock_trail_route import PROVENANCE, WIDE, layer, piece, rect
 from tests.fixtures.inventario.sintetico import (
     normativa_con_texto_art4,
     normativa_real,
@@ -113,12 +119,43 @@ class FakePublished:
 
 
 class RecordingSink:
-    def __init__(self) -> None:
+    def __init__(self, log: list[str] | None = None) -> None:
         self.published: list[RouteSet] = []
+        self.log = log if log is not None else []
 
     def publish(self, routes: RouteSet) -> PublishedRouteFile:
         self.published.append(routes)
+        self.log.append("vias")
         return PublishedRouteFile(path="vias.json", size_bytes=1)
+
+
+class RecordingAxisSink:
+    def __init__(self, log: list[str]) -> None:
+        self.published: list[RouteSet] = []
+        self.log = log
+
+    def publish(self, routes: RouteSet) -> PublishedAxisFile:
+        self.published.append(routes)
+        self.log.append("ejes")
+        return PublishedAxisFile(path="ejes.json", size_bytes=1, axes=len(routes.axes), lines=0)
+
+
+class MidlineSkeleton:
+    """`StripSkeletonPort` de prueba: la mediana horizontal del rectángulo del anillo (#1148);
+    un anillo marcado en `unavailable` no tiene esqueleto."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+        self.unavailable: set[Ring] = set()
+
+    def skeleton(self, part: Ring, step_m: float) -> tuple[Segment, ...]:
+        self.calls += 1
+        if part in self.unavailable:
+            raise StripSkeletonUnavailableError()
+        xs = [p[0] for p in part]
+        ys = [p[1] for p in part]
+        y = (min(ys) + max(ys)) / 2
+        return (((min(xs), y), (max(xs), y)),)
 
 
 LAYERS = [
@@ -137,8 +174,11 @@ def _use_case(
     catalogs: FakeCatalogs | None = None,
     statuses: FakeStatusCatalog | None = None,
     normative: FakeNormative | None = None,
+    skeleton: MidlineSkeleton | None = None,
+    recorded: tuple[RecordedAxes, ...] = (),
 ) -> tuple[PublishLivestockTrailRoutesUseCase, RecordingSink]:
-    sink = RecordingSink()
+    log: list[str] = []
+    sink = RecordingSink(log)
     widths = catalogs or FakeCatalogs()
     return (
         PublishLivestockTrailRoutesUseCase(
@@ -147,6 +187,9 @@ def _use_case(
             legal_widths=widths,
             legal_statuses=AssociateLegalStatusesUseCase(statuses or FakeStatusCatalog(), widths),
             normative=normative or FakeNormative(),
+            skeleton=skeleton or MidlineSkeleton(),
+            axis_sink=RecordingAxisSink(log),
+            recorded_axes=recorded,
         ),
         sink,
     )
@@ -155,7 +198,7 @@ def _use_case(
 def test_publica_si_lo_publicado_coincide_y_lee_todos_los_municipios() -> None:
     published = FakePublished(PUBLISHED)
     use_case, sink = _use_case(published)
-    routes, file = use_case.execute(LAYERS)
+    routes, file, _ = use_case.execute(LAYERS)
     assert file.path == "vias.json"
     assert sink.published == [routes]
     assert published.reads == [
@@ -244,7 +287,7 @@ IN_SCOPE_PUBLISHED = {
 def test_anchura_legal_por_cd_muni_del_tramo_y_lee_los_7_municipios() -> None:
     catalogs = FakeCatalogs({"28180": RASO})
     use_case, sink = _use_case(FakePublished(IN_SCOPE_PUBLISHED), catalogs)
-    routes, _ = use_case.execute(IN_SCOPE_LAYERS)
+    routes, _, _ = use_case.execute(IN_SCOPE_LAYERS)
     assert catalogs.reads == ["28043", "28013", "28052", "28019", "28170", "28180", "28157"]
     by_code = {route.trail_code: route.legal_width for route in routes.routes}
     casada = by_code["2818001"]
@@ -326,7 +369,7 @@ DESLINDE = LegalStatusCatalog(
 def test_estado_juridico_por_cd_muni_del_tramo_y_lee_los_7_municipios() -> None:
     statuses = FakeStatusCatalog({"28180": DESLINDE})
     use_case, sink = _use_case(FakePublished(IN_SCOPE_PUBLISHED), statuses=statuses)
-    routes, _ = use_case.execute(IN_SCOPE_LAYERS)
+    routes, _, _ = use_case.execute(IN_SCOPE_LAYERS)
     assert statuses.calls == ["28043", "28013", "28052", "28019", "28170", "28180", "28157"]
     by_code = {route.trail_code: route.legal_status for route in routes.routes}
     [casada] = by_code["2818001"] or ()
@@ -397,7 +440,7 @@ def test_fallo_de_anchura_antes_que_el_de_estado() -> None:
 def test_divulgacion_del_tipo_por_via_con_la_cita_del_catalogo() -> None:
     normative = FakeNormative()
     use_case, sink = _use_case(FakePublished(PUBLISHED), normative=normative)
-    routes, _ = use_case.execute(LAYERS)
+    routes, _, _ = use_case.execute(LAYERS)
     assert normative.reads == 1
     assert routes.type_text_source is not None
     assert routes.type_text_source.citation_id == "ley-3-1995-art-04"
@@ -415,7 +458,7 @@ def test_tipo_desconocido_sale_sin_dato_y_no_falla() -> None:
     layers = [layer("28043", piece("2804301", WIDE, trail_type="Tipo-Inventado"))]
     published = FakePublished({"28043": [("2804301", "Vereda Sintética", "Tipo-Inventado")]})
     use_case, _ = _use_case(published)
-    routes, _ = use_case.execute(layers)
+    routes, _, _ = use_case.execute(layers)
     [route] = routes.routes
     assert route.type_text == ptt.NO_TYPE_TEXT
 
@@ -451,3 +494,96 @@ def test_textos_del_tipo_sin_aprobar_no_publican(monkeypatch: pytest.MonkeyPatch
     assert "aprobados" in info.value.reason
     assert normative.reads == 0
     assert sink.published == []
+
+
+# --- Ejes (historia #1148, ADR 0184) -------------------------------------------------------
+def _axis_layers() -> tuple[
+    list[MunicipalLivestockTrailLayer], dict[str, list[tuple[str, str, str]]]
+]:
+    layers = [
+        layer(
+            "28043",
+            piece("2804301", WIDE),
+            piece("2804302", WIDE, trail_type="Abrevadero"),
+            piece("2804303", WIDE, trail_type="Tipo-Inventado"),
+            piece("2804304", NO_SKELETON),
+        )
+    ]
+    published = {
+        "28043": [
+            ("2804301", "Vereda Sintética", "Vereda"),
+            ("2804302", "Vereda Sintética", "Abrevadero"),
+            ("2804303", "Vereda Sintética", "Tipo-Inventado"),
+            ("2804304", "Vereda Sintética", "Vereda"),
+        ]
+    }
+    return layers, published
+
+
+NO_SKELETON = rect(0, 100, 100, 10)
+
+
+def _skeleton() -> MidlineSkeleton:
+    skeleton = MidlineSkeleton()
+    skeleton.unavailable.add(NO_SKELETON.rings[0])
+    return skeleton
+
+
+def test_calcula_el_eje_de_cada_via_no_anejo_y_cuenta_las_que_no_lo_tienen() -> None:
+    layers, published = _axis_layers()
+    use_case, sink = _use_case(FakePublished(published), skeleton=_skeleton())
+    routes, _, _ = use_case.execute(layers)
+    by_id = {route.route_id: route for route in routes.routes}
+    assert by_id["vp-2804301"].axis_length_m == 100.0
+    assert by_id["vp-2804301"].secondary_axes == ()
+    assert all(by_id[i].axis_length_m is None for i in ("vp-2804302", "vp-2804303", "vp-2804304"))
+    assert [axis.route_id for axis in routes.axes] == ["vp-2804301"]
+    [line] = routes.axes[0].lines
+    assert (line.number, line.kind, line.km_m, line.gaps_km_m) == (0, "principal", (0.0, 100.0), ())
+    assert dict(routes.axis_failures) == {
+        "vp-2804302": "anejo",
+        "vp-2804303": "tipo_desconocido",
+        "vp-2804304": "esqueleto_no_disponible",
+    }
+    assert sink.log == ["ejes", "vias"]
+
+
+def test_una_via_de_varios_municipios_tiene_un_solo_eje() -> None:
+    use_case, _ = _use_case(FakePublished(PUBLISHED))
+    routes, _, _ = use_case.execute(LAYERS)
+    assert [axis.route_id for axis in routes.axes] == ["vp-2801301", "vp-2804302"]
+
+
+def _recorded(length: float | None, *secondary: SecondaryAxisSummary) -> RecordedAxes:
+    return RecordedAxes(
+        "28043",
+        (("vp-2804301", length),),
+        (("vp-2804301", tuple(secondary)),) if secondary else (),
+    )
+
+
+def test_compara_con_tramos_indicio_a_0_01_m() -> None:
+    layers, published = _axis_layers()
+    use_case, sink = _use_case(
+        FakePublished(published), skeleton=_skeleton(), recorded=(_recorded(100.0),)
+    )
+    use_case.execute(layers)
+    assert sink.log == ["ejes", "vias"]
+
+
+@pytest.mark.parametrize(
+    "recorded",
+    [
+        _recorded(100.02),
+        _recorded(None),
+        _recorded(100.0, SecondaryAxisSummary(1, "parte", None, None, 50.0)),
+        RecordedAxes("28043", (("vp-2809999", 10.0),), ()),
+    ],
+)
+def test_si_tramos_indicio_da_otro_eje_falla_y_no_escribe(recorded: RecordedAxes) -> None:
+    layers, published = _axis_layers()
+    use_case, sink = _use_case(FakePublished(published), skeleton=_skeleton(), recorded=(recorded,))
+    with pytest.raises(RouteAxisMismatchError) as info:
+        use_case.execute(layers)
+    assert info.value.municipality_code == "28043"
+    assert sink.log == []
