@@ -3433,10 +3433,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 ## [2026-12-31] Historia #1156 — Vía casi sin analizar y escritura en dos fases de `publicar-vias`
 
-- **Lección**: «sin marcas» solo dice algo de lo que se ha mirado. Una vía con su eje publicado entero pero con `parte_en_ambito` muy baja (vp-2811001: 7,6 km con un 0,09 % dentro del ámbito) se leía como «el camino está bien». Por debajo de `RECORRE_POCO_ANALIZADA.umbral` (0,25, en el hueco entre el 13 % y el 49 % de las vías recorribles) Recorre y la ficha lo dicen con el porcentaje, y lo gris pasa a «sin marcas en la parte que hemos podido mirar». Al ampliar el ámbito (#961) conviene revisar el umbral contra la distribución nueva.
+- **Lección**: «sin marcas» solo dice algo de lo que se ha mirado. Una vía con su eje publicado entero pero con `parte_en_ambito` muy baja (vp-2811001: 7,6 km con un 0,09 % dentro del ámbito) se leía como «el camino está bien». Por debajo de `RECORRE_POCO_ANALIZADA.umbral` (0,25 de su eje mirado, en el hueco entre el 8 % y el 48 % de las vías recorribles) Recorre y la ficha lo dicen con el porcentaje, y lo gris pasa a «sin marcas en la parte que hemos podido mirar». Al ampliar el ámbito (#961) conviene revisar el umbral contra la distribución nueva.
 - **Aplica a**: `site/controlador.js` (`avisoPocoAnalizada`), `site/vista-cinta.js`, `site/vista.js`; cualquier vista que resuma una vía entera con datos de una parte.
 - **Lección**: un comando que publica varios ficheros con sinks distintos no es «todo o nada» aunque cada sink lo sea: hay que preparar todos (serializar, validar y escribir temporales, `staged_files.stage`) antes de colocar ninguno, o el mensaje «no se ha publicado nada» miente cuando falla el segundo.
 - **Aplica a**: `publicar-vias` y cualquier comando con más de un sink (`StagedPublication` en `ports/`).
 - **Lección**: un aviso de cobertura no basta si el dibujo sigue diciendo lo contrario: la cinta pintaba en gris («sin marcas») también los km no analizados. Lo no mirado se publica como dato (`fuera_ambito_km_m` por eje) y se pinta distinto, con su clave; el texto del aviso cambia si la vía sí tiene marcas.
 - **Aplica a**: `site/cinta.js`, `site/vista-cinta.js`, `domain/axis_scope.py` y cualquier representación lineal de una vía.
+- **Lección**: un porcentaje del texto y un dibujo de la misma vía deben salir de la misma medida: `parte_en_ambito` (superficie) y la cinta (eje) diferían (vp-2816103: 13 % frente a 4 %). El aviso usa la del eje (`parteMirada`).
+- **Aplica a**: `site/controlador.js` y cualquier texto que resuma lo que pinta una vista.
 

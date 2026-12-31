@@ -123,10 +123,10 @@ export const RECORRE_VIA_TEXTOS_VALIDACION = Object.freeze({
   sha256: "0030ea766d9927a2754b8dc843563374d65ba85155b256bf8647acfe64856239",
 });
 
-// Historia #1156: una vía con menos de `umbral` de su recorrido dentro de la zona analizada
-// (`parte_en_ambito` de `vias.json`) no dice «sin marcas» como si estuviera bien: lo dice Recorre
-// (encima de la cinta y en su leyenda) y la ficha de la vía. 0,25: entre las vías que se pueden
-// recorrer hay un hueco entre el 13 % y el 49 % analizado; por debajo de una cuarta parte, casi
+// Historia #1156: una vía con menos de `umbral` de su eje dentro de la zona analizada (medido
+// sobre el eje, como la cinta: `longitud_eje_m` y `fuera_ambito_km_m` de `vias.json`) no dice «sin
+// marcas» como si estuviera bien: lo dice Recorre (encima de la cinta y en su leyenda) y la ficha de
+// la vía. 0,25: entre las vías que se pueden recorrer hay un hueco entre el 8 % y el 48 % analizado; por debajo de una cuarta parte, casi
 // toda la vía queda sin mirar. `{parte}` = `parte` o `parteMenos` (con `{n}` = % entero). La marca
 // lleva el sha256 del JSON de `RECORRE_POCO_ANALIZADA` con claves ordenadas, sin espacios y sin
 // escapar lo no ASCII: cambiar un texto exige renovarla. `avisoConMarcas` va cuando la vía tiene
