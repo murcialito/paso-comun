@@ -209,6 +209,15 @@ def test_ca1_indice_y_navegacion_comun(tmp_path: Path) -> None:
     assert any(p.startswith("index:") for p in problemas)
     assert any(p.startswith("historia: rel=prev") for p in problemas)
 
+    # #1132: la secuencia sigue fuera de la sección, en «Las vías» (`../vias/`, con su <h1>).
+    assert dv.SECUENCIA_FUERA == ("../vias/",)
+    div = _div(tmp_path / "e")
+    _reemplazar(
+        div / "como-leer-el-mapa.html", 'rel="next" href="../vias/"', 'rel="next" href="../"'
+    )
+    problemas = dv.problemas_navegacion(div)
+    assert "como-leer-el-mapa: rel=next no lleva a ../vias/ con su <h1>" in problemas, problemas
+
 
 # --- CA2 -------------------------------------------------------------------------------------
 
@@ -348,7 +357,10 @@ def test_ca5_tokens_movil_temas_contraste_y_teclado() -> None:
             fallos.append(f"{tema}: saltar")
     assert not fallos, fallos
 
+    # #1132: las redirecciones estáticas no son páginas (forma fija en dv.problemas_redirecciones).
     for ruta in sorted(DIVULGACION.glob("*.html")):
+        if ruta.stem in dv.REDIRECCIONES:
+            continue
         html = ruta.read_text(encoding="utf-8")
         assert '<html lang="es">' in html
         assert '<link rel="stylesheet" href="../css/tokens.css">' in html, ruta.name

@@ -1636,3 +1636,15 @@ uv run python -m parcel_intel.cli.main candidatas-reglas [--municipio INE ...] [
 # que cambia `curated/relatos/`. Imprime `publicados: N (red: sí|no, vías: M)`.
 uv run python -m parcel_intel.cli.main publicar-relatos [--curated-relatos curated/relatos] [--vias site/datos/vias.json] [--out site/datos]
 ```
+
+```bash
+# «Las vías» por municipio (historia #1132, ADR 0182). PUBLICA `site/vias/index.html` y una página por municipio con vías, `site/vias/<ine>/index.html`, generadas desde
+# `site/datos/vias.json`, `indice.json` y `relatos.json` (orden de la tubería: `publicar-capas` → `publicar-vias` → `publicar-relatos` → `publicar-pagina-vias`). Páginas estáticas sin
+# JavaScript; los datos van escapados. Es dueño exclusivo de `site/vias/`: lo sustituye de una vez (directorio temporal y renombrado) y borra las páginas de municipios que ya no salen.
+# Falla cerrado, con 1 y `ERROR: pagina-vias: <ubicación>: <motivo>; no se ha publicado nada` (sin repetir valores) y sin tocar `site/vias/`, si falta o no se lee un fichero, si una vía
+# tiene un municipio fuera de `indice.json`, si una destacada (Vereda de la Mesa, Cordel de la Senda Galiana) no está o no tiene relato, si una vía no tiene trozo no astilla en un
+# municipio suyo o si la marca de los textos fijos (`curated/paginas/validaciones.json`, clave `vias`, fijada también en `domain/trail_listing_page.py`) no es la vigente. Sin red, sin
+# LLM, sin `data/` y sin fecha: dos pasadas dan los mismos bytes. Un test de sincronía falla si `site/vias/` no es lo que genera con `site/datos/`: se lanza en la PR que republica
+# `vias.json`, `indice.json` o `relatos.json`. Imprime `publicadas: <n> páginas (municipios: <m>, vías: <v>)`.
+uv run python -m parcel_intel.cli.main publicar-pagina-vias [--datos site/datos] [--salida site/vias]
+```

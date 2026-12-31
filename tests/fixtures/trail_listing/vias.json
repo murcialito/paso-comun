@@ -1,0 +1,135 @@
+{
+ "metodo": "via_por_cd_vp@1",
+ "atribucion": "CC BY 4.0 Comunidad de Madrid",
+ "vias": [
+  {
+   "id": "vp-2804303",
+   "nombre": "Vereda de la Mesa",
+   "tipo": "Vereda",
+   "municipios": [
+    "28001"
+   ],
+   "longitud_idem_m": 19212.4,
+   "trozos": [
+    {
+     "id": "2804303",
+     "municipio": "28001",
+     "astilla": false,
+     "parte_del_tramo": 1.0,
+     "area_m2": 1.0
+    }
+   ]
+  },
+  {
+   "id": "vp-2801301",
+   "nombre": "Cordel de Titulcia o de la Senda Galiana",
+   "tipo": "Cordel",
+   "municipios": [
+    "28002",
+    "28001"
+   ],
+   "longitud_idem_m": 14083.71,
+   "trozos": [
+    {
+     "id": "2801301",
+     "municipio": "28001",
+     "astilla": false,
+     "parte_del_tramo": 0.0094,
+     "area_m2": 1.0
+    },
+    {
+     "id": "2801301",
+     "municipio": "28002",
+     "astilla": false,
+     "parte_del_tramo": 0.9905,
+     "area_m2": 1.0
+    },
+    {
+     "id": "2801301",
+     "municipio": "28003",
+     "astilla": true,
+     "parte_del_tramo": 0.0001,
+     "area_m2": 1.0
+    }
+   ]
+  },
+  {
+   "id": "vp-2805203-1",
+   "nombre": "Vereda de la Blanca. Tramo 1º",
+   "tipo": "Vereda",
+   "municipios": [
+    "28002",
+    "28003"
+   ],
+   "longitud_idem_m": 12049.0,
+   "trozos": [
+    {
+     "id": "2805203,1",
+     "municipio": "28002",
+     "astilla": false,
+     "parte_del_tramo": 0.6,
+     "area_m2": 1.0
+    },
+    {
+     "id": "2805203,1",
+     "municipio": "28003",
+     "astilla": false,
+     "parte_del_tramo": 0.4,
+     "area_m2": 1.0
+    }
+   ]
+  },
+  {
+   "id": "vp-2800101",
+   "nombre": "Colada «del <Puente> & \"Molino\" d'Arriba»",
+   "tipo": "Colada",
+   "municipios": [
+    "28001"
+   ],
+   "longitud_idem_m": 3456.7,
+   "trozos": [
+    {
+     "id": "2800101",
+     "municipio": "28001",
+     "astilla": false,
+     "parte_del_tramo": 1.0,
+     "area_m2": 1.0
+    }
+   ]
+  },
+  {
+   "id": "vp-2800102",
+   "nombre": "Álamo, Colada del",
+   "tipo": "Colada",
+   "municipios": [
+    "28001"
+   ],
+   "longitud_idem_m": 950.0,
+   "trozos": [
+    {
+     "id": "2800102",
+     "municipio": "28001",
+     "astilla": false,
+     "parte_del_tramo": 1.0,
+     "area_m2": 1.0
+    }
+   ]
+  },
+  {
+   "id": "vp-280010A",
+   "nombre": "Abrevadero de la Astilla",
+   "tipo": "Abrevadero",
+   "municipios": [],
+   "longitud_idem_m": 120.0,
+   "trozos": [
+    {
+     "id": "280010A",
+     "municipio": "28001",
+     "astilla": true,
+     "parte_del_tramo": 1.0,
+     "area_m2": 1.0
+    }
+   ]
+  }
+ ]
+}

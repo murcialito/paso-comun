@@ -94,7 +94,14 @@ def test_ca3_sitemap_cubre_las_paginas_del_sitio() -> None:
     compara con el sitemap, entonces cada página aparece una vez y cada `loc` se corresponde con
     un fichero existente (una carpeta con `index.html` se escribe terminada en `/`)."""
     assert de.problemas_cobertura_sitemap(SITE) == []
-    assert len(de.paginas_html(SITE)) == 12  # #1130 añade `cuidar/`
+    # #1130 añade `cuidar/`; #1132 quita la redirección `vias-de-la-comarca.html` (fuera del
+    # sitemap) y añade «Las vías» (`vias/` y una página por municipio, generadas).
+    paginas = de.paginas_html(SITE)
+    vias = sorted(p for p in paginas if p.startswith("vias/"))
+    assert len(paginas) - len(vias) == 11
+    assert vias == ["vias/"] + [
+        f"vias/{p.parent.name}/" for p in sorted((SITE / "vias").glob("*/index.html"))
+    ]
 
 
 def test_ca3_falla_si_falta_una_pagina_o_sobra_una(tmp_path: Path) -> None:
@@ -198,7 +205,14 @@ def test_ca8_canonical_y_description_en_todas_las_paginas() -> None:
     """Dado cada página HTML de `site/` (12), al leer su `<head>`, entonces tiene
     exactamente un `link rel="canonical"` con la URL absoluta de su ruta (la misma que el
     sitemap) y una `meta description` no vacía y distinta de las demás."""
-    assert len(de.paginas_html(SITE)) == 12  # #1130 añade `cuidar/`
+    # #1130 añade `cuidar/`; #1132 quita la redirección `vias-de-la-comarca.html` (fuera del
+    # sitemap) y añade «Las vías» (`vias/` y una página por municipio, generadas).
+    paginas = de.paginas_html(SITE)
+    vias = sorted(p for p in paginas if p.startswith("vias/"))
+    assert len(paginas) - len(vias) == 11
+    assert vias == ["vias/"] + [
+        f"vias/{p.parent.name}/" for p in sorted((SITE / "vias").glob("*/index.html"))
+    ]
     assert de.problemas_head(SITE) == []
 
 
