@@ -13466,6 +13466,43 @@ test("H1127 CA10: fuera de Cuida el estado de los caminos sigue apagado", async 
   assert.ok(r.tarjetas.every((t) => t === null));
 });
 
+// --- historia #1135: rótulos sin duplicados -----------------------------------------------
+
+const capaRotulos = (reg) => reg.tiles.filter((t) => t.datos === ORTO.rotulos);
+const nivelPedido = (capa, zoom) => capa._clampZoom(zoom);
+
+test("H1135 CA1: a zoom 14 los rótulos se piden en el nivel 13", () => {
+  const { reg } = mapaReal();
+  const [capa] = capaRotulos(reg);
+  assert.equal(nivelPedido(capa, 14), 13);
+  // Respeta el ajuste propio de Leaflet (maxNativeZoom y compañía) antes de saltar el nivel.
+  const previa = instalarLFalso();
+  const tileLayer = globalThis.L.tileLayer;
+  globalThis.L.tileLayer = (url, opciones) => Object.assign(tileLayer(url, opciones), { _clampZoom: (z) => Math.min(z, 14) });
+  crearMapa("contenedor", { fondos: CONFIG.fondos, fondoInicial: CONFIG.fondoInicial, encuadreInicial: CONFIG.espana });
+  assert.equal(capaRotulos(previa)[0]._clampZoom(19), 13);
+});
+
+test("H1135 CA2: una sola capa de rótulos, desde el 7, y los demás zooms como antes", () => {
+  const { reg } = mapaReal();
+  const capas = capaRotulos(reg);
+  assert.equal(capas.length, 1, "una capa: Leaflet conserva las teselas anteriores mientras carga");
+  assert.equal(capas[0].opciones.minZoom, 7);
+  assert.equal(capas[0].opciones.maxZoom, ORTO.maxZoom);
+  assert.equal(capas[0].opciones.maxNativeZoom, undefined);
+  for (let z = 7; z <= ORTO.maxZoom; z += 1) assert.equal(nivelPedido(capas[0], z), z === 14 ? 13 : z, `zoom ${z}`);
+});
+
+test("H1135 CA3: la ortofoto y el fondo «Mapa» no saltan niveles y cambiar de fondo quita los rótulos", () => {
+  const { reg, mapa, m } = mapaReal();
+  for (const url of [ORTO.url, MAPA.url]) assert.equal(reg.tiles.find((t) => t.datos === url)._clampZoom, undefined);
+  const [capa] = capaRotulos(reg);
+  mapa.ponerFondo("ortofoto");
+  assert.ok(m.hasLayer(capa));
+  mapa.ponerFondo("mapa");
+  assert.ok(!m.hasLayer(capa));
+});
+
 // --- Historia #1129: resumen del municipio, tramos en la ficha de vía y encuadre de Recorre ------
 
 const T1129 = CONFIG.textos.municipio;
