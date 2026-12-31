@@ -11,7 +11,7 @@ Fuentes públicas, con la licencia que consta en el fichero NOTICE del repositor
 ## Qué es y cómo se lee
 
 - [Mapa](https://pasocomun.org/): el visor con las vías pecuarias y los caminos actuales, y los tramos por comprobar si se encienden.
-- [Divulgación](https://pasocomun.org/divulgacion/): qué es una vía pecuaria, su historia, cómo se protegen y cómo leer el mapa.
+- [Conoce](https://pasocomun.org/conoce/): historias e imágenes de las vías pecuarias, qué son, las fuentes de su historia y cómo se protegen.
 - [Las vías](https://pasocomun.org/vias/): las vías pecuarias de cada municipio, una a una, con su enlace al mapa.
 - [Cuidar los caminos](https://pasocomun.org/cuidar/): cómo mirar un tramo por comprobar, contarlo y a quién avisar.
 - [Cómo funciona](https://pasocomun.org/metodologia/): fuentes, método, licencias y límites de los tramos por comprobar.

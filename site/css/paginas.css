@@ -1,8 +1,8 @@
 /* Paso Común · Plantilla común de las páginas de texto (historia #602, ADR 0108).
-   Divulgación, Cómo funciona, Colabora, Quiénes somos y Contacto. Solo tokens de tokens.css:
+   Conoce, Cómo funciona, Colabora, Quiénes somos y Contacto. Solo tokens de tokens.css:
    claro y oscuro por prefers-color-scheme, sin JavaScript. No reutiliza estilo.css, que fija la
-   maqueta del mapa. Lo propio de Divulgación (índice, anterior y siguiente) sigue en
-   divulgacion/divulgacion.css. */
+   maqueta del mapa. Lo propio de Conoce (índice, anterior y siguiente) sigue en
+   conoce/conoce.css. */
 
 *, *::before, *::after { box-sizing: border-box; }
 

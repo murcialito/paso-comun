@@ -3,7 +3,7 @@
 `render_trail_listing_pages` es puro y determinista: mismos datos, mismos bytes. Todo dato entra
 escapado con `html.escape`. Las páginas siguen el régimen de las páginas de texto (ADR 0106 y
 0108): CSP fija, sin scripts ni estilos en línea, rutas relativas, y la cabecera, la navegación y
-el pie comunes, copiados de las páginas de Divulgación (con «Divulgación» marcada).
+el pie comunes, copiados de las páginas de Conoce (con «Conoce» marcada).
 
 La huella de la marca (`compute_text_hash`) cubre solo los textos fijos de `TEXTS`, no la
 cabecera ni el pie comunes ni los datos: publicar datos nuevos no invalida la marca; cambiar un
@@ -33,7 +33,7 @@ CSP: Final = (
 
 TEXTS: Final[Mapping[str, str]] = MappingProxyType(
     {
-        "indice.titulo": "Las vías · Divulgación · Paso Común",
+        "indice.titulo": "Las vías · Conoce · Paso Común",
         "indice.descripcion": (
             "Conoce las vías pecuarias de cada municipio, una a una: su nombre, su tipo y su "
             "longitud. Ábrelas en el mapa para recorrerlas; algunas cuentan su historia."
@@ -49,8 +49,8 @@ TEXTS: Final[Mapping[str, str]] = MappingProxyType(
         "indice.red.despues": ", con sus fuentes.",
         "indice.municipios": "Elige un municipio",
         "indice.anterior.rotulo": "Anterior:",
-        "indice.anterior.titulo": "Cómo leer el mapa",
-        "indice.pasos": "Páginas de divulgación",
+        "indice.anterior.titulo": "Cómo se protegen",
+        "indice.pasos": "Páginas de Conoce",
         "destacada.vp-2804303": (
             "Una vereda con un antecedente de 1913: el acuerdo de designar una comisión para "
             "deslindarla, que recoge el Boletín Oficial de la Provincia. Su historia cuenta qué "
@@ -62,7 +62,7 @@ TEXTS: Final[Mapping[str, str]] = MappingProxyType(
             "fuentes."
         ),
         "destacada.enlace": "Abrir su ficha en el mapa",
-        "municipio.titulo": "Las vías de {municipio} · Divulgación · Paso Común",
+        "municipio.titulo": "Las vías de {municipio} · Conoce · Paso Común",
         "municipio.descripcion": (
             "Conoce las vías pecuarias de {municipio} ({recuento}), una a una, y ábrelas en el "
             "mapa para recorrerlas."
@@ -106,7 +106,7 @@ TEXTS: Final[Mapping[str, str]] = MappingProxyType(
 )
 
 TRAIL_LISTING_TEXT_VALIDATION_HASH: Final = (
-    "82c448de28bb9f7a7207dd3f3630c8bd268e110dc8158add809a821ba75aa9ff"
+    "0cc953069162b38f555b4675504dbcdd424c1aa195f96544e445f07764204f25"
 )
 """Huella vigente de `TEXTS`: la de la clave `vias` de `curated/paginas/validaciones.json`."""
 
@@ -120,18 +120,18 @@ def compute_text_hash() -> str:
     return hashlib.sha256(text_fingerprint().encode("utf-8")).hexdigest()
 
 
-# --- Cabecera, navegación y pie comunes (copiados de site/divulgacion/*.html) -----------------
+# --- Cabecera, navegación y pie comunes (copiados de site/conoce/*.html) -----------------
 
 _SECTIONS: Final = (
     ("", "Mapa"),
-    ("divulgacion/", "Divulgación"),
+    ("conoce/", "Conoce"),
     ("cuidar/", "Cuidar"),
     ("metodologia/", "Cómo funciona"),
     ("colabora/", "Colabora"),
     ("quienes-somos/", "Quiénes somos"),
     ("contacto/", "Contacto"),
 )
-_CURRENT: Final = "divulgacion/"
+_CURRENT: Final = "conoce/"
 
 _MENU_ICONS: Final = (
     '<svg class="pc-menu__icono-abrir" aria-hidden="true" viewBox="0 0 24 24">'
@@ -217,7 +217,7 @@ def _head(prefix: str, title: str, description: str, canonical: str) -> str:
         f'<link rel="icon" type="image/svg+xml" href="{prefix}favicon.svg">\n'
         f'<link rel="stylesheet" href="{prefix}css/tokens.css">\n'
         f'<link rel="stylesheet" href="{prefix}css/paginas.css">\n'
-        f'<link rel="stylesheet" href="{prefix}divulgacion/divulgacion.css">\n'
+        f'<link rel="stylesheet" href="{prefix}conoce/conoce.css">\n'
         "</head>\n"
         '<body class="pc-sitio pc-divulgacion">\n'
     )
@@ -305,7 +305,7 @@ def _page(prefix: str, title: str, description: str, canonical: str, article: st
 def _steps() -> str:
     return (
         f'<nav class="pc-divulgacion__pasos" aria-label="{escape(TEXTS["indice.pasos"])}">\n'
-        '  <a class="pc-divulgacion__paso" rel="prev" href="../divulgacion/como-leer-el-mapa.html">'
+        '  <a class="pc-divulgacion__paso" rel="prev" href="../conoce/como-se-protegen.html">'
         f'<span class="pc-divulgacion__paso-rotulo">{escape(TEXTS["indice.anterior.rotulo"])}'
         f"</span> {escape(TEXTS['indice.anterior.titulo'])}</a>\n"
         "</nav>\n"

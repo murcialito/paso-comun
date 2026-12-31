@@ -33,7 +33,7 @@ GENERADAS: Final[dict[str, str]] = {"vias": "vias"}  # clave de la marca -> carp
 # Navegación común: (ruta desde la raíz del sitio, rótulo), en el orden del menú (#602).
 SECCIONES: Final[tuple[tuple[str, str], ...]] = (
     ("", "Mapa"),
-    ("divulgacion/", "Divulgación"),
+    ("conoce/", "Conoce"),
     ("cuidar/", "Cuidar"),
     ("metodologia/", "Cómo funciona"),
     ("colabora/", "Colabora"),
@@ -52,11 +52,9 @@ PIE_FIJO: Final[tuple[str, ...]] = (
     "Lo que marca está por comprobar, no es un dictamen.",
 )
 NO_TEXTO: Final = frozenset({"script", "style"})
-# Excepciones acotadas a una página y a una frase literal (no a la palabra): decisión del
-# fundador en la PR #611. La frase aprobada «tal cual» niega que se nombre a nadie.
-EXCEPCIONES_VETADAS: Final[dict[str, tuple[str, ...]]] = {
-    "divulgacion/como-leer-el-mapa.html": ("no nombran a propietarios ni señalan fincas",),
-}
+# Excepciones acotadas a una página y a una frase literal (no a la palabra): hoy ninguna (la de
+# «Cómo leer el mapa» se fue con la página, #1131).
+EXCEPCIONES_VETADAS: Final[dict[str, tuple[str, ...]]] = {}
 
 
 def _colapsar(texto: str) -> str:
@@ -170,10 +168,10 @@ def _nombre(raiz_sitio: Path, ruta: Path) -> str:
 def _seccion_actual(raiz_sitio: Path, ruta: Path) -> tuple[str, str]:
     """(ruta de la sección a la que pertenece la página, valor esperado de aria-current)."""
     partes = ruta.relative_to(raiz_sitio).parts
-    if partes[0] == "divulgacion":
-        return "divulgacion/", "page" if partes[-1] == "index.html" else "true"
-    if partes[0] == "vias":  # «Las vías» cuelga de Divulgación (#1132)
-        return "divulgacion/", "true"
+    if partes[0] == "conoce":
+        return "conoce/", "page" if partes[-1] == "index.html" else "true"
+    if partes[0] == "vias":  # «Las vías» cuelga de Conoce (#1132, #1131)
+        return "conoce/", "true"
     return f"{partes[0]}/", "page"
 
 

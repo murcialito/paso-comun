@@ -1,0 +1,9 @@
+{
+  "fuente": "IGN/CNIG, WMS PNOA histórico (capa AMS_1956-1957)",
+  "url": "https://www.ign.es/wms/pnoa-historico?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=AMS_1956-1957&STYLES=&SRS=EPSG%3A25830&BBOX=473061%2C4432566%2C477861%2C4435266&WIDTH=800&HEIGHT=450&FORMAT=image%2Fjpeg",
+  "fecha_descarga": "2026-12-31",
+  "licencia": "CC BY 4.0 (Orden FOM/2807/2015)",
+  "atribucion": "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
+  "redistribucion": "publicable",
+  "transformacion": "recorte de 800x450 px recodificado a WebP"
+}

@@ -116,7 +116,7 @@
         <summary class="pc-menu__boton"><svg aria-hidden="true" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg><span class="pc-menu__texto">Menú</span></summary>
         <nav class="pc-menu__panel" aria-label="Secciones del sitio">
           <ul class="pc-menu__lista">
-            <li><a class="pc-menu__enlace" href="divulgacion/">Divulgación</a></li>
+            <li><a class="pc-menu__enlace" href="conoce/">Conoce</a></li>
             <li><a class="pc-menu__enlace" href="cuidar/">Cuidar</a></li>
             <li><a class="pc-menu__enlace" href="metodologia/">Cómo funciona</a></li>
             <li><a class="pc-menu__enlace" href="colabora/">Colabora</a></li>
@@ -135,6 +135,26 @@
       </div>
       <button type="button" class="pc-boton pc-boton--texto pc-leyenda__plegar" id="leyenda-plegar" aria-expanded="false" aria-controls="leyenda">Leyenda</button>
       <ul class="pc-leyenda" id="leyenda" aria-label="Leyenda" hidden></ul>
+      <!-- Historia #1131: ayuda de la leyenda (antes, la página «Cómo leer el mapa»). -->
+      <details class="pc-ayuda" id="ayuda-mapa">
+        <summary class="pc-ayuda__boton">Cómo leer el mapa</summary>
+        <div class="pc-ayuda__cuerpo" tabindex="0" role="region" aria-label="Cómo leer el mapa">
+          <h2 class="pc-ayuda__titulo">Qué enseña cada capa</h2>
+          <ul>
+            <li><strong>Vías pecuarias</strong> (azul): su trazado en la cartografía informativa de la Comunidad de Madrid.</li>
+            <li><strong>Camino actual</strong> (línea fina de color crema): caminos sin asfaltar de la red de transporte del IGN.</li>
+            <li><strong>Estado de los caminos</strong> (apagado al abrir, en gris): «Tramos por comprobar», línea de puntos, más grandes y juntos cuanta más confianza; los revisados por una persona, raya y punto. Salen de forma automática y no todos se han revisado: la ficha lo indica.</li>
+          </ul>
+          <h2 class="pc-ayuda__titulo">Lo que el mapa no dice</h2>
+          <ul>
+            <li>Que un camino salga en «Camino actual» no indica que sea público ni que se pueda pasar.</li>
+            <li>El mapa puede equivocarse: los datos tienen errores y desfases, y la geometría es aproximada.</li>
+            <li>El estado jurídico de una vía (clasificada, deslindada…) solo aparece si hay una disposición oficial publicada. «Sin datos» no significa que no exista.</li>
+            <li>No nombra a propietarios ni señala fincas.</li>
+          </ul>
+          <p><a href="cuidar/">Cuidar los caminos: cómo mirar un tramo por comprobar</a></p>
+        </div>
+      </details>
       <!-- Historia #1126: tarjeta de Conoce (antes, la invitación de la cabecera). -->
       <section class="pc-conoce" id="conoce" aria-label="Para saber más" hidden>
         <!-- Historia #1129: resumen del municipio elegido; vista.js lo llena. -->
