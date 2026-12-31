@@ -24,7 +24,9 @@ ADR 0103) y la divulgación de su tipo (historia #522, ADR 0100).
    mismo cálculo que `tramos-indicio`). Rellena `axis_length_m`, `secondary_axes` y los ejes
    publicables. Si hay ficheros internos de `tramos-indicio` (`recorded_axes`), cada vía que
    traigan debe dar la misma longitud y los mismos ejes secundarios a 0,01 m; si no,
-   `RouteAxisMismatchError`.
+   `RouteAxisMismatchError`. Después, los contactos entre vías (historia #1151, ADR 0185):
+   `trail_contacts` sobre la franja completa de la IDEM y el eje publicado de cada vía con
+   eje (los anejos y las vías sin eje no entran).
 8. Puerta de redistribución (`PublishableLayer`, ADR 0028).
 9. Solo entonces escribe: primero `ejes.json`, después `vias.json`. Antes de ese punto no se
    escribe nada.
@@ -97,6 +99,7 @@ from parcel_intel.domain.published_type_text import (
     type_text_citation,
 )
 from parcel_intel.domain.strip_axis import AxisFailure, SecondaryAxisSummary
+from parcel_intel.domain.trail_contacts import ContactStrip, trail_contacts
 from parcel_intel.ports.errors import LegalWidthCatalogFileError, NormativeCatalogFileError
 from parcel_intel.ports.legal_width_catalog import LegalWidthCatalogPort
 from parcel_intel.ports.livestock_trail_axis_sink import LivestockTrailAxisSink
@@ -172,8 +175,22 @@ class PublishLivestockTrailRoutesUseCase:
                 )
             )
             axes.append(published)
+        by_route = {route.route_id: route for route in routes}
+        contacts, summary = trail_contacts(
+            [
+                ContactStrip(
+                    axis.route_id, sources[by_route[axis.route_id].trail_code].geometry, axis
+                )
+                for axis in axes
+            ]
+        )
         with_axes = replace(
-            route_set, routes=tuple(routes), axes=tuple(axes), axis_failures=tuple(failures)
+            route_set,
+            routes=tuple(routes),
+            axes=tuple(axes),
+            axis_failures=tuple(failures),
+            contacts=contacts,
+            contact_summary=summary,
         )
         self._check_recorded(with_axes)
         return with_axes

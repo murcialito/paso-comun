@@ -7,6 +7,10 @@ claves en todos los niveles; ninguna cadena con forma de referencia catastral. T
 `AXES_MAX_BYTES`: por encima no se escribe. Todo o nada: los dos ficheros se escriben en
 temporales antes de colocar ninguno con `os.replace`; `prepare` deja ese paso hecho para que
 `publicar-vias` prepare también `vias.json` antes de colocar nada (#1156).
+
+Desde la historia #1151 (ADR 0185) lleva también `contactos`: una entrada por contacto entre dos
+vías, con sus dos lados (`a.via < b.via`), cada uno con su vía, el `n` de su eje y su km
+(`[desde, hasta]` en metros, iguales si es puntual). Sin punto: el visor lo sitúa en su eje.
 """
 
 import math
@@ -43,6 +47,17 @@ from parcel_intel.domain.strip_axis import (
     AXIS_PART_MAX_GAP_M,
     AXIS_SIMPLIFY_M,
 )
+from parcel_intel.domain.trail_contacts import (
+    CONTACT_MAX_AXIS_DISTANCE_M,
+    CONTACT_MERGE_M,
+    CONTACT_PRINCIPAL_PREFERENCE_M,
+    CONTACT_SAMPLE_STEP_M,
+    CONTACT_TOLERANCE_M,
+    TRAIL_CONTACT_METHOD,
+    ContactSide,
+    ContactSummary,
+    contact_order,
+)
 
 FILENAME = "ejes.json"
 AXES_MAX_BYTES = 300_000
@@ -51,7 +66,27 @@ LAYER_ID = "ejes"
 SOURCE = "idem"
 IDEM_LAYER = "Zonas:IDEM_MA_VIAS_PECUARIAS"
 
-ROOT_KEYS = frozenset({"formato", "metodo", "aviso", "type", "features"})
+ROOT_KEYS = frozenset({"formato", "metodo", "aviso", "type", "features", "contactos"})
+CONTACT_KEYS = frozenset({"a", "b"})
+CONTACT_SIDE_KEYS = frozenset({"via", "n", "km"})
+CONTACT_SIDECAR_KEYS = frozenset(
+    {
+        "metodo",
+        "geometria",
+        "tolerancia_m",
+        "muestreo_m",
+        "agrupado_m",
+        "intervalo_min_m",
+        "distancia_eje_max_m",
+        "preferencia_principal_m",
+        "km",
+        "excluidas",
+        "parejas_comprobadas",
+        "parejas_en_contacto",
+        "contactos",
+        "puntos_descartados",
+    }
+)
 FEATURE_KEYS = frozenset({"type", "geometry", "properties"})
 GEOMETRY_KEYS = frozenset({"type", "coordinates"})
 PROPERTY_KEYS = frozenset(
@@ -75,6 +110,7 @@ SIDECAR_KEYS = frozenset(
         "aviso",
         "sin_eje",
         "textos",
+        "contactos",
     }
 )
 
@@ -119,6 +155,76 @@ def _feature(route_id: str, line: PublishedAxisLine) -> dict[str, object]:
     }
 
 
+def _contact_side(side: ContactSide, lengths: dict[tuple[str, int], float]) -> dict[str, object]:
+    length = lengths.get((side.route_id, side.number))
+    where = f"contacto de {side.route_id}~{side.number}"
+    if length is None:
+        raise PublishedLayerError(f"{where}: la vía no tiene ese eje en {FILENAME}")
+    if not (
+        math.isfinite(side.km_from_m)
+        and math.isfinite(side.km_to_m)
+        and 0.0 <= side.km_from_m <= side.km_to_m <= length
+    ):
+        raise PublishedLayerError(f"{where}: km fuera del eje")
+    return {"via": side.route_id, "n": side.number, "km": [side.km_from_m, side.km_to_m]}
+
+
+def _contacts(routes: RouteSet) -> list[dict[str, object]]:
+    lengths = {
+        (axis.route_id, line.number): line.length_m for axis in routes.axes for line in axis.lines
+    }
+    seen: set[tuple[str, str, int, float, int, float]] = set()
+    result: list[dict[str, object]] = []
+    for contact in sorted(routes.contacts, key=contact_order):
+        if contact.a.route_id >= contact.b.route_id:
+            raise PublishedLayerError(
+                f"contacto {contact.a.route_id}/{contact.b.route_id}: vías sin orden"
+            )
+        key = contact_order(contact)
+        if key in seen:
+            raise PublishedLayerError(
+                f"contacto {contact.a.route_id}/{contact.b.route_id}: repetido"
+            )
+        seen.add(key)
+        result.append(
+            {"a": _contact_side(contact.a, lengths), "b": _contact_side(contact.b, lengths)}
+        )
+    return result
+
+
+def _check_contact_keys(contacts: object) -> None:
+    if not isinstance(contacts, list):  # pragma: no cover - lo construye este módulo
+        raise PublishedLayerError(f"{FILENAME}: contactos no es una lista")
+    for contact in contacts:
+        if set(contact) != CONTACT_KEYS or any(
+            set(contact[side]) != CONTACT_SIDE_KEYS for side in CONTACT_KEYS
+        ):
+            raise PublishedLayerError(f"{FILENAME}: claves de un contacto no admitidas")
+
+
+def _contact_sidecar(summary: ContactSummary | None, contacts: int) -> dict[str, object]:
+    if summary is None:
+        summary = ContactSummary(0, 0, 0, 0)
+    if summary.contacts != contacts:
+        raise PublishedLayerError(f"{FILENAME}: el resumen de contactos no casa")
+    return {
+        "metodo": TRAIL_CONTACT_METHOD,
+        "geometria": "franjas completas de la IDEM de la caché, EPSG:25830",
+        "tolerancia_m": CONTACT_TOLERANCE_M,
+        "muestreo_m": CONTACT_SAMPLE_STEP_M,
+        "agrupado_m": CONTACT_MERGE_M,
+        "intervalo_min_m": CONTACT_MERGE_M,
+        "distancia_eje_max_m": CONTACT_MAX_AXIS_DISTANCE_M,
+        "preferencia_principal_m": CONTACT_PRINCIPAL_PREFERENCE_M,
+        "km": "proyección sobre la línea publicada, 0,1 m",
+        "excluidas": "anejos y vías sin eje",
+        "parejas_comprobadas": summary.pairs_checked,
+        "parejas_en_contacto": summary.pairs_in_contact,
+        "contactos": summary.contacts,
+        "puntos_descartados": summary.discarded_points,
+    }
+
+
 def _check_keys(document: dict[str, object]) -> None:
     if set(document) != ROOT_KEYS:
         raise PublishedLayerError(f"{FILENAME}: claves de la colección no admitidas")
@@ -133,6 +239,7 @@ def _check_keys(document: dict[str, object]) -> None:
             or set(feature["properties"]) != PROPERTY_KEYS
         ):
             raise PublishedLayerError(f"{FILENAME}: claves de un eje no admitidas")
+    _check_contact_keys(document["contactos"])
 
 
 def _provenances(routes: RouteSet) -> dict[str, dict[str, object]]:
@@ -199,6 +306,7 @@ def _sidecar(routes: RouteSet) -> dict[str, object]:
             "url_validacion": validation.validation_url,
             "huella": validation.text_hash,
         },
+        "contactos": _contact_sidecar(routes.contact_summary, len(routes.contacts)),
     }
 
 
@@ -224,10 +332,16 @@ def axes_to_texts(routes: RouteSet) -> tuple[str, str]:
         "aviso": PUBLISHED_AXIS_NOTICE,
         "type": "FeatureCollection",
         "features": features,
+        "contactos": _contacts(routes),
     }
     _check_keys(document)
     sidecar = _sidecar(routes)
-    if set(sidecar) != SIDECAR_KEYS:  # pragma: no cover - lo construye este módulo
+    block = sidecar.get("contactos")
+    if (
+        set(sidecar) != SIDECAR_KEYS
+        or not isinstance(block, dict)
+        or set(block) != CONTACT_SIDECAR_KEYS
+    ):  # pragma: no cover - lo construye este módulo
         raise PublishedLayerError(f"{FILENAME}: claves de la procedencia no admitidas")
     text, sidecar_text = dump_compact(document), dump_provenance(sidecar)
     for content in (text, sidecar_text):
@@ -259,6 +373,7 @@ class JsonLivestockTrailAxisSink:
             size_bytes=size,
             axes=len(routes.axes),
             lines=sum(len(axis.lines) for axis in routes.axes),
+            contacts=len(routes.contacts),
         )
         return stage(
             self._root, ((text, FILENAME), (sidecar, FILENAME + PROVENANCE_SUFFIX)), summary
