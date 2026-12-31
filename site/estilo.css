@@ -1252,11 +1252,13 @@ body[data-ficha="abierta"] .pc-recorrer { right: calc(var(--ficha-ancho) + 3 * v
 /* Historia 1150: botón para volver a la posición y tarjeta por encima de la atribución (CC BY). */
 .pc-recorrer__volver { background: var(--color-surface); box-shadow: var(--shadow-2); }
 .pc-recorrer__volver[hidden] { display: none; }
+/* No cabe en la fila de botones (el aviso de respeto no se toca): encima de la tarjeta en escritorio, debajo en móvil. */
+.pc-recorrer__volver { position: absolute; right: 0; bottom: calc(100% + var(--space-2)); }
 @media (max-width: 899px) {
-  .pc-recorrer:has(.pc-recorrer__volver:not([hidden])) .pc-recorrer__aviso-control { display: none; }
+  .pc-recorrer__volver { position: absolute; top: calc(100% + var(--space-2)); bottom: auto; right: auto; left: 0; }
 }
 @media (min-width: 900px) {
-  .pc-recorrer__tarjeta { margin-bottom: max(0px, calc(var(--atribucion-alto, 0px) - var(--hueco) - var(--tap))); max-height: calc(100dvh - var(--atribucion-alto, 0px) - 3 * var(--hueco) - var(--tap)); overflow-y: auto; }
+  .pc-recorrer__tarjeta { margin-bottom: max(0px, calc(var(--atribucion-alto, 0px) - var(--hueco) - var(--tap))); max-height: calc(100dvh - var(--atribucion-alto, 0px) - 3 * var(--hueco) - 2 * var(--tap)); overflow-y: auto; }
 }
 
 /* --- Aviso de seguridad y respeto del modo recorrer (historia #410) --------------------------- */

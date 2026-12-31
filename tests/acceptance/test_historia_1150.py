@@ -86,6 +86,19 @@ def test_ca6_bajo_demanda_y_la_posicion_no_sale(tmp_path: Path) -> None:
     assert "ejes.json" not in _texto("index.html")
 
 
+def test_revision_el_aviso_de_respeto_no_se_oculta() -> None:
+    """Revisión de la PR: el «Aviso de respeto» sigue a un toque mientras se recorre, también con
+    «Volver a mi posición» a la vista; ninguna regla lo oculta."""
+    css = re.sub(r"/\*.*?\*/", "", _texto("estilo.css"), flags=re.DOTALL)
+    for selector, cuerpo in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        if "pc-recorrer__aviso-control" in selector:
+            assert not re.search(r"display:\s*none|visibility:\s*hidden|opacity:\s*0", cuerpo)
+    html = _texto("index.html")
+    control = re.search(r"<button[^>]*recorrer-aviso-control[^>]*>", html)
+    assert control is not None and "hidden" not in control.group(0).replace("aria-hidden", "")
+    assert ".pc-recorrer__volver { position: absolute;" in css
+
+
 def _textos(tmp_path: Path) -> dict[str, str]:
     datos = _node_json(
         tmp_path,
