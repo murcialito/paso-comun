@@ -33,24 +33,14 @@ def _texto(ruta: str) -> str:
     return (SITE / ruta).read_text(encoding="utf-8")
 
 
-def _via_con_tramos_y_revisados() -> tuple[str, str]:
-    """Municipio y trozo de una vía publicada con tramos en un municipio que además tiene tramos
-    revisados: la ficha que lleva todos los botones nuevos."""
-    for via in json.loads(_texto("datos/vias.json"))["vias"]:
-        for trozo in via["trozos"]:
-            ine = trozo["municipio"]
-            capas = ("discrepancias", "candidatos")
-            ficheros = [SITE / f"datos/{capa}/{ine}.geojson" for capa in capas]
-            if trozo["astilla"] or not all(f.is_file() for f in ficheros):
-                continue
-            indicios, revisados = (
-                json.loads(f.read_text(encoding="utf-8"))["features"] for f in ficheros
-            )
-            if revisados and any(
-                (x["properties"].get("tramo") or {}).get("via") == via["id"] for x in indicios
-            ):
-                return ine, trozo["id"]
-    raise AssertionError("ninguna vía publicada con tramos y revisados")
+FIXTURES_VIA = RAIZ / "tests/fixtures/historia_1146"
+# Vía con 2 tramos y un revisado en el municipio: la ficha lleva todos los botones nuevos.
+DATOS_FIJOS = {
+    "/datos/vias.json": FIXTURES_VIA / "vias.json",
+    "/datos/vias_pecuarias/28043.geojson": FIXTURES_VIA / "vias_pecuarias_28043.geojson",
+    "/datos/discrepancias/28043.geojson": FIXTURES_VIA / "discrepancias_28043.geojson",
+    "/datos/candidatos/28043.geojson": FIXTURES_VIA / "candidatos_28043.geojson",
+}
 
 
 def test_ca1_resumen(tmp_path: Path) -> None:
@@ -166,7 +156,7 @@ def test_ca8_textos_y_movil(tmp_path: Path) -> None:
     if chrome is None:
         assert not os.environ.get("CI"), "en CI hace falta Chrome para medir los botones"
         pytest.skip("sin Chrome: define CHROME para medir los botones")
-    medida = medir_botones_via(chrome, *_via_con_tramos_y_revisados(), tmp_path / "perfil")
+    medida = medir_botones_via(chrome, "28043", "2801308", tmp_path / "perfil", DATOS_FIJOS)
     assert medida["ancho"] == 375 and medida["desborde"] <= 0, medida
     botones = {nombre: alto for nombre, alto in medida.items() if nombre.startswith(".")}
     assert len(botones) == 4 and all(alto >= 44 for alto in botones.values()), botones

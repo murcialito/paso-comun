@@ -1,0 +1,105 @@
+{
+ "atribucion": "CC BY 4.0 Comunidad de Madrid",
+ "aviso": "cartografía informativa, no deslinde",
+ "criterio_astilla": {
+  "anchura_media_max_m": 1.0,
+  "medida": "2 × superficie / perímetro de la pieza recortada, EPSG:25830"
+ },
+ "metodo": "via_por_cd_vp@1",
+ "municipios_ambito": [
+  "28013",
+  "28019",
+  "28040",
+  "28043",
+  "28052",
+  "28091",
+  "28147",
+  "28157",
+  "28170",
+  "28180"
+ ],
+ "vias": [
+  {
+   "anchura_legal": {
+    "anchuras": [],
+    "resultado": "sin_dato",
+    "texto": "Anchura legal: sin dato."
+   },
+   "codigo_via": "2801308",
+   "divulgacion_tipo": {
+    "fuente": {
+     "articulo": "Artículo 4. Tipos de vías pecuarias",
+     "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
+     "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a4"
+    },
+    "texto": "Vereda: la Ley 3/1995 (art. 4) llama veredas a las vías pecuarias cuya anchura no es superior a 20 m. Es el máximo del tipo, no la anchura de esta vía: esa la fija su orden de clasificación.",
+    "tipo": "Vereda"
+   },
+   "estado_juridico": [
+    {
+     "actos": [
+      {
+       "cita": "Inventario de vías pecuarias de la Comunidad de Madrid, datos a mayo de 2026",
+       "fecha": "1935-09-30",
+       "tipo": "clasificacion",
+       "url": "https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/inventario_vp_mayo_2026.xlsx"
+      },
+      {
+       "cita": "Inventario de vías pecuarias de la Comunidad de Madrid, datos a mayo de 2026",
+       "fecha": "1944-10-05",
+       "tipo": "deslinde_aprobado",
+       "url": "https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/inventario_vp_mayo_2026.xlsx"
+      },
+      {
+       "cita": "BOCM de 31-07-2001, p. 49; el boletín solo anuncia el acto, ver el documento original",
+       "fecha": "2001-07-31",
+       "tipo": "amojonamiento",
+       "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2001/07/31/18000.PDF"
+      }
+     ],
+     "estado": "deslindada",
+     "texto": "Vía deslindada (5-10-1944, según el inventario de la Comunidad de Madrid; resolución no localizada)",
+     "via": "Vereda de Colmenar"
+    }
+   ],
+   "id": "vp-2801308",
+   "longitud_eje_m": 5433.23,
+   "longitud_idem_m": 10732.48,
+   "municipios": [
+    "28013",
+    "28043"
+   ],
+   "nombre": "Vereda de Colmenar",
+   "parte_en_ambito": 1.0,
+   "tipo": "Vereda",
+   "trozos": [
+    {
+     "area_m2": 98746.41,
+     "astilla": false,
+     "id": "2801308",
+     "municipio": "28013",
+     "parte_del_tramo": 0.9249,
+     "procedencia": {
+      "fecha_descarga": "2026-12-01",
+      "fuente": "idem",
+      "licencia": "CC BY 4.0 Comunidad de Madrid",
+      "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=425170.10479054373%2C4415269.891606754%2C456195.9524819986%2C4442418.443386027%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
+     }
+    },
+    {
+     "area_m2": 8020.96,
+     "astilla": false,
+     "id": "2801308",
+     "municipio": "28043",
+     "parte_del_tramo": 0.0751,
+     "procedencia": {
+      "fecha_descarga": "2026-11-27",
+      "fuente": "idem",
+      "licencia": "CC BY 4.0 Comunidad de Madrid",
+      "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
+     }
+    }
+   ]
+  }
+ ]
+}

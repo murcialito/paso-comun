@@ -368,7 +368,12 @@ function anchuraDivulgada(valor, textos) {
 function estadoDivulgado(valor, textos) {
   if (valor === undefined) return null;
   const estados = [];
-  for (const e of Array.isArray(valor) ? valor : []) {
+  const entradas = Array.isArray(valor) ? valor : [];
+  // Si ningún tramo de la vía tiene estado, se dice con la frase completa (#1146), no con la del dato.
+  if (entradas.every((e) => !esObjeto(e) || e.estado === "sin_datos")) {
+    return [{ texto: textos.estadoSinDatos, actos: [] }];
+  }
+  for (const e of entradas) {
     const texto = esObjeto(e) ? cadenaNoVacia(e.texto) : null;
     if (texto === null) continue;
     const actos = [];

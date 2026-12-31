@@ -35,9 +35,10 @@ def _m(**extra: object) -> dict[str, object]:
 
 def test_el_fichero_curado_del_repo_es_valido() -> None:
     catalog = CuratedInventoryStatusFile(REPO / "curated/inventario/estado.json").load()
-    assert sorted(s.ine_code for s in catalog.statuses) == sorted(HITO_MUNICIPALITY_CODES)
+    codes = [s.ine_code for s in catalog.statuses]
+    assert len(codes) == len(set(codes)) == 10 and set(HITO_MUNICIPALITY_CODES) <= set(codes)
     assert {s.state for s in catalog.statuses} == {InventoryState.NOT_FOUND}
-    assert {s.status_date for s in catalog.statuses} == {date(2026, 11, 25)}
+    assert {s.status_date for s in catalog.statuses} == {date(2026, 11, 25), date(2026, 12, 28)}
 
 
 def test_lee_los_tres_estados(tmp_path: Path) -> None:

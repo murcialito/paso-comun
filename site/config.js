@@ -825,7 +825,7 @@ export const CONFIG = Object.freeze({
     metodo: "via_por_cd_vp@1",
     capaId: "vias_pecuarias",
     umbralContinuacion: 0.98,
-    validacion: "2026-12-01",
+    validacion: "2026-12-31",
     textos: Object.freeze({
       competencia:
         "Las vías pecuarias son bienes de dominio público de las comunidades autónomas; en Madrid, de la Comunidad de Madrid. Los caminos municipales dependen del ayuntamiento.",
@@ -841,7 +841,8 @@ export const CONFIG = Object.freeze({
       tituloOrdenes: "Órdenes citadas",
       tituloEstado: "Estado jurídico",
       tipoSinDato: "Tipo de vía: sin dato.",
-      estadoSinDatos: "Sin datos de estado jurídico",
+      estadoSinDatos:
+        "Sin datos de estado jurídico. Eso no significa que no exista una disposición: no la hemos localizado.",
       historia: "Historia de las vías pecuarias",
       tiposActo: Object.freeze({
         clasificacion: "Clasificación",
@@ -931,7 +932,7 @@ export const CONFIG = Object.freeze({
     leyendaConfianza: Object.freeze({
       titulo: "Confianza de cada tramo",
       // Comprobada contra `descripcion_criterio` y la metodología publicada (ADR 0154, enmienda #866).
-      frase: "La confianza indica cuánta evidencia hay detrás de cada tramo por comprobar. No es un dictamen.",
+      frase: "La confianza dice cómo de clara es la diferencia entre las fuentes. No es un dictamen.",
       niveles: Object.freeze(["alta", "media", "baja"]),
     }),
     // Historia #862 (ADR 0157): reproductor del recorrido. Textos aprobados el 2026-12-22
