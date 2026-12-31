@@ -228,6 +228,12 @@ a:hover { color: var(--color-accent-hover); text-decoration-thickness: 2px; }
 }
 .pc-estado--proximamente { color: var(--color-nota-fg); background: var(--color-nota-bg); }
 
+/* «Las vías» (historia #1132): listas de municipios y de vías; el dato va debajo del nombre. */
+.pc-vias { padding-left: var(--space-5); }
+.pc-vias a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: var(--weight-bold); }
+.pc-vias__datos { display: block; font-size: var(--text-sm); color: var(--color-muted); }
+.pc-tarjeta .pc-vias__datos { font-size: var(--text-sm); color: var(--color-muted); }
+
 /* Bloque del correo en Contacto. */
 .pc-correo {
   margin: var(--space-5) 0;

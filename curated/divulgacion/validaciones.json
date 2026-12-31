@@ -3,8 +3,8 @@
   "paginas": {
     "como-leer-el-mapa": {
       "fecha": "2026-12-31",
-      "comentario": "https://github.com/murcialito/paso-comun/pull/1143#issuecomment-8247812973",
-      "sha256": "8c9cfb99d6203ae6c841ee0eed722fa7fd8b3c7f33fb5922116c3bc79b2a7e26"
+      "comentario": "https://github.com/murcialito/paso-comun/issues/1132#issuecomment-8249493070",
+      "sha256": "d733d183b851ff2ce793ed5383bec2310dc878fe108a4a1338599ad4713480ff"
     },
     "como-se-protegen": {
       "fecha": "2026-12-30",
@@ -20,11 +20,6 @@
       "fecha": "2026-12-30",
       "comentario": "https://github.com/murcialito/paso-comun/pull/1121#issuecomment-8217594476",
       "sha256": "ecac615597d3bbd5c284f5b48768a634abd11db40033f8a6a2ecd697fa447487"
-    },
-    "vias-de-la-comarca": {
-      "fecha": "2026-12-30",
-      "comentario": "https://github.com/murcialito/paso-comun/pull/1137#issuecomment-8223676474",
-      "sha256": "8c9bcb27255dcb68722a9744de67a4502430b818c10bd4c6a417f20614689a7c"
     }
   }
 }

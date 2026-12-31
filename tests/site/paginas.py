@@ -20,11 +20,15 @@ from typing import Final
 
 from parcel_intel.domain.public_card import banned_words_in
 from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE
+from parcel_intel.domain.trail_listing_page import compute_text_hash as huella_vias
 from tests.site import divulgacion as dv
 
 # Páginas informativas: carpeta del sitio = valor de data-pc-pagina.
 PAGINAS: Final[tuple[str, ...]] = ("quienes-somos", "metodologia", "colabora", "contacto", "cuidar")
 FORMATO_MARCAS: Final = "validaciones_paginas@1"
+# Páginas generadas desde los datos (historia #1132, ADR 0182 §4): su marca cubre solo los textos
+# fijos del dominio, no el HTML (que cambia con cada dato publicado).
+GENERADAS: Final[dict[str, str]] = {"vias": "vias"}  # clave de la marca -> carpeta del sitio
 
 # Navegación común: (ruta desde la raíz del sitio, rótulo), en el orden del menú (#602).
 SECCIONES: Final[tuple[tuple[str, str], ...]] = (
@@ -142,12 +146,20 @@ def leer(ruta: Path) -> Sitio:
     return lector.sitio
 
 
+def paginas_generadas(raiz_sitio: Path) -> list[Path]:
+    """Páginas de «Las vías» (#1132): el índice y una por municipio."""
+    vias = raiz_sitio / "vias"
+    return [vias / "index.html", *sorted(vias.glob("*/index.html"))]
+
+
 def paginas_de_texto(raiz_sitio: Path) -> list[Path]:
-    """Todas las páginas con la cabecera común: Divulgación y las informativas."""
+    """Todas las páginas con la cabecera común: Divulgación (sin las redirecciones), las
+    informativas y las generadas de «Las vías»."""
     divulgacion = raiz_sitio / "divulgacion"
     return [
-        *sorted(divulgacion.glob("*.html")),
+        *(p for p in sorted(divulgacion.glob("*.html")) if p.stem not in dv.REDIRECCIONES),
         *(raiz_sitio / slug / "index.html" for slug in PAGINAS),
+        *paginas_generadas(raiz_sitio),
     ]
 
 
@@ -160,6 +172,8 @@ def _seccion_actual(raiz_sitio: Path, ruta: Path) -> tuple[str, str]:
     partes = ruta.relative_to(raiz_sitio).parts
     if partes[0] == "divulgacion":
         return "divulgacion/", "page" if partes[-1] == "index.html" else "true"
+    if partes[0] == "vias":  # «Las vías» cuelga de Divulgación (#1132)
+        return "divulgacion/", "true"
     return f"{partes[0]}/", "page"
 
 
@@ -192,9 +206,10 @@ def problemas_navegacion(raiz_sitio: Path) -> list[str]:
             problemas.append(f"{nombre}: falta la página")
             continue
         sitio = leer(ruta)
-        esperado = [(f"../{r}", t) for r, t in SECCIONES]
+        prefijo = "../" * (len(ruta.relative_to(raiz_sitio).parts) - 1)
+        esperado = [(f"{prefijo}{r}", t) for r, t in SECCIONES]
         seccion, valor = _seccion_actual(raiz_sitio, ruta)
-        actual = (f"../{seccion}", valor)
+        actual = (f"{prefijo}{seccion}", valor)
         for clase, rotulo, marcada in (
             (LISTA_CABECERA, "cabecera", True),
             (LISTA_MENU, "menú", True),
@@ -232,9 +247,24 @@ def problemas_validacion(raiz_sitio: Path, marcas: Path) -> list[str]:
     except ValueError as exc:
         return [f"{marcas.name}: {exc}"]
     for slug, marca in todas.items():
-        if slug not in PAGINAS:
+        if slug not in PAGINAS and slug not in GENERADAS:
             problemas.append(f"{dv._nombre(slug)}: marca de una página que no existe")
         problemas.extend(dv.problemas_marca(slug, marca))
+    for slug, carpeta in GENERADAS.items():
+        if not (raiz_sitio / carpeta / "index.html").is_file():
+            problemas.append(f"{slug}: falta la página")
+            continue
+        calculada = huella_vias()
+        marca_generada = todas.get(slug)
+        if marca_generada is None:
+            problemas.append(
+                f"{slug}: falta la marca de validación del fundador (huella calculada: {calculada})"
+            )
+        elif marca_generada.get("sha256") != calculada:
+            problemas.append(
+                f"{slug}: sha256: la huella no coincide con los textos fijos (huella calculada: "
+                f"{calculada})"
+            )
     for slug in PAGINAS:
         ruta = raiz_sitio / slug / "index.html"
         if not ruta.is_file():
