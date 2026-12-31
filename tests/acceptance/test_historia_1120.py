@@ -127,10 +127,10 @@ def test_ca5_de_lo_general_a_lo_particular() -> None:
     assert "Las comunidades autónomas pueden tener su propia norma" in protegen
     ayuntamientos = protegen.split("para los Ayuntamientos:")[1]
     assert ayuntamientos.index("Ley 3/1995") < ayuntamientos.index("Ley 8/1998")
-    mapa = _leer("divulgacion/como-leer-el-mapa.html")
-    aviso = mapa.split("<h2>A quién avisar</h2>")[1]
+    cuidar = _leer("cuidar/index.html")  # #1130: «A quién avisar» vive en `cuidar/`.
+    aviso = cuidar.split('<h2 id="a-quien-avisar">')[1]
     assert aviso.index("ayuntamiento") < aviso.index("administración competente")
-    assert aviso.index("administración competente") < aviso.index("en Madrid")
+    assert aviso.index("administración competente") < aviso.index("En la Comunidad de Madrid")
     que_es = _leer("divulgacion/que-es-una-via-pecuaria.html")
     assert "en Madrid lo recoge también la Ley 8/1998, art. 3" in que_es
     red = json.loads((CURATED / "relatos/red.json").read_text(encoding="utf-8"))

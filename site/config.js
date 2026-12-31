@@ -57,9 +57,9 @@ export const TRAMOS_TEXTOS_VALIDACION = Object.freeze({
 // Historia #1127: marca de validación de `CONFIG.textos.cuida` (huella de su JSON con las claves
 // ordenadas). Aprobación permanente del fundador; la renueva quien cambia un texto.
 export const CUIDA_TEXTOS_VALIDACION = Object.freeze({
-  fecha: "2026-12-30",
-  comentario: "historia #1127, aprobación permanente de textos del fundador",
-  sha256: "0c6be8be620316a05c36ac38eb27c8ea1acc58d3aa4b42c414e398a0d46ff2e4",
+  fecha: "2026-12-31",
+  comentario: "historia #1130, aprobación permanente de textos del fundador",
+  sha256: "5c162ec1ab8af2e811893f7d7cfc9ae2abd0d38ff4db4b2bd6ae6e7c4b07a62e",
 });
 
 // Historia #1128: marca de validación de `CONFIG.textos.fichaNiveles` (huella de su JSON con las

@@ -2,9 +2,9 @@
   "formato": "validaciones_descubribilidad@1",
   "paginas": {
     "llms-txt": {
-      "fecha": "2026-12-30",
-      "comentario": "https://github.com/murcialito/paso-comun/pull/1121#issuecomment-8216160820",
-      "sha256": "2f1c42bd32eb0968f505216088a74e33a037513897ed2d9df4025e7d04aa9844"
+      "fecha": "2026-12-31",
+      "comentario": "https://github.com/murcialito/paso-comun/pull/1143#issuecomment-8247812973",
+      "sha256": "f7f27ca567f4b87055f34041dee4a59b524458b6f1fc0c3fe084d3a38b6646af"
     },
     "jsonld": {
       "fecha": "2026-12-30",
