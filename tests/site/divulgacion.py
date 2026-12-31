@@ -628,7 +628,9 @@ def problemas_recursos(raiz_divulgacion: Path, raiz_sitio: Path) -> list[str]:
                 problemas.append(f"{hoja.name}: url() a un fichero que no existe")
     for ruta in _paginas_html(raiz_divulgacion):
         problemas.extend(problemas_recursos_pagina(ruta, _nombre(ruta.stem), raiz_sitio))
-    problemas.extend(problemas_redirecciones(raiz_divulgacion, raiz_sitio))
+    # Las redirecciones son de `divulgacion/` (la misma función revisa las carpetas de #602).
+    if raiz_divulgacion.resolve() == (raiz_sitio / "divulgacion").resolve():
+        problemas.extend(problemas_redirecciones(raiz_divulgacion, raiz_sitio))
     return problemas
 
 

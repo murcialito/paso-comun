@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 
+from parcel_intel.domain.trail_listing_page import compute_text_hash
 from tests.acceptance.test_historia_114 import _bloque, _contraste, _variables
 from tests.site import divulgacion as dv
 from tests.site import paginas as pg
@@ -418,7 +419,8 @@ def test_ca6_mecanismo_de_marca_de_los_textos(tmp_path: Path) -> None:
     huella, nunca el texto."""
     sitio = _sitio(tmp_path)
     sin_marcas = pg.problemas_validacion(sitio, tmp_path / "no-existe.json")
-    assert len(sin_marcas) == len(pg.PAGINAS)
+    # #1132: más la marca de los textos fijos de cada página generada («Las vías»).
+    assert len(sin_marcas) == len(pg.PAGINAS) + len(pg.GENERADAS)
     huellas = {slug: dv.huella(_pagina(slug, sitio)) for slug in pg.PAGINAS}
     for slug in pg.PAGINAS:
         assert (
@@ -436,6 +438,7 @@ def test_ca6_mecanismo_de_marca_de_los_textos(tmp_path: Path) -> None:
         return {"fecha": "2026-12-05", "comentario": COMENTARIO_OK, "sha256": sha}
 
     todas = {slug: marca(sha) for slug, sha in huellas.items()}
+    todas["vias"] = marca(compute_text_hash())  # #1132
     assert pg.problemas_validacion(sitio, marcas(todas)) == []
 
     # Cambiar una palabra del texto invalida la marca de esa página, y solo de esa.
