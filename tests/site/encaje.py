@@ -61,14 +61,28 @@ def buscar_chrome() -> str | None:
 
 
 class _Servidor(SimpleHTTPRequestHandler):
+    def __init__(
+        self, *args: object, sustituir: dict[str, Path], arnes: str, **kwargs: object
+    ) -> None:
+        self.sustituir = sustituir
+        self.arnes = arnes
+        super().__init__(*args, **kwargs)  # type: ignore[arg-type]
+
     def do_GET(self) -> None:
+        sustituto = self.sustituir.get(self.path.partition("?")[0])
+        if sustituto is not None:
+            self._responder(sustituto.read_bytes(), "application/geo+json")
+            return
         if not self.path.startswith("/__arnes__"):
             super().do_GET()
             return
         consulta = self.path.partition("?")[2]
-        cuerpo = _ARNES.replace("__consulta__", consulta).encode()
+        cuerpo = self.arnes.replace("__consulta__", consulta).encode()
+        self._responder(cuerpo, "text/html; charset=utf-8")
+
+    def _responder(self, cuerpo: bytes, tipo: str) -> None:
         self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(len(cuerpo)))
         self.end_headers()
         self.wfile.write(cuerpo)
@@ -77,15 +91,64 @@ class _Servidor(SimpleHTTPRequestHandler):
         pass
 
 
-def medir_ficha(chrome: str, ine: str, tramo: str, perfil: Path) -> dict[str, float]:
-    """`sobra` son los píxeles entre «Acercar»/«Copiar enlace» y el fin de la zona visible."""
-    manejador = functools.partial(_Servidor, directory=str(SITE))
+_ARNES_VIA = """<!doctype html><meta charset="utf-8"><body style="margin:0">
+<iframe id="f" width="375" height="812" style="border:0" src="/?__consulta__"></iframe>
+<script>
+const f = document.getElementById("f");
+const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+(async () => {
+  const d = () => f.contentDocument;
+  const botones = [".pc-resumen__tramos", ".pc-via-tramos__boton", ".pc-via-tramos__cuida"];
+  for (let i = 0; i < 200 && !botones.every((s) => d()?.querySelector(s)); i++) await espera(100);
+  await d().fonts.ready;
+  const alto = (s) => d().querySelector(s).getBoundingClientRect().height;
+  const medida = { ancho: f.contentWindow.innerWidth };
+  medida[botones[0]] = alto(botones[0]);
+  d().querySelector(botones[1]).click();
+  await espera(1000);
+  medida[botones[1]] = alto(botones[1]);
+  medida[botones[2]] = alto(botones[2]);
+  medida[".pc-cuida__fila"] = Math.min(
+    ...[...d().querySelectorAll(".pc-via-tramos .pc-cuida__fila")].map(
+      (b) => b.getBoundingClientRect().height,
+    ),
+  );
+  const cuerpo = d().getElementById("ficha-cuerpo");
+  medida.desborde = Math.max(
+    d().documentElement.scrollWidth - f.contentWindow.innerWidth,
+    cuerpo.scrollWidth - cuerpo.clientWidth,
+  );
+  document.body.dataset.medida = JSON.stringify(medida);
+})();
+</script>"""
+
+
+def medir_ficha(
+    chrome: str, ine: str, tramo: str, perfil: Path, sustituir: dict[str, Path] | None = None
+) -> dict[str, float]:
+    """`sobra` son los píxeles entre «Acercar»/«Copiar enlace» y el fin de la zona visible.
+
+    `sustituir`: ruta del sitio -> fichero que se sirve en su lugar (datos de prueba fijos).
+    """
+    consulta = f"municipio={ine}&tramo={tramo}&modo=cuida"
+    return _medir(chrome, consulta, perfil, _ARNES, sustituir)
+
+
+def medir_botones_via(chrome: str, ine: str, trozo: str, perfil: Path) -> dict[str, float]:
+    """Alto real, a 375 px, de los botones de la tarjeta de Conoce y de la ficha de una vía con
+    su lista de tramos desplegada (#1129, CA8), y `desborde` horizontal."""
+    return _medir(chrome, f"municipio={ine}&tramo={trozo}", perfil, _ARNES_VIA, None)
+
+
+def _medir(
+    chrome: str, consulta: str, perfil: Path, arnes: str, sustituir: dict[str, Path] | None
+) -> dict[str, float]:
+    manejador = functools.partial(
+        _Servidor, directory=str(SITE), sustituir=sustituir or {}, arnes=arnes
+    )
     with ThreadingHTTPServer(("127.0.0.1", 0), manejador) as servidor:
         threading.Thread(target=servidor.serve_forever, daemon=True).start()
-        url = (
-            f"http://127.0.0.1:{servidor.server_address[1]}/__arnes__"
-            f"?municipio={ine}&tramo={tramo}&modo=cuida"
-        )
+        url = f"http://127.0.0.1:{servidor.server_address[1]}/__arnes__?{consulta}"
         try:
             salida = subprocess.run(
                 [
@@ -110,6 +173,6 @@ def medir_ficha(chrome: str, ine: str, tramo: str, perfil: Path) -> dict[str, fl
         finally:
             servidor.shutdown()
     hallado = re.search(r'data-medida="([^"]*)"', salida)
-    assert hallado, "la ficha no llegó a medirse"
+    assert hallado, "no se llegó a medir"
     medida: dict[str, float] = json.loads(hallado.group(1).replace("&quot;", '"'))
     return medida

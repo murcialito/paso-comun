@@ -95,13 +95,13 @@ def test_ca7_comparacion_en_la_ficha(tmp_path: Path) -> None:
     assert 'body[data-comparacion="abierta"] .pc-ficha__cuerpo' in css
 
 
-# Tramos publicados sin textos informativos con todo lo que más ocupa en el primer nivel: texto
-# largo, aviso de km, «Revisado por una persona» y «Ver cómo ha cambiado» (revisión de #1140).
-CASOS_CA8 = [("28091", "eaa4d27ca2e15fcf"), ("28013", "314aa78115b4370e")]
+# Tramo de prueba fijo, sin textos informativos y con todo lo que más ocupa en el primer nivel:
+# texto largo, aviso de km, «Revisado por una persona» y «Ver cómo ha cambiado» (#1129, CA9).
+TRAMO_CA8 = ("28091", "0000000000000001")
+FICHERO_CA8 = Path(__file__).parent.parent / "fixtures/historia_1128/discrepancias_28091.geojson"
 
 
-@pytest.mark.parametrize(("ine", "tramo"), CASOS_CA8)
-def test_ca8_movil_y_teclado(tmp_path: Path, ine: str, tramo: str) -> None:
+def test_ca8_movil_y_teclado(tmp_path: Path) -> None:
     """CA8. Dado un móvil de 375 px, entonces con la ficha ampliada el nivel 1 cabe sin desplazar
     en un tramo sin textos informativos, y los desplegables se manejan con teclado y lector de
     pantalla (`details`/`summary`)."""
@@ -109,7 +109,9 @@ def test_ca8_movil_y_teclado(tmp_path: Path, ine: str, tramo: str) -> None:
     if chrome is None:
         assert not os.environ.get("CI"), "en CI hace falta Chrome para medir el encaje"
         pytest.skip("sin Chrome: define CHROME para medir el encaje")
-    medida = medir_ficha(chrome, ine, tramo, tmp_path / "perfil")
+    ine, tramo = TRAMO_CA8
+    sustituir = {f"/datos/discrepancias/{ine}.geojson": FICHERO_CA8}
+    medida = medir_ficha(chrome, ine, tramo, tmp_path / "perfil", sustituir)
     assert medida["ancho"] == 375 and medida["informativos"] == 0 and medida["scroll"] == 0
     assert medida["alto"] >= 44, "«Acercar» y «Copiar enlace» se ven"
     assert medida["sobra"] >= 0, f"los botones quedan cortados: {medida}"
