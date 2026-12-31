@@ -13878,23 +13878,28 @@ test("H1156: la ficha de la vía casi sin analizar lleva el aviso en vez de la c
   assert.notEqual(media.continuacion, null);
 });
 
-test("H1156: con el vias.json publicado, avisan justo las cuatro vías con menos de una cuarta parte del eje mirada", async () => {
+test("H1156: con el vias.json publicado, avisa toda vía con menos del umbral de eje mirado y ninguna otra; el % casa con fuera_ambito_km_m", async () => {
+  // Solo invariantes sobre lo publicado (lección de #1098): qué vías y qué porcentajes, en los casos sintéticos.
   const vias = validarVias(JSON.parse(await readFile(join(DATOS, "vias.json"), "utf8")), CONFIG);
   const indice = JSON.parse(await readFile(join(DATOS, "indice.json"), "utf8"));
-  const via = [...vias.porId.values()].find((v) => v.id === "vp-2811001");
-  const ficha = fichaVia(via, indice.municipios, vias.aviso, CONFIG);
-  assert.match(ficha.pocoAnalizada, /menos del 1 %/);
-  const modelo = controladorMod.modeloRuta(
-    { vias: vias.porId, municipios: indice.municipios, via, features: [], cargando: false, error: false, seleccion: null, textos: TEXTOS_1156 },
-    cintaMod,
-  );
-  assert.match(modelo.elegida.pocoAnalizada, /menos del 1 %/);
-  // vp-2816103: la cinta deja un 3 % sin rayar y el aviso dice lo mismo (no el 13 % por superficie).
-  const v103 = vias.porId.get("vp-2816103");
-  assert.match(fichaVia(v103, indice.municipios, vias.aviso, CONFIG).pocoAnalizada, /\(el 3 % de su recorrido\)/);
-  const recorribles = [...vias.porId.values()].filter((v) => cintaMod.longitudKm(v) !== null && fichaVia(v, indice.municipios, vias.aviso, CONFIG) !== null);
-  const avisan = recorribles.filter((v) => fichaVia(v, indice.municipios, vias.aviso, CONFIG).pocoAnalizada !== null).map((v) => v.id).sort();
-  assert.deepEqual(avisan, ["vp-2811001", "vp-2816103", "vp-2816107", "vp-2816108"]);
+  for (const via of vias.porId.values()) {
+    const ficha = fichaVia(via, indice.municipios, vias.aviso, CONFIG);
+    if (ficha === null) continue;
+    const parte = controladorMod.parteMirada(via);
+    if (parte === null || parte >= POCO_1156.umbral) {
+      assert.equal(ficha.pocoAnalizada, null, via.id);
+      continue;
+    }
+    const n = Math.floor(parte * 100);
+    const esperado = n < 1 ? POCO_1156.parteMenos : POCO_1156.parte.replaceAll("{n}", String(n));
+    assert.ok(ficha.pocoAnalizada.includes(`(${esperado} de su recorrido)`), via.id);
+    if (cintaMod.longitudKm(via) === null) continue;
+    const modelo = controladorMod.modeloRuta(
+      { vias: vias.porId, municipios: indice.municipios, via, features: [], cargando: false, error: false, seleccion: null, textos: TEXTOS_1156 },
+      cintaMod,
+    );
+    assert.ok(modelo.elegida.pocoAnalizada.includes(`(${esperado} de su recorrido)`), via.id);
+  }
 });
 
 test("unidad: H1156 tramosDeCinta parte lo gris por los km fuera de la zona analizada; un indicio no se parte", () => {
@@ -13929,6 +13934,12 @@ test("H1156: la cinta pinta vacío lo de fuera de la zona, con su clave en la le
   assert.equal(todos(doc.raiz, clase("pc-cinta__tramo--fuera")).length, 1);
   assert.equal(todos(doc.raiz, clase("pc-cinta__muestra--fuera")).length, 1);
   assert.ok(textoDe(buscar(doc.raiz, clase("pc-cinta__leyenda"))).includes("Fuera de la zona analizada"));
+  // Toda la cinta fuera: la leyenda no enseña la clave gris, que no aparece.
+  const toda = controladorMod.modeloRuta({ ...args, via: { ...via, fuera_ambito_km_m: [[0, 5000]] } }, cintaMod);
+  const t = vistaRutaFalsa(TEXTOS_1156_FUERA);
+  crearVistaRuta({ documento: t.doc, raiz: t.doc.raiz, textos: TEXTOS_1156_FUERA, logica: cintaMod }).poner({ ...toda, apagado: false, conRevisados: false });
+  assert.equal(todos(t.doc.raiz, clase("pc-cinta__muestra--sin")).length, 0);
+  assert.equal(todos(t.doc.raiz, clase("pc-cinta__muestra--fuera")).length, 1);
   // Sin el texto aprobado, lo de fuera se pinta como antes (gris) y sin clave.
   const otra = vistaRutaFalsa(TEXTOS_1156);
   crearVistaRuta({ documento: otra.doc, raiz: otra.doc.raiz, textos: TEXTOS_1156, logica: cintaMod }).poner({ ...modelo, apagado: false, conRevisados: false });

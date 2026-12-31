@@ -32,9 +32,6 @@ def test_ca1_via_casi_sin_analizar_no_dice_sin_marcas(tmp_path: Path) -> None:
     de un umbral de cobertura lleva un texto propio con el porcentaje analizado, en Recorre y en
     la ficha de la vía (p. ej. vp-2811001, 7,6 km con un 0,09 % analizado)."""
     assert_node_tests_pass("H1156", tmp_path, minimum=4)
-    vias = {v["id"]: v for v in json.loads(VIAS.read_text(encoding="utf-8"))["vias"]}
-    assert vias["vp-2811001"]["parte_en_ambito"] < 0.01
-    assert vias["vp-2811001"]["longitud_eje_m"] > 7000
 
 
 def test_ca2_textos_con_marca_y_sin_vocabulario_vetado(tmp_path: Path) -> None:
@@ -71,11 +68,18 @@ def test_ca4_la_cinta_distingue_lo_no_analizado(tmp_path: Path) -> None:
     mirado»; con tramos por comprobar en la vía, el aviso usa la variante «Lo que no hemos mirado
     no dice cómo está el camino». `vias.json` publica esos km por eje (`fuera_ambito_km_m`)."""
     assert_node_tests_pass("H1156", tmp_path, minimum=7)
-    vias = {v["id"]: v for v in json.loads(VIAS.read_text(encoding="utf-8"))["vias"]}
-    via = vias["vp-2816108"]
-    fuera = sum(b - a for a, b in via["fuera_ambito_km_m"])
-    assert fuera > 0.75 * via["longitud_eje_m"], "con un 8 % analizado, casi todo queda fuera"
-    for v in vias.values():
-        assert isinstance(v["fuera_ambito_km_m"], list)
-        if v["longitud_eje_m"] is None:
-            assert v["fuera_ambito_km_m"] == []
+    # Sobre lo publicado, solo invariantes (lección de #1098): los intervalos crecen, no se solapan
+    # y caen dentro de su eje; sin eje, ninguno.
+    for via in json.loads(VIAS.read_text(encoding="utf-8"))["vias"]:
+        ejes = [(via["longitud_eje_m"], via["fuera_ambito_km_m"])] + [
+            (e["longitud_eje_m"], e["fuera_ambito_km_m"]) for e in via.get("ejes_secundarios", [])
+        ]
+        for largo, fuera in ejes:
+            assert isinstance(fuera, list), via["id"]
+            if largo is None:
+                assert fuera == [], via["id"]
+                continue
+            previo = 0.0
+            for a, b in fuera:
+                assert previo <= a < b <= largo + 0.1, via["id"]
+                previo = b

@@ -259,16 +259,15 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
     return tramo.tipo === "fuera" && typeof textos.fuera === "string" ? "fuera" : "sin";
   }
 
-  // Sin ningún indicio en la cinta, solo la clave gris (la cinta es toda gris). #1156: con km fuera
-  // de la zona analizada, su clave.
-  function nodoLeyenda(conIndicios, conFuera = false) {
+  // Solo las claves de lo que se pinta (#1156): `clases`, las de los tramos de todas las cintas.
+  function nodoLeyenda(clases) {
     const ul = crear("ul", "pc-cinta__leyenda");
     ul.setAttribute("aria-hidden", "true"); // cada tramo ya lleva su texto en la lista
     const claves = [
       ["indicio", textos.indicio],
       ["sin", textosCinta.sinIndicio],
       ["fuera", textos.fuera],
-    ].filter(([clase]) => (clase === "indicio" ? conIndicios : clase === "fuera" ? conFuera : true));
+    ].filter(([clase]) => clases.has(clase));
     for (const [clase, texto] of claves) {
       const li = crear("li", "pc-cinta__clave");
       li.appendChild(crear("span", `pc-cinta__muestra pc-cinta__muestra--${clase}`));
@@ -372,12 +371,7 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
       nodos.push(nodoCinta({ longitudKm: elegida.longitudKm, tramos: elegida.tramos, empalmes: elegida.empalmes ?? [] }, elegida.nombre));
       for (const eje of secundarios) nodos.push(nodoEjeSecundario(eje));
       const ejes = [elegida, ...secundarios];
-      nodos.push(
-        nodoLeyenda(
-          ejes.some((e) => e.tramos.some((t) => t.tipo === "indicio")),
-          typeof textos.fuera === "string" && ejes.some((e) => e.tramos.some((t) => t.tipo === "fuera")),
-        ),
-      );
+      nodos.push(nodoLeyenda(new Set(ejes.flatMap((e) => e.tramos.map(claseDeTramo)))));
       if (elegida.sinSituar.length > 0) nodos.push(nodoSinSituar(elegida));
       if (modelo.conRevisados === true) nodos.push(crear("p", "pc-ruta__estado", textos.revisados));
       nodos.push(nodoNota());

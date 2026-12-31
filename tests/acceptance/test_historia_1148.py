@@ -39,7 +39,6 @@ pytestmark = [pytest.mark.acceptance, pytest.mark.usefixtures("solo_piloto_publi
 RAIZ = Path(__file__).resolve().parents[2]
 SITE = RAIZ / "site"
 DATOS = SITE / "datos"
-LONGITUDES_MAIN = RAIZ / "tests" / "fixtures" / "tramos_indicio" / "longitudes_vias_main.json"
 REASONS = ("anejo", "tipo_desconocido", "bucle", "sin_geometria", "esqueleto_no_disponible")
 
 
@@ -126,23 +125,10 @@ def test_ca2_mismo_km_que_los_tramos_y_comprobacion_con_tramos_indicio(
     (ADR 0182). Si existe el fichero interno de `tramos-indicio` de un municipio y da para una
     vía otra longitud u otros ejes secundarios que el cálculo de la publicación, el comando
     sale con 1 y no escribe nada."""
-    # Lo publicado frente a `origin/main` antes de #1148.
-    antes = json.loads(LONGITUDES_MAIN.read_text(encoding="utf-8"))
-    ahora = {v["id"]: v for v in _load(DATOS / "vias.json")["vias"]}
-    assert set(antes) == set(ahora)
-    ganan = 0
-    for route_id, previo in antes.items():
-        if previo["longitud_eje_m"] is not None:
-            assert ahora[route_id]["longitud_eje_m"] == previo["longitud_eje_m"], route_id
-            # #1156 añade `fuera_ambito_km_m` a cada eje secundario; el resto, igual.
-            sin_fuera = [
-                {k: v for k, v in e.items() if k != "fuera_ambito_km_m"}
-                for e in ahora[route_id].get("ejes_secundarios", [])
-            ]
-            assert sin_fuera == previo["ejes_secundarios"]
-        elif ahora[route_id]["longitud_eje_m"] is not None:
-            ganan += 1
-    assert ganan > 0
+    # La comparación de lo publicado con `origin/main` (las 62 longitudes de antes no cambian) se
+    # hizo una vez en la PR #1155 y consta en su descripción: aquí no se ata al dato publicado
+    # (lección de #1098). Sobre lo publicado, solo invariantes: toda vía con eje lo tiene en
+    # `ejes.json` con la misma longitud (CA9, `assert_published_axes`).
     # Mismo cálculo: `tramos-indicio` y `publicar-vias` comparten `element_axis`.
     import parcel_intel.application.compute_indicio_stretches as stretches
 
