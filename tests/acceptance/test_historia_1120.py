@@ -116,13 +116,14 @@ def test_ca3_las_vias_una_a_una() -> None:
 
 def test_ca4_ambito_general() -> None:
     """CA4. Dadas `quienes-somos/` y `colabora/`, entonces presentan el ámbito como general («Dónde
-    hay datos hoy»: empezamos por una zona, con la lista de municipios como dato) y la
+    hay datos hoy»: empezamos por una zona, con enlace al mapa desde #1133) y la
     petición de casos de caminos cerrados no se limita a la Comunidad de Madrid (dice que hoy
     solo se comprueban en las zonas con datos).
     """
     quienes = _leer("quienes-somos/index.html")
     assert "Dónde hay datos hoy" in quienes and "Empezamos por una zona" in quienes
-    assert all(nombre in quienes for nombre in _municipios())
+    assert '<a href="../">mira en el mapa dónde hay datos</a>' in quienes
+    assert not any(nombre in quienes for nombre in _municipios())
     colabora = _leer("colabora/index.html")
     assert "un camino cerrado en la Comunidad de Madrid" not in colabora
     assert "hoy solo podemos comprobarlo en las zonas con datos" in colabora
@@ -158,7 +159,8 @@ def test_ca6_metodologia_como_cobertura() -> None:
     """
     texto = _leer("metodologia/index.html")
     assert "la zona en la que trabajamos" not in texto
-    assert "los diez municipios con datos hoy" in texto
+    limites = texto.split('<h2 id="limites">')[1].split("<h2")[0]
+    assert "diez" not in limites  # #1133: el número de municipios no se escribe a mano
     assert "Tiene 6 casos, 2 de ellos en municipios con datos hoy." in texto
 
 

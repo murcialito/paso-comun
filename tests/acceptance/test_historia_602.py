@@ -287,15 +287,15 @@ def test_ca5_contacto() -> None:
     """CA5. Contacto muestra `contacto@pasocomun.org` y remite a los avisos para tramos
     concretos y a GitHub para lo técnico.
 
-    Decisiones del fundador: los tramos van por correo con el enlace de «Copiar enlace» y se
-    anuncian los avisos ciudadanos como «Próximamente»; sobre privacidad, solo la frase corta."""
+    Decisiones del fundador: los tramos van por correo con el enlace de «Copiar enlace»; sobre
+    privacidad, solo la frase corta. Desde #1133 no se anuncia nada «Próximamente» sin fecha."""
     texto = _texto("contacto")
     html = (SITE / "contacto" / "index.html").read_text(encoding="utf-8")
     enlaces = _enlaces("contacto")
     assert "mailto:contacto@pasocomun.org" in enlaces
     assert '<a href="mailto:contacto@pasocomun.org">contacto@pasocomun.org</a>' in html
     assert "«Copiar enlace»" in texto
-    assert "Próximamente" in texto and "aviso ciudadano" in texto
+    assert "Cuéntanos cómo está un camino" in texto and "Próximamente" not in texto
     assert any(e.startswith("https://github.com/murcialito/paso-comun") for e in enlaces)
     assert "Usamos tu dirección solo para responderte; no la publicamos ni la cedemos." in texto
     assert "<form" not in html and "<input" not in html  # sin formulario: el sitio es estático

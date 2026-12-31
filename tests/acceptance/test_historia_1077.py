@@ -127,12 +127,11 @@ def test_ca8_los_textos_listan_los_diez_municipios() -> None:
     """CA8. Dados la metodología y el ámbito del sitio, entonces solo cambian la lista de municipios y la fecha (3a), sin tocar el tono de «indicios a verificar» ni nombrar propietarios."""
     names = {m["nombre"] for m in _load(DATA / "indice.json")["municipios"]}
     assert len(names) == 10
-    for page in ("llms.txt", "quienes-somos/index.html", "index.html"):
+    for page in ("llms.txt", "index.html"):
         text = (SITE / page).read_text(encoding="utf-8")
         assert all(name in text for name in {NAMES[c] for c in CODES}) or page == "index.html"
     index_html = (SITE / "index.html").read_text(encoding="utf-8")
     assert all(f'"name": "{name}"' in index_html for name in names)
-    assert "diez municipios" in (SITE / "metodologia/index.html").read_text(encoding="utf-8")
 
 
 def test_ca9_fase_publicada_con_fecha_y_constancia() -> None:
