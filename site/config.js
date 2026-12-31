@@ -129,10 +129,15 @@ export const RECORRE_VIA_TEXTOS_VALIDACION = Object.freeze({
 // recorrer hay un hueco entre el 13 % y el 49 % analizado; por debajo de una cuarta parte, casi
 // toda la vía queda sin mirar. `{parte}` = `parte` o `parteMenos` (con `{n}` = % entero). La marca
 // lleva el sha256 del JSON de `RECORRE_POCO_ANALIZADA` con claves ordenadas, sin espacios y sin
-// escapar lo no ASCII: cambiar un texto exige renovarla.
+// escapar lo no ASCII: cambiar un texto exige renovarla. `avisoConMarcas` va cuando la vía tiene
+// tramos por comprobar y en la ficha (que no los mira); `fuera` es la clave de la leyenda de los km
+// de la cinta fuera de la zona analizada (`fuera_ambito_km_m` de `vias.json`), en toda vía.
 export const RECORRE_POCO_ANALIZADA = Object.freeze({
   aviso:
     "Solo hemos podido mirar una parte pequeña de esta vía ({parte} de su recorrido): el resto queda fuera de la zona que analizamos. Que aquí no haya marcas no dice cómo está el camino.",
+  avisoConMarcas:
+    "Solo hemos podido mirar una parte pequeña de esta vía ({parte} de su recorrido): el resto queda fuera de la zona que analizamos. Lo que no hemos mirado no dice cómo está el camino.",
+  fuera: "Fuera de la zona analizada",
   parte: "el {n} %",
   parteMenos: "menos del 1 %",
   sinMarcas: "Sin marcas en la parte que hemos podido mirar",
@@ -141,7 +146,7 @@ export const RECORRE_POCO_ANALIZADA = Object.freeze({
 export const RECORRE_POCO_ANALIZADA_VALIDACION = Object.freeze({
   fecha: "2026-12-31",
   comentario: "encargo del fundador en la issue #1156",
-  sha256: "0eb984c5f8feac9ddd6db786fe1cf91e2231ce37feea4d696a3876e9ec6d71f5",
+  sha256: "133386dbceccca84a7070ee212ecafa6c453075aa2c5a96bdab6db9cca8990b2",
 });
 
 // Historia #906 (ADR 0160 §6 y §8): rótulos de las cintas de los ejes secundarios del modo Ruta

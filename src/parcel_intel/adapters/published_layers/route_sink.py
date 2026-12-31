@@ -111,6 +111,7 @@ ROUTE_KEYS = frozenset(
         "longitud_idem_m",
         "longitud_eje_m",
         "parte_en_ambito",
+        "fuera_ambito_km_m",
         "municipios",
         "trozos",
         "anchura_legal",
@@ -119,7 +120,10 @@ ROUTE_KEYS = frozenset(
     }
 )
 SECONDARY_AXES_KEY = "ejes_secundarios"
-SECONDARY_AXIS_KEYS = frozenset({"n", "tipo", "sale_de", "km_empalme_m", "longitud_eje_m"})
+SECONDARY_AXIS_KEYS = frozenset(
+    {"n", "tipo", "sale_de", "km_empalme_m", "longitud_eje_m", "fuera_ambito_km_m"}
+)
+OUT_OF_SCOPE_KEY = "fuera_ambito_km_m"
 TYPE_TEXT_KEYS = frozenset({"tipo", "texto", "fuente"})
 TYPE_SOURCE_KEYS = frozenset({"norma", "articulo", "url"})
 TYPE_TEXT_SIDECAR_KEYS = frozenset({"metodo", "textos", "cita"})
@@ -253,11 +257,34 @@ def _axis_length(route_id: str, value: float | None) -> float | None:
     return round(float(value), 2)
 
 
+def _out_of_scope(
+    route: LivestockTrailRoute, number: int, length: float | None
+) -> list[list[float]]:
+    """#1156: km (m) del eje `number` fuera de la zona analizada, crecientes y dentro del eje."""
+    intervals = dict(route.out_of_scope_km_m).get(number, ())
+    if intervals and length is None:
+        raise PublishedLayerError(f"vía {route.route_id}: tramos fuera de la zona sin eje")
+    result: list[list[float]] = []
+    previous = 0.0
+    for a, b in intervals:
+        if not (
+            all(isinstance(v, float) and math.isfinite(v) for v in (a, b))
+            and previous <= a < b
+            and length is not None
+            and b <= length + 0.1
+        ):
+            raise PublishedLayerError(f"vía {route.route_id}: tramos fuera de la zona no válidos")
+        result.append([round(a, 1), round(b, 1)])
+        previous = b
+    return result
+
+
 def _secondary_axes(
-    route_id: str, axes: Sequence[SecondaryAxisSummary], main_length: float | None
+    route: LivestockTrailRoute, axes: Sequence[SecondaryAxisSummary], main_length: float | None
 ) -> list[dict[str, object]]:
     """`ejes_secundarios` de una vía: por número 1…n, un ramal con padre anterior (0 = principal)
     y km de empalme dentro del eje padre, una parte sin ellos. Los mensajes no repiten valores."""
+    route_id = route.route_id
     where = f"vía {route_id}: ejes secundarios"
     if main_length is None:
         raise PublishedLayerError(f"{where} sin eje principal")
@@ -297,6 +324,7 @@ def _secondary_axes(
                 raise PublishedLayerError(f"{where}: una parte separada no sale de otro eje")
             entry = {"n": axis.number, "tipo": axis.kind, "sale_de": None, "km_empalme_m": None}
         entry["longitud_eje_m"] = round(float(length), 2)
+        entry[OUT_OF_SCOPE_KEY] = _out_of_scope(route, axis.number, float(length))
         lengths[axis.number] = float(length)
         result.append(entry)
     return result
@@ -306,7 +334,7 @@ def _route(route: LivestockTrailRoute) -> dict[str, object]:
     document = _route_base(route)
     if route.secondary_axes:
         document[SECONDARY_AXES_KEY] = _secondary_axes(
-            route.route_id,
+            route,
             route.secondary_axes,
             _axis_length(route.route_id, route.axis_length_m),
         )
@@ -322,6 +350,7 @@ def _route_base(route: LivestockTrailRoute) -> dict[str, object]:
         "longitud_idem_m": round(route.idem_length_m, 2),
         "longitud_eje_m": _axis_length(route.route_id, route.axis_length_m),
         "parte_en_ambito": round(route.share_in_scope, 4),
+        OUT_OF_SCOPE_KEY: _out_of_scope(route, 0, route.axis_length_m),
         "municipios": list(route.municipalities),
         "trozos": [_piece(piece) for piece in route.pieces],
         "anchura_legal": _legal_width(route),

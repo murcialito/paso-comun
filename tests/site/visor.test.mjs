@@ -13879,3 +13879,53 @@ test("H1156: con el vias.json publicado, vp-2811001 (0,09 % analizado) avisa de 
   );
   assert.match(modelo.elegida.pocoAnalizada, /menos del 1 %/);
 });
+
+test("unidad: H1156 tramosDeCinta parte lo gris por los km fuera de la zona analizada; un indicio no se parte", () => {
+  const { tramosDeCinta } = cintaMod;
+  const via = {
+    id: "vp-1",
+    longitud_eje_m: 5000,
+    fuera_ambito_km_m: [[0, 1000], [3500, 5000]],
+    ejes_secundarios: [{ n: 1, tipo: "parte", sale_de: null, km_empalme_m: null, longitud_eje_m: 800, fuera_ambito_km_m: [[200, 800]] }],
+  };
+  const f = (id, tramo) => ({ id, properties: { tramo } });
+  const r = tramosDeCinta(via, [f("a", { via: "vp-1", estado: "con_eje", km_inicio: 2, km_fin: 2.5 })], { ejesSecundarios: true });
+  assert.deepEqual(
+    r.tramos.map((t) => [t.tipo, t.kmInicio, t.kmFin]),
+    [["fuera", 0, 1], ["sin_indicio", 1, 2], ["indicio", 2, 2.5], ["sin_indicio", 2.5, 3.5], ["fuera", 3.5, 5]],
+  );
+  assert.deepEqual(r.secundarios[0].tramos.map((t) => [t.tipo, t.kmInicio, t.kmFin]), [["sin_indicio", 0, 0.2], ["fuera", 0.2, 0.8]]);
+  // Sin el campo, como antes; intervalos rotos se descartan.
+  assert.deepEqual(tramosDeCinta({ id: "vp-1", longitud_eje_m: 5000 }, []).tramos.map((t) => t.tipo), ["sin_indicio"]);
+  assert.deepEqual(tramosDeCinta({ id: "vp-1", longitud_eje_m: 5000, fuera_ambito_km_m: [[3, "x"], [9000, 8000]] }, []).tramos.map((t) => t.tipo), ["sin_indicio"]);
+  assert.equal(cintaMod.textoDeTramo(r.tramos[0], TEXTOS_1156_FUERA), "km 0,0–1,0: fuera de la zona analizada");
+});
+
+const TEXTOS_1156_FUERA = Object.freeze({ ...TEXTOS_1156, fuera: POCO_1156.fuera });
+
+test("H1156: la cinta pinta vacío lo de fuera de la zona, con su clave en la leyenda", () => {
+  const via = { ...VIAS_865.vias[0], parte_en_ambito: 0.08, fuera_ambito_km_m: [[0, 4000]] };
+  const args = { vias: new Map([[via.id, via]]), municipios: [R_A, R_B], via, features: [], cargando: false, error: false, seleccion: null, textos: TEXTOS_1156_FUERA };
+  const modelo = controladorMod.modeloRuta(args, cintaMod);
+  const { doc } = vistaRutaFalsa(TEXTOS_1156_FUERA);
+  crearVistaRuta({ documento: doc, raiz: doc.raiz, textos: TEXTOS_1156_FUERA, logica: cintaMod }).poner({ ...modelo, apagado: false, conRevisados: false });
+  assert.equal(todos(doc.raiz, clase("pc-cinta__tramo--fuera")).length, 1);
+  assert.equal(todos(doc.raiz, clase("pc-cinta__muestra--fuera")).length, 1);
+  assert.ok(textoDe(buscar(doc.raiz, clase("pc-cinta__leyenda"))).includes("Fuera de la zona analizada"));
+  // Sin el texto aprobado, lo de fuera se pinta como antes (gris) y sin clave.
+  const otra = vistaRutaFalsa(TEXTOS_1156);
+  crearVistaRuta({ documento: otra.doc, raiz: otra.doc.raiz, textos: TEXTOS_1156, logica: cintaMod }).poner({ ...modelo, apagado: false, conRevisados: false });
+  assert.equal(todos(otra.doc.raiz, clase("pc-cinta__tramo--fuera")).length, 0);
+});
+
+test("H1156: con tramos por comprobar en la vía, el aviso no dice «que aquí no haya marcas»", () => {
+  const via = { ...VIAS_865.vias[0], parte_en_ambito: 0.08 };
+  const f = { id: ID1, properties: { tramo: tramoR(via.id, 1.0, 1.5) } };
+  const base = { vias: new Map([[via.id, via]]), municipios: [R_A, R_B], via, cargando: false, error: false, seleccion: null, textos: TEXTOS_1156 };
+  const con = controladorMod.modeloRuta({ ...base, features: [f] }, cintaMod).elegida.pocoAnalizada;
+  const sin = controladorMod.modeloRuta({ ...base, features: [] }, cintaMod).elegida.pocoAnalizada;
+  assert.ok(con.endsWith("Lo que no hemos mirado no dice cómo está el camino."));
+  assert.ok(sin.endsWith("Que aquí no haya marcas no dice cómo está el camino."));
+  // La ficha no mira los tramos: siempre la variante que vale en los dos casos.
+  assert.ok(fichaVia({ ...VIAS524.vias[0], parte_en_ambito: 0.08 }, NOMBRES405, "x", CONFIG).pocoAnalizada.endsWith("Lo que no hemos mirado no dice cómo está el camino."));
+});

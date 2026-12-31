@@ -174,6 +174,8 @@ class LivestockTrailRoute:
     type_text: PublishedTypeText | None = None  # la rellena el caso de uso (#522)
     axis_length_m: float | None = None  # eje principal; lo rellena el caso de uso (#1148)
     secondary_axes: tuple["SecondaryAxisSummary", ...] = ()  # por número (#1148)
+    # #1156: por número de eje (0 = principal), los km (m) fuera de la zona analizada
+    out_of_scope_km_m: tuple[tuple[int, tuple[tuple[float, float], ...]], ...] = ()
 
 
 @dataclass(frozen=True)

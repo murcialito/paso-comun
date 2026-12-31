@@ -39,6 +39,7 @@ from parcel_intel.application.associate_legal_statuses import (
     MunicipalLegalStatusFailure,
 )
 from parcel_intel.application.route_axes import element_axis
+from parcel_intel.domain.axis_scope import ScopeIndex, axes_out_of_scope
 from parcel_intel.domain.legal_status import TrailLegalStatus
 from parcel_intel.domain.legal_width import (
     InvalidLegalWidthError,
@@ -146,6 +147,9 @@ class PublishLivestockTrailRoutesUseCase:
         routes: list[LivestockTrailRoute] = []
         axes: list[PublishedRouteAxis] = []
         failures: list[tuple[str, NoPublishedAxisReason]] = []
+        scope = ScopeIndex(
+            tuple(ring for layer in layers for ring in layer.municipality.geometry.rings)
+        )
         for route in route_set.routes:
             trail_type = unicodedata.normalize("NFC", route.trail_type.strip())
             role = LIVESTOCK_TRAIL_TYPE_ROLE.get(trail_type)
@@ -158,12 +162,16 @@ class PublishLivestockTrailRoutesUseCase:
                 failures.append((route.route_id, no_axis_reason(axis)))
                 routes.append(route)
                 continue
+            published = published_axis(axis)
             routes.append(
                 replace(
-                    route, axis_length_m=axis.length_m, secondary_axes=secondary_summaries(axis)
+                    route,
+                    axis_length_m=axis.length_m,
+                    secondary_axes=secondary_summaries(axis),
+                    out_of_scope_km_m=axes_out_of_scope(published.lines, scope),
                 )
             )
-            axes.append(published_axis(axis))
+            axes.append(published)
         with_axes = replace(
             route_set, routes=tuple(routes), axes=tuple(axes), axis_failures=tuple(failures)
         )

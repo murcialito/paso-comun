@@ -63,3 +63,19 @@ def test_ca3_publicar_vias_prepara_los_dos_ficheros_antes_de_colocar() -> None:
     with pytest.raises(OSError):
         use_case.execute(layers)
     assert sink.log == ["descartado ejes"]
+
+
+def test_ca4_la_cinta_distingue_lo_no_analizado(tmp_path: Path) -> None:
+    """CA4. La cinta pinta de forma distinta (vacío) los km fuera de la zona analizada, con su
+    entrada de leyenda «Fuera de la zona analizada», y el gris solo significa «sin marcas en lo
+    mirado»; con tramos por comprobar en la vía, el aviso usa la variante «Lo que no hemos mirado
+    no dice cómo está el camino». `vias.json` publica esos km por eje (`fuera_ambito_km_m`)."""
+    assert_node_tests_pass("H1156", tmp_path, minimum=7)
+    vias = {v["id"]: v for v in json.loads(VIAS.read_text(encoding="utf-8"))["vias"]}
+    via = vias["vp-2816108"]
+    fuera = sum(b - a for a, b in via["fuera_ambito_km_m"])
+    assert fuera > 0.75 * via["longitud_eje_m"], "con un 8 % analizado, casi todo queda fuera"
+    for v in vias.values():
+        assert isinstance(v["fuera_ambito_km_m"], list)
+        if v["longitud_eje_m"] is None:
+            assert v["fuera_ambito_km_m"] == []

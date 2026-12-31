@@ -97,6 +97,47 @@ function tramosDeEje(largo, situables) {
   return tramos;
 }
 
+// Historia #1156: km (en km) del eje fuera de la zona analizada, de `fuera_ambito_km_m` (m), dentro
+// de [0, largo], crecientes y sin solapes; lo que no cumple se descarta.
+function fueraDe(crudo, largo) {
+  const fuera = [];
+  let previo = 0;
+  for (const par of Array.isArray(crudo) ? crudo : []) {
+    if (!Array.isArray(par) || par.length !== 2 || !par.every(numeroFinito)) continue;
+    const a = Math.max(par[0] / 1000, previo);
+    const b = Math.min(par[1] / 1000, largo);
+    if (b - a <= HUECO_MINIMO_KM) continue;
+    fuera.push([a, b]);
+    previo = b;
+  }
+  return fuera;
+}
+
+// Parte los tramos sin indicio por lo que queda fuera de la zona analizada (`tipo: "fuera"`): el gris
+// solo dice «sin marcas» de lo mirado. Un indicio no se parte.
+function conFuera(tramos, fuera) {
+  if (fuera.length === 0) return tramos;
+  const resultado = [];
+  for (const t of tramos) {
+    if (t.tipo !== "sin_indicio") {
+      resultado.push(t);
+      continue;
+    }
+    let cursor = t.kmInicio;
+    for (const [a, b] of fuera) {
+      const ini = Math.max(a, t.kmInicio);
+      const fin = Math.min(b, t.kmFin);
+      if (fin - ini <= HUECO_MINIMO_KM) continue;
+      if (ini - cursor > HUECO_MINIMO_KM) resultado.push({ ...t, kmInicio: cursor, kmFin: ini });
+      resultado.push({ kmInicio: ini - cursor > HUECO_MINIMO_KM ? ini : cursor, kmFin: fin, tipo: "fuera", ids: [], muyCorto: false });
+      cursor = fin;
+    }
+    if (t.kmFin - cursor > HUECO_MINIMO_KM) resultado.push({ ...t, kmInicio: cursor, kmFin: t.kmFin });
+    else if (resultado.at(-1) && cursor !== t.kmFin) resultado.at(-1).kmFin = t.kmFin;
+  }
+  return resultado;
+}
+
 // Marcas de empalme de la cinta del eje `n`: los ramales que salen de él, por número.
 const empalmesDe = (n, ejes) => ejes.filter((e) => e.tipo === "ramal" && e.saleDe === n).map((e) => ({ n: e.n, km: e.kmEmpalme }));
 
@@ -137,13 +178,19 @@ export function tramosDeCinta(via, features, { ejesSecundarios: conEjes = false 
     destino.situables.push({ ...km, id, muyCorto: tramo.muy_corto === true });
   }
   if (largo === null) return { sinEje: true, longitudKm: null, tramos: [], sinSituar, empalmes: [], secundarios: [] };
+  // #1156: lo que queda fuera de la zona analizada, por eje (0 = principal).
+  const crudos = new Map((Array.isArray(via.ejes_secundarios) ? via.ejes_secundarios : []).map((e) => [e?.n, e?.fuera_ambito_km_m]));
   return {
     sinEje: false,
     longitudKm: largo,
-    tramos: tramosDeEje(largo, porEje.get(0).situables),
+    tramos: conFuera(tramosDeEje(largo, porEje.get(0).situables), fueraDe(via.fuera_ambito_km_m, largo)),
     sinSituar,
     empalmes: empalmesDe(0, ejes),
-    secundarios: ejes.map((e) => ({ ...e, tramos: tramosDeEje(e.longitudKm, porEje.get(e.n).situables), empalmes: empalmesDe(e.n, ejes) })),
+    secundarios: ejes.map((e) => ({
+      ...e,
+      tramos: conFuera(tramosDeEje(e.longitudKm, porEje.get(e.n).situables), fueraDe(crudos.get(e.n), e.longitudKm)),
+      empalmes: empalmesDe(e.n, ejes),
+    })),
   };
 }
 
@@ -195,6 +242,6 @@ export function intervaloKm(kmInicio, kmFin) {
 
 // Texto de cada tramo para el lector de pantalla y el título: «km 2,1–2,8: indicio a verificar».
 export function textoDeTramo(tramo, textos) {
-  const que = tramo.tipo === "indicio" ? textos.indicio : textos.sinIndicio;
+  const que = tramo.tipo === "indicio" ? textos.indicio : tramo.tipo === "fuera" && typeof textos.fuera === "string" ? textos.fuera : textos.sinIndicio;
   return `km ${intervaloKm(tramo.kmInicio, tramo.kmFin)}: ${que.charAt(0).toLowerCase()}${que.slice(1)}`;
 }

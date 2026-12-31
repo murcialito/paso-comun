@@ -875,14 +875,17 @@ export const CAPA_INDICIOS_RUTA = "discrepancias";
 // (`cargando`, `error`). `textos`: los de la tarjeta (`sinSituar` solo con la marca del fundador).
 // Historia #1156 (puro): aviso de una vía con menos de `textos.umbral` de su recorrido dentro de la
 // zona analizada (`parte_en_ambito`), o `null`. Sin el texto, sin umbral o sin dato válido, `null`.
-export function avisoPocoAnalizada(via, textos) {
+// `conMarcas`: la vía tiene tramos por comprobar (o no se sabe, como en la ficha): no se dice «que
+// aquí no haya marcas».
+export function avisoPocoAnalizada(via, textos, { conMarcas = true } = {}) {
   const parte = Number(via?.parte_en_ambito);
   const umbral = Number(textos?.umbral);
   if (typeof textos?.aviso !== "string" || !Number.isFinite(umbral) || !Number.isFinite(parte)) return null;
   if (via?.parte_en_ambito === null || parte < 0 || parte >= umbral) return null;
   const n = Math.floor(parte * 100);
   const cuanto = n < 1 ? textos.parteMenos : String(textos.parte).replaceAll("{n}", String(n));
-  return textos.aviso.replaceAll("{parte}", cuanto);
+  const plantilla = conMarcas && typeof textos.avisoConMarcas === "string" ? textos.avisoConMarcas : textos.aviso;
+  return plantilla.replaceAll("{parte}", cuanto);
 }
 
 export function modeloRuta({ vias, municipios, via, features, cargando, error, seleccion, textos, seguimiento, cercana }, cinta) {
@@ -908,7 +911,9 @@ export function modeloRuta({ vias, municipios, via, features, cargando, error, s
       // callaría (diría «sin indicios» en una vía que tiene indicios sin km).
       ocultarCinta: resultado.sinSituar.length > 0 && !textos?.sinSituar,
       // #1156: casi sin analizar, no se dice «sin marcas» como si la vía estuviera bien.
-      pocoAnalizada: avisoPocoAnalizada(via, textos?.pocoAnalizada),
+      pocoAnalizada: avisoPocoAnalizada(via, textos?.pocoAnalizada, {
+        conMarcas: resultado.sinSituar.length > 0 || [resultado, ...resultado.secundarios].some((e) => e.tramos.some((t) => t.tipo === "indicio")),
+      }),
     };
   }
   // #1147: estado del seguimiento (para «Seguir esta vía») y, sin vía elegida, la vía cercana.

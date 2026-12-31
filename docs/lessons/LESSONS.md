@@ -3437,3 +3437,6 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Aplica a**: `site/controlador.js` (`avisoPocoAnalizada`), `site/vista-cinta.js`, `site/vista.js`; cualquier vista que resuma una vía entera con datos de una parte.
 - **Lección**: un comando que publica varios ficheros con sinks distintos no es «todo o nada» aunque cada sink lo sea: hay que preparar todos (serializar, validar y escribir temporales, `staged_files.stage`) antes de colocar ninguno, o el mensaje «no se ha publicado nada» miente cuando falla el segundo.
 - **Aplica a**: `publicar-vias` y cualquier comando con más de un sink (`StagedPublication` en `ports/`).
+- **Lección**: un aviso de cobertura no basta si el dibujo sigue diciendo lo contrario: la cinta pintaba en gris («sin marcas») también los km no analizados. Lo no mirado se publica como dato (`fuera_ambito_km_m` por eje) y se pinta distinto, con su clave; el texto del aviso cambia si la vía sí tiene marcas.
+- **Aplica a**: `site/cinta.js`, `site/vista-cinta.js`, `domain/axis_scope.py` y cualquier representación lineal de una vía.
+

@@ -324,9 +324,30 @@ def test_ejes_secundarios_solo_en_las_vias_que_los_tienen(tmp_path: Path) -> Non
     (via,) = document["vias"]
     assert via["longitud_eje_m"] == 7000.0
     assert via["ejes_secundarios"] == [
-        {"n": 1, "tipo": "ramal", "sale_de": 0, "km_empalme_m": 2100.46, "longitud_eje_m": 800.0},
-        {"n": 2, "tipo": "parte", "sale_de": None, "km_empalme_m": None, "longitud_eje_m": 400.0},
-        {"n": 3, "tipo": "ramal", "sale_de": 1, "km_empalme_m": 300.0, "longitud_eje_m": 150.12},
+        {
+            "n": 1,
+            "tipo": "ramal",
+            "sale_de": 0,
+            "km_empalme_m": 2100.46,
+            "longitud_eje_m": 800.0,
+            "fuera_ambito_km_m": [],
+        },
+        {
+            "n": 2,
+            "tipo": "parte",
+            "sale_de": None,
+            "km_empalme_m": None,
+            "longitud_eje_m": 400.0,
+            "fuera_ambito_km_m": [],
+        },
+        {
+            "n": 3,
+            "tipo": "ramal",
+            "sale_de": 1,
+            "km_empalme_m": 300.0,
+            "longitud_eje_m": 150.12,
+            "fuera_ambito_km_m": [],
+        },
     ]
     JsonLivestockTrailRouteSink(tmp_path).publish(_with_axis(7000.0, _axes()))
     escrito = json.loads((tmp_path / "vias.json").read_text(encoding="utf-8"))
@@ -354,3 +375,35 @@ def test_ejes_secundarios_no_validos_fallan(ejes: tuple[SecondaryAxisSummary, ..
 def test_ejes_secundarios_sin_eje_principal_fallan() -> None:
     with pytest.raises(PublishedLayerError, match="sin eje principal"):
         routes_to_texts(_with_axis(None, _axes()))
+
+
+def test_km_fuera_de_la_zona_por_eje(tmp_path: Path) -> None:
+    """#1156: `fuera_ambito_km_m` en la vía (eje principal) y en cada eje secundario, con
+    intervalos crecientes dentro del eje; sin eje, lista vacía."""
+    routes = _with_axis(7000.0, _axes())
+    [route] = routes.routes
+    fuera = ((0, ((0.0, 1200.5), (6000.0, 7000.0))), (2, ((100.0, 400.0),)))
+    routes = replace(routes, routes=(replace(route, out_of_scope_km_m=fuera),))
+    (via,) = json.loads(routes_to_texts(routes)[0])["vias"]
+    assert via["fuera_ambito_km_m"] == [[0.0, 1200.5], [6000.0, 7000.0]]
+    assert [e["fuera_ambito_km_m"] for e in via["ejes_secundarios"]] == [[], [[100.0, 400.0]], []]
+    assert json.loads(routes_to_texts(_routes())[0])["vias"][0]["fuera_ambito_km_m"] == []
+
+
+@pytest.mark.parametrize(
+    "fuera",
+    [
+        ((0, ((500.0, 100.0),)),),  # al revés
+        ((0, ((0.0, 9000.0),)),),  # más allá del eje
+        ((0, ((0.0, 600.0), (500.0, 700.0))),),  # solapados
+        ((0, ((float("nan"), 10.0),)),),
+    ],
+)
+def test_km_fuera_de_la_zona_no_validos_fallan(
+    fuera: tuple[tuple[int, tuple[tuple[float, float], ...]], ...],
+) -> None:
+    routes = _with_axis(7000.0)
+    [route] = routes.routes
+    routes = replace(routes, routes=(replace(route, out_of_scope_km_m=fuera),))
+    with pytest.raises(PublishedLayerError, match="fuera de la zona"):
+        routes_to_texts(routes)

@@ -775,6 +775,11 @@ body[data-ruta="via"] .pc-ruta__entrada { font-weight: var(--weight-bold); }
 .pc-cinta__tramo { position: absolute; top: 0; height: 100%; }
 .pc-cinta__tramo--sin { pointer-events: none; }
 .pc-cinta__tramo--indicio { z-index: 1; }
+/* #1156: km fuera de la zona analizada, vacíos (borde discontinuo) sobre el gris: el gris solo dice
+   «sin marcas» de lo que se ha mirado. */
+.pc-cinta__tramo--fuera { pointer-events: none; }
+.pc-cinta__tramo--fuera::before, .pc-cinta__muestra--fuera { content: ""; box-sizing: border-box; background: var(--color-surface); border: 1px dashed var(--color-fg); border-radius: var(--radius-pill); }
+.pc-cinta__tramo--fuera::before { position: absolute; left: 0; right: 0; top: 50%; height: 10px; margin-top: -5px; }
 .pc-cinta__boton { display: block; width: 100%; height: 100%; padding: 0; background: transparent; border: 0; cursor: pointer; }
 .pc-cinta__boton::before { content: ""; position: absolute; inset: 4px 0; background: var(--capa-indicio); border: 2px solid var(--capa-indicio-halo); border-radius: var(--radius-sm); }
 .pc-cinta__boton:hover::before { inset: 2px 0; }
@@ -799,6 +804,7 @@ body[data-ruta="via"] .pc-ruta__entrada { font-weight: var(--weight-bold); }
 .pc-cinta__muestra { display: inline-block; width: 18px; flex: none; }
 .pc-cinta__muestra--indicio { height: 12px; background: var(--capa-indicio); border: 2px solid var(--capa-indicio-halo); border-radius: 2px; box-sizing: border-box; }
 .pc-cinta__muestra--sin { height: 4px; background: var(--color-muted); border-radius: var(--radius-pill); }
+.pc-cinta__muestra--fuera { height: 10px; }
 .pc-cinta__notas { margin: 0; }
 .pc-cinta__nota { font-size: var(--text-sm); font-weight: var(--weight-bold); line-height: var(--leading-tight); cursor: pointer; }
 .pc-cinta__nota:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
@@ -810,6 +816,7 @@ body[data-ruta="via"] .pc-ruta__entrada { font-weight: var(--weight-bold); }
   .pc-cinta__pista::before, .pc-cinta__muestra--sin { background: CanvasText; }
   .pc-cinta__boton::before, .pc-cinta__muestra--indicio { background: Highlight; border-color: CanvasText; }
   .pc-cinta__insignia { background: CanvasText; color: Canvas; }
+  .pc-cinta__tramo--fuera::before, .pc-cinta__muestra--fuera { background: Canvas; border-color: CanvasText; }
   .pc-cinta__insignia--empalme::after { border-top-color: CanvasText; }
 }
 
