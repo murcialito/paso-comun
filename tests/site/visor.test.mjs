@@ -13809,3 +13809,13 @@ test("H1147 CA5: sin geolocalización o sin permiso, la tarjeta sigue entera y s
   assert.equal(t.ver("pc-ruta__ficha").length, 1);
   assert.equal(t.ver("pc-cinta").length >= 1, true);
 });
+
+test("H1146 CA4: la frase completa solo si ningún tramo de la vía tiene estado", () => {
+  const larga = CONFIG.fichaVia.textos.estadoSinDatos;
+  const sinDatos = { estado: "sin_datos", texto: "Sin datos de estado jurídico", actos: [] };
+  const otro = { estado: "clasificada", texto: "Clasificada", actos: [] };
+  const de = (estado_juridico) =>
+    fichaVia({ ...VIAS524.vias[0], estado_juridico }, NOMBRES405, "x", CONFIG).estadoJuridico.map((e) => e.texto);
+  assert.deepEqual(de([sinDatos]), [larga]);
+  assert.deepEqual(de([sinDatos, otro]), ["Sin datos de estado jurídico", "Clasificada"]);
+});
