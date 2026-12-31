@@ -312,11 +312,11 @@ def problemas_recursos(raiz_sitio: Path) -> list[str]:
         if sobran:
             problemas.append(f"{slug}: ficheros fuera de index.html")
         problemas.extend(f"{slug}/{p}" for p in dv.problemas_recursos(carpeta, raiz_sitio))
-    for carpeta in GENERADAS.values():  # #1132: solo páginas index.html, una por municipio
-        raiz = raiz_sitio / carpeta
-        sobran = [p for p in raiz.rglob("*") if p.is_file() and p.name != "index.html"]
-        if sobran:
-            problemas.append(f"{carpeta}: ficheros fuera de las páginas generadas")
+    for generada in GENERADAS.values():  # #1132: solo páginas index.html, una por municipio
+        raiz = raiz_sitio / generada
+        de_mas = [p for p in raiz.rglob("*") if p.is_file() and p.name != "index.html"]
+        if de_mas:
+            problemas.append(f"{generada}: ficheros fuera de las páginas generadas")
         for ruta in paginas_generadas(raiz_sitio):
             nombre = ruta.relative_to(raiz_sitio).as_posix()
             problemas.extend(dv.problemas_recursos_pagina(ruta, nombre, raiz_sitio))

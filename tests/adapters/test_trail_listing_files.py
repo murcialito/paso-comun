@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 
-from parcel_intel.adapters.published_layers import trail_listing_pages
 from parcel_intel.adapters.published_layers.trail_listing_pages import StaticPageDirectory
 from parcel_intel.adapters.published_layers.trail_listing_source import PublishedTrailListingFiles
 from parcel_intel.ports.trail_listing import TrailListingFileError
@@ -90,7 +89,7 @@ def test_si_falla_deja_lo_de_antes(tmp_path: Path, monkeypatch: pytest.MonkeyPat
             raise OSError("disco lleno")
         return original(self, data)
 
-    monkeypatch.setattr(trail_listing_pages.Path, "write_bytes", falla_a_la_segunda)
+    monkeypatch.setattr(Path, "write_bytes", falla_a_la_segunda)
     with pytest.raises(OSError):
         sink.replace_all({"index.html": "nuevo", "28001/index.html": "x"})
     monkeypatch.undo()
