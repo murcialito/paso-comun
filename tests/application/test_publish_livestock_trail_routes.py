@@ -616,3 +616,44 @@ def test_si_vias_json_no_se_puede_preparar_no_se_coloca_ejes_json() -> None:
     with pytest.raises(OSError, match="disco lleno"):
         use_case.execute(layers)
     assert sink.log == ["descartado ejes"]
+
+
+# --- Contactos entre vías (historia #1151, ADR 0185) ----------------------------------------
+def test_contactos_solo_entre_vias_con_eje_y_en_el_route_set() -> None:
+    """Dos vías con eje a 2 m: un contacto. Un abrevadero y una vía sin eje encima de ellas no
+    entran."""
+    sin_eje = rect(0, -9, 100, 10)
+    layers = [
+        layer(
+            "28043",
+            piece("2804301", WIDE),
+            piece("2804302", WIDE, trail_type="Abrevadero"),
+            piece("2804304", sin_eje),
+            piece("2804305", rect(0, 12, 100, 10)),
+        )
+    ]
+    published = {
+        "28043": [
+            ("2804301", "Vereda Sintética", "Vereda"),
+            ("2804302", "Vereda Sintética", "Abrevadero"),
+            ("2804304", "Vereda Sintética", "Vereda"),
+            ("2804305", "Vereda Sintética", "Vereda"),
+        ]
+    }
+    skeleton = MidlineSkeleton()
+    skeleton.unavailable.add(sin_eje.rings[0])
+    use_case, _ = _use_case(FakePublished(published), skeleton=skeleton)
+    routes, _, _ = use_case.execute(layers)
+    [contact] = routes.contacts
+    assert (contact.a.route_id, contact.b.route_id) == ("vp-2804301", "vp-2804305")
+    assert (contact.a.number, contact.a.km_from_m, contact.a.km_to_m) == (0, 50.0, 50.0)
+    assert routes.contact_summary is not None
+    assert (routes.contact_summary.pairs_checked, routes.contact_summary.contacts) == (1, 1)
+
+
+def test_sin_vias_que_se_toquen_no_hay_contactos() -> None:
+    layers, published = _axis_layers()
+    use_case, _ = _use_case(FakePublished(published), skeleton=_skeleton())
+    routes, _, _ = use_case.execute(layers)
+    assert routes.contacts == ()
+    assert routes.contact_summary is not None and routes.contact_summary.pairs_checked == 0

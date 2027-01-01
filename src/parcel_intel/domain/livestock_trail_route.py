@@ -36,6 +36,7 @@ from parcel_intel.domain.published_type_text import PublishedTypeText
 if TYPE_CHECKING:  # strip_axis y published_axis importan este módulo (#1148)
     from parcel_intel.domain.published_axis import NoPublishedAxisReason, PublishedRouteAxis
     from parcel_intel.domain.strip_axis import SecondaryAxisSummary
+    from parcel_intel.domain.trail_contacts import ContactSummary, TrailContact
 
 ROUTE_METHOD = "via_por_cd_vp@1"
 ROUTE_ID_PREFIX = "vp-"
@@ -199,6 +200,8 @@ class RouteSet:
     type_text_source: NormativeCitation | None = None  # cita del art. 4 (#522), procedencia
     axes: tuple["PublishedRouteAxis", ...] = ()  # ejes publicables por vía (#1148)
     axis_failures: tuple[tuple[str, "NoPublishedAxisReason"], ...] = ()  # (vía, motivo)
+    contacts: tuple["TrailContact", ...] = ()  # contactos entre vías con eje (#1151)
+    contact_summary: "ContactSummary | None" = None  # recuentos para la procedencia (#1151)
 
 
 @dataclass(frozen=True)
@@ -215,6 +218,7 @@ class PublishedAxisFile:
     size_bytes: int
     axes: int  # vías con eje
     lines: int  # líneas (principal y secundarias)
+    contacts: int = 0  # contactos entre vías (#1151)
 
 
 def build_routes(layers: Sequence[MunicipalLivestockTrailLayer]) -> RouteSet:

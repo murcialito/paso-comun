@@ -1,6 +1,7 @@
 // Historia #1150: km en que estás y extremos de una vía pecuaria sobre su eje aproximado
 // (`datos/ejes.json`, ADR 0184). Módulo puro: sin DOM, sin imports, sin peticiones y sin globales.
-// El eje nunca se dibuja: solo sirve para estas dos cosas. `km` y `huecos` van en metros.
+// El eje nunca se dibuja: solo sirve para estas dos cosas y, desde #1151, para situar los contactos
+// con otras vías. `km` y `huecos` van en metros.
 
 const METROS_POR_GRADO = 111_320;
 const RAD = Math.PI / 180;
@@ -136,4 +137,70 @@ export function kmDePosicion(punto, ejes, { maxM, textos, excluido = () => false
     }
   }
   return { titulo: rellenar(titulo, valores), falta: rellenar(falta, valores), aviso: textos.orientativo };
+}
+
+// --- historia #1151: con qué otras vías se cruza o se junta (`contactos` de `ejes.json`, ADR 0185) ---
+// Cada contacto llega una vez con sus dos lados; aquí se reparte a las dos vías. Sin punto: se sitúa
+// con su km sobre el eje de cada una. Nada se dibuja entre vías.
+
+const esKm = (km) => Array.isArray(km) && km.length === 2 && esNumero(km[0]) && esNumero(km[1]) && 0 <= km[0] && km[0] <= km[1];
+const ladoValido = (lado) => typeof lado?.via === "string" && Number.isInteger(lado.n) && esKm(lado.km);
+
+// `ejes.json` + el Map de `validarEjes` -> Map id de vía -> [{otra, nOtra, n, desdeM, hastaM}] ordenada
+// por km, o null si el fichero no trae `contactos`. Se descarta una entrada mal formada, entre la misma
+// vía o cuyo eje (vía y `n`) no esté en `ejesPorVia`, y la que pase de la longitud de su eje.
+export function validarContactos(json, ejesPorVia) {
+  if (!Array.isArray(json?.contactos) || !(ejesPorVia instanceof Map)) return null;
+  const porVia = new Map();
+  const eje = (lado) => ejesPorVia.get(lado.via)?.find((e) => e.n === lado.n);
+  for (const c of json.contactos) {
+    if (!ladoValido(c?.a) || !ladoValido(c?.b) || c.a.via === c.b.via) continue;
+    const ea = eje(c.a);
+    const eb = eje(c.b);
+    if (!ea || !eb || c.a.km[1] > ea.largoM + 0.1 || c.b.km[1] > eb.largoM + 0.1) continue;
+    for (const [este, otro] of [[c.a, c.b], [c.b, c.a]]) {
+      if (!porVia.has(este.via)) porVia.set(este.via, []);
+      porVia.get(este.via).push({ otra: otro.via, nOtra: otro.n, n: este.n, desdeM: este.km[0], hastaM: este.km[1] });
+    }
+  }
+  for (const lista of porVia.values()) {
+    lista.sort((x, y) => x.desdeM - y.desdeM || x.hastaM - y.hastaM || x.n - y.n || (x.otra < y.otra ? -1 : x.otra > y.otra ? 1 : 0));
+  }
+  return porVia;
+}
+
+// El km central de un contacto (el puntual, o el del medio de un intervalo).
+export const kmCentral = (contacto) => (contacto.desdeM + contacto.hastaM) / 2;
+
+// [lon, lat] del eje en `kmM` (metros), interpolado entre los vértices; en un hueco, sobre el segmento
+// recto que lo cruza. Fuera de [0, longitud], el extremo más cercano.
+export function puntoEnKm(eje, kmM) {
+  const { puntos, kmM: km } = eje;
+  if (!esNumero(kmM) || kmM <= km[0]) return puntos[0];
+  for (let i = 1; i < puntos.length; i += 1) {
+    if (kmM <= km[i]) {
+      const t = km[i] === km[i - 1] ? 0 : (kmM - km[i - 1]) / (km[i] - km[i - 1]);
+      const p = puntos[i - 1];
+      const q = puntos[i];
+      return [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])];
+    }
+  }
+  return puntos.at(-1);
+}
+
+// Rótulo de un contacto en la lista de la vía elegida: `{texto, marca, fuera}`. El km es el del eje de
+// la vía elegida (`eje`, el de su `n`); los de ramales y partes lo dicen. `fuera` añade que el km
+// central cae fuera de la zona analizada.
+export function rotuloDeContacto(contacto, eje, nombreOtra, fuera, textos) {
+  const intervalo = contacto.hastaM > contacto.desdeM;
+  const sufijo = eje?.tipo === "ramal" ? "Ramal" : eje?.tipo === "parte" ? "Parte" : "";
+  const plantilla = intervalo ? textos[`intervalo${sufijo}`] : textos[`km${sufijo}`];
+  // Como en los extremos, «0» al principio y el resto con un decimal y coma.
+  const corto = (m) => (kmUno(m) === 0 ? "0" : legible(kmUno(m)));
+  const valores = { nombre: nombreOtra, x: corto(kmCentral(contacto)), a: corto(contacto.desdeM), b: corto(contacto.hastaM) };
+  return {
+    texto: rellenar(plantilla, valores),
+    marca: rellenar(textos.marca, valores),
+    fuera: fuera === true ? textos.fuera : null,
+  };
 }

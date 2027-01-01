@@ -343,6 +343,48 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
     return bloque;
   }
 
+  // #1151: con qué otras vías se cruza o se junta, por km. Un desplegable (no un `div`: lección de
+  // #1150) para no quitar mapa en el móvil; cada entrada centra el mapa en el punto o elige la otra vía.
+  // Al repintar se conserva si estaba abierto (se lee del desplegable anterior, no de su evento).
+  let bloqueContactos = null;
+  function nodoContactos(contactos) {
+    const t = textos.contactos;
+    const abierto = bloqueContactos?.open === true;
+    bloqueContactos = null;
+    if (contactos.length === 0) return crear("p", "pc-ruta__contactos pc-ruta__contactos-ninguno", t.ninguno);
+    const bloque = crear("details", "pc-ruta__contactos");
+    if (abierto) {
+      bloque.setAttribute("open", "");
+      bloque.open = true;
+    }
+    bloqueContactos = bloque;
+    bloque.appendChild(crear("summary", "pc-ruta__contactos-titulo", `${t.titulo} (${contactos.length})`));
+    // El aviso va antes de la lista, para que se lea aunque la lista sea larga.
+    bloque.appendChild(crear("p", "pc-ruta__contactos-aviso", t.aviso));
+    const lista = crear("ul", "pc-ruta__contactos-lista");
+    contactos.forEach((c, i) => {
+      const item = crear("li", "pc-ruta__contacto");
+      const rotulo = crear("p", "pc-ruta__contacto-texto", c.texto);
+      if (c.fuera) rotulo.appendChild(crear("span", "pc-ruta__contacto-fuera", ` · ${c.fuera}`));
+      item.appendChild(rotulo);
+      const ver = boton("pc-boton--texto pc-ruta__contacto-ver", t.verEnMapa, () => {
+        raiz.setAttribute("data-extremo", ""); // móvil: como con los extremos, queda mapa a la vista
+        acciones.alIrContacto?.(i);
+      });
+      ver.setAttribute("aria-label", `${t.verEnMapa}: ${c.texto}`);
+      const fila = crear("p", "pc-ruta__contacto-acciones");
+      fila.appendChild(ver);
+      // Solo si la otra vía se puede elegir en Recorre (no las que solo tienen astillas en el ámbito).
+      if (c.elegible !== false) {
+        fila.appendChild(boton("pc-boton--texto pc-ruta__contacto-elegir", String(t.elegir).replaceAll("{nombre}", c.nombre), () => acciones.alElegirContacto?.(i)));
+      }
+      item.appendChild(fila);
+      lista.appendChild(item);
+    });
+    bloque.appendChild(lista);
+    return bloque;
+  }
+
   function nodoCercana(cercana) {
     const bloque = crear("div", "pc-ruta__cercana");
     bloque.appendChild(crear("p", "pc-ruta__cercana-texto", String(textos.cercana).replaceAll("{nombre}", cercana.nombre)));
@@ -370,6 +412,7 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
     nodos.push(crear("p", "pc-ruta__meta", [elegida.tipo, elegida.municipios.join(", "), km].filter((x) => x !== "").join(" · ")));
     if (textos.seguir) nodos.push(nodoAcciones());
     if (textos.km && modelo.extremos?.length === 2) nodos.push(nodoExtremos(modelo.extremos));
+    if (textos.contactos && Array.isArray(modelo.contactos)) nodos.push(nodoContactos(modelo.contactos));
     // Historia #1147: apagado «Estado de los caminos» no hay cinta (una barra lisa no dice nada), solo
     // cómo ver los tramos por comprobar.
     if (modelo.apagado === true) {
@@ -405,6 +448,7 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
       m.seguimiento?.disponible !== false,
       m.cercana,
       m.extremos?.map((e) => e.boton),
+      m.contactos?.map((c) => [c.texto, c.fuera, c.nombre, c.elegible]) ?? null,
       m.elegida && [m.elegida.id, m.elegida.sinEje, m.elegida.cargando, m.elegida.error, m.elegida.ocultarCinta, m.elegida.tramos, m.elegida.sinSituar, m.elegida.empalmes, m.elegida.secundarios, m.elegida.pocoAnalizada],
     ]);
 
@@ -424,7 +468,10 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
     modelo = nuevo;
     seleccion = nuevo.seleccion ?? null;
     documento.body?.setAttribute?.("data-ruta", nuevo.elegida ? "via" : "selector");
-    if (cambiaVia) raiz.removeAttribute("data-extremo");
+    if (cambiaVia) {
+      raiz.removeAttribute("data-extremo");
+      bloqueContactos = null;
+    }
     if (cambiaVia && documento.activeElement !== entrada) entrada.value = nuevo.elegida?.nombre ?? "";
     if (nueva === firma) {
       marcar(seleccion);

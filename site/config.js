@@ -158,6 +158,33 @@ export const RECORRE_KM_TEXTOS_VALIDACION = Object.freeze({
   sha256: "dc81b38ef821065c4e5d440856f7d657f3f742773c7e0468763d2874a9099f5c",
 });
 
+// Historia #1151: con qué otras vías pecuarias se cruza o se junta la vía elegida en Recorre
+// (`contactos` de `datos/ejes.json`, ADR 0185). El km es el del eje de la vía elegida; nada se dibuja
+// entre vías y tocarse en el mapa no dice que se pueda ir de una a otra. `{nombre}` la otra vía;
+// `{x}` el km central y `{a}` `{b}` los de un intervalo, con coma y un decimal. La marca lleva el
+// sha256 del JSON de `RECORRE_CONTACTOS_TEXTOS` con claves ordenadas, sin espacios y sin escapar lo
+// no ASCII: cambiar un texto exige renovarla. Sin marca no sale el bloque.
+export const RECORRE_CONTACTOS_TEXTOS = Object.freeze({
+  aviso: "Sale de las franjas de la cartografía informativa de vías pecuarias. Que dos vías se toquen en el mapa no dice que en el terreno se pueda ir de una a otra. Solo salen vías pecuarias de este mapa: puede haber otras, y otros caminos.",
+  elegir: "Elegir {nombre}",
+  fuera: "fuera de la zona analizada",
+  intervalo: "{nombre} · del km aproximado {a} al {b}",
+  intervaloParte: "{nombre} · del km aproximado {a} al {b} de una parte separada",
+  intervaloRamal: "{nombre} · del km aproximado {a} al {b} del ramal",
+  km: "{nombre} · km aproximado {x}",
+  kmParte: "{nombre} · km aproximado {x} de una parte separada",
+  kmRamal: "{nombre} · km aproximado {x} del ramal",
+  marca: "{nombre} · km {x}",
+  ninguno: "No se cruza ni se junta con otras vías pecuarias de este mapa.",
+  titulo: "Se cruza o se junta con",
+  verEnMapa: "Ver en el mapa",
+});
+export const RECORRE_CONTACTOS_TEXTOS_VALIDACION = Object.freeze({
+  fecha: "2027-01-01",
+  comentario: "encargo del fundador en la historia #1151",
+  sha256: "37d5d92e2d95e78336700f22f82724c2e1630ab29bfbaafb98423bc847c8b45d",
+});
+
 // Historia #1156: una vía con menos de `umbral` de su eje dentro de la zona analizada (medido
 // sobre el eje, como la cinta: `longitud_eje_m` y `fuera_ambito_km_m` de `vias.json`) no dice «sin
 // marcas» como si estuviera bien: lo dice Recorre (encima de la cinta y en su leyenda) y la ficha de

@@ -1274,6 +1274,7 @@ export function crearControlador({
   // Historia #1147: se llama al cambiar la vía elegida, para que el seguimiento vuelva a medir.
   alCambiarViaElegida = null,
   // Historia #1150: `{ validar, extremos, rotulo }` de eje.js. Sin él no se pide `ejes.json`.
+  // Historia #1151: `ejes.contactos` = `{ validar, punto, central, rotulo }`, o null sin su marca.
   ejes = null,
 }) {
   const estado = {
@@ -1567,14 +1568,22 @@ export function crearControlador({
   // --- eje aproximado (historia #1150) ------------------------------------------------------
   // Se pide al elegir la primera vía; si falla, sin km ni extremos, y se reintenta con otra vía.
   let ejesPorVia = null;
+  let contactosPorVia = null; // #1151: null si el fichero no trae `contactos` o no hay marca
   let ejesPendiente = null;
   function cargarEjes() {
     if (ejes === null || ejesPendiente !== null) return;
     ejesPendiente = (async () => {
       try {
-        ejesPorVia = ejes.validar(await cargarJson(config.datos + config.fichaVia.ficheroEjes));
+        const json = await cargarJson(config.datos + config.fichaVia.ficheroEjes);
+        ejesPorVia = ejes.validar(json);
+        try {
+          contactosPorVia = ejesPorVia === null || !ejes.contactos ? null : ejes.contactos.validar(json, ejesPorVia);
+        } catch {
+          contactosPorVia = null;
+        }
       } catch {
         ejesPorVia = null;
+        contactosPorVia = null;
       }
       if (ejesPorVia === null) {
         ejesPendiente = null;
@@ -1596,6 +1605,47 @@ export function crearControlador({
     mapa.ponerExtremo?.(extremo.lonlat, extremo.marca);
     vista.anunciar?.(extremo.boton);
     return true;
+  }
+
+  // --- contactos con otras vías (historia #1151, ADR 0185) -----------------------------------
+  // Km de cada eje de la vía elegida fuera de la zona analizada (`fuera_ambito_km_m` de `vias.json`).
+  function fueraDeZona(via, n, kmM) {
+    const fuera = n === 0 ? via?.fuera_ambito_km_m : via?.ejes_secundarios?.find?.((e) => e?.n === n)?.fuera_ambito_km_m;
+    return Array.isArray(fuera) && fuera.some((par) => Array.isArray(par) && par[0] <= kmM && kmM <= par[1]);
+  }
+  // La lista de la vía elegida con sus rótulos y su punto, `[]` si no se toca con ninguna, o `null`
+  // si no hay bloque (sin eje, sin marca o sin `contactos` en el fichero). Una otra vía que no esté
+  // en `vias.json` no sale. `elegible`: la otra vía se puede elegir en Recorre (algún municipio con
+  // datos, como pide `elegirVia`); las que solo tienen astillas en el ámbito (`municipios: []`) salen
+  // con su nombre y su punto, sin «Elegir».
+  function contactosDeRuta() {
+    const de = ejesDeVia();
+    if (de === null || contactosPorVia === null || !ejes?.contactos) return null;
+    const via = viaElegida();
+    const lista = [];
+    for (const c of contactosPorVia.get(estado.via) ?? []) {
+      const otra = estado.vias?.porId?.get(c.otra);
+      const eje = de.find((e) => e.n === c.n);
+      if (!otra || !eje) continue;
+      const nombre = typeof otra.nombre === "string" ? otra.nombre.trim() : c.otra;
+      const fuera = fueraDeZona(via, c.n, ejes.contactos.central(c));
+      const elegible = (otra.municipios ?? []).some((ine) => estado.municipios.some((m) => m.ine === ine));
+      lista.push({ otra: c.otra, nombre, elegible, lonlat: ejes.contactos.punto(eje, ejes.contactos.central(c)), ...ejes.contactos.rotulo(c, eje, nombre, fuera) });
+    }
+    return lista;
+  }
+  // Centra el mapa en el contacto (la misma marca puntual que los extremos).
+  function irAContacto(i) {
+    const contacto = contactosDeRuta()?.[i];
+    if (!contacto) return false;
+    mapa.ponerExtremo?.(contacto.lonlat, contacto.marca);
+    vista.anunciar?.(contacto.texto);
+    return true;
+  }
+  // Elige la otra vía del contacto por el flujo de elección de siempre.
+  function elegirContacto(i) {
+    const contacto = contactosDeRuta()?.[i];
+    return contacto?.elegible ? elegirVia(contacto.otra) : Promise.resolve(false);
   }
 
   // --- relatos (historia #1112) ------------------------------------------------------------
@@ -2127,7 +2177,7 @@ export function crearControlador({
     // el del control: encendido si alguna de sus dos capas lo está.
     const conRevisados = municipiosDeVia().some((ine) => "candidatos" in (estado.municipios.find((m) => m.ine === ine)?.capas ?? {}));
     const apagado = ![CAPA_INDICIOS_RUTA, "candidatos"].some((id) => estado.capas[id]?.visible === true);
-    ruta.vista.poner({ ...modelo, apagado, conRevisados, extremos: extremosDeRuta() });
+    ruta.vista.poner({ ...modelo, apagado, conRevisados, extremos: extremosDeRuta(), contactos: contactosDeRuta() });
   }
   // Resalta la vía elegida (sus trozos no astilla de cualquier municipio) y atenúa lo demás.
   function pintarViaDeRuta({ encuadrar = true } = {}) {
@@ -3235,6 +3285,8 @@ export function crearControlador({
     elegirVia: (id) => elegirVia(id), // #865
     elegirViaCercana, // #1147
     irAExtremo, // #1150
+    irAContacto, // #1151
+    elegirContacto,
     viaParaSeguir,
     ponerSeguimiento,
     verFichaVia,

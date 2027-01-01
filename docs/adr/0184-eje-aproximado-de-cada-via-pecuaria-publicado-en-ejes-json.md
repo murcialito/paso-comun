@@ -42,3 +42,8 @@ El eje de cada vía (`eje_franja_voronoi@2`, ADR 0091 y 0160) solo se calculaba 
 - `publicar-vias` ya no escribe `ejes.json` antes que `vias.json`: los dos sinks exponen `prepare` (port `StagedPublication`) y el caso de uso prepara los cuatro ficheros antes de colocar ninguno.
 - El visor no dice «sin marcas» de una vía con menos de una cuarta parte de su eje dentro del ámbito analizado (medido sobre el eje con `fuera_ambito_km_m`, lo mismo que pinta la cinta; no `parte_en_ambito`, que es por superficie): Recorre y la ficha llevan un aviso con el porcentaje (`RECORRE_POCO_ANALIZADA`, marca renovada por la sesión de desarrollo por encargo del fundador).
 - `vias.json` gana `fuera_ambito_km_m` en cada vía (eje principal) y en cada eje secundario: los km (en m, 1 decimal) del eje publicado fuera de la unión de los términos del ámbito (`domain/axis_scope.py`; cruces de cada segmento con los bordes y punto medio de cada trozo; se absorben trozos de menos de 50 m). La cinta de Recorre pinta esos km vacíos, con la clave «Fuera de la zona analizada», y el gris solo dice «sin marcas» de lo mirado. Con tramos por comprobar en la vía (y en la ficha), el aviso termina en «Lo que no hemos mirado no dice cómo está el camino».
+
+## Enmienda (2027-01-01, historia #1151)
+
+- §3: `ejes.json` lleva también `contactos`, los contactos entre vías pecuarias con eje ([ADR 0185](0185-contactos-entre-vias-pecuarias-en-ejes-json.md) §4); la lista blanca de claves se amplía con `contactos` en la raíz y en la procedencia. Las `features` no cambian.
+- §6: el visor usa el eje para el km, los extremos y situar los contactos (con su km sobre el eje de la vía elegida); sigue sin dibujarlo.

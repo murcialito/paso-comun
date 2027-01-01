@@ -6877,6 +6877,7 @@ def publish_livestock_trail_routes(
     for line in _route_summary(routes):
         print(line)
     print(_axis_summary(routes, recorded, missing_axes))
+    print(_contact_summary(routes))
     print(f"fichero: {output_dir / published.path} ({published.size_bytes} bytes)")
     print(f"fichero: {output_dir / axes_file.path} ({axes_file.size_bytes} bytes)")
     return 0
@@ -6896,6 +6897,17 @@ def _axis_summary(
         + ", ".join(f"{reason}={reasons.get(reason, 0)}" for reason in NO_PUBLISHED_AXIS_REASONS)
         + f"; comprobadas con tramos-indicio: {checked} "
         f"(municipios sin fichero: {', '.join(missing) or 'ninguno'})"
+    )
+
+
+def _contact_summary(routes: RouteSet) -> str:
+    """Línea de los contactos entre vías (historia #1151, ADR 0185)."""
+    summary = routes.contact_summary
+    pairs = 0 if summary is None else summary.pairs_in_contact
+    discarded = 0 if summary is None else summary.discarded_points
+    return (
+        f"contactos entre vías: {len(routes.contacts)} ({pairs} parejas; "
+        f"puntos descartados: {discarded})"
     )
 
 
