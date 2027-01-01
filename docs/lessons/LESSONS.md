@@ -3457,3 +3457,5 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Aplica a**: cualquier km publicado que se compare con `longitud_eje_m`.
 - **Lección**: en escritorio el dock de Recorre no se desplazaba: un bloque largo de la tarjeta de la vía quedaba fuera del panel sin forma de verlo. Desde #1151 se desplaza como el de Cuida, con las pestañas fijas. Un bloque desplegable que se repinta conserva su estado leyendo `open` del elemento anterior, no de su evento `toggle` (llega tarde si el repintado es síncrono).
 - **Aplica a**: `site/estilo.css` (Recorre en escritorio), `site/vista-cinta.js` y cualquier `details` dentro de una vista que se repinta.
+- **Lección** (revisión de #1151): una vía puede tener eje en `ejes.json` y `municipios: []` en `vias.json` (solo astillas en el ámbito: su eje sale del elemento completo de la IDEM). Todo botón que lleve a otra vía comprueba que se puede elegir como lo hace `elegirVia` (algún municipio con datos); si no, no se pinta, porque `elegirVia` devuelve `false` en silencio.
+- **Aplica a**: `site/controlador.js` (`contactosDeRuta`) y cualquier enlace entre vías en el visor.

@@ -28,7 +28,12 @@ from parcel_intel.domain.trail_contacts import (
     project_on_axis,
     trail_contacts,
 )
-from tests.site.ejes import assert_published_axes, assert_published_contacts, load
+from tests.site.ejes import (
+    assert_published_axes,
+    assert_published_contacts,
+    load,
+    not_electable_contact_routes,
+)
 from tests.site.nodo import _node_json, assert_node_tests_pass
 
 pytestmark = pytest.mark.acceptance
@@ -205,7 +210,12 @@ def test_ca5_centrar_y_elegir_sin_dibujar(tmp_path: Path) -> None:
     """CA5. Dada una entrada de la lista, se puede centrar el mapa en ese punto (marca puntual,
     como los extremos) y elegir la otra vía por el flujo de elección existente. No se dibuja el
     eje ni ningún enlace o tramo entre vías."""
-    assert_node_tests_pass("^H1151 CA5:", tmp_path)
+    assert_node_tests_pass("^H1151 CA5:", tmp_path, minimum=2)
+    # Sobre lo publicado: las vías de los contactos que no se pueden elegir (el visor no les pone
+    # «Elegir») son las que solo tienen astillas en el ámbito; ninguna por otra causa.
+    assert not_electable_contact_routes() <= {
+        via["id"] for via in load()[0]["vias"] if via["longitud_eje_m"] is not None
+    }
     mapa = (SITE / "mapa.js").read_text(encoding="utf-8")
     assert re.search(r"contacto|ejes\.json", mapa) is None
 
@@ -232,6 +242,7 @@ def test_ca7_texto_con_marca_y_sin_vocabulario_excluido(tmp_path: Path) -> None:
     terreno se pueda ir de una a otra y que solo salen vías pecuarias de este mapa (puede haber
     otras, y otros caminos). Sin «enlace seguro», «paso», «puedes seguir» ni vocabulario excluido
     en #1136."""
+    assert_node_tests_pass("^H1151 CA7:", tmp_path)
     textos, marca = _textos(tmp_path)
     canonico = json.dumps(textos, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     assert marca["sha256"] == hashlib.sha256(canonico.encode("utf-8")).hexdigest()

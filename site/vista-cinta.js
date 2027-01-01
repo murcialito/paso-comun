@@ -359,6 +359,8 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
     }
     bloqueContactos = bloque;
     bloque.appendChild(crear("summary", "pc-ruta__contactos-titulo", `${t.titulo} (${contactos.length})`));
+    // El aviso va antes de la lista, para que se lea aunque la lista sea larga.
+    bloque.appendChild(crear("p", "pc-ruta__contactos-aviso", t.aviso));
     const lista = crear("ul", "pc-ruta__contactos-lista");
     contactos.forEach((c, i) => {
       const item = crear("li", "pc-ruta__contacto");
@@ -370,15 +372,16 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
         acciones.alIrContacto?.(i);
       });
       ver.setAttribute("aria-label", `${t.verEnMapa}: ${c.texto}`);
-      const elegir = boton("pc-boton--texto pc-ruta__contacto-elegir", String(t.elegir).replaceAll("{nombre}", c.nombre), () => acciones.alElegirContacto?.(i));
       const fila = crear("p", "pc-ruta__contacto-acciones");
       fila.appendChild(ver);
-      fila.appendChild(elegir);
+      // Solo si la otra vía se puede elegir en Recorre (no las que solo tienen astillas en el ámbito).
+      if (c.elegible !== false) {
+        fila.appendChild(boton("pc-boton--texto pc-ruta__contacto-elegir", String(t.elegir).replaceAll("{nombre}", c.nombre), () => acciones.alElegirContacto?.(i)));
+      }
       item.appendChild(fila);
       lista.appendChild(item);
     });
     bloque.appendChild(lista);
-    bloque.appendChild(crear("p", "pc-ruta__contactos-aviso", t.aviso));
     return bloque;
   }
 
@@ -445,7 +448,7 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
       m.seguimiento?.disponible !== false,
       m.cercana,
       m.extremos?.map((e) => e.boton),
-      m.contactos?.map((c) => [c.texto, c.fuera, c.nombre]) ?? null,
+      m.contactos?.map((c) => [c.texto, c.fuera, c.nombre, c.elegible]) ?? null,
       m.elegida && [m.elegida.id, m.elegida.sinEje, m.elegida.cargando, m.elegida.error, m.elegida.ocultarCinta, m.elegida.tramos, m.elegida.sinSituar, m.elegida.empalmes, m.elegida.secundarios, m.elegida.pocoAnalizada],
     ]);
 

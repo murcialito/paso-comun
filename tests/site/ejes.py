@@ -118,3 +118,24 @@ def assert_published_contacts(datos: Path = DATOS) -> int:
         )
     assert keys == sorted(keys)
     return len(contacts)
+
+
+def not_electable_contact_routes(datos: Path = DATOS) -> set[str]:
+    """Vías de los contactos que no se pueden elegir en Recorre (#1151, revisión de la PR): sin
+    ningún municipio del índice en `municipios`. Son vías de municipios vecinos que solo tienen
+    astillas en el ámbito (diferencia entre la linde del IGN y la de la IDEM, ADR 0083); su eje sale
+    del elemento completo de la IDEM (ADR 0184). Se exige que sea así: ninguna otra causa."""
+    vias, ejes = load(datos)
+    indice = json.loads((datos / "indice.json").read_text(encoding="utf-8"))
+    published = {m["ine"] for m in indice["municipios"]}
+    routes = {via["id"]: via for via in vias["vias"]}
+    found: set[str] = set()
+    for contact in ejes["contactos"]:
+        for side in ("a", "b"):
+            via = routes[contact[side]["via"]]
+            if set(via["municipios"]) & published:
+                continue
+            assert via["municipios"] == [], via["id"]
+            assert via["trozos"] and all(t.get("astilla") is True for t in via["trozos"]), via["id"]
+            found.add(via["id"])
+    return found

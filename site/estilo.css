@@ -786,7 +786,7 @@ body[data-ruta="via"] .pc-ruta__entrada { font-weight: var(--weight-bold); }
 .pc-ruta__contacto-fuera { font-size: var(--text-xs); }
 .pc-ruta__contacto-acciones { margin: 0; display: flex; flex-wrap: wrap; gap: 0 var(--space-2); }
 .pc-ruta__contacto-acciones .pc-boton { min-height: var(--tap); padding: 0; font-size: var(--text-xs); text-align: left; justify-content: flex-start; }
-.pc-ruta__contactos-aviso { margin: var(--space-1) 0 0; font-size: var(--text-xs); line-height: var(--leading-tight); }
+.pc-ruta__contactos-aviso { margin: 0 0 var(--space-2); font-size: var(--text-xs); line-height: var(--leading-tight); }
 .pc-etiqueta-extremo { font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
 .pc-ruta__cercana { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .pc-ruta__cercana-texto { flex: 1 1 10rem; margin: 0; font-size: var(--text-sm); font-weight: var(--weight-bold); line-height: var(--leading-tight); }
@@ -1068,6 +1068,8 @@ body[data-recorrido="abierto"] .pc-cortina { display: none; }
   /* 1150: la tarjeta de la vía se desplaza para que quede mapa; con cinta, los extremos van después. */
   body[data-modo="recorre"]:not([data-recorrer="activo"]) .pc-ruta__via:has(.pc-ruta__extremos) { max-height: 10.5rem; overflow-y: auto; overscroll-behavior: contain; }
   body[data-modo="recorre"]:not([data-recorrer="activo"]) .pc-ruta__via:has(.pc-ruta__extremos):has(.pc-cinta) { max-height: 34vh; }
+  /* 1151: con la lista de contactos, la tarjeta crece lo justo para que su título se vea sin desplazar. */
+  body[data-modo="recorre"]:not([data-recorrer="activo"]) .pc-ruta__via:has(.pc-ruta__extremos):has(> .pc-ruta__contactos):not(:has(.pc-cinta)) { max-height: 13.5rem; }
   body[data-modo="recorre"]:not([data-recorrer="activo"]) .pc-ruta__via:has(.pc-cinta) > :is(.pc-ruta__extremos, .pc-ruta__contactos) { order: 1; }
   /* Mirando un extremo: la tarjeta se recoge en sus dos botones y lo demás queda desplazando. */
   body[data-modo="recorre"] .pc-ruta[data-extremo] .pc-ruta__via:has(.pc-ruta__extremos) { max-height: 5.75rem; overflow-y: auto; }
@@ -1260,6 +1262,9 @@ body[data-ficha="abierta"] .pc-recorrer { right: calc(var(--ficha-ancho) + 3 * v
   body[data-modo="recorre"][data-recorrer="activo"] .pc-ruta__via:has(.pc-ruta__extremos):has(.pc-cinta) { max-height: 7rem; }
   body[data-modo="recorre"][data-recorrer="activo"] .pc-ruta__via > :is(.pc-ruta__extremos, .pc-ruta__contactos, .pc-ruta__acciones) { order: 1; }
   body[data-modo="recorre"][data-recorrer="activo"] .pc-ruta__via > .pc-ruta__acciones { order: 2; }
+  /* 1151: siguiendo, el título de la lista de contactos va primero, en una línea, para verse sin desplazar. */
+  body[data-modo="recorre"][data-recorrer="activo"] .pc-ruta__via > .pc-ruta__contactos { order: 0; }
+  body[data-modo="recorre"][data-recorrer="activo"] .pc-ruta__contactos-titulo { min-height: 0; padding-block: var(--space-1); }
   body[data-modo="recorre"][data-recorrer="activo"] .pc-dock:has(.pc-ruta__extremos) .pc-ajuste-fondo { display: none; }
   body[data-modo="recorre"][data-recorrer="activo"] .pc-recorrer__nota { font-size: var(--text-xs); }
   body[data-modo="recorre"][data-recorrer="activo"] :is(.pc-dock .pc-leyenda, .pc-dock .pc-ayuda, .pc-ruta__meta, .pc-ruta__como) { display: none; }

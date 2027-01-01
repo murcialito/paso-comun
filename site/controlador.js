@@ -1615,7 +1615,9 @@ export function crearControlador({
   }
   // La lista de la vía elegida con sus rótulos y su punto, `[]` si no se toca con ninguna, o `null`
   // si no hay bloque (sin eje, sin marca o sin `contactos` en el fichero). Una otra vía que no esté
-  // en `vias.json` no sale.
+  // en `vias.json` no sale. `elegible`: la otra vía se puede elegir en Recorre (algún municipio con
+  // datos, como pide `elegirVia`); las que solo tienen astillas en el ámbito (`municipios: []`) salen
+  // con su nombre y su punto, sin «Elegir».
   function contactosDeRuta() {
     const de = ejesDeVia();
     if (de === null || contactosPorVia === null || !ejes?.contactos) return null;
@@ -1627,7 +1629,8 @@ export function crearControlador({
       if (!otra || !eje) continue;
       const nombre = typeof otra.nombre === "string" ? otra.nombre.trim() : c.otra;
       const fuera = fueraDeZona(via, c.n, ejes.contactos.central(c));
-      lista.push({ otra: c.otra, nombre, lonlat: ejes.contactos.punto(eje, ejes.contactos.central(c)), ...ejes.contactos.rotulo(c, eje, nombre, fuera) });
+      const elegible = (otra.municipios ?? []).some((ine) => estado.municipios.some((m) => m.ine === ine));
+      lista.push({ otra: c.otra, nombre, elegible, lonlat: ejes.contactos.punto(eje, ejes.contactos.central(c)), ...ejes.contactos.rotulo(c, eje, nombre, fuera) });
     }
     return lista;
   }
@@ -1642,7 +1645,7 @@ export function crearControlador({
   // Elige la otra vía del contacto por el flujo de elección de siempre.
   function elegirContacto(i) {
     const contacto = contactosDeRuta()?.[i];
-    return contacto ? elegirVia(contacto.otra) : Promise.resolve(false);
+    return contacto?.elegible ? elegirVia(contacto.otra) : Promise.resolve(false);
   }
 
   // --- relatos (historia #1112) ------------------------------------------------------------

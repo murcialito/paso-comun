@@ -14295,6 +14295,27 @@ test("H1151 CA5: cada entrada centra el mapa en su km (marca puntual) o elige la
   assert.equal(/LineString|polyline|geoJSON|fetch/.test(readFileSync(join(SITE_DIR, "eje.js"), "utf8")), false);
 });
 
+test("H1151 CA5: una otra vía que no se puede elegir (solo astillas en el ámbito) sale con su punto, sin «Elegir»", async () => {
+  const vias = { ...VIAS_865, vias: VIAS_865.vias.map((v) => (v.id === VIA_SIN_INDICIOS ? { ...v, municipios: [] } : v)) };
+  const r = await conContactos(VIA_EJE, { vias });
+  assert.deepEqual(r.ultimo().contactos.map((c) => c.elegible), [false, false, false]);
+  const t = tarjeta1151(r.ultimo());
+  assert.equal(t.ver("pc-ruta__contacto").length, 3, "la entrada se queda");
+  assert.equal(t.ver("pc-ruta__contacto-ver").length, 3, "y se puede centrar su punto");
+  assert.equal(t.ver("pc-ruta__contacto-elegir").length, 0, "sin un botón que no haría nada");
+  assert.equal(await r.ctl.elegirContacto(1), false);
+  assert.equal(r.ultimo().elegida.id, VIA_EJE);
+  const elegibles = await conContactos(VIA_EJE);
+  assert.ok(elegibles.ultimo().contactos.every((c) => c.elegible === true));
+});
+
+test("H1151 CA7: el aviso va al principio de la lista, antes de las entradas", async () => {
+  const r = await conContactos(VIA_EJE);
+  const [bloque] = tarjeta1151(r.ultimo()).ver("pc-ruta__contactos");
+  assert.deepEqual(bloque.children.map((n) => n.className), ["pc-ruta__contactos-titulo", "pc-ruta__contactos-aviso", "pc-ruta__contactos-lista"]);
+  assert.equal(bloque.children[1].textContent, T1151.aviso);
+});
+
 test("H1151 CA6: un contacto con su km fuera de la zona analizada se muestra y lo dice", async () => {
   const vias = {
     ...VIAS_865,
