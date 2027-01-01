@@ -163,6 +163,8 @@ const cruza = (a, b) => !!a && !!b && a.t < b.b && b.t < a.b && a.l < b.r && b.l
     const titulo = caja(d().querySelector(".pc-ruta__contactos-titulo"));
     const respeto = encima.find((b) => /respeto/i.test(b.textContent));
     const alto = f.contentWindow.innerHeight;
+    const km = caja(d().querySelector(".pc-recorrer__tarjeta"));
+    const nota = caja(d().querySelector(".pc-recorrer__km-aviso"));
     return {
       alto,
       ancho: f.contentWindow.innerWidth,
@@ -171,6 +173,8 @@ const cruza = (a, b) => !!a && !!b && a.t < b.b && b.t < a.b && a.l < b.r && b.l
       atribucion_tapada: cajas.some((e) => cruza(e, atribucion)) || cruza(dock, atribucion),
       respeto: !!caja(respeto) && !cruza(dock, caja(respeto)),
       titulo: !!titulo && !!via && titulo.t >= via.t - 1 && titulo.b <= via.b + 1,
+      salvedad: !!nota && !!km && nota.t >= km.t && nota.b <= km.b && /sin hitos[.]$/.test(
+        d().querySelector(".pc-recorrer__km-aviso").textContent),
       cajas: JSON.stringify([atribucion, dock, via, ...cajas]),
     };
   };
@@ -198,6 +202,8 @@ def medir_recorre(
     """Encaje de Recorre en un móvil de `ancho`×`alto` (#1151): si la atribución de la cartografía
     se ve entera y sin tapar por los botones de Recorre, la tarjeta de km ni el dock; si «Aviso
     de respeto» se ve, y si el título de la lista de contactos cabe en la tarjeta sin desplazar.
+    `salvedad` (#1159): si la nota «sin hitos» de la tarjeta de km se lee entera sin desplazar
+    (sin seguir no hay tarjeta de km y vale `false`).
     Con `seguir`, simula una posición sobre vp-2809101 y pulsa «Seguir esta vía»."""
     arnes = (
         _ARNES_RECORRE.replace("__ancho__", str(ancho))
