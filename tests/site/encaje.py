@@ -154,25 +154,40 @@ const cruza = (a, b) => !!a && !!b && a.t < b.b && b.t < a.b && a.l < b.r && b.l
     const tarjeta = () => caja(d().querySelector(".pc-recorrer__tarjeta"));
     for (let i = 0; i < 50 && !tarjeta(); i++) await espera(100);
   }
-  await espera(1000);
-  const atribucion = caja(d().querySelector(".pc-atrib-control"));
-  const encima = [...d().querySelectorAll(".pc-recorrer button, .pc-recorrer__tarjeta")].map(caja);
-  const dock = caja(d().querySelector(".pc-dock"));
-  const via = caja(d().querySelector(".pc-ruta__via"));
-  const titulo = caja(d().querySelector(".pc-ruta__contactos-titulo"));
-  const respeto = [...d().querySelectorAll(".pc-recorrer button")].find((b) =>
-    /respeto/i.test(b.textContent),
-  );
-  const alto = f.contentWindow.innerHeight;
-  document.body.dataset.medida = JSON.stringify({
-    alto,
-    ancho: f.contentWindow.innerWidth,
-    siguiendo: d().body.dataset.recorrer === "activo",
-    atribucion: !!atribucion && atribucion.t >= 0 && atribucion.b <= alto,
-    atribucion_tapada: encima.some((e) => cruza(e, atribucion)) || cruza(dock, atribucion),
-    respeto: !!caja(respeto) && !cruza(dock, caja(respeto)),
-    titulo: !!titulo && !!via && titulo.t >= via.t - 1 && titulo.b <= via.b + 1,
-  });
+  const medir = () => {
+    const atribucion = caja(d().querySelector(".pc-atrib-control"));
+    const encima = [...d().querySelectorAll(".pc-recorrer button, .pc-recorrer__tarjeta")];
+    const cajas = encima.map(caja);
+    const dock = caja(d().querySelector(".pc-dock"));
+    const via = caja(d().querySelector(".pc-ruta__via"));
+    const titulo = caja(d().querySelector(".pc-ruta__contactos-titulo"));
+    const respeto = encima.find((b) => /respeto/i.test(b.textContent));
+    const alto = f.contentWindow.innerHeight;
+    return {
+      alto,
+      ancho: f.contentWindow.innerWidth,
+      siguiendo: d().body.dataset.recorrer === "activo",
+      atribucion: !!atribucion && atribucion.t >= 0 && atribucion.b <= alto,
+      atribucion_tapada: cajas.some((e) => cruza(e, atribucion)) || cruza(dock, atribucion),
+      respeto: !!caja(respeto) && !cruza(dock, caja(respeto)),
+      titulo: !!titulo && !!via && titulo.t >= via.t - 1 && titulo.b <= via.b + 1,
+      cajas: JSON.stringify([atribucion, dock, via, ...cajas]),
+    };
+  };
+  // Con la máquina cargada, el tiempo virtual de Chrome avanza sin pintar y el ResizeObserver que
+  // recoloca la atribución sobre el dock (`medirDock` en app.js) puede no llegar a correr: se le
+  // avisa con un `resize`, que también escucha, y se mide cuando dos lecturas seguidas coinciden
+  // (como mucho 15 s).
+  let antes = null;
+  let medida = medir();
+  for (let i = 0; i < 50 && medida.cajas !== antes; i++) {
+    f.contentWindow.dispatchEvent(new Event("resize"));
+    await espera(300);
+    antes = medida.cajas;
+    medida = medir();
+  }
+  delete medida.cajas;
+  document.body.dataset.medida = JSON.stringify(medida);
 })();
 </script>"""
 
