@@ -123,6 +123,75 @@ const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
 </script>"""
 
 
+_ARNES_RECORRE = """<!doctype html><meta charset="utf-8"><body style="margin:0">
+<iframe id="f" width="__ancho__" height="__alto__" style="border:0" src="/?__consulta__"></iframe>
+<script>
+const f = document.getElementById("f");
+const seguir = __seguir__;
+const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const caja = (e) => {
+  if (!e) return null;
+  const b = e.getBoundingClientRect();
+  return b.width && b.height ? { t: b.top, b: b.bottom, l: b.left, r: b.right } : null;
+};
+const cruza = (a, b) => !!a && !!b && a.t < b.b && b.t < a.b && a.l < b.r && b.l < a.r;
+(async () => {
+  const d = () => f.contentDocument;
+  const listo = () => d()?.querySelector(".pc-ruta__contactos-titulo");
+  for (let i = 0; i < 200 && !listo(); i++) await espera(100);
+  await d().fonts.ready;
+  await espera(500);
+  if (seguir) {
+    const coords = { latitude: 40.228481, longitude: -3.480976, accuracy: 10 };
+    const punto = { coords, timestamp: 0 };
+    const geo = f.contentWindow.Geolocation.prototype;
+    geo.watchPosition = (ok) => { setTimeout(() => ok(punto), 50); return 1; };
+    geo.getCurrentPosition = (ok) => setTimeout(() => ok(punto), 50);
+    geo.clearWatch = () => {};
+    d().querySelector(".pc-ruta__seguir").click();
+    await espera(500);
+    [...d().querySelectorAll("button")].find((b) => /Entendido/.test(b.textContent))?.click();
+    const tarjeta = () => caja(d().querySelector(".pc-recorrer__tarjeta"));
+    for (let i = 0; i < 50 && !tarjeta(); i++) await espera(100);
+  }
+  await espera(1000);
+  const atribucion = caja(d().querySelector(".pc-atrib-control"));
+  const encima = [...d().querySelectorAll(".pc-recorrer button, .pc-recorrer__tarjeta")].map(caja);
+  const dock = caja(d().querySelector(".pc-dock"));
+  const via = caja(d().querySelector(".pc-ruta__via"));
+  const titulo = caja(d().querySelector(".pc-ruta__contactos-titulo"));
+  const respeto = [...d().querySelectorAll(".pc-recorrer button")].find((b) =>
+    /respeto/i.test(b.textContent),
+  );
+  const alto = f.contentWindow.innerHeight;
+  document.body.dataset.medida = JSON.stringify({
+    alto,
+    ancho: f.contentWindow.innerWidth,
+    siguiendo: d().body.dataset.recorrer === "activo",
+    atribucion: !!atribucion && atribucion.t >= 0 && atribucion.b <= alto,
+    atribucion_tapada: encima.some((e) => cruza(e, atribucion)) || cruza(dock, atribucion),
+    respeto: !!caja(respeto) && !cruza(dock, caja(respeto)),
+    titulo: !!titulo && !!via && titulo.t >= via.t - 1 && titulo.b <= via.b + 1,
+  });
+})();
+</script>"""
+
+
+def medir_recorre(
+    chrome: str, consulta: str, perfil: Path, ancho: int, alto: int, seguir: bool
+) -> dict[str, float]:
+    """Encaje de Recorre en un móvil de `ancho`×`alto` (#1151): si la atribución de la cartografía
+    se ve entera y sin tapar por los botones de Recorre, la tarjeta de km ni el dock; si «Aviso
+    de respeto» se ve, y si el título de la lista de contactos cabe en la tarjeta sin desplazar.
+    Con `seguir`, simula una posición sobre vp-2809101 y pulsa «Seguir esta vía»."""
+    arnes = (
+        _ARNES_RECORRE.replace("__ancho__", str(ancho))
+        .replace("__alto__", str(alto))
+        .replace("__seguir__", "true" if seguir else "false")
+    )
+    return _medir(chrome, consulta, perfil, arnes, None)
+
+
 def medir_ficha(
     chrome: str, ine: str, tramo: str, perfil: Path, sustituir: dict[str, Path] | None = None
 ) -> dict[str, float]:

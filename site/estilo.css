@@ -1068,8 +1068,20 @@ body[data-recorrido="abierto"] .pc-cortina { display: none; }
   /* 1150: la tarjeta de la vía se desplaza para que quede mapa; con cinta, los extremos van después. */
   body[data-modo="recorre"]:not([data-recorrer="activo"]) .pc-ruta__via:has(.pc-ruta__extremos) { max-height: 10.5rem; overflow-y: auto; overscroll-behavior: contain; }
   body[data-modo="recorre"]:not([data-recorrer="activo"]) .pc-ruta__via:has(.pc-ruta__extremos):has(.pc-cinta) { max-height: 34vh; }
-  /* 1151: con la lista de contactos, la tarjeta crece lo justo para que su título se vea sin desplazar. */
-  body[data-modo="recorre"]:not([data-recorrer="activo"]) .pc-ruta__via:has(.pc-ruta__extremos):has(> .pc-ruta__contactos):not(:has(.pc-cinta)) { max-height: 13.5rem; }
+  /* 1151: con la lista de contactos y altura de sobra, la tarjeta crece lo justo para que su título se
+     vea sin desplazar; en pantallas bajas no crece (la atribución y los botones de Recorre deben caber
+     encima, lo mide tests/site/encaje.py) y el título de la lista sube detrás del nombre, como siguiendo.
+     Mirando un extremo manda la tarjeta recogida de 5,75rem. */
+  @media (min-height: 760px) {
+    body[data-modo="recorre"]:not([data-recorrer="activo"]) .pc-ruta:not([data-extremo]) .pc-ruta__via:has(.pc-ruta__extremos):has(> .pc-ruta__contactos):not(:has(.pc-cinta)) { max-height: 13.75rem; }
+  }
+  @media (max-height: 759.98px) {
+    body[data-modo="recorre"]:not([data-recorrer="activo"]) .pc-ruta:not([data-extremo]) .pc-ruta__via:has(> .pc-ruta__contactos):not(:has(.pc-cinta)) > :is(.pc-ruta__acciones, .pc-ruta__extremos, .pc-ruta__estado) { order: 1; }
+  }
+  /* A 360×640 ni los 10,5rem dejan ver la atribución: con el título arriba, basta con 8,5rem. */
+  @media (max-height: 700px) {
+    body[data-modo="recorre"]:not([data-recorrer="activo"]) .pc-ruta:not([data-extremo]) .pc-ruta__via:has(.pc-ruta__extremos):has(> .pc-ruta__contactos):not(:has(.pc-cinta)) { max-height: 8.5rem; }
+  }
   body[data-modo="recorre"]:not([data-recorrer="activo"]) .pc-ruta__via:has(.pc-cinta) > :is(.pc-ruta__extremos, .pc-ruta__contactos) { order: 1; }
   /* Mirando un extremo: la tarjeta se recoge en sus dos botones y lo demás queda desplazando. */
   body[data-modo="recorre"] .pc-ruta[data-extremo] .pc-ruta__via:has(.pc-ruta__extremos) { max-height: 5.75rem; overflow-y: auto; }

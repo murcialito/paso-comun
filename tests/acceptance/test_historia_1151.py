@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import random
 import re
 import time
@@ -34,6 +35,7 @@ from tests.site.ejes import (
     load,
     not_electable_contact_routes,
 )
+from tests.site.encaje import buscar_chrome, medir_recorre
 from tests.site.nodo import _node_json, assert_node_tests_pass
 
 pytestmark = pytest.mark.acceptance
@@ -268,6 +270,25 @@ def test_ca8_comprobado_en_navegador(tmp_path: Path) -> None:
     html = (SITE / "index.html").read_text(encoding="utf-8")
     control = re.search(r"<button[^>]*recorrer-aviso-control[^>]*>", html)
     assert control is not None and " hidden" not in control.group(0)
+
+
+@pytest.mark.parametrize("seguir", [False, True], ids=["sin-seguir", "siguiendo"])
+@pytest.mark.parametrize("pantalla", [(375, 667), (375, 812), (360, 640)], ids=str)
+def test_ca8_encaje_movil(tmp_path: Path, pantalla: tuple[int, int], seguir: bool) -> None:
+    """CA8 (encaje, segunda revisión de la PR #1158). En un móvil de 375×667, 375×812 o 360×640,
+    siguiendo y sin seguir, la atribución de la cartografía («IGN · Comunidad de Madrid /
+    Fuentes», CC BY 4.0) se ve sin que la tapen los botones de Recorre, la tarjeta de km ni el
+    dock; «Aviso de respeto» se ve y el título de la lista de contactos cabe en la tarjeta."""
+    chrome = buscar_chrome()
+    if chrome is None:
+        assert not os.environ.get("CI"), "en CI hace falta Chrome para medir el encaje"
+        pytest.skip("sin Chrome: define CHROME para medir el encaje")
+    ancho, alto = pantalla
+    consulta = "municipio=28091&modo=recorre&via=vp-2809101"
+    medida = medir_recorre(chrome, consulta, tmp_path / "perfil", ancho, alto, seguir)
+    assert (medida["ancho"], medida["alto"], medida["siguiendo"]) == (ancho, alto, seguir), medida
+    assert medida["atribucion"] and not medida["atribucion_tapada"], f"atribución tapada: {medida}"
+    assert medida["respeto"] and medida["titulo"], medida
 
 
 def test_ca9_ramal_parte_y_descarte() -> None:
