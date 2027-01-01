@@ -1262,10 +1262,11 @@ body[data-ficha="abierta"] .pc-recorrer { right: calc(var(--ficha-ancho) + 3 * v
      bajo el dock) y el dock se aligera, para que quede mapa a la vista entre los dos. */
   body[data-modo="recorre"] .pc-recorrer__tarjeta { max-height: 4.25rem; overflow-y: auto; overscroll-behavior: contain; }
   body[data-modo="recorre"][data-recorrer="activo"] .pc-recorrer__tarjeta { max-height: 7rem; }
-  /* 1150: con km, mensaje y notas más menudos para que quepan sin tapar la tarjeta de la vía. */
-  body[data-modo="recorre"][data-recorrer="activo"] .pc-recorrer__tarjeta:has(.pc-recorrer__km:not([hidden])) { max-height: 6.75rem; padding: var(--space-2) var(--space-3); }
+  /* 1150: con km, mensaje y notas más menudos para que quepan sin tapar la tarjeta de la vía.
+     1159: 7,75rem dejan leer entera la salvedad «sin hitos» con el mensaje en dos líneas (360 px). */
+  body[data-modo="recorre"][data-recorrer="activo"] .pc-recorrer__tarjeta:has(.pc-recorrer__km:not([hidden])) { max-height: 7.75rem; padding: var(--space-2) var(--space-3); }
   .pc-recorrer__tarjeta:has(.pc-recorrer__km:not([hidden])) .pc-recorrer__mensaje { font-size: var(--text-xs); line-height: var(--leading-tight); }
-  .pc-recorrer__km { margin-top: var(--space-1); padding-top: var(--space-1); }
+  .pc-recorrer__km { margin-top: var(--space-1); padding-top: var(--space-1); margin-bottom: var(--space-5); }
   .pc-recorrer__km-titulo { font-size: 1.125rem; }
   .pc-recorrer__km-falta, .pc-recorrer__km-aviso { font-size: var(--text-xs); line-height: var(--leading-tight); }
   .pc-recorrer__km-aviso { margin-top: 2px; }

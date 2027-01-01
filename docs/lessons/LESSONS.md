@@ -3461,3 +3461,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Aplica a**: `site/controlador.js` (`contactosDeRuta`) y cualquier enlace entre vías en el visor.
 - **Lección** (segunda revisión de #1151): en Recorre, sin seguir, cada rem de la tarjeta de la vía sube el dock y la atribución de la cartografía (CC BY 4.0), que acaba detrás de «Aviso de respeto» y «Seguir mi posición». A 360×640 ya pasaba con los 10,5rem de #1150. La altura de la tarjeta va por `@media (min-height/max-height)`: en pantallas bajas lo importante sube al principio, en vez de hacer crecer la tarjeta. `tests/site/encaje.py` (`medir_recorre`) mide en Chrome a 375×667, 375×812 y 360×640, siguiendo y sin seguir, que la atribución no queda tapada. Una regla nueva de altura debe excluir `.pc-ruta[data-extremo]`: si es más específica, pisa la tarjeta recogida de 5,75rem.
 - **Aplica a**: `site/estilo.css` (dock de Recorre en móvil) y cualquier cambio de altura de la tarjeta de la vía.
+
+## [2027-01-01] Historia #1159 — salvedad cortada en la tarjeta de km
+
+- **Lección**: una tarjeta con `max-height` y desplazamiento corta a media línea lo que haya al final; medir que la salvedad queda dentro (`medir_recorre`, clave `salvedad`) y con el mensaje en dos líneas (360 px).
+- **Aplica a**: `site/estilo.css` (tarjeta de km de Recorre en móvil).
